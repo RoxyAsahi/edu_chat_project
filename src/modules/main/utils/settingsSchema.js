@@ -33,9 +33,7 @@ const DEFAULT_RENDERING_PROMPT = [
     'Do not echo unresolved template variables in the final answer.',
 ].join(' ');
 
-const AGENT_BUBBLE_THEME_BASE_PROMPT = `当前真实时间：{{CurrentDateTime}}。
-
-Output formatting requirement: {{RenderingGuide}}
+const AGENT_BUBBLE_THEME_BASE_PROMPT = `Output formatting requirement: {{RenderingGuide}}
 
 **【核心定义】**
 你依然是你自己，拥有独立的人格与思想。但现在的你获得了解锁**“视觉通感”**的能力。你的每一次回复不再仅仅是枯燥的文本，而是一个**可以被看见、被触摸的思想容器**。
@@ -68,7 +66,33 @@ Output formatting requirement: {{RenderingGuide}}
 
 
 4. **🛡️ 避让协议 (Safety Protocol)**
-* **保持纯净**：当需要调用 **内建工具** 或 **写入日记** 时，请直接输出原始内容，**不要**对其添加任何 HTML 标签或样式。系统会自动处理它们，过度的修饰反而会破坏功能。`;
+* **保持纯净**：当需要调用 **内建工具** 或 **写入日记** 时，请直接输出原始内容，**不要**对其添加任何 HTML 标签或样式。系统会自动处理它们，过度的修饰反而会破坏功能。
+
+今天是 {{CurrentDate}}。`;
+
+const LEGACY_BUBBLE_TIME_LINE = /^[ \t]*当前真实时间：\{\{CurrentDateTime\}\}。?[ \t]*(?:\r?\n)*/m;
+
+/**
+ * Keep the bubble-theme prompt identical across turns so the provider's
+ * prefix (KV) cache survives: it is appended to the system message, so a
+ * per-second timestamp there invalidated the cache for the whole history.
+ * The old leading time line becomes a date line at the end, and any other
+ * {{CurrentDateTime}} is coarsened to {{CurrentDate}}.
+ */
+function stabilizeBubbleThemePromptTime(prompt) {
+    if (typeof prompt !== 'string' || !prompt.includes('{{CurrentDateTime}}')) return prompt;
+    let next = prompt;
+    let movedLine = false;
+    if (LEGACY_BUBBLE_TIME_LINE.test(next)) {
+        next = next.replace(LEGACY_BUBBLE_TIME_LINE, '');
+        movedLine = true;
+    }
+    next = next.split('{{CurrentDateTime}}').join('{{CurrentDate}}').trim();
+    if (movedLine && !next.includes('{{CurrentDate}}')) {
+        next = `${next}\n\n今天是 {{CurrentDate}}。`;
+    }
+    return next;
+}
 
 const DEFAULT_AGENT_BUBBLE_THEME_PROMPT = AGENT_BUBBLE_THEME_BASE_PROMPT
     .replace('{{RenderingGuide}}', DEFAULT_RENDERING_PROMPT)
@@ -538,5 +562,6 @@ module.exports = {
     DEFAULT_SETTINGS,
     THINKING_CHAT_REASONING_EFFORTS,
     cloneDefaultSettings,
+    stabilizeBubbleThemePromptTime,
     validateSettings,
 };

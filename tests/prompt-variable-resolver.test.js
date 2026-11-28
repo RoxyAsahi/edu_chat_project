@@ -42,11 +42,12 @@ test('resolvePromptVariables resolves RenderingGuide locally', () => {
     assert.deepEqual(result.unresolvedTokens, []);
 });
 
-test('resolvePromptVariables resolves the current time in the default bubble theme prompt', () => {
+test('resolvePromptVariables resolves only the date, at the end, in the default bubble theme prompt', () => {
     const result = resolvePromptVariables(DEFAULT_AGENT_BUBBLE_THEME_PROMPT);
 
-    assert.match(result.resolvedPrompt, /当前真实时间：\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
-    assert.equal(result.resolvedPrompt.includes('{{CurrentDateTime}}'), false);
+    assert.match(result.resolvedPrompt, /今天是 \d{4}-\d{2}-\d{2}。$/);
+    assert.doesNotMatch(result.resolvedPrompt, /\d{2}:\d{2}:\d{2}/);
+    assert.equal(result.resolvedPrompt.includes('{{CurrentDate}}'), false);
     assert.deepEqual(result.unresolvedTokens, []);
 });
 
@@ -123,4 +124,14 @@ test('resolvePromptMessageSet resolves text content inside message arrays', () =
 
     assert.equal(result.messages[0].content[0].text, '你好，Nova。');
     assert.equal(result.messages[0].content[1].image_url, 'https://example.com/demo.png');
+});
+
+test('stabilizeBubbleThemePromptTime moves a saved per-second time line to a date line at the end', () => {
+    const { stabilizeBubbleThemePromptTime } = require('../src/modules/main/utils/settingsSchema');
+    const legacy = '当前真实时间：{{CurrentDateTime}}。\r\n\r\nOutput formatting requirement: {{RenderingGuide}}';
+    const stable = stabilizeBubbleThemePromptTime(legacy);
+    assert.equal(stable, 'Output formatting requirement: {{RenderingGuide}}\n\n今天是 {{CurrentDate}}。');
+    assert.equal(stabilizeBubbleThemePromptTime('现在 {{CurrentDateTime}}'), '现在 {{CurrentDate}}');
+    assert.equal(stabilizeBubbleThemePromptTime('no time here'), 'no time here');
+    assert.equal(stabilizeBubbleThemePromptTime(null), null);
 });

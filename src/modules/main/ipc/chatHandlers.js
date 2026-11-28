@@ -9,6 +9,7 @@ const { resolvePromptMessageSet } = require('../utils/promptVariableResolver');
 const { loadBundledEmoticonPromptData } = require('../emoticons/bundledCatalog');
 const {
     DEFAULT_AGENT_BUBBLE_THEME_PROMPT,
+    stabilizeBubbleThemePromptTime,
     DEFAULT_FOLLOW_UP_PROMPT_TEMPLATE,
     DEFAULT_TOPIC_TITLE_PROMPT_TEMPLATE,
     THINKING_CHAT_REASONING_EFFORTS,
@@ -385,9 +386,9 @@ function stripThoughtChains(messages) {
 }
 
 function applyAgentBubbleTheme(messages, injectionPrompt = DEFAULT_AGENT_BUBBLE_THEME_PROMPT) {
-    const normalizedPrompt = typeof injectionPrompt === 'string' && injectionPrompt.trim()
+    const normalizedPrompt = stabilizeBubbleThemePromptTime(typeof injectionPrompt === 'string' && injectionPrompt.trim()
         ? injectionPrompt.trim()
-        : DEFAULT_AGENT_BUBBLE_THEME_PROMPT;
+        : DEFAULT_AGENT_BUBBLE_THEME_PROMPT);
     if (!normalizedPrompt) {
         return messages;
     }

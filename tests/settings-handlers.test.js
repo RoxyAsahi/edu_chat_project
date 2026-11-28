@@ -335,7 +335,8 @@ test('preview-final-system-prompt appends the default bubble theme when saved pr
     assert.equal(result.preview.segments.bubbleTheme.source, 'default');
     assert.equal(result.preview.segments.bubbleTheme.appended, true);
     assert.match(result.preview.finalSystemPrompt, /Output formatting requirement:/);
-    assert.match(result.preview.finalSystemPrompt, /当前真实时间：\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
+    assert.match(result.preview.finalSystemPrompt, /今天是 \d{4}-\d{2}-\d{2}。/);
+    assert.doesNotMatch(result.preview.finalSystemPrompt, /\d{2}:\d{2}:\d{2}/);
     assert.equal(result.preview.finalSystemPrompt.includes('{{CurrentDateTime}}'), false);
 });
 

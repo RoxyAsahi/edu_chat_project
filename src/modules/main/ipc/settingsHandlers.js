@@ -9,6 +9,7 @@ const {
 } = require('../utils/promptVariableResolver');
 const {
     DEFAULT_AGENT_BUBBLE_THEME_PROMPT,
+    stabilizeBubbleThemePromptTime,
     DEFAULT_EMOTICON_PROMPT,
 } = require('../utils/settingsSchema');
 const { loadBundledEmoticonPromptData } = require('../emoticons/bundledCatalog');
@@ -229,9 +230,9 @@ function mergePreviewSettings(baseSettings = {}, overrideSettings = {}) {
 }
 
 function applyAgentBubbleTheme(messages, injectionPrompt = DEFAULT_AGENT_BUBBLE_THEME_PROMPT) {
-    const normalizedPrompt = typeof injectionPrompt === 'string' && injectionPrompt.trim()
+    const normalizedPrompt = stabilizeBubbleThemePromptTime(typeof injectionPrompt === 'string' && injectionPrompt.trim()
         ? injectionPrompt.trim()
-        : DEFAULT_AGENT_BUBBLE_THEME_PROMPT;
+        : DEFAULT_AGENT_BUBBLE_THEME_PROMPT);
     if (!normalizedPrompt) {
         return { messages, appended: false };
     }
