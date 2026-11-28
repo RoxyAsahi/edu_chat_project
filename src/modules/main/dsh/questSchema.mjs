@@ -27,6 +27,7 @@ export const INLINE_QUEST_CARD_PROTOCOL = [
     '{"type":"choice_scaffold","title":"…","conceptLabel":"…","prompt":"…","options":[{"id":"a","label":"A","text":"…","feedback":"…"},{"id":"b","label":"B","text":"…","feedback":"…"}],"correctOptionId":"b","explanation":"…","socraticHints":["…","…"]}',
     '```',
     '   或主动回忆卡 {"type":"active_recall","title":"…","conceptLabel":"…","prompt":"先在脑中作答再翻面","front":"问题","back":"答案"}。学生的选择会填入输入框由其确认后发送，回忆评分会进入 FSRS 复习队列。',
+    '   复习已有卡时（学生的请求里给了卡号），在 JSON 里加 "reviewCardId":"卡号"，原样照抄；问法可以换，评分会记回原卡。',
     '   conceptLabel 写这张卡考的知识点（10 字以内的短名，如“半径平方缩放”）；同一个知识点每次都用同一个名字，系统按它统计掌握度。',
     '   学生发来【变式练习】时：出一张同一 conceptLabel 的新题卡，换数字、情境或问法，但考的原理不变，也不要和原题只差一个字；先不讲解。',
     '   前测例外：学生要求“前测/先测一测”时，这条回复只出 3–5 张题卡（每张加 "pretest":true，从易到难、各考一个不同的 conceptLabel），题前一句话说明猜错也没关系，先不要讲解。',

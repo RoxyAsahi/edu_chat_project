@@ -83,6 +83,14 @@ export function localStudyDayKey(ts = Date.now()) {
  * Consecutive study days ending today, or ending yesterday when today has no
  * study yet (the streak is still alive until the day is over).
  */
+const MAX_CONFIDENCE_LOG = 20;
+const CONFIDENCE_LEVELS = new Set(['low', 'mid', 'high']);
+
+function normalizeConfidence(value) {
+    const level = String(value || '').trim().toLowerCase();
+    return CONFIDENCE_LEVELS.has(level) ? level : '';
+}
+
 export function computeStudyStreak(studyDays, now = Date.now()) {
     const days = new Set(Array.isArray(studyDays) ? studyDays : []);
     if (!days.size) return 0;
@@ -519,7 +527,14 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             throw new Error(`FSRS card not found: ${cardId}`);
         }
         const now = Date.now();
+        const confidence = normalizeConfidence(meta.confidence);
         const scheduled = scheduleReview(s.cards[idx], Number(rating), now);
+        if (confidence) {
+            // Pre-answer confidence next to the outcome, for calibration views.
+            const log = Array.isArray(scheduled.card.confidenceLog) ? scheduled.card.confidenceLog : [];
+            scheduled.card.confidenceLog = [...log, { at: now, confidence, rating: Number(rating) }]
+                .slice(-MAX_CONFIDENCE_LOG);
+        }
         s.cards[idx] = scheduled.card;
         s.xp = (s.xp || 0) + (Number(rating) >= 3 ? 15 : 5);
         markStudyDay(s, now);
@@ -536,6 +551,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             stability: scheduled.card.stability,
             difficulty: scheduled.card.difficulty,
             usedVariant: Boolean(meta.usedVariant),
+            ...(confidence ? { confidence } : {}),
         });
         return {
             ...scheduled.card,
@@ -548,6 +564,20 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     // recall cards): reuse ensureCardForConcept + reviewCard so they share the same
     // FSRS queue, telemetry and concept mastery as Quest-generated cards.
     async function recordStandaloneCard(params = {}) {
+        const rating = Math.min(4, Math.max(1, Math.round(Number(params.rating) || 1)));
+        const meta = { usedVariant: false, confidence: params.confidence };
+        const subjectParam = String(params.subject || '').trim();
+        // A known card id wins: the model may reword a /today question, and the
+        // rating still belongs to the card it came from.
+        const requestedId = String(params.cardId || '').trim();
+        if (requestedId) {
+            const s = await ensureLoaded();
+            const known = s.cards.find((c) => c.id === requestedId);
+            if (known) {
+                if (subjectParam && (!known.subject || known.subject === '综合')) known.subject = subjectParam;
+                return reviewCard(known.id, rating, meta);
+            }
+        }
         const front = String(params.front || '').trim();
         if (!front) {
             throw new Error('FSRS card requires front text.');
@@ -573,13 +603,13 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             conceptId,
             exactFront: Boolean(tag),
             conceptLabel: tag || title || front.slice(0, 20),
-            subject: String(params.subject || '').trim() || undefined,
+            subject: subjectParam || undefined,
             front,
             back,
             sourceCitation: String(params.sourceCitation || '').trim() || undefined,
         });
-        const rating = Math.min(4, Math.max(1, Math.round(Number(params.rating) || 1)));
-        return reviewCard(card.id, rating, { usedVariant: false });
+        if (subjectParam && (!card.subject || card.subject === '综合')) card.subject = subjectParam;
+        return reviewCard(card.id, rating, meta);
     }
 
     /**

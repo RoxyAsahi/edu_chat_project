@@ -351,3 +351,11 @@ test('the card never steals focus from the composer', async () => {
     click('[data-confidence="high"]');
     assert.equal(doc.activeElement, input);
 });
+
+test('reviewCardId survives normalization and defaults to empty', async () => {
+    const { normalizeInlineQuestCard } = await loadInline();
+    const withId = normalizeInlineQuestCard({ type: 'active_recall', title: 't', front: 'Q', back: 'A', reviewCardId: ' seed_fsrs_a ' });
+    assert.equal(withId.card.reviewCardId, 'seed_fsrs_a');
+    const without = normalizeInlineQuestCard({ type: 'active_recall', title: 't', front: 'Q', back: 'A' });
+    assert.equal(without.card.reviewCardId, '');
+});

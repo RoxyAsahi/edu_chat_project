@@ -53,3 +53,11 @@ test('buildDailySessionRequest lists the plan and asks for one card at a time', 
     assert.match(text, /每次只出一张 quest-card/);
     assert.match(buildDailySessionRequest(buildDailySessionPlan({})), /先问我想学什么/);
 });
+
+test('session request names each review card id so ratings go back to that card', async () => {
+    const { buildDailySessionPlan, buildDailySessionRequest } = await load();
+    const plan = buildDailySessionPlan({ dueCards: [card('seed_fsrs_a', 'c1', 1)] });
+    const text = buildDailySessionRequest(plan);
+    assert.match(text, /（卡号 seed_fsrs_a）/);
+    assert.match(text, /"reviewCardId":"卡号"/);
+});

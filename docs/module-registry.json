@@ -402,6 +402,7 @@
         "tests/renderer-architecture-guardrails.test.js",
         "tests/renderer-p0-p3-enhancements.test.js",
         "tests/renderer-daily-session.test.js",
+        "tests/renderer-fsrs-card-recorder.test.js",
         "tests/renderer-lab-effectiveness-view.test.js"
       ]
     },

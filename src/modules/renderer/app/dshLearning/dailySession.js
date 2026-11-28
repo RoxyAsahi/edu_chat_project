@@ -98,7 +98,7 @@ export function buildDailySessionRequest(plan) {
     if (plan.reviews.length) {
         lines.push(`${n}. 复习 ${plan.reviews.length} 道（已按知识点交错排好，按这个顺序来）：`);
         plan.reviews.forEach((r, i) => {
-            lines.push(`   ${i + 1}) ${r.front}${r.conceptLabel ? `［${r.conceptLabel}］` : ''}`);
+            lines.push(`   ${i + 1}) ${r.front}${r.conceptLabel ? `［${r.conceptLabel}］` : ''}${r.cardId ? `（卡号 ${r.cardId}）` : ''}`);
         });
         n += 1;
     }
@@ -109,6 +109,6 @@ export function buildDailySessionRequest(plan) {
     if (plan.advance) {
         lines.push(`${n}. 学一点新的：「${plan.advance.label}」，先出一道题让我试试，再讲。`);
     }
-    lines.push('规则：先用 todo_write 把这几步列成今天的清单；复习题每次只出一张 quest-card，等我作答后再出下一张，不要一次全给；最后用两三句话总结今天哪里进步了、哪里还要再练。');
+    lines.push('规则：先用 todo_write 把这几步列成今天的清单；复习题每次只出一张 quest-card，等我作答后再出下一张，不要一次全给；复习题的 quest-card 里加 "reviewCardId":"卡号"（照抄上面的卡号，问法可以改写）；最后用两三句话总结今天哪里进步了、哪里还要再练。');
     return lines.join('\n');
 }

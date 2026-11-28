@@ -74,3 +74,39 @@ test('legacy state without seed tracking is not reseeded with deleted seeds', as
     const mem = await makePlugin(root, { skipDefaultSeed: false });
     assert.equal((await mem.getFsrsDashboard({})).allCards.length, 0);
 });
+
+test('recordStandaloneCard with a known cardId reviews that card instead of creating one', async () => {
+    const root = await tmp();
+    const mem = await makePlugin(root, { skipDefaultSeed: false });
+    const before = (await mem.getFsrsDashboard({})).allCards;
+    const target = before[0];
+    const reviewed = await mem.recordStandaloneCard({
+        cardId: target.id,
+        front: '完全被改写过的题面',
+        rating: 3,
+        confidence: 'high',
+    });
+    assert.equal(reviewed.id, target.id);
+    assert.equal(reviewed.reps, Number(target.reps || 0) + 1);
+    const after = (await mem.getFsrsDashboard({})).allCards;
+    assert.equal(after.length, before.length);
+    assert.deepEqual(after.find((c) => c.id === target.id).confidenceLog.map((e) => e.confidence), ['high']);
+});
+
+test('unknown cardId falls back to front matching and new cards keep the subject', async () => {
+    const root = await tmp();
+    const mem = await makePlugin(root, { skipDefaultSeed: true });
+    const first = await mem.recordStandaloneCard({ cardId: 'not_a_real_card', front: '光的折射定律是什么？', rating: 2, subject: '物理' });
+    assert.equal(first.subject, '物理');
+    assert.notEqual(first.id, 'not_a_real_card');
+    const again = await mem.recordStandaloneCard({ front: '光的折射定律是什么？', rating: 3, subject: '物理' });
+    assert.equal(again.id, first.id);
+    assert.equal((await mem.getFsrsDashboard({})).allCards.length, 1);
+});
+
+test('confidence outside low/mid/high is ignored', async () => {
+    const root = await tmp();
+    const mem = await makePlugin(root, { skipDefaultSeed: true });
+    const card = await mem.recordStandaloneCard({ front: '1+1=?', rating: 3, confidence: 'very sure' });
+    assert.equal(card.confidenceLog, undefined);
+});

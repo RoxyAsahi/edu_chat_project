@@ -198,6 +198,9 @@ export function normalizeInlineQuestCard(rawInput) {
         socraticHints: hints,
         explanation: cleanText(raw.explanation),
         pretest: raw.pretest === true,
+        // Set when the card re-asks an existing FSRS card (e.g. a /today review),
+        // so the rating goes back to that card even if the question was reworded.
+        reviewCardId: cleanText(raw.reviewCardId).slice(0, 120),
     };
 
     if (type === 'choice_scaffold') {
@@ -512,6 +515,7 @@ function bindCard(root, card) {
                 card: {
                     title: card.title,
                     conceptLabel: card.conceptTag,
+                    reviewCardId: card.reviewCardId,
                     front: card.prompt,
                     back: buildChoiceReviewBack(card),
                     rating: choiceFsrsRating({ isCorrect, attempts, confidence, hintsUsed: hintIndex }),
@@ -540,7 +544,7 @@ function bindCard(root, card) {
             root.querySelectorAll('[data-quest-action="rate"]').forEach((el) => { el.disabled = true; });
             btn.classList.add('is-chosen');
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
-                card: { title: card.title, conceptLabel: card.conceptTag, front: card.front, back: card.back, rating, confidence },
+                card: { title: card.title, conceptLabel: card.conceptTag, reviewCardId: card.reviewCardId, front: card.front, back: card.back, rating, confidence },
             });
             const cappedNote = rating < selfRating ? '看过提示，这次按“模糊”排期。' : '';
             if (rating <= 2 && !card.pretest) showVariantButton(root);

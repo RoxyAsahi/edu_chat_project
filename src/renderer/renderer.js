@@ -24,6 +24,7 @@ import { createSourceController } from '../modules/renderer/app/source/sourceCon
 import { createTopicTitleController } from '../modules/renderer/app/topicTitles/topicTitleController.js';
 import { createDshLearningController } from '../modules/renderer/app/dshLearning/dshLearningController.js';
 import { createCommandPaletteController } from '../modules/renderer/app/dshLearning/commandPaletteController.js';
+import { createFsrsCardRecorder } from '../modules/renderer/app/dshLearning/fsrsCardRecorder.js';
 import { createChatSearchController } from '../modules/renderer/app/chat/chatSearchController.js';
 import { createDeskpetMainBridge } from '../modules/renderer/app/deskpet/deskpetMainBridge.js';
 import { createArtifactCanvasController } from '../modules/renderer/app/artifacts/artifactCanvasController.js';
@@ -116,6 +117,7 @@ let dshComposerController = null;
 let followUpController = null;
 let topicTitleController = null;
 let dshLearningController = null;
+let fsrsCardRecorder = null;
 let commandPaletteController = null;
 let chatSearchController = null;
 let artifactCanvasController = null;
@@ -345,14 +347,11 @@ flashcardController = createFlashcardController({
     closeNoteDetail: (...args) => notesController?.closeNoteDetail?.(...args),
     renderNotesPanel: (...args) => notesController?.renderNotesPanel?.(...args),
     recordRecall: async (card, note) => {
-        const session = getSessionSlice();
-        const result = await chatAPI.dshFsrsRecordCard?.({
-            agentId: note?.agentId || session.currentSelectedItem?.id || '',
-            topicId: note?.topicId || session.currentTopicId || '',
-            ...card,
+        return recordFsrsCard(card, {
+            agentId: note?.agentId || '',
+            topicId: note?.topicId || '',
+            defaultTitle: '笔记回忆卡',
         });
-        void dshLearningController?.refreshDueBadge?.();
-        return result;
     },
 });
 notesController = createNotesController({
@@ -691,17 +690,8 @@ artifactCanvasController = createArtifactCanvasController({
     },
     onSyncFSRSCard: async (card) => {
         try {
-            const session = getSessionSlice();
-            await chatAPI.dshFsrsRecordCard?.({
-                agentId: session.currentSelectedItem?.id || '',
-                topicId: session.currentTopicId || '',
-                cardId: card?.id || makeId('fsrs'),
-                title: card?.title || '随堂巩固卡',
-                front: card?.front || '',
-                back: card?.back || '',
-                rating: Number(card?.rating || 1),
-            });
-            void dshLearningController?.refreshDueBadge?.();
+            // Artifact card ids are local to one artifact, so they are not FSRS ids.
+            await recordFsrsCard({ ...card, reviewCardId: '' }, { defaultTitle: '随堂巩固卡' });
         } catch (_err) {
             // Non-blocking FSRS sync
         }
@@ -908,6 +898,17 @@ function getAppState() { return store.getState(); }
 function getSettingsSlice() { return getAppState().settings; }
 function getLayoutSlice() { return getAppState().layout; }
 function getSessionSlice() { return getAppState().session; }
+// Every learner-made FSRS card goes through here (subject, confidence, card id).
+function recordFsrsCard(card, options = {}) {
+    if (!fsrsCardRecorder) {
+        fsrsCardRecorder = createFsrsCardRecorder({
+            chatAPI,
+            getSession: getSessionSlice,
+            onRecorded: () => { void dshLearningController?.refreshDueBadge?.(); },
+        });
+    }
+    return fsrsCardRecorder(card, options);
+}
 function getComposerSlice() { return getAppState().composer; }
 function getPromptModule() { return getSettingsSlice().promptModule; }
 
@@ -2182,17 +2183,7 @@ function bindShellEvents() {
             el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
         },
         onCreateFsrsCard: async (card) => {
-            const session = getSessionSlice();
-            await chatAPI.dshFsrsRecordCard?.({
-                agentId: session.currentSelectedItem?.id || '',
-                topicId: session.currentTopicId || '',
-                cardId: makeId('fsrs'),
-                title: card?.title || '划词复习卡',
-                front: card?.front || '',
-                back: card?.back || '',
-                rating: Number(card?.rating || 1),
-            });
-            void dshLearningController?.refreshDueBadge?.();
+            await recordFsrsCard({ ...card, reviewCardId: '' }, { defaultTitle: '划词复习卡' });
         },
     });
     selectionActionBar.bindEvents();
@@ -2212,17 +2203,7 @@ function bindShellEvents() {
         const card = event.detail?.card;
         if (!card?.front) return;
         try {
-            const session = getSessionSlice();
-            await chatAPI.dshFsrsRecordCard?.({
-                agentId: session.currentSelectedItem?.id || '',
-                topicId: session.currentTopicId || '',
-                title: card.title || '对话回忆卡',
-                conceptLabel: card.conceptLabel || '',
-                front: card.front,
-                back: card.back || '',
-                rating: Number(card.rating || 1),
-            });
-            void dshLearningController?.refreshDueBadge?.();
+            await recordFsrsCard(card, { defaultTitle: '对话回忆卡' });
         } catch (_err) {
             // Non-blocking FSRS sync
         }
