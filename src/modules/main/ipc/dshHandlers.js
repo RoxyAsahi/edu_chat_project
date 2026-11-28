@@ -83,6 +83,28 @@ function initialize(context = {}) {
         return withRuntime('dsh:record-learning-event', (rt) => rt.memory.recordLearningEvent(params));
     });
 
+    // Closed-book self-test and focus session. Reads are open to any window;
+    // anything that changes the record comes only from the main window.
+    const memoryChannels = [
+        ['dsh:selftest-active', 'getActiveSelfTest', false],
+        ['dsh:selftest-list', 'listSelfTests', false],
+        ['dsh:selftest-create', 'createSelfTest', true],
+        ['dsh:selftest-save', 'saveSelfTest', true],
+        ['dsh:selftest-submit', 'submitSelfTest', true],
+        ['dsh:selftest-override', 'overrideSelfTest', true],
+        ['dsh:selftest-abandon', 'abandonSelfTest', true],
+        ['dsh:focus-active', 'getActiveFocus', true],
+        ['dsh:focus-start', 'startFocus', true],
+        ['dsh:focus-update', 'updateFocus', true],
+        ['dsh:focus-end', 'endFocus', true],
+    ];
+    for (const [channel, method, mainOnly] of memoryChannels) {
+        ipcMain.handle(channel, async (event, params = {}) => {
+            if (mainOnly && !isMainWindowSender(event)) return fail('只有主窗口可以修改学习记录。');
+            return withRuntime(channel, (rt) => rt.memory[method](params || {}));
+        });
+    }
+
     ipcMain.handle('dsh:review-fsrs-card', async (_event, params = {}) => (
         withRuntime('dsh:review-fsrs-card', async (rt) => {
             const card = await rt.memory.reviewCard(params.cardId, params.rating, {

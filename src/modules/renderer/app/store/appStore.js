@@ -190,6 +190,8 @@ function createInitialAppState() {
             pomodoroDurationMinutes: 25,
             pomodoroRemainingMs: 25 * 60 * 1000,
             pomodoroEndsAt: null,
+            focusSessionId: '',
+            focusGoal: '',
         },
         session: {
             agents: [],

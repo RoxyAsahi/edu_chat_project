@@ -120,7 +120,7 @@ test('a v2 state keeps its streak on upgrade: study days come from real reviews 
     const dash = await mem.getFsrsDashboard({});
     assert.equal(dash.streakDays, 3);
     const saved = JSON.parse(await fs.readFile(stateFile(root), 'utf8'));
-    assert.equal(saved.version, 3);
+    assert.equal(saved.version, 4);
     assert.equal(saved.xp, 120);
     assert.equal(saved.studyDays.length, 3);
 });

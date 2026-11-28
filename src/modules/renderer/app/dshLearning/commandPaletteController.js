@@ -220,6 +220,22 @@ export function createCommandPaletteController(deps = {}) {
             },
             {
                 group: '快捷指令',
+                title: '闭卷自测',
+                subtitle: '用自己的复习卡出一张限时小卷，交卷后看对错，答错的明天再练',
+                tag: '/exam',
+                icon: 'fact_check',
+                run: () => onExecuteSlashCommand('exam'),
+            },
+            {
+                group: '快捷指令',
+                title: '专注一轮',
+                subtitle: '开始 25 分钟专注计时，结束后看这一轮做了多少题',
+                tag: '/focus',
+                icon: 'timer',
+                run: () => onExecuteSlashCommand('focus'),
+            },
+            {
+                group: '快捷指令',
                 title: '打开智能防遗忘复习（FSRS-6）',
                 subtitle: '进入 FSRS 复习队列与概念掌握图谱',
                 tag: '/fsrs',

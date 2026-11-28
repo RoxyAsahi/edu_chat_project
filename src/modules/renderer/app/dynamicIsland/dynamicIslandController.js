@@ -119,16 +119,17 @@ function createDynamicIslandController(deps = {}) {
     }
 
     function getStatusPresentation(layout = getLayoutSlice(), currentTime = nowProvider()) {
+        const goal = String(layout.focusGoal || '').trim();
         if (layout.pomodoroStatus === 'running') {
             return {
-                eyebrow: '专注中',
+                eyebrow: goal ? `专注中 · ${goal}` : '专注中',
                 text: formatPomodoroRemaining(getPomodoroRemainingMs(layout, currentTime)),
                 isPlaceholder: false,
             };
         }
         if (layout.pomodoroStatus === 'paused') {
             return {
-                eyebrow: '已暂停',
+                eyebrow: goal ? `已暂停 · ${goal}` : '已暂停',
                 text: formatPomodoroRemaining(getPomodoroRemainingMs(layout, currentTime)),
                 isPlaceholder: false,
             };
@@ -244,6 +245,34 @@ function createDynamicIslandController(deps = {}) {
         return nextMinutes;
     }
 
+    // A round started with /focus has a saved record; its end is announced so it can be summed up.
+    function announceFocusEnd(layout, reason) {
+        const focusSessionId = String(layout.focusSessionId || '');
+        if (!focusSessionId) return false;
+        const EventCtor = windowObj.CustomEvent || globalThis.CustomEvent;
+        documentObj.dispatchEvent(new EventCtor('unistudy:focus-finished', {
+            detail: { focusSessionId, reason },
+        }));
+        return true;
+    }
+
+    /** Starts the timer for a /focus round with a known end time and goal. */
+    function startFocusRound({ focusSessionId = '', goal = '', minutes = 25, endsAt = null, status = 'running', remainingMs = null } = {}) {
+        const durationMinutes = clampPomodoroMinutes(minutes, 25);
+        const now = nowProvider().getTime();
+        const ends = Number.isFinite(Number(endsAt)) && Number(endsAt) > 0 ? Number(endsAt) : now + durationMinutes * 60 * 1000;
+        const paused = status === 'paused';
+        const left = paused && Number.isFinite(Number(remainingMs)) ? Math.max(0, Number(remainingMs)) : Math.max(0, ends - now);
+        patchLayout({
+            pomodoroStatus: paused ? 'paused' : 'running',
+            pomodoroDurationMinutes: durationMinutes,
+            pomodoroRemainingMs: left,
+            pomodoroEndsAt: paused ? null : ends,
+            focusSessionId: String(focusSessionId || ''),
+            focusGoal: String(goal || ''),
+        });
+    }
+
     function startPomodoro() {
         const durationMinutes = syncDurationFromInput();
         const now = nowProvider();
@@ -284,7 +313,10 @@ function createDynamicIslandController(deps = {}) {
             pomodoroStatus: 'idle',
             pomodoroRemainingMs: durationMs,
             pomodoroEndsAt: null,
+            focusSessionId: '',
+            focusGoal: '',
         });
+        announceFocusEnd(layout, 'reset');
     }
 
     function handleTick() {
@@ -300,9 +332,14 @@ function createDynamicIslandController(deps = {}) {
                 pomodoroStatus: 'idle',
                 pomodoroRemainingMs: getConfiguredDurationMs(layout),
                 pomodoroEndsAt: null,
+                focusSessionId: '',
+                focusGoal: '',
             });
             pulseIsland();
-            ui.showToastNotification?.('番茄钟结束了，休息一下吧。', 'success');
+            // A /focus round shows its own summary instead of the plain toast.
+            if (!announceFocusEnd(layout, 'timeout')) {
+                ui.showToastNotification?.('番茄钟结束了，休息一下吧。', 'success');
+            }
             render();
             return;
         }
@@ -442,6 +479,7 @@ function createDynamicIslandController(deps = {}) {
         resetPomodoro,
         resumePomodoro,
         setExpanded,
+        startFocusRound,
         startPomodoro,
         syncDurationFromInput,
         toggleExpanded,

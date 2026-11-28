@@ -73,6 +73,8 @@ const SVG_ICONS = Object.freeze({
     compact: '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/>',
     todo: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     attach: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+    exam: '<path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="m9 12 2 2 4-4"/><path d="M9 18h6"/>',
+    focus: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/>',
     emoticon: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
     study: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
     companion: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
@@ -191,6 +193,24 @@ const SLASH_COMMANDS = Object.freeze([
         alias: '/today',
         description: '把到期复习、薄弱点和一点新内容排成一节交错练习，填进输入框',
         icon: 'todo',
+    },
+    {
+        group: 'learning',
+        name: 'exam',
+        title: '闭卷自测',
+        alias: '/exam',
+        description: '用自己的复习卡出一张限时小卷，交卷后看对错并排好复习',
+        icon: 'exam',
+        acceptsArgs: true,
+    },
+    {
+        group: 'learning',
+        name: 'focus',
+        title: '专注一轮',
+        alias: '/focus',
+        description: '开一轮专注计时（默认 25 分钟），可写上这轮要做什么',
+        icon: 'focus',
+        acceptsArgs: true,
     },
     {
         group: 'learning',
@@ -652,6 +672,14 @@ export function createDshComposerController(deps = {}) {
         case 'feynman':
             documentObj.dispatchEvent(new CustomEvent('unistudy:open-feynman'));
             return true;
+        case 'exam':
+            documentObj.dispatchEvent(new CustomEvent('unistudy:open-selftest', {
+                detail: { subject: ctxParams.agentName || '', args },
+            }));
+            return true;
+        case 'focus':
+            documentObj.dispatchEvent(new CustomEvent('unistudy:start-focus', { detail: { args } }));
+            return true;
         case 'fsrs':
             onOpenFsrs?.();
             return true;
@@ -969,6 +997,8 @@ export function createDshComposerController(deps = {}) {
                 host.innerHTML = '';
             } else {
                 const unlockPending = store?.getState?.()?.composer?.studyModeUnlockNext === true;
+                // No full solutions while a closed-book test is open.
+                const examActive = store?.getState?.()?.composer?.examActive === true;
                 host.classList.remove('hidden');
                 host.innerHTML = `
                     <div class="dsh-study-mode-bar" data-study-mode-level="${escapeHtml(studyModeLevel)}">
@@ -977,9 +1007,9 @@ export function createDshComposerController(deps = {}) {
                         <button type="button" class="dsh-study-mode-bar__level" data-study-action="cycle-level" title="切换启发强度（循序启发 / 严格防代写）">
                             切至「${escapeHtml(studyModeLevel === 'strict' ? STUDY_MODE_LEVELS.gentle.label : STUDY_MODE_LEVELS.strict.label)}」
                         </button>
-                        <button type="button" class="dsh-study-mode-bar__level${unlockPending ? ' is-active' : ''}" data-study-action="unlock" aria-pressed="${unlockPending ? 'true' : 'false'}" title="下一条回复给出完整解析；这道题会在明天作为重做题回来">
+                        ${examActive ? '' : `<button type="button" class="dsh-study-mode-bar__level${unlockPending ? ' is-active' : ''}" data-study-action="unlock" aria-pressed="${unlockPending ? 'true' : 'false'}" title="下一条回复给出完整解析；这道题会在明天作为重做题回来">
                             ${unlockPending ? '下一条给完整解析（点击取消）' : '看完整解析（明天多一道重做题）'}
-                        </button>
+                        </button>`}
                         <button type="button" class="dsh-study-mode-bar__close" data-study-action="disable" title="关闭苏格拉底引导学" aria-label="关闭苏格拉底引导学">×</button>
                     </div>
                 `;

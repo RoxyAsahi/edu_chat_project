@@ -1,0 +1,172 @@
+const test = require('node:test');
+const assert = require('assert/strict');
+
+const loadModel = () => import('../src/modules/renderer/app/dshLearning/selfTestModel.js');
+const loadFocus = () => import('../src/modules/renderer/app/dshLearning/focusController.js');
+
+test('exam arguments: scope, count and minutes in any order; a bare number is the count', async () => {
+    const { parseExamArgs } = await loadModel();
+    assert.deepEqual(parseExamArgs('圆锥 8题 15分钟'), { scope: '圆锥', count: 8, minutes: 15 });
+    assert.deepEqual(parseExamArgs('20分钟 6道 一般过去时'), { scope: '一般过去时', count: 6, minutes: 20 });
+    assert.deepEqual(parseExamArgs('5'), { scope: '', count: 5, minutes: undefined });
+    assert.deepEqual(parseExamArgs(''), { scope: '', count: undefined, minutes: undefined });
+});
+
+test('focus arguments: start with minutes and goal, or stop, pause and resume', async () => {
+    const { parseFocusArgs } = await loadModel();
+    assert.deepEqual(parseFocusArgs('50 背单词'), { action: 'start', minutes: 50, goal: '背单词' });
+    assert.deepEqual(parseFocusArgs('30分钟'), { action: 'start', minutes: 30, goal: '' });
+    assert.deepEqual(parseFocusArgs('abc'), { action: 'start', minutes: undefined, goal: 'abc' });
+    assert.deepEqual(parseFocusArgs('结束'), { action: 'stop' });
+    assert.deepEqual(parseFocusArgs('暂停'), { action: 'pause' });
+    assert.deepEqual(parseFocusArgs('继续'), { action: 'resume' });
+});
+
+test('the countdown never goes negative and the screen reader hears each minute once', async () => {
+    const { formatRemaining, timerAnnouncement } = await loadModel();
+    assert.equal(formatRemaining(-5), '00:00');
+    assert.equal(formatRemaining(61000), '01:01');
+    let said = timerAnnouncement(180000, null);
+    assert.equal(said.text, '还剩 3 分钟。');
+    assert.equal(timerAnnouncement(179000, said.minute).text, '');
+    said = timerAnnouncement(60000, 2);
+    assert.match(said.text, /还剩 1 分钟.*自动交卷/);
+    assert.equal(timerAnnouncement(0, 1).text, '');
+});
+
+test('answered count needs an option for a choice and text for a recall question', async () => {
+    const { answeredCount } = await loadModel();
+    const paper = { items: [{ itemId: 'q1', type: 'choice' }, { itemId: 'q2', type: 'recall' }, { itemId: 'q3', type: 'recall' }] };
+    assert.equal(answeredCount(paper, { q1: { selectedIndex: 0 }, q2: { text: '  ' }, q3: { text: 'V=1/3πr²h', confidence: 'low' } }), 2);
+    assert.equal(answeredCount(paper, { q1: { confidence: 'high' } }), 0);
+});
+
+test('a result never says 0 分 and tells what to practise next', async () => {
+    const { buildResultSummary } = await loadModel();
+    const none = buildResultSummary({ total: 4, correctCount: 0, wrongCount: 4, unsureCount: 0 });
+    assert.doesNotMatch(`${none.headline}${none.detail}`, /0 ?分/);
+    assert.match(none.detail, /明天会再出现/);
+    assert.equal(buildResultSummary({ total: 3, correctCount: 3 }).tone, 'success');
+    assert.equal(buildResultSummary({ total: 5, correctCount: 2, wrongCount: 2, unsureCount: 1 }).headline, '答对 2 / 5');
+    assert.match(buildResultSummary({ total: 2, correctCount: 0, unsureCount: 2 }).headline, /先确认 2 道/);
+});
+
+test('the export and the retry request list what the student answered', async () => {
+    const { buildSelfTestMarkdown, buildRetryRequest } = await loadModel();
+    const paper = {
+        subject: '数学',
+        scope: '圆锥',
+        minutes: 10,
+        submittedAt: new Date(2026, 10, 29, 9).getTime(),
+        result: {
+            total: 2,
+            correctCount: 1,
+            wrongCount: 1,
+            items: [
+                { itemId: 'q1', type: 'choice', prompt: '圆锥体积？', options: ['1/3πr²h', 'πr²h'], response: { selectedIndex: 1 }, answer: '1/3πr²h', status: 'wrong', conceptLabel: '圆锥体积' },
+                { itemId: 'q2', type: 'recall', prompt: '母线是什么？', response: { text: '顶点到底面圆周的线段' }, answer: '顶点到底面圆周上任一点的线段', status: 'correct' },
+            ],
+        },
+    };
+    const md = buildSelfTestMarkdown(paper);
+    assert.match(md, /^# 闭卷自测 · 2026-11-29/);
+    assert.match(md, /## 第 1 题（答错）/);
+    assert.match(md, /我的答案：πr²h/);
+    assert.match(md, /正确答案：1\/3πr²h/);
+    const retry = buildRetryRequest(paper);
+    assert.match(retry, /1\. 圆锥体积？（圆锥体积）/);
+    assert.doesNotMatch(retry, /母线/);
+    assert.equal(buildRetryRequest({ result: { items: [paper.result.items[1]] } }), '');
+});
+
+test('the focus summary counts questions and says when it is not a study day yet', async () => {
+    const { buildFocusSummary } = await loadModel();
+    const long = buildFocusSummary({ goal: '背单词', result: { minutes: 25, questions: 6, correct: 5, studyDay: true, selfRating: 'done' } });
+    assert.equal(long.headline, '专注 25 分钟 · 背单词');
+    assert.match(long.detail, /做了 6 道题，答对 5 道/);
+    assert.equal(long.selfRatingText, '完成了');
+    const short = buildFocusSummary({ result: { minutes: 6, reason: 'reset', studyDay: false } });
+    assert.match(short.detail, /提前结束/);
+    assert.match(short.detail, /满 10 分钟才算学习日/);
+});
+
+function fakeFocusDeps(overrides = {}) {
+    const calls = [];
+    const state = { layout: { focusSessionId: '', pomodoroStatus: 'idle' }, composer: {} };
+    const toasts = [];
+    const islandCalls = [];
+    const chatAPI = {
+        dshStartFocus: async (p) => {
+            calls.push(['start', p]);
+            return { success: true, conflict: false, session: { id: 'f1', plannedMinutes: p.minutes || 25, goal: p.goal, endsAt: Date.now() + 60000, status: 'running' } };
+        },
+        dshUpdateFocus: async (p) => { calls.push(['update', p]); return { success: true }; },
+        dshEndFocus: async (p) => { calls.push(['end', p]); return { success: true, session: null }; },
+        dshGetActiveFocus: async () => ({ success: true, session: null, pendingSummary: null }),
+        ...overrides.chatAPI,
+    };
+    const store = {
+        getState: () => state,
+        patchState: (slice, patch) => { state[slice] = { ...state[slice], ...patch }; },
+        subscribe: () => () => {},
+    };
+    const island = {
+        startFocusRound: (p) => { islandCalls.push(['startFocusRound', p]); state.layout = { ...state.layout, focusSessionId: p.focusSessionId, pomodoroStatus: 'running' }; },
+        pausePomodoro: () => islandCalls.push(['pause']),
+        resumePomodoro: () => islandCalls.push(['resume']),
+        resetPomodoro: () => islandCalls.push(['reset']),
+    };
+    const ui = { showToastNotification: (m) => toasts.push(m) };
+    return { deps: { chatAPI, store, island, ui, documentObj: {}, windowObj: { confirm: overrides.confirm || (() => false) } }, calls, state, toasts, islandCalls };
+}
+
+test('/focus starts a saved round on the island and marks the composer as focusing', async () => {
+    const { createFocusController } = await loadFocus();
+    const f = fakeFocusDeps();
+    const ctrl = createFocusController(f.deps);
+    await ctrl.handleCommand('50 背单词');
+    assert.deepEqual(f.calls[0], ['start', { minutes: 50, goal: '背单词', restart: false }]);
+    assert.equal(f.islandCalls[0][1].focusSessionId, 'f1');
+    assert.equal(f.state.composer.focusActive, true);
+});
+
+test('starting while a round runs asks first; no means nothing changes', async () => {
+    const { createFocusController } = await loadFocus();
+    let asked = '';
+    const f = fakeFocusDeps({
+        confirm: (text) => { asked = text; return false; },
+        chatAPI: {
+            dshStartFocus: async (p) => ({ success: true, conflict: true, session: { id: 'old', status: 'running', endsAt: Date.now() + 9 * 60000 } }),
+        },
+    });
+    await createFocusController(f.deps).handleCommand('25');
+    assert.match(asked, /还剩 9 分钟，要重新开始吗？/);
+    assert.equal(f.islandCalls.length, 0);
+});
+
+test('stop, pause and resume without a round only explain; with one they drive the island', async () => {
+    const { createFocusController } = await loadFocus();
+    const f = fakeFocusDeps();
+    const ctrl = createFocusController(f.deps);
+    await ctrl.handleCommand('结束');
+    assert.equal(f.islandCalls.length, 0);
+    assert.match(f.toasts[0], /没有在专注/);
+    f.state.layout = { focusSessionId: 'f1', pomodoroStatus: 'running' };
+    await ctrl.handleCommand('暂停');
+    await ctrl.handleCommand('结束');
+    assert.deepEqual(f.islandCalls.map((c) => c[0]), ['pause', 'reset']);
+});
+
+test('pausing and resuming on the island is written to the record once per change', async () => {
+    const { createFocusController } = await loadFocus();
+    const f = fakeFocusDeps();
+    const ctrl = createFocusController(f.deps);
+    await ctrl.handleCommand('25');
+    ctrl.onLayoutChange({ focusSessionId: 'f1', pomodoroStatus: 'running' });
+    ctrl.onLayoutChange({ focusSessionId: 'f1', pomodoroStatus: 'paused' });
+    ctrl.onLayoutChange({ focusSessionId: 'f1', pomodoroStatus: 'paused' });
+    ctrl.onLayoutChange({ focusSessionId: 'f1', pomodoroStatus: 'running' });
+    await new Promise((r) => setImmediate(r));
+    const updates = f.calls.filter((c) => c[0] === 'update').map((c) => c[1].status);
+    assert.deepEqual(updates, ['paused', 'running']);
+});

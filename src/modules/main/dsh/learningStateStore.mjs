@@ -9,7 +9,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-export const LEARNING_STATE_VERSION = 3;
+export const LEARNING_STATE_VERSION = 4;
 export const MAX_STATE_BACKUPS = 7;
 export const STATE_BACKUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const BACKUP_PREFIX = 'learning-state-';
@@ -143,6 +143,7 @@ export async function restoreFromBackups(backupDir) {
  * v2 -> v3: studyDays did not exist (the old streak was a fixed number), so
  * the study days are rebuilt from the learner's own review times and
  * telemetry. Demo cards and boot events do not count.
+ * v3 -> v4: closed-book self-tests and focus sessions get their own lists.
  */
 export function migrateLearningState(state) {
     const version = Number(state.version) || 1;
@@ -153,6 +154,8 @@ export function migrateLearningState(state) {
     if (!state.questProgress || typeof state.questProgress !== 'object') state.questProgress = {};
     if (!Number.isFinite(Number(state.xp))) state.xp = 0;
     if (!Number.isFinite(Number(state.combo))) state.combo = 0;
+    if (!Array.isArray(state.selfTests)) state.selfTests = [];
+    if (!Array.isArray(state.focusSessions)) state.focusSessions = [];
 
     if (!Array.isArray(state.studyDays) || state.studyDays.length === 0) {
         const days = new Set();

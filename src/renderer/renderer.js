@@ -24,6 +24,9 @@ import { createSourceController } from '../modules/renderer/app/source/sourceCon
 import { createTopicTitleController } from '../modules/renderer/app/topicTitles/topicTitleController.js';
 import { createDshLearningController } from '../modules/renderer/app/dshLearning/dshLearningController.js';
 import { createCommandPaletteController } from '../modules/renderer/app/dshLearning/commandPaletteController.js';
+import { createSelfTestController } from '../modules/renderer/app/dshLearning/selfTestView.js';
+import { createFocusController } from '../modules/renderer/app/dshLearning/focusController.js';
+import { triggerTextFileDownload } from '../modules/renderer/app/artifacts/recallExportUtils.js';
 import {
     LEARNING_EVENT,
     createFsrsCardRecorder,
@@ -51,7 +54,7 @@ import {
     INLINE_QUEST_DRAFT_EVENT, INLINE_QUEST_FSRS_EVENT, buildPretestRequest, mergePretestDraft,
 } from '../modules/renderer/inlineQuestCards.js';
 import { INLINE_LAB_TELEMETRY_EVENT, createLabTelemetryThrottle } from '../modules/renderer/inlineLabTelemetry.js';
-import { buildSocraticStudyModeTemporaryMessages } from '../modules/renderer/app/composer/studyModeModel.js';
+import { buildStudyTurnTemporaryMessages } from '../modules/renderer/app/composer/studyModeModel.js';
 import { DEFAULT_AGENT_AVATAR, createWorkspaceController } from '../modules/renderer/app/workspace/workspaceController.js';
 import { buildSubjectCollectionMarkup, buildSubjectOverviewMarkup } from '../modules/renderer/app/workspace/workspaceOverview.js';
 import {
@@ -254,7 +257,7 @@ composerController = createComposerController({
     onTodoUpdate: (eventData) => dshComposerController?.handleTodoUpdate?.(eventData),
     onPlanModeUpdate: (eventData) => dshComposerController?.handlePlanModeUpdate?.(eventData),
     onTurnComplete: (eventData) => dshComposerController?.handleTurnComplete?.(eventData),
-    buildStudyModeTemporaryMessages: buildSocraticStudyModeTemporaryMessages,
+    buildStudyModeTemporaryMessages: buildStudyTurnTemporaryMessages,
 });
 followUpController = createFollowUpController({
     store,
@@ -523,6 +526,30 @@ chatSearchController = createChatSearchController({
     },
 });
 chatSearchController.bindGlobalShortcut();
+
+// Closed-book self-test (/exam) and focus round (/focus).
+createSelfTestController({
+    chatAPI,
+    store,
+    ui,
+    documentObj: document,
+    windowObj: window,
+    fillComposer: (text) => {
+        if (!el.messageInput) return;
+        el.messageInput.value = text;
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        el.messageInput.focus();
+    },
+    downloadText: (filename, content) => triggerTextFileDownload(filename, content, document, window, 'text/markdown;charset=utf-8;'),
+}).bind();
+createFocusController({
+    chatAPI,
+    store,
+    ui,
+    island: dynamicIslandController,
+    documentObj: document,
+    windowObj: window,
+}).bind();
 
 commandPaletteController = createCommandPaletteController({
     documentObj: document,

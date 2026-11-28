@@ -146,3 +146,40 @@ export function buildSocraticStudyModeTemporaryMessages(studyMode = {}) {
         ].join('\n'),
     }];
 }
+
+/**
+ * Extra system messages for a focus round or a closed-book test. A test turn
+ * never gets answers or hints; a focus turn is kept short and on topic.
+ * Returned alongside the guided-learning message, whether or not that is on.
+ */
+export function buildSessionGuardMessages(studyMode = {}) {
+    if (!studyMode) return [];
+    if (studyMode.exam === true) {
+        return [{
+            role: 'system',
+            content: [
+                '[UniStudy 闭卷自测进行中]',
+                '学生正在做闭卷自测。不要给出任何题目的答案、提示或解题步骤；',
+                '如果学生问题目相关的内容，温和地请学生先交卷，交卷后可以一起看错题。',
+            ].join('\n'),
+        }];
+    }
+    if (studyMode.focus === true) {
+        return [{
+            role: 'system',
+            content: [
+                '[UniStudy 专注学习中]',
+                '学生正在一轮专注学习里。回答简短切题，不展开闲聊，不主动推荐别的话题。',
+            ].join('\n'),
+        }];
+    }
+    return [];
+}
+
+/** Guided-learning message plus the focus or test guard, in that order. */
+export function buildStudyTurnTemporaryMessages(studyMode = {}) {
+    return [
+        ...buildSocraticStudyModeTemporaryMessages(studyMode),
+        ...buildSessionGuardMessages(studyMode),
+    ];
+}

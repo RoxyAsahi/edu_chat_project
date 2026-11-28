@@ -10,6 +10,15 @@ import {
     FSRS_VERSION,
 } from '../fsrsEngine.mjs';
 import {
+    buildSelfTestPaper,
+    stripPaperForRenderer,
+    gradeAnswer,
+    ratingFor,
+    clampFocusMinutes,
+    focusedMinutes,
+    focusCountsAsStudyDay,
+} from '../selfTest.mjs';
+import {
     CARD_TYPES,
     parseAndValidateQuest,
     buildQuestCompilerPrompt,
@@ -220,6 +229,8 @@ function buildDefaultLearningState({ skipSeed = false } = {}) {
         seededCardIds: cards.map((c) => c.id),
         seededConceptIds: concepts.map((c) => c.id),
         questProgress: {},
+        selfTests: [],
+        focusSessions: [],
         telemetryLog: [
             {
                 id: 'evt-seed-1',
@@ -554,8 +565,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         await writeJsonAtomic(stateFile, state);
     }
 
-    async function appendTelemetry(type, summary, payload = {}) {
-        const s = await ensureLoaded();
+    // In-memory parts of the writes below, so a self-test can grade several
+    // answers and save the file once.
+    function pushTelemetry(s, type, summary, payload = {}) {
         const entry = {
             id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             ts: Date.now(),
@@ -563,16 +575,29 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             summary,
             payload,
         };
+        if (!Array.isArray(s.telemetryLog)) s.telemetryLog = [];
         s.telemetryLog.push(entry);
         if (s.telemetryLog.length > 500) {
             s.telemetryLog = s.telemetryLog.slice(-500);
         }
+        return entry;
+    }
+
+    async function appendTelemetry(type, summary, payload = {}) {
+        const s = await ensureLoaded();
+        const entry = pushTelemetry(s, type, summary, payload);
         await saveState();
         return entry;
     }
 
     async function recordConceptOutcome(conceptId, isCorrect, meta = {}) {
         const s = await ensureLoaded();
+        const node = applyConceptOutcome(s, conceptId, isCorrect, meta);
+        await saveState();
+        return node;
+    }
+
+    function applyConceptOutcome(s, conceptId, isCorrect, meta = {}) {
         let node = s.concepts.find((c) => c.id === conceptId);
         if (!node) {
             node = {
@@ -600,7 +625,6 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             node.mastery = Number(Math.max(0.12, node.mastery * 0.76).toFixed(3));
         }
         node.lastPracticedAt = Date.now();
-        await saveState();
         return node;
     }
 
@@ -651,6 +675,12 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
     async function reviewCard(cardId, rating, meta = {}) {
         const s = await ensureLoaded();
+        const reviewed = applyReview(s, cardId, rating, meta);
+        await saveState();
+        return reviewed;
+    }
+
+    function applyReview(s, cardId, rating, meta = {}) {
         const idx = s.cards.findIndex((c) => c.id === cardId);
         if (idx === -1) {
             throw new Error(`FSRS card not found: ${cardId}`);
@@ -667,11 +697,11 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         s.cards[idx] = scheduled.card;
         s.xp = (s.xp || 0) + (Number(rating) >= 3 ? 15 : 5);
         markStudyDay(s, now);
-        await recordConceptOutcome(scheduled.card.conceptId, Number(rating) >= 3, {
+        applyConceptOutcome(s, scheduled.card.conceptId, Number(rating) >= 3, {
             label: scheduled.card.conceptLabel,
             subject: scheduled.card.subject,
         });
-        await appendTelemetry('fsrs.review', `FSRS 复习评分 ${rating} · ${scheduled.card.conceptLabel} (${scheduled.intervalLabel})`, {
+        pushTelemetry(s, 'fsrs.review', `FSRS 复习评分 ${rating} · ${scheduled.card.conceptLabel} (${scheduled.intervalLabel})`, {
             cardId: scheduled.card.id,
             conceptId: scheduled.card.conceptId,
             rating: Number(rating),
@@ -681,6 +711,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             difficulty: scheduled.card.difficulty,
             usedVariant: Boolean(meta.usedVariant),
             ...(confidence ? { confidence } : {}),
+            ...(meta.source ? { source: String(meta.source).slice(0, 40) } : {}),
         });
         return {
             ...scheduled.card,
@@ -1250,6 +1281,448 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         },
     }));
 
+    // ---- Closed-book self-test (/exam) ----------------------------------------
+    // The paper with its answers stays here; the renderer only sees the
+    // questions until the paper is handed in. Grading writes each question's
+    // own card once, and the whole result is saved in one write.
+
+    const MAX_SELF_TESTS_KEPT = 50;
+    const MAX_FOCUS_SESSIONS_KEPT = 100;
+
+    function selfTestList(s) {
+        if (!Array.isArray(s.selfTests)) s.selfTests = [];
+        return s.selfTests;
+    }
+
+    function focusList(s) {
+        if (!Array.isArray(s.focusSessions)) s.focusSessions = [];
+        return s.focusSessions;
+    }
+
+    function findPaper(s, examId) {
+        const id = String(examId || '');
+        return id ? selfTestList(s).find((p) => p.id === id) || null : null;
+    }
+
+    function subjectFilterFor(subject) {
+        const filter = String(subject || '').trim();
+        return (value) => {
+            if (!filter) return true;
+            const v = String(value || '').trim();
+            return !v || v === '综合' || subjectMatches(v, filter);
+        };
+    }
+
+    // Saves once; on failure the result stays in memory and goes out with the next save.
+    async function saveOrDefer() {
+        try {
+            await saveState();
+            return false;
+        } catch (error) {
+            console.warn('[unistudyMemory] saving the self-test result failed, keeping it in memory:', error?.message || error);
+            return true;
+        }
+    }
+
+    // A recall answer left unchecked counts as wrong once the next paper starts.
+    function finalizeUncheckedItems(s) {
+        for (const paper of selfTestList(s)) {
+            if (paper.status !== 'submitted' || !paper.result) continue;
+            for (const row of paper.result.items) {
+                if (row.status !== 'unsure' || row.applied) continue;
+                row.status = 'wrong';
+                row.selfChecked = false;
+                applySelfTestRow(s, paper, row);
+            }
+            recountResult(paper.result);
+        }
+    }
+
+    function applySelfTestRow(s, paper, row) {
+        if (row.applied) return;
+        const correct = row.status === 'correct';
+        const rating = ratingFor(correct, row.confidence);
+        let cardId = row.cardId;
+        if (!s.cards.some((c) => c.id === cardId)) {
+            if (correct) {
+                row.applied = true;
+                return;
+            }
+            // The card was deleted during the test: a wrong answer still comes back tomorrow.
+            const conceptId = row.conceptId || `selftest_${shortTextHash(row.prompt)}`;
+            const existing = s.cards.find((c) => c.conceptId === conceptId && c.front === row.prompt);
+            const card = existing || createFSRSCard({
+                id: `fsrs_${conceptId}_${Date.now().toString(36)}`,
+                conceptId,
+                conceptLabel: row.conceptLabel || row.prompt.slice(0, 20),
+                subject: row.subject || paper.subject || '综合',
+                front: row.prompt,
+                back: row.answer,
+            }, Date.now());
+            if (!existing) s.cards.unshift(card);
+            cardId = card.id;
+            row.cardId = cardId;
+        }
+        applyReview(s, cardId, rating, { confidence: row.confidence, source: 'selftest' });
+        row.rating = rating;
+        row.applied = true;
+    }
+
+    function recountResult(result) {
+        const rows = result.items;
+        result.correctCount = rows.filter((r) => r.status === 'correct').length;
+        result.wrongCount = rows.filter((r) => r.status === 'wrong').length;
+        result.unsureCount = rows.filter((r) => r.status === 'unsure').length;
+        result.total = rows.length;
+        return result;
+    }
+
+    function cleanAnswers(paper, answers) {
+        const out = {};
+        const warnings = [];
+        const itemIds = new Set(paper.items.map((i) => i.itemId));
+        for (const [itemId, raw] of Object.entries(answers && typeof answers === 'object' ? answers : {})) {
+            if (!itemIds.has(itemId)) {
+                warnings.push(itemId);
+                continue;
+            }
+            const value = raw && typeof raw === 'object' ? raw : {};
+            const entry = {};
+            if (Number.isInteger(Number(value.selectedIndex)) && value.selectedIndex !== null && value.selectedIndex !== '') {
+                entry.selectedIndex = Number(value.selectedIndex);
+            }
+            if (value.text !== undefined) entry.text = String(value.text ?? '').slice(0, 500);
+            const confidence = normalizeConfidence(value.confidence);
+            if (confidence) entry.confidence = confidence;
+            out[itemId] = entry;
+        }
+        return { answers: out, warnings };
+    }
+
+    function publicPaper(paper) {
+        const view = stripPaperForRenderer(paper);
+        if (paper.status === 'submitted' && paper.result) view.result = paper.result;
+        return view;
+    }
+
+    async function gradePaper(s, paper, { reason = 'submit' } = {}) {
+        const now = Date.now();
+        const rows = paper.items.map((item) => {
+            const response = paper.answers?.[item.itemId] || {};
+            const status = gradeAnswer(item, response);
+            return {
+                itemId: item.itemId,
+                cardId: item.cardId,
+                conceptId: item.conceptId,
+                conceptLabel: item.conceptLabel,
+                subject: item.subject,
+                prompt: item.prompt,
+                answer: item.answer,
+                type: item.type,
+                ...(item.type === 'choice' ? { options: item.options, correctIndex: item.correctIndex } : {}),
+                response,
+                confidence: normalizeConfidence(response.confidence),
+                blank: item.type === 'choice'
+                    ? !Number.isInteger(response.selectedIndex)
+                    : !String(response.text || '').trim(),
+                status,
+                applied: false,
+            };
+        });
+        const result = recountResult({ items: rows, submittedAt: now, reason });
+        for (const row of rows) {
+            if (row.status !== 'unsure') applySelfTestRow(s, paper, row);
+        }
+        paper.status = 'submitted';
+        paper.submittedAt = now;
+        paper.result = result;
+        markStudyDay(s, now);
+        pushTelemetry(s, 'exam.finished', `闭卷自测 · ${result.correctCount}/${result.total} 题答对`, {
+            examId: paper.id,
+            subject: paper.subject || '',
+            scope: paper.scope || '',
+            total: result.total,
+            correct: result.correctCount,
+            unsure: result.unsureCount,
+            reason,
+        });
+        return result;
+    }
+
+    // An active paper whose time is up is handed in with the answers saved so far.
+    async function settleExpiredPaper(s, now = Date.now()) {
+        const active = selfTestList(s).find((p) => p.status === 'active');
+        if (!active || Number(active.endsAt) > now) return null;
+        await gradePaper(s, active, { reason: 'timeout' });
+        const saveDeferred = await saveOrDefer();
+        return { paper: publicPaper(active), saveDeferred };
+    }
+
+    async function createSelfTest(params = {}) {
+        const s = await ensureLoaded();
+        const now = Date.now();
+        const expired = await settleExpiredPaper(s, now);
+        const active = selfTestList(s).find((p) => p.status === 'active');
+        if (active) return { resumed: true, paper: publicPaper(active) };
+
+        finalizeUncheckedItems(s);
+        const today = localStudyDayKey(now);
+        const avoidCardIds = selfTestList(s)
+            .filter((p) => localStudyDayKey(p.createdAt) === today)
+            .flatMap((p) => p.items.map((i) => i.cardId));
+        const subject = String(params.subject || '').trim().slice(0, 60);
+        const built = buildSelfTestPaper(s.cards, {
+            id: `exam_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            now,
+            subject,
+            inSubject: params.allSubjects ? () => true : subjectFilterFor(subject),
+            scope: String(params.scope || '').slice(0, 40),
+            count: params.count,
+            minutes: params.minutes,
+            excludeDemo: true,
+            avoidCardIds,
+        });
+        if (built.isEmpty) return { ...built, ...(expired ? { expired } : {}) };
+        const paper = { ...built, subject, status: 'active', answers: {} };
+        selfTestList(s).push(paper);
+        if (s.selfTests.length > MAX_SELF_TESTS_KEPT) s.selfTests = s.selfTests.slice(-MAX_SELF_TESTS_KEPT);
+        pushTelemetry(s, 'exam.started', `开始闭卷自测 · ${paper.items.length} 题 · ${paper.minutes} 分钟`, {
+            examId: paper.id,
+            subject,
+            scope: paper.scope,
+            total: paper.items.length,
+            minutes: paper.minutes,
+        });
+        await saveState();
+        return { resumed: false, paper: publicPaper(paper), ...(expired ? { expired } : {}) };
+    }
+
+    async function getActiveSelfTest() {
+        const s = await ensureLoaded();
+        const expired = await settleExpiredPaper(s);
+        if (expired) return { paper: null, expired };
+        const active = selfTestList(s).find((p) => p.status === 'active');
+        return { paper: active ? publicPaper(active) : null };
+    }
+
+    async function saveSelfTest(params = {}) {
+        const s = await ensureLoaded();
+        const paper = findPaper(s, params.examId);
+        if (!paper) throw new Error('没有找到这份自测。');
+        if (paper.status !== 'active') return { saved: false, status: paper.status };
+        const { answers, warnings } = cleanAnswers(paper, params.answers);
+        paper.answers = { ...(paper.answers || {}), ...answers };
+        paper.savedAt = Date.now();
+        await saveState();
+        return { saved: true, warnings };
+    }
+
+    async function submitSelfTest(params = {}) {
+        const s = await ensureLoaded();
+        const paper = findPaper(s, params.examId);
+        if (!paper) throw new Error('没有找到这份自测。');
+        if (paper.status === 'submitted') return { alreadySubmitted: true, paper: publicPaper(paper), saveDeferred: false };
+        if (paper.status === 'abandoned') return { abandoned: true, paper: publicPaper(paper) };
+        const { answers, warnings } = cleanAnswers(paper, params.answers);
+        paper.answers = { ...(paper.answers || {}), ...answers };
+        if (warnings.length) {
+            pushTelemetry(s, 'exam.warning', '交卷时收到不属于这份卷子的题目，已忽略', { examId: paper.id, itemIds: warnings.slice(0, 20) });
+        }
+        await gradePaper(s, paper, { reason: params.reason === 'timeout' ? 'timeout' : 'submit' });
+        const saveDeferred = await saveOrDefer();
+        return { alreadySubmitted: false, paper: publicPaper(paper), warnings, saveDeferred };
+    }
+
+    // The student marks an unchecked recall answer right or wrong; each question once.
+    async function overrideSelfTest(params = {}) {
+        const s = await ensureLoaded();
+        const paper = findPaper(s, params.examId);
+        if (!paper || paper.status !== 'submitted' || !paper.result) throw new Error('这份自测还没有交卷。');
+        const row = paper.result.items.find((r) => r.itemId === params.itemId);
+        if (!row) throw new Error('这道题不在这份卷子里。');
+        if (row.applied) return { changed: false, paper: publicPaper(paper) };
+        row.status = params.correct === true ? 'correct' : 'wrong';
+        row.selfChecked = true;
+        applySelfTestRow(s, paper, row);
+        recountResult(paper.result);
+        const saveDeferred = await saveOrDefer();
+        return { changed: true, paper: publicPaper(paper), saveDeferred };
+    }
+
+    async function abandonSelfTest(params = {}) {
+        const s = await ensureLoaded();
+        const paper = findPaper(s, params.examId);
+        if (!paper) throw new Error('没有找到这份自测。');
+        if (paper.status !== 'active') return { abandoned: false, status: paper.status };
+        paper.status = 'abandoned';
+        paper.abandonedAt = Date.now();
+        // Leaving a test is not graded and writes no review.
+        pushTelemetry(s, 'exam.abandoned', '中途退出闭卷自测，不计分', { examId: paper.id });
+        await saveState();
+        return { abandoned: true };
+    }
+
+    async function listSelfTests(params = {}) {
+        const s = await ensureLoaded();
+        const limit = Math.max(1, Math.min(20, Number(params.limit) || 10));
+        return {
+            items: selfTestList(s).slice(-limit).reverse().map((p) => ({
+                id: p.id,
+                createdAt: p.createdAt,
+                status: p.status,
+                subject: p.subject || '',
+                scope: p.scope || '',
+                total: p.items.length,
+                correct: p.result?.correctCount ?? null,
+            })),
+        };
+    }
+
+    // ---- Focus session (/focus) -------------------------------------------------
+
+    function publicFocus(session) {
+        if (!session) return null;
+        const { id, startedAt, plannedMinutes, goal, endsAt, status, pausedAt, remainingMs, endedAt, result } = session;
+        return { id, startedAt, plannedMinutes, goal, endsAt, status, pausedAt, remainingMs, endedAt, result: result || null };
+    }
+
+    // Questions answered during the focus, from the learner's own events.
+    function countFocusQuestions(s, from, to) {
+        let questions = 0;
+        let correct = 0;
+        for (const event of s.telemetryLog || []) {
+            const ts = Number(event?.ts);
+            if (!(ts >= from && ts <= to)) continue;
+            if (event.type === 'fsrs.review') {
+                questions += 1;
+                if (Number(event.payload?.rating) >= 3) correct += 1;
+            } else if (event.type === 'pretest.answer' || event.type === 'quest.answer') {
+                questions += 1;
+                if (event.payload?.isCorrect === true) correct += 1;
+            }
+        }
+        return { questions, correct };
+    }
+
+    function finishFocus(s, session, { reason = 'done', selfRating = '', now = Date.now() } = {}) {
+        const endAt = reason === 'timeout' ? Math.min(now, Number(session.endsAt) || now) : now;
+        const minutes = focusedMinutes(session, endAt);
+        const { questions, correct } = countFocusQuestions(s, Number(session.startedAt), endAt);
+        session.status = 'finished';
+        session.endedAt = endAt;
+        session.result = {
+            minutes,
+            questions,
+            correct,
+            accuracy: questions ? Math.round((correct / questions) * 100) : null,
+            reason,
+            selfRating: ['done', 'partial', 'none'].includes(selfRating) ? selfRating : '',
+            studyDay: focusCountsAsStudyDay(minutes),
+        };
+        // A focus that crosses midnight counts for the day it started.
+        if (session.result.studyDay) markStudyDay(s, Number(session.startedAt));
+        pushTelemetry(s, 'focus.finished', `专注 ${minutes} 分钟${session.goal ? ` · ${session.goal}` : ''}`, {
+            focusId: session.id,
+            minutes,
+            plannedMinutes: session.plannedMinutes,
+            goal: session.goal,
+            questions,
+            correct,
+            reason,
+        });
+        return session.result;
+    }
+
+    function settleOverdueFocus(s, now = Date.now()) {
+        const session = focusList(s).find((f) => f.status === 'running');
+        if (!session || Number(session.endsAt) > now) return null;
+        finishFocus(s, session, { reason: 'timeout', now });
+        return session;
+    }
+
+    async function startFocus(params = {}) {
+        const s = await ensureLoaded();
+        const now = Date.now();
+        settleOverdueFocus(s, now);
+        const current = focusList(s).find((f) => f.status === 'running' || f.status === 'paused');
+        if (current && params.restart !== true) {
+            await saveState();
+            return { conflict: true, session: publicFocus(current) };
+        }
+        if (current) {
+            current.status = 'replaced';
+            current.endedAt = now;
+        }
+        const plannedMinutes = clampFocusMinutes(params.minutes);
+        const session = {
+            id: `focus_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            startedAt: now,
+            plannedMinutes,
+            goal: String(params.goal || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+            endsAt: now + plannedMinutes * 60 * 1000,
+            status: 'running',
+            pausedMs: 0,
+            pausedAt: null,
+            summarySeen: false,
+        };
+        focusList(s).push(session);
+        if (s.focusSessions.length > MAX_FOCUS_SESSIONS_KEPT) s.focusSessions = s.focusSessions.slice(-MAX_FOCUS_SESSIONS_KEPT);
+        await saveState();
+        return { conflict: false, session: publicFocus(session) };
+    }
+
+    async function updateFocus(params = {}) {
+        const s = await ensureLoaded();
+        const session = focusList(s).find((f) => f.id === params.focusId);
+        if (!session) throw new Error('没有找到这次专注。');
+        if (session.status !== 'running' && session.status !== 'paused') return { session: publicFocus(session) };
+        const now = Date.now();
+        if (params.status === 'paused' && session.status === 'running') {
+            session.status = 'paused';
+            session.pausedAt = now;
+            session.remainingMs = Math.max(0, Number(session.endsAt) - now);
+        } else if (params.status === 'running' && session.status === 'paused') {
+            session.pausedMs = Number(session.pausedMs || 0) + Math.max(0, now - Number(session.pausedAt || now));
+            session.endsAt = now + Math.max(0, Number(session.remainingMs || 0));
+            session.status = 'running';
+            session.pausedAt = null;
+        }
+        await saveState();
+        return { session: publicFocus(session) };
+    }
+
+    async function endFocus(params = {}) {
+        const s = await ensureLoaded();
+        const session = focusList(s).find((f) => f.id === params.focusId);
+        if (!session) throw new Error('没有找到这次专注。');
+        if (session.status === 'finished') {
+            // Rating after the fact only fills in the self-rating.
+            if (params.selfRating && session.result && !session.result.selfRating) {
+                session.result.selfRating = ['done', 'partial', 'none'].includes(params.selfRating) ? params.selfRating : '';
+                await saveState();
+            }
+            session.summarySeen = true;
+            return { alreadyEnded: true, session: publicFocus(session) };
+        }
+        if (session.status === 'replaced') return { alreadyEnded: true, session: publicFocus(session) };
+        const reason = params.reason === 'timeout' ? 'timeout' : (params.reason === 'reset' ? 'reset' : 'done');
+        finishFocus(s, session, { reason, selfRating: params.selfRating });
+        session.summarySeen = true;
+        await saveState();
+        return { alreadyEnded: false, session: publicFocus(session) };
+    }
+
+    // The running focus, or the summary of one that ended while the app was closed (shown once).
+    async function getActiveFocus() {
+        const s = await ensureLoaded();
+        const overdue = settleOverdueFocus(s);
+        const current = focusList(s).find((f) => f.status === 'running' || f.status === 'paused');
+        const unseen = focusList(s).find((f) => f.status === 'finished' && f.summarySeen === false);
+        if (unseen) unseen.summarySeen = true;
+        if (overdue || unseen) await saveState();
+        return { session: publicFocus(current), pendingSummary: publicFocus(unseen) };
+    }
+
     ctx.provide('unistudyMemory');
     ctx.unistudyMemory = {
         ensureLoaded,
@@ -1262,6 +1735,17 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         recordConceptOutcome,
         rankMemories,
         appendTelemetry,
+        createSelfTest,
+        getActiveSelfTest,
+        saveSelfTest,
+        submitSelfTest,
+        overrideSelfTest,
+        abandonSelfTest,
+        listSelfTests,
+        startFocus,
+        updateFocus,
+        endFocus,
+        getActiveFocus,
         async getRawState() {
             return ensureLoaded();
         },

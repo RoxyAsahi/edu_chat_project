@@ -1005,12 +1005,15 @@ function createComposerController(deps = {}) {
         const studyModeState = {
             enabled: getComposerSlice()?.studyModeEnabled === true,
             level: getComposerSlice()?.studyModeLevel === 'strict' ? 'strict' : 'gentle',
+            // During /focus replies stay short; during a closed-book test no answers are given.
+            focus: getComposerSlice()?.focusActive === true,
+            exam: getComposerSlice()?.examActive === true,
         };
         // "看完整解析" applies to this one turn only. It is taken now so a second
         // send cannot reuse it, handed back if the request fails or is stopped,
         // and logged (with a redo card for tomorrow) only once the reply starts.
         let unlockPending = false;
-        if (studyModeState.enabled && getComposerSlice()?.studyModeUnlockNext === true) {
+        if (studyModeState.enabled && !studyModeState.exam && getComposerSlice()?.studyModeUnlockNext === true) {
             studyModeState.unlocked = true;
             unlockPending = true;
             patchComposer({ studyModeUnlockNext: false });
