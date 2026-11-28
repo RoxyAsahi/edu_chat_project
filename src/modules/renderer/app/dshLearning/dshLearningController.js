@@ -2147,7 +2147,7 @@ export function createDshLearningController(deps = {}) {
         const activeQuestId = stageMode !== 'chat' ? (questBundle?.quest?.id || '') : '';
         const artifacts = [
             { preset: 'elem_chicken_rabbit', questId: 'quest_elem_chicken_rabbit', icon: 'bird', tone: 'amber', title: '鸡兔同笼', meta: '小学' },
-            { preset: 'math_cone', questId: 'quest_math_cone', icon: 'cone_3d', tone: 'blue', title: '圆锥 3D', meta: '初中' },
+            { preset: 'math_cone', questId: 'quest_math_cone', icon: 'cone_3d', tone: 'blue', title: '圆锥 3D', meta: '小学' },
             { preset: 'physics_optics', questId: 'quest_physics_optics', icon: 'telescope', tone: 'cyan', title: '凸透镜光路', meta: '初中' },
             { preset: 'high_calculus', questId: 'quest_high_calculus', icon: 'chart_line', tone: 'indigo', title: '导数切线', meta: '高中' },
         ];

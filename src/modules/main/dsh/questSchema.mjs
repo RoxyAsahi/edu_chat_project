@@ -367,13 +367,13 @@ export const BUILTIN_TOPIC_QUESTS = {
     math_cone: {
         id: 'quest_math_cone',
         subject: '数学 · 立体几何',
-        grade: '七年级',
+        grade: '六年级',
         title: '圆锥体积的秘密：从 3D 实验到防坑排雷',
         description: '结合 UniStudy 3D 渲染沙盒与几何讲义编译：先动手验证缩放规律，再排雷直径陷阱与公式逆推。',
         sources: [
             {
                 docId: 'src_math_cone_pdf',
-                docName: '七年级几何讲义-圆锥与圆柱.pdf',
+                docName: '六年级数学讲义-圆柱与圆锥.pdf',
                 location: 'P.14 · 定理推导',
                 excerpt: '等底等高的圆锥体积是圆柱体积的三分之一：V = (1/3)πr²h。当高 h 不变、底面半径 r 扩大为原来的 k 倍时，体积扩大为原来的 k² 倍。',
             },
@@ -417,7 +417,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                         ],
                         requireExplorationBeforeCheck: true,
                         sourceRef: {
-                            docName: '七年级几何讲义-圆锥与圆柱.pdf',
+                            docName: '六年级数学讲义-圆柱与圆锥.pdf',
                             location: 'P.14 · 定理推导',
                             excerpt: '等底等高的圆锥体积是圆柱体积的三分之一：V = (1/3)πr²h。半径扩大 k 倍时底面积扩大 k² 倍。',
                         },
@@ -484,7 +484,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                         conceptLabel: '圆锥体积公式逆推',
                         assembleMode: 'formula',
                         sourceRef: {
-                            docName: '七年级几何讲义-圆锥与圆柱.pdf',
+                            docName: '六年级数学讲义-圆柱与圆锥.pdf',
                             location: 'P.14 · 定理推导',
                             excerpt: '逆求高时需先将体积乘 3 还原为等底等高圆柱体积，再除以底面积 S。',
                         },
@@ -520,7 +520,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                         conceptId: 'c_cone_ratio',
                         conceptLabel: '等底等高 1/3 关系',
                         sourceRef: {
-                            docName: '七年级几何讲义-圆锥与圆柱.pdf',
+                            docName: '六年级数学讲义-圆柱与圆锥.pdf',
                             location: 'P.14 · 定理推导',
                             excerpt: '将圆柱削成最大圆锥，削去部分体积占圆柱的 2/3，是圆锥体积的 2 倍。',
                         },
@@ -556,7 +556,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                         conceptId: 'c_cone_radius_sq',
                         conceptLabel: '半径平方缩放律 (r²)',
                         sourceRef: {
-                            docName: '七年级几何讲义-圆锥与圆柱.pdf',
+                            docName: '六年级数学讲义-圆柱与圆锥.pdf',
                             location: 'P.14 · 定理推导',
                             excerpt: '体积比等于半径平方比乘高的比：V甲/V乙 = (r甲/r乙)² × (h甲/h乙)。',
                         },
@@ -578,7 +578,7 @@ export const BUILTIN_TOPIC_QUESTS = {
     chinese_poetry: {
         id: 'quest_chinese_poetry',
         subject: '语文 · 古诗文精研',
-        grade: '六/七年级',
+        grade: '六年级',
         title: '期中古诗双璧：《迢迢牵牛星》与《十五夜望月》',
         description: '锚定资料书架《十五夜望月.png》与古诗复习讲义，专攻炼字赏析与形近字排雷。',
         sources: [
