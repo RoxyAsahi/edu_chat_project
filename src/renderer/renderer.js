@@ -34,7 +34,9 @@ import { createAudioOverviewArtifact } from '../modules/renderer/app/artifacts/a
 import { createExamBriefingArtifact } from '../modules/renderer/app/artifacts/examBriefingView.js';
 import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
 import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
-import { INLINE_QUEST_DRAFT_EVENT, INLINE_QUEST_FSRS_EVENT } from '../modules/renderer/inlineQuestCards.js';
+import {
+    INLINE_QUEST_DRAFT_EVENT, INLINE_QUEST_FSRS_EVENT, buildPretestRequest, mergePretestDraft,
+} from '../modules/renderer/inlineQuestCards.js';
 import { INLINE_LAB_TELEMETRY_EVENT, createLabTelemetryThrottle } from '../modules/renderer/inlineLabTelemetry.js';
 import { buildSocraticStudyModeTemporaryMessages } from '../modules/renderer/app/composer/studyModeModel.js';
 import { DEFAULT_AGENT_AVATAR, createWorkspaceController } from '../modules/renderer/app/workspace/workspaceController.js';
@@ -1529,6 +1531,7 @@ async function renderCurrentHistory() {
   <strong class="chat-empty-stage__title">在「${safeSubjectName}」开始深度学习</strong>
   <p class="chat-empty-stage__desc">右侧资料库可随时拖入课本、讲义或图片；输入 <code>/</code> 唤起 DeepSeek Harness 指令，输入 <code>@</code> 精准引用资料。</p>
   <div class="chat-empty-stage__chips">
+    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="${buildPretestRequest()}">先测一测再学</button>
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="请帮我按「核心概念 → 易错点 → 练习题」梳理这个主题的重点">梳理重点框架</button>
     <button type="button" class="chat-empty-stage__chip" data-empty-action="upload">上传本学科资料</button>
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="/goal ">设定学习目标</button>
@@ -2099,7 +2102,10 @@ function bindShellEvents() {
     document.addEventListener(INLINE_QUEST_DRAFT_EVENT, (event) => {
         const text = event.detail?.text;
         if (!text || !el.messageInput) return;
-        el.messageInput.value = text;
+        // Pretest cards collect one line each so the learner sends all results at once.
+        el.messageInput.value = event.detail?.pretestLine
+            ? mergePretestDraft(el.messageInput.value, event.detail.pretestLine)
+            : text;
         el.messageInput.focus();
         el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
     });

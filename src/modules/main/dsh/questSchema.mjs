@@ -28,6 +28,8 @@ export const INLINE_QUEST_CARD_PROTOCOL = [
     '```',
     '   或主动回忆卡 {"type":"active_recall","title":"…","conceptLabel":"…","prompt":"先在脑中作答再翻面","front":"问题","back":"答案"}。学生的选择会填入输入框由其确认后发送，回忆评分会进入 FSRS 复习队列。',
     '   conceptLabel 写这张卡考的知识点（10 字以内的短名，如“半径平方缩放”）；同一个知识点每次都用同一个名字，系统按它统计掌握度。',
+    '   前测例外：学生要求“前测/先测一测”时，这条回复只出 3–5 张题卡（每张加 "pretest":true，从易到难、各考一个不同的 conceptLabel），题前一句话说明猜错也没关系，先不要讲解。',
+    '   学生发回【前测结果】后：用两三句话说明起点，对答错或没把握的知识点调用 study_profile_patch（section=activeWeaknesses）记下，再按“先补缺口、跳过已会”的顺序开讲。',
 ].join('\n');
 
 // AI-written HTML labs ("播放" previews in chat) can report their state through

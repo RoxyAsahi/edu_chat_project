@@ -72,7 +72,39 @@ export function describeCalibration(confidence, success) {
 
 /** A first wrong pick gets a retry only when a retry is still a real choice. */
 export function allowsChoiceRetry(card) {
+    // Pretest cards diagnose the starting point, so the first pick counts.
+    if (card?.pretest) return false;
     return Array.isArray(card?.options) && card.options.length >= 3;
+}
+
+// Pretest ("先测一测"): several cards in one reply; each result is appended
+// as one numbered line under a shared header so the learner sends once.
+export const PRETEST_DRAFT_HEADER = '【前测结果】请根据下面的结果判断我的起点，再安排讲解顺序（全部做完再发送）';
+
+export function buildPretestRequest() {
+    return '我刚开始学一个新话题，请先给我做个前测：出 3–5 道从易到难的小题，覆盖不同知识点，先别讲解。我猜错也没关系，做完会把结果发给你。我想学的是：';
+}
+
+/** One result line for a finished pretest card. Pure for testing. */
+export function buildPretestLine(card, { isCorrect = false, confidence = '', rating = 0 } = {}) {
+    const concept = card.conceptTag ? `（${card.conceptTag}）` : '';
+    const level = confidenceLabel(confidence);
+    let result;
+    if (card.type === 'choice_scaffold') {
+        result = isCorrect ? '答对' : '答错';
+    } else {
+        result = RECALL_RATINGS.find((r) => r.rating === Number(rating))?.label || '忘了';
+    }
+    return `${card.title}${concept}：${result}${level ? `，作答前把握：${level}` : ''}`;
+}
+
+/** Appends a pretest line to the composer text, starting the list if needed. */
+export function mergePretestDraft(current, line) {
+    const text = String(current || '').trim();
+    if (!line) return text;
+    if (!text.startsWith(PRETEST_DRAFT_HEADER)) return `${PRETEST_DRAFT_HEADER}\n1. ${line}`;
+    const count = text.split('\n').filter((l) => /^\d+\. /.test(l)).length;
+    return `${text}\n${count + 1}. ${line}`;
 }
 
 /** FSRS rating (1-4) for a finished choice card. Pure for testing. */
@@ -147,6 +179,7 @@ export function normalizeInlineQuestCard(rawInput) {
         conceptTag: cleanText(typeof raw.conceptTag === 'string' ? raw.conceptTag : raw.conceptLabel).slice(0, 40),
         socraticHints: hints,
         explanation: cleanText(raw.explanation),
+        pretest: raw.pretest === true,
     };
 
     if (type === 'choice_scaffold') {
@@ -205,7 +238,7 @@ export function transformInlineQuestFences(text) {
 export function buildInlineQuestCardHtml(card) {
     const head = `
         <div class="unistudy-quest-card__head">
-            <span class="unistudy-quest-card__badge">${card.type === 'active_recall' ? '主动回忆' : '随堂小题'}</span>
+            <span class="unistudy-quest-card__badge">${card.pretest ? '前测' : (card.type === 'active_recall' ? '主动回忆' : '随堂小题')}</span>
             <span class="unistudy-quest-card__title">${escapeHtml(card.title)}</span>
         </div>
         <div class="unistudy-quest-card__prompt">${escapeHtml(card.type === 'active_recall' ? card.front : card.prompt)}</div>`;
@@ -389,16 +422,24 @@ function bindCard(root, card) {
             unlockHints(root);
             const detail = isCorrect ? (card.explanation || option?.feedback) : option?.feedback;
             const firstTry = isCorrect && attempts === 1;
+            const note = card.pretest
+                ? '已记进前测结果，全部做完再发送。猜错也有用，带着问题听讲记得更牢。'
+                : '已排进复习；你的作答已填进输入框，可修改后再发送。';
             setFeedback(
                 root,
-                `<strong>${isCorrect ? (firstTry ? '答对了' : '这次对了') : (attempts > 1 ? '两次都没选对' : '再想想')}</strong>${detail ? `：${escapeHtml(detail)}` : ''}${calibrationHtml(confidence, firstTry)}<div class="unistudy-quest-card__note">已排进复习；你的作答已填进输入框，可修改后再发送。</div>`,
+                `<strong>${isCorrect ? (firstTry ? '答对了' : '这次对了') : (attempts > 1 ? '两次都没选对' : '再想想')}</strong>${detail ? `：${escapeHtml(detail)}` : ''}${calibrationHtml(confidence, firstTry)}<div class="unistudy-quest-card__note">${note}</div>`,
                 isCorrect ? 'success' : 'warning',
             );
-            emit(documentObj, INLINE_QUEST_DRAFT_EVENT, {
-                text: buildChoiceDraftText(card, optionId, { confidence, attempts, firstWrongOptionId }),
-                card,
-                isCorrect,
-            });
+            if (card.pretest) {
+                const line = buildPretestLine(card, { isCorrect, confidence });
+                emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card, isCorrect });
+            } else {
+                emit(documentObj, INLINE_QUEST_DRAFT_EVENT, {
+                    text: buildChoiceDraftText(card, optionId, { confidence, attempts, firstWrongOptionId }),
+                    card,
+                    isCorrect,
+                });
+            }
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
                 card: {
                     title: card.title,
@@ -432,9 +473,19 @@ function bindCard(root, card) {
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
                 card: { title: card.title, conceptLabel: card.conceptTag, front: card.front, back: card.back, rating, confidence },
             });
+            const cappedNote = rating < selfRating ? '看过提示，这次按“模糊”排期。' : '';
+            if (card.pretest) {
+                const line = buildPretestLine(card, { confidence, rating });
+                emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card });
+                setFeedback(
+                    root,
+                    `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}<div class="unistudy-quest-card__note">已记进前测结果，全部做完再发送。</div>`,
+                    'success',
+                );
+                return;
+            }
             const draft = buildRecallDraftText(card, rating, { confidence });
             if (draft) emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: draft, card });
-            const cappedNote = rating < selfRating ? '看过提示，这次按“模糊”排期。' : '';
             setFeedback(
                 root,
                 `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}${draft ? '<div class="unistudy-quest-card__note">已把追问填进输入框，可修改后再发送。</div>' : ''}`,

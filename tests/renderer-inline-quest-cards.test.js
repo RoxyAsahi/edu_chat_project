@@ -78,6 +78,8 @@ test('inline protocol only advertises the types the renderer can mount', async (
     const { INLINE_QUEST_CARD_TYPES, INLINE_QUEST_CARD_PROTOCOL } = await loadSchema();
     assert.deepEqual([...INLINE_QUEST_TYPES].sort(), [...INLINE_QUEST_CARD_TYPES].sort());
     assert.match(INLINE_QUEST_CARD_PROTOCOL, /quest-card/);
+    assert.match(INLINE_QUEST_CARD_PROTOCOL, /"pretest":true/);
+    assert.match(INLINE_QUEST_CARD_PROTOCOL, /study_profile_patch/);
 });
 
 test('transformInlineQuestFences swaps valid fences and leaves invalid ones as code', async () => {
@@ -228,4 +230,47 @@ test('a conceptLabel from the model travels with the FSRS event', async () => {
     click('[data-confidence="high"]');
     click('[data-option-id="a"]');
     assert.equal(events.find((e) => e.kind === 'fsrs').card.conceptLabel, '合外力与加速度');
+});
+
+test('pretest helpers build one numbered result list across cards', async () => {
+    const {
+        buildPretestRequest, buildPretestLine, mergePretestDraft, PRETEST_DRAFT_HEADER, normalizeInlineQuestCard, allowsChoiceRetry,
+    } = await loadInline();
+    assert.match(buildPretestRequest(), /前测/);
+    const choice = normalizeInlineQuestCard({ ...threeOptionCard, pretest: true, conceptLabel: '合外力' }).card;
+    assert.equal(choice.pretest, true);
+    assert.equal(allowsChoiceRetry(choice), false, 'pretest picks count on the first try');
+    assert.equal(normalizeInlineQuestCard(choiceCard).card.pretest, false);
+
+    const first = buildPretestLine(choice, { isCorrect: false, confidence: 'high' });
+    assert.match(first, /合外力/);
+    assert.match(first, /答错，作答前把握：很有把握/);
+    const recall = normalizeInlineQuestCard({ ...recallCard, pretest: true }).card;
+    const second = buildPretestLine(recall, { rating: 3, confidence: 'low' });
+    assert.match(second, /记得/);
+
+    let draft = mergePretestDraft('随便写的草稿', first);
+    assert.ok(draft.startsWith(PRETEST_DRAFT_HEADER));
+    draft = mergePretestDraft(draft, second);
+    assert.match(draft, /\n1\. .*\n2\. /);
+});
+
+test('pretest cards emit result lines even for confident recalls', async () => {
+    const mod = await loadInline();
+    const { host, events, click } = mountInDom(mod, { ...recallCard, pretest: true });
+    assert.match(host.querySelector('.unistudy-quest-card__badge').textContent, /前测/);
+    click('[data-confidence="high"]');
+    click('[data-quest-action="reveal"]');
+    click('[data-rating="4"]');
+    const draft = events.find((e) => e.kind === 'draft');
+    assert.ok(draft, 'a confident pretest recall still reports a line');
+    assert.match(draft.pretestLine, /秒杀/);
+    assert.ok(events.find((e) => e.kind === 'fsrs'));
+
+    const choice = mountInDom(mod, { ...threeOptionCard, pretest: true });
+    choice.click('[data-confidence="low"]');
+    choice.click('[data-option-id="b"]');
+    const line = choice.events.find((e) => e.kind === 'draft');
+    assert.match(line.pretestLine, /答错/);
+    assert.equal(choice.events.find((e) => e.kind === 'fsrs').card.rating, 1);
 });
