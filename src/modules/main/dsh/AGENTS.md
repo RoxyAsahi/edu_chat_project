@@ -18,6 +18,7 @@
 | `src/modules/main/dsh/fsrsEngine.mjs` | FSRS-6 复习调度：调用 ts-fsrs（MIT）计算稳定性/难度/可提取率，保持 UniStudy 卡片字段不变，旧 FSRS-4.5 卡片下次复习时直接接续 | `scheduleReview`, `previewAllRatings`, `RATINGS`, `FSRS_VERSION`, `FSRS_FACTOR`, `FSRS_DECAY` 等 |
 | `src/modules/main/dsh/conceptMastery.mjs` | 知识点掌握度与“下一步学什么”：LLM 只给卡片打知识点标签（`conceptLabel`），掌握度按该知识点下各卡的当前可提取率（按复习次数加权、向先验 0.4 收缩）确定性计算，推荐顺序为到期复习 → 补薄弱前置 → 前置已掌握的新知识点 → 巩固中 | `computeConceptMastery`, `recommendNextSteps`, `formatNextStepsLine`, `conceptIdForLabel`, `normalizeConceptLabel`, `CONCEPT_STATUS`, `NEXT_STEP_KINDS` |
 | `src/modules/main/dsh/labEffectiveness.mjs` | 互动实验效果统计：只读现有遥测日志，按实验汇总操作次数、使用时长，以及用完后 20 分钟内的答题正确率，与没用实验时的正确率对比（相关性参考，样本少时明确标注），供检查器“会话轨迹”页展示 | `summarizeLabEffectiveness`, `LAB_EFFECTIVENESS_DEFAULTS` |
+| `src/modules/main/dsh/tutorBench.mjs` | 本地辅导质量基准：8 个固定的模拟学生场景（含学生催答案、前测、变式练习、按水平改写），用确定性规则检查每条回复是否泄露答案、是否先提问、篇幅是否一步一讲、题卡是否合法，不让模型给自己打分；由 `scripts/run-tutor-bench.mjs` 驱动 | `TUTOR_BENCH_SCENARIOS`, `scoreTutorReply`, `runTutorBench`, `formatTutorBenchReport`, `extractQuestCards` |
 | `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt`, `INLINE_QUEST_CARD_TYPES`, `INLINE_QUEST_CARD_PROTOCOL`（对话内联题卡协议，渲染层 `inlineQuestCards.js` 镜像其字段）, `INLINE_LAB_CARD_PREFIX`, `INLINE_LAB_TELEMETRY_PROTOCOL`, `formatInlineLabTelemetry`（对话内 HTML 实验遥测协议与摘要，cardId 以 `inline_lab:` 开头） |
 | `src/modules/main/dsh/tagMemoWave.mjs` | 中文分词、BM25 与标签共现波扩散算法（供记忆与 FSRS 标签共振复用） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
 | `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
@@ -25,7 +26,7 @@
 
 ## 核心契约
 
-- **CJS / ESM 边界**：仅 `bridge.js` 为 CommonJS，供 `src/main/main.js`、`chatHandlers.js`、`dshHandlers.js` 同步 `require`；其余 11 个 `.mjs` 文件严格使用 ESM 语法。
+- **CJS / ESM 边界**：仅 `bridge.js` 为 CommonJS，供 `src/main/main.js`、`chatHandlers.js`、`dshHandlers.js` 同步 `require`；其余 12 个 `.mjs` 文件严格使用 ESM 语法。
 - **共享 `studyServices`**：`runtime.mjs` 接收 `main.js` 注入的 `studyServices`，并在初始化后把 FSRS 卡片读取器注入 `studyServices.setFsrsProvider(...)`，打通 FSRS 与主动记忆检索/课后整理的双向耦合。
 - **工具目录同步**：`studyDomainPlugins.mjs` 暴露的 `study_topic_memo`、`study_profile_patch` 等工具参数与返回值契约需与 `src/modules/main/study/` 保持一致。
 
@@ -45,5 +46,5 @@
 ## 验证
 
 ```bash
-node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/dsh-fsrs-engine.test.js tests/dsh-concept-mastery.test.js tests/dsh-lab-effectiveness.test.js tests/cognitive-memory-v2.test.js
+node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/dsh-fsrs-engine.test.js tests/dsh-concept-mastery.test.js tests/dsh-lab-effectiveness.test.js tests/dsh-tutor-bench.test.js tests/cognitive-memory-v2.test.js
 ```

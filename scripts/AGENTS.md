@@ -39,6 +39,7 @@
 | `scripts/kb-real-service-validation.js` | `npm run test:kb:real` | 接入真实上游模型的资料书架联调验证 |
 | `scripts/perf-baseline.js` | `npm run perf:baseline` | 关键链路耗时基线采集 |
 | `scripts/run-competition-benchmark.mjs` | `npm run benchmark:dsh` | 竞赛评估与消融实验基准测试脚本 |
+| `scripts/run-tutor-bench.mjs` | `npm run bench:tutor` | 本地辅导质量基准：`--self-test` 自检评分规则，`--replay <file>` 回放已录回复做回归，`--live` 用 `UNISTUDY_BENCH_BASE_URL`/`_API_KEY`/`_MODEL` 调 OpenAI 兼容接口；报告与回复 JSONL 默认写到 `.tmp/tutor-bench/` |
 
 ## 核心契约
 
@@ -48,7 +49,7 @@
 ## 约定与不变量
 
 - `package.json` 中的 `verify:release` 门禁链：`ensure-preloads.js` → `test:main`（含 `repo-governance.test.js`）→ `test:renderer:logic` → `verify:ui`。
-- 除 `run-competition-benchmark.mjs` 外，其余脚本统一采用 CommonJS（`.js`），避免依赖未安装的全局工具。
+- 除 `run-competition-benchmark.mjs`、`run-tutor-bench.mjs` 外，其余脚本统一采用 CommonJS（`.js`），避免依赖未安装的全局工具。
 
 ## 反模式
 

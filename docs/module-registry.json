@@ -184,12 +184,14 @@
         "src/modules/main/dsh/fsrsEngine.mjs",
         "src/modules/main/dsh/conceptMastery.mjs",
         "src/modules/main/dsh/labEffectiveness.mjs",
-        "src/modules/main/dsh/questSchema.mjs"
+        "src/modules/main/dsh/questSchema.mjs",
+        "src/modules/main/dsh/tutorBench.mjs"
       ],
       "tests": [
         "tests/dsh-runtime.test.js",
         "tests/dsh-concept-mastery.test.js",
-        "tests/dsh-lab-effectiveness.test.js"
+        "tests/dsh-lab-effectiveness.test.js",
+        "tests/dsh-tutor-bench.test.js"
       ]
     },
     {
@@ -466,7 +468,8 @@
         "scripts/build-preloads.js",
         "scripts/ensure-preloads.js",
         "scripts/verify-governance.js",
-        "scripts/verify-ui.js"
+        "scripts/verify-ui.js",
+        "scripts/run-tutor-bench.mjs"
       ],
       "tests": [
         "tests/repo-governance.test.js",
