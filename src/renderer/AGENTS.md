@@ -39,6 +39,7 @@
 
 - 严禁在 `src/renderer/**` 引入 `electron`、`fs`、`child_process` 或 `src/modules/main/**`。
 - `tokens.css` 必须在浅色与 `body.dark-theme` 下成对定义语义色变量，确保所有新增卡片与 Canvas 在深浅色模式下对比度清晰。
+- 文字色 `--dsw-alias-label-secondary / tertiary / caption / dimmed` 在 base 与 layer 背景上都要达到 WCAG AA 4.5:1（浅色 caption 不低于 rgb(105,110,117)，深色 caption 不低于 rgb(150,156,166)）；调色前先算对比度，不要用 neutral-bluish-400/500 当正文或说明文字。
 - 头像临时预览 `agentAvatarPreviewObjectUrl` 必须在替换或清理时调用 `URL.revokeObjectURL`。
 
 ## 反模式
