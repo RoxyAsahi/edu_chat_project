@@ -5048,6 +5048,28 @@ body.dark-theme .cog-recall-item__signals span {
   color: var(--dsw-alias-state-warn-label);
 }
 
+.unistudy-quest-card__confidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.unistudy-quest-card__confidence-label {
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.unistudy-quest-card__calibration {
+  margin-top: 4px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.unistudy-quest-card__calibration[data-tone="warning"] {
+  color: var(--dsw-alias-state-warn-label);
+}
+
 .unistudy-quest-card__note {
   margin-top: 4px;
   color: var(--dsw-alias-label-tertiary);

@@ -1248,11 +1248,24 @@ async function main() {
             document.addEventListener(mod.INLINE_QUEST_DRAFT_EVENT, (e) => { draft = e.detail?.text || ''; }, { once: true });
             const composer = document.getElementById('messageInput');
             const composerBefore = composer ? composer.value : '';
-            item.querySelector('[data-quest-action="choose"][data-option-id="a"]')?.click();
-            item.querySelector('.unistudy-quest-card[data-quest-type="active_recall"] [data-quest-action="reveal"]')?.click();
+            // Keep probe answers out of the real FSRS queue (verify:ui runs on the user's data root).
+            let fsrsEvents = 0;
+            const swallowFsrs = (e) => { fsrsEvents += 1; e.stopImmediatePropagation(); };
+            window.addEventListener(mod.INLINE_QUEST_FSRS_EVENT, swallowFsrs, true);
+            const choice = item.querySelector('.unistudy-quest-card[data-quest-type="choice_scaffold"]');
+            const recall = item.querySelector('.unistudy-quest-card[data-quest-type="active_recall"]');
+            const optionsLockedBeforeConfidence = [...(choice?.querySelectorAll('.unistudy-quest-card__option') || [])].every((b) => b.disabled);
+            const revealLockedBeforeConfidence = Boolean(recall?.querySelector('[data-quest-action="reveal"]')?.disabled);
+            choice?.querySelector('[data-quest-action="confidence"][data-confidence="high"]')?.click();
+            choice?.querySelector('[data-quest-action="choose"][data-option-id="a"]')?.click();
+            const retryKeepsAnswerHidden = !choice?.querySelector('.unistudy-quest-card__option.is-correct') && !draft;
+            const hintUnlockedAfterTry = choice?.querySelector('[data-quest-action="hint"]')?.disabled === false;
+            choice?.querySelector('[data-quest-action="choose"][data-option-id="c"]')?.click();
+            recall?.querySelector('[data-quest-action="confidence"][data-confidence="mid"]')?.click();
+            recall?.querySelector('[data-quest-action="reveal"]')?.click();
+            window.removeEventListener(mod.INLINE_QUEST_FSRS_EVENT, swallowFsrs, true);
             item.scrollIntoView({ behavior: 'instant', block: 'end' });
             const cards = item.querySelectorAll('.unistudy-quest-card');
-            const choice = item.querySelector('.unistudy-quest-card[data-quest-type="choice_scaffold"]');
             const optionRects = [...(choice?.querySelectorAll('.unistudy-quest-card__option') || [])].map((b) => b.getBoundingClientRect());
             const cardRect = choice?.getBoundingClientRect();
             return {
@@ -1262,8 +1275,14 @@ async function main() {
                 correctMarked: Boolean(choice?.querySelector('.unistudy-quest-card__option.is-correct')),
                 feedbackShown: Boolean(choice?.querySelector('.unistudy-quest-card__feedback:not([hidden])')),
                 recallAnswerShown: Boolean(item.querySelector('.unistudy-quest-card__answer:not([hidden])')),
-                draftFilled: draft.includes('我选了 A'),
-                composerFilled: Boolean(composer) && composer.value.includes('我选了 A'),
+                optionsLockedBeforeConfidence,
+                revealLockedBeforeConfidence,
+                retryKeepsAnswerHidden,
+                hintUnlockedAfterTry,
+                choiceScheduled: fsrsEvents === 1,
+                calibrationShown: Boolean(choice?.querySelector('.unistudy-quest-card__calibration')),
+                draftFilled: draft.includes('我第一次选了 A') && draft.includes('很有把握'),
+                composerFilled: Boolean(composer) && composer.value.includes('我第二次选了 C'),
                 composerRestored: (() => { if (composer) { composer.value = composerBefore; composer.dispatchEvent(new Event('input', { bubbles: true })); } return true; })(),
                 optionsInsideCard: Boolean(cardRect) && optionRects.every((r) => r.left >= cardRect.left - 1 && r.right <= cardRect.right + 1),
                 optionsStacked: optionRects.every((r, i) => i === 0 || r.top >= optionRects[i - 1].bottom - 1),
@@ -1273,6 +1292,8 @@ async function main() {
         console.log('[verify:ui] Inline Quest card checks:', JSON.stringify(questMountChecks));
         if (!questMountChecks.mounted || questMountChecks.cardCount !== 2 || !questMountChecks.wrongMarked
             || !questMountChecks.correctMarked || !questMountChecks.feedbackShown || !questMountChecks.recallAnswerShown
+            || !questMountChecks.optionsLockedBeforeConfidence || !questMountChecks.revealLockedBeforeConfidence
+            || !questMountChecks.retryKeepsAnswerHidden || !questMountChecks.hintUnlockedAfterTry || !questMountChecks.calibrationShown || !questMountChecks.choiceScheduled
             || !questMountChecks.draftFilled || !questMountChecks.composerFilled || !questMountChecks.optionsInsideCard || !questMountChecks.optionsStacked
             || questMountChecks.overflowX > 4) {
             throw new Error(`Inline Quest card invariant failed: ${JSON.stringify(questMountChecks)}`);

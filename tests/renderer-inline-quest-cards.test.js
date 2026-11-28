@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('assert/strict');
+const { JSDOM } = require('jsdom');
 
 const loadInline = () => import('../src/modules/renderer/inlineQuestCards.js');
 const loadSchema = () => import('../src/modules/main/dsh/questSchema.mjs');
@@ -116,4 +117,106 @@ test('draft text helpers never produce auto-send protocol and skip confident rec
     assert.match(buildRecallDraftText(recall, 2), /模糊/);
     assert.equal(buildRecallDraftText(recall, 3), '');
     assert.equal(buildRecallDraftText(recall, 4), '');
+});
+
+test('calibration and FSRS rating helpers reward honest, unaided answers only', async () => {
+    const {
+        describeCalibration, choiceFsrsRating, recallFsrsRating, allowsChoiceRetry, confidenceLabel, normalizeInlineQuestCard,
+    } = await loadInline();
+    assert.equal(describeCalibration('high', false).tone, 'warning');
+    assert.match(describeCalibration('low', true).text, /比你以为的/);
+    assert.equal(describeCalibration('mid', true), null);
+    assert.equal(confidenceLabel('high'), '很有把握');
+
+    assert.equal(choiceFsrsRating({ isCorrect: false }), 1);
+    assert.equal(choiceFsrsRating({ isCorrect: true, confidence: 'high' }), 3);
+    assert.equal(choiceFsrsRating({ isCorrect: true, attempts: 2 }), 2);
+    assert.equal(choiceFsrsRating({ isCorrect: true, hintsUsed: 1 }), 2);
+    assert.equal(choiceFsrsRating({ isCorrect: true, confidence: 'low' }), 2);
+    assert.equal(recallFsrsRating(4, 0), 4);
+    assert.equal(recallFsrsRating(4, 1), 2);
+    assert.equal(recallFsrsRating(1, 1), 1);
+
+    assert.equal(allowsChoiceRetry(normalizeInlineQuestCard(choiceCard).card), false);
+    assert.equal(allowsChoiceRetry(normalizeInlineQuestCard(threeOptionCard).card), true);
+});
+
+const threeOptionCard = {
+    ...choiceCard,
+    options: [...choiceCard.options, { id: 'c', label: 'C', text: '无法确定', feedback: '合外力为零有确定结论。' }],
+};
+
+function mountInDom(mod, card) {
+    const dom = new JSDOM('<!doctype html><body><div id="host"></div></body>');
+    const { document } = dom.window;
+    const host = document.getElementById('host');
+    host.innerHTML = mod.transformInlineQuestFences(`${FENCE}quest-card\n${JSON.stringify(card)}\n${FENCE}`);
+    assert.equal(mod.mountInlineQuestCards(host), 1);
+    const events = [];
+    document.addEventListener(mod.INLINE_QUEST_DRAFT_EVENT, (e) => events.push({ kind: 'draft', ...e.detail }));
+    document.addEventListener(mod.INLINE_QUEST_FSRS_EVENT, (e) => events.push({ kind: 'fsrs', ...e.detail }));
+    const click = (selector) => {
+        const el = host.querySelector(selector);
+        assert.ok(el, `missing ${selector}`);
+        el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    };
+    return { host, events, click };
+}
+
+test('choice card: confidence first, hints after a try, one retry before the answer shows', async () => {
+    const mod = await loadInline();
+    const { host, events, click } = mountInDom(mod, threeOptionCard);
+    const hintBtn = host.querySelector('[data-quest-action="hint"]');
+    assert.ok([...host.querySelectorAll('.unistudy-quest-card__option')].every((b) => b.disabled));
+    assert.equal(hintBtn.disabled, true);
+
+    click('[data-option-id="b"]');
+    assert.equal(events.length, 0, 'options are locked until confidence is chosen');
+
+    click('[data-confidence="high"]');
+    assert.ok([...host.querySelectorAll('.unistudy-quest-card__option')].every((b) => !b.disabled));
+    assert.equal(hintBtn.disabled, true, 'hints stay locked before the first attempt');
+
+    click('[data-option-id="b"]');
+    assert.equal(events.length, 0, 'a first wrong pick does not finish the card');
+    assert.equal(host.querySelector('.unistudy-quest-card__option.is-correct'), null, 'correct option stays hidden');
+    assert.equal(hintBtn.disabled, false);
+
+    click('[data-quest-action="hint"]');
+    click('[data-option-id="a"]');
+    const draft = events.find((e) => e.kind === 'draft');
+    const fsrs = events.find((e) => e.kind === 'fsrs');
+    assert.match(draft.text, /第一次选了 B/);
+    assert.match(draft.text, /作答前我的把握：很有把握/);
+    assert.equal(fsrs.card.rating, 2);
+    assert.equal(fsrs.card.front, threeOptionCard.prompt);
+    assert.match(fsrs.card.back, /A\. 为零/);
+    assert.ok(host.querySelector('.unistudy-quest-card__option.is-correct'));
+    assert.ok(host.querySelector('.unistudy-quest-card__calibration'));
+});
+
+test('two-option choice card has no retry and flags confident mistakes', async () => {
+    const mod = await loadInline();
+    const { host, events, click } = mountInDom(mod, choiceCard);
+    click('[data-confidence="high"]');
+    click('[data-option-id="b"]');
+    const fsrs = events.find((e) => e.kind === 'fsrs');
+    assert.equal(fsrs.card.rating, 1);
+    assert.equal(host.querySelector('.unistudy-quest-card__calibration').dataset.tone, 'warning');
+    assert.match(events.find((e) => e.kind === 'draft').text, /原本很有把握/);
+});
+
+test('recall card: reveal waits for confidence and hints cap the rating', async () => {
+    const mod = await loadInline();
+    const { host, events, click } = mountInDom(mod, { ...recallCard, socraticHints: ['想想叶绿体结构'] });
+    assert.equal(host.querySelector('[data-quest-action="reveal"]').disabled, true);
+    click('[data-confidence="mid"]');
+    click('[data-quest-action="hint"]');
+    click('[data-quest-action="reveal"]');
+    assert.equal(host.querySelector('.unistudy-quest-card__answer').hidden, false);
+    click('[data-rating="4"]');
+    const fsrs = events.find((e) => e.kind === 'fsrs');
+    assert.equal(fsrs.card.rating, 2);
+    assert.equal(fsrs.card.confidence, 'mid');
+    assert.match(host.querySelector('.unistudy-quest-card__feedback').textContent, /看过提示/);
 });

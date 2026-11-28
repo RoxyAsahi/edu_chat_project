@@ -13,7 +13,15 @@
  * here and kept in sync by `tests/renderer-inline-quest-cards.test.js`).
  *
  * Answering never auto-sends: choices only fill the composer draft, and recall
- * ratings go to the existing DSH FSRS queue. Both are emitted as DOM events
+ * ratings go to the existing DSH FSRS queue.
+ *
+ * Learning guardrails (additive, card JSON unchanged):
+ *  - the learner first estimates their confidence; options / "显示答案" unlock
+ *    only after that, and feedback compares the estimate with the result;
+ *  - on choice cards hints unlock only after a first attempt, and a first wrong
+ *    pick (3+ options) gets one retry before the correct option is revealed;
+ *  - choice results are scheduled in FSRS too, and any retry or hint caps the
+ *    rating at "模糊" so a crutch never counts as a clean recall. Both are emitted as DOM events
  * (`unistudy:inline-quest-draft`, `unistudy:inline-quest-fsrs`) that the shell
  * wires to the composer and `chatAPI.dshFsrsRecordCard`.
  */
@@ -29,6 +37,56 @@ const RECALL_RATINGS = Object.freeze([
     { rating: 3, label: '记得' },
     { rating: 4, label: '秒杀' },
 ]);
+
+export const CONFIDENCE_LEVELS = Object.freeze([
+    { id: 'low', label: '没把握' },
+    { id: 'mid', label: '有点把握' },
+    { id: 'high', label: '很有把握' },
+]);
+
+export function confidenceLabel(id) {
+    return CONFIDENCE_LEVELS.find((level) => level.id === id)?.label || '';
+}
+
+/**
+ * Compares the learner's up-front estimate with what happened.
+ * @param {'low'|'mid'|'high'} confidence
+ * @param {boolean} success correct on the first try / recalled clearly
+ * @returns {{ tone: string, text: string } | null}
+ */
+export function describeCalibration(confidence, success) {
+    if (confidence === 'high' && !success) {
+        return { tone: 'warning', text: '你很有把握却没答好，这种“以为会了”的地方最值得补，已经排进复习。' };
+    }
+    if (confidence === 'low' && success) {
+        return { tone: 'success', text: '比你以为的掌握得好，下次可以多相信自己一点。' };
+    }
+    if (confidence === 'high' && success) {
+        return { tone: 'success', text: '判断很准，把握和结果一致。' };
+    }
+    if (confidence === 'low' && !success) {
+        return { tone: 'neutral', text: '你也觉得没把握，判断是准的，先把这个点弄懂。' };
+    }
+    return null;
+}
+
+/** A first wrong pick gets a retry only when a retry is still a real choice. */
+export function allowsChoiceRetry(card) {
+    return Array.isArray(card?.options) && card.options.length >= 3;
+}
+
+/** FSRS rating (1-4) for a finished choice card. Pure for testing. */
+export function choiceFsrsRating({ isCorrect, attempts = 1, confidence = '', hintsUsed = 0 } = {}) {
+    if (!isCorrect) return 1;
+    if (attempts > 1 || hintsUsed > 0 || confidence === 'low') return 2;
+    return 3;
+}
+
+/** Recall self-rating, capped at "模糊" when hints were used. */
+export function recallFsrsRating(rating, hintsUsed = 0) {
+    const value = Math.min(4, Math.max(1, Number(rating) || 1));
+    return hintsUsed > 0 ? Math.min(value, 2) : value;
+}
 
 function cleanText(value, fallback = '') {
     const s = typeof value === 'string' ? value.trim() : '';
@@ -149,10 +207,17 @@ export function buildInlineQuestCardHtml(card) {
         </div>
         <div class="unistudy-quest-card__prompt">${escapeHtml(card.type === 'active_recall' ? card.front : card.prompt)}</div>`;
 
+    const isChoice = card.type === 'choice_scaffold';
     const hints = card.socraticHints.length
-        ? `<button type="button" class="unistudy-quest-card__btn unistudy-quest-card__hint-btn" data-unistudy-ui-button="true" data-quest-action="hint">看提示</button>
+        ? `<button type="button" class="unistudy-quest-card__btn unistudy-quest-card__hint-btn" data-unistudy-ui-button="true" data-quest-action="hint" disabled>${isChoice ? '答一次后可看提示' : '看提示'}</button>
            <ol class="unistudy-quest-card__hints" hidden></ol>`
         : '';
+    const confidence = `
+        <div class="unistudy-quest-card__confidence">
+            <span class="unistudy-quest-card__confidence-label">${isChoice ? '作答前，先估一下把握：' : '翻答案前，先估一下把握：'}</span>
+            ${CONFIDENCE_LEVELS.map((level) => `<button type="button" class="unistudy-quest-card__btn" data-unistudy-ui-button="true"
+                data-quest-action="confidence" data-confidence="${level.id}">${level.label}</button>`).join('')}
+        </div>`;
 
     if (card.type === 'choice_scaffold') {
         const excerpt = card.contextExcerpt
@@ -160,11 +225,11 @@ export function buildInlineQuestCardHtml(card) {
             : '';
         const options = card.options.map((o) => `
             <button type="button" class="unistudy-quest-card__option" data-unistudy-ui-button="true"
-                data-quest-action="choose" data-option-id="${escapeHtml(o.id)}">
+                data-quest-action="choose" data-option-id="${escapeHtml(o.id)}" disabled>
                 <span class="unistudy-quest-card__option-label">${escapeHtml(o.label)}</span>
                 <span class="unistudy-quest-card__option-text">${escapeHtml(o.text)}</span>
             </button>`).join('');
-        return `${head}${excerpt}
+        return `${head}${excerpt}${confidence}
             <div class="unistudy-quest-card__options">${options}</div>
             <div class="unistudy-quest-card__feedback" hidden></div>
             <div class="unistudy-quest-card__actions">${hints}</div>`;
@@ -173,10 +238,10 @@ export function buildInlineQuestCardHtml(card) {
     const ratings = RECALL_RATINGS.map((r) => `
         <button type="button" class="unistudy-quest-card__btn" data-unistudy-ui-button="true"
             data-quest-action="rate" data-rating="${r.rating}">${r.label}</button>`).join('');
-    return `${head}
+    return `${head}${confidence}
         <div class="unistudy-quest-card__answer" hidden>${escapeHtml(card.back)}</div>
         <div class="unistudy-quest-card__actions">
-            <button type="button" class="unistudy-quest-card__btn" data-unistudy-ui-button="true" data-quest-action="reveal">显示答案</button>
+            <button type="button" class="unistudy-quest-card__btn" data-unistudy-ui-button="true" data-quest-action="reveal" disabled>显示答案</button>
             ${hints}
         </div>
         <div class="unistudy-quest-card__ratings" hidden>${ratings}</div>
@@ -184,20 +249,45 @@ export function buildInlineQuestCardHtml(card) {
 }
 
 /** Draft text the learner can edit before sending. Pure for testing. */
-export function buildChoiceDraftText(card, optionId) {
+export function buildChoiceDraftText(card, optionId, { confidence = '', attempts = 1, firstWrongOptionId = '' } = {}) {
     const option = card.options.find((o) => o.id === optionId);
     if (!option) return '';
     const isCorrect = optionId === card.correctOptionId;
-    const lines = [`【随堂小题】${card.title}`, `我选了 ${option.label}：${option.text}`];
-    lines.push(isCorrect
-        ? '我答对了，想确认一下我的思路是否完整。'
-        : '我答错了，请用苏格拉底方式帮我找出误区，先别直接告诉我答案。');
+    const lines = [`【随堂小题】${card.title}`];
+    const firstWrong = attempts > 1 ? card.options.find((o) => o.id === firstWrongOptionId) : null;
+    if (firstWrong) lines.push(`我第一次选了 ${firstWrong.label}：${firstWrong.text}`);
+    lines.push(`我${firstWrong ? '第二次' : ''}选了 ${option.label}：${option.text}`);
+    const level = confidenceLabel(confidence);
+    if (level) lines.push(`作答前我的把握：${level}`);
+    if (isCorrect && attempts > 1) {
+        lines.push('第二次才答对，想弄清楚我第一次错在哪里。');
+    } else if (isCorrect) {
+        lines.push('我答对了，想确认一下我的思路是否完整。');
+    } else if (confidence === 'high') {
+        lines.push('我答错了，而且原本很有把握。请用苏格拉底方式帮我找出是哪一步想错了，先别直接告诉我答案。');
+    } else {
+        lines.push('我答错了，请用苏格拉底方式帮我找出误区，先别直接告诉我答案。');
+    }
     return lines.join('\n');
 }
 
-export function buildRecallDraftText(card, rating) {
+export function buildRecallDraftText(card, rating, { confidence = '' } = {}) {
     if (Number(rating) > 2) return '';
-    return `【主动回忆】${card.title}\n「${card.front}」这题我${Number(rating) === 1 ? '没想起来' : '记得有点模糊'}，请换个角度帮我讲清楚，再给一道同类小练习。`;
+    const surprised = confidence === 'high' ? '我原本以为自己记得，' : '';
+    return `【主动回忆】${card.title}\n「${card.front}」这题${surprised}我${Number(rating) === 1 ? '没想起来' : '记得有点模糊'}，请换个角度帮我讲清楚，再给一道同类小练习。`;
+}
+
+function calibrationHtml(confidence, success) {
+    const result = describeCalibration(confidence, success);
+    return result
+        ? `<div class="unistudy-quest-card__calibration" data-tone="${result.tone}">${escapeHtml(result.text)}</div>`
+        : '';
+}
+
+function buildChoiceReviewBack(card) {
+    const correct = card.options.find((o) => o.id === card.correctOptionId);
+    const answer = correct ? `${correct.label}. ${correct.text}` : '';
+    return [answer, card.explanation].filter(Boolean).join('\n');
 }
 
 function emit(documentObj, name, detail) {
@@ -215,15 +305,42 @@ function setFeedback(root, html, tone) {
     fb.dataset.tone = tone;
 }
 
+function unlockHints(root) {
+    const btn = root.querySelector('[data-quest-action="hint"]');
+    if (!btn || btn.dataset.exhausted === 'true') return;
+    btn.disabled = false;
+    btn.textContent = '看提示';
+}
+
 function bindCard(root, card) {
     const documentObj = root.ownerDocument;
     let hintIndex = 0;
+    let confidence = '';
+    let attempts = 0;
+    let firstWrongOptionId = '';
     root.addEventListener('click', (event) => {
         const btn = event.target?.closest?.('[data-quest-action]');
         if (!btn || !root.contains(btn)) return;
         event.preventDefault();
         event.stopPropagation();
+        if (btn.disabled) return;
         const action = btn.dataset.questAction;
+
+        if (action === 'confidence') {
+            if (confidence) return;
+            confidence = btn.dataset.confidence || 'mid';
+            root.dataset.confidence = confidence;
+            root.querySelectorAll('[data-quest-action="confidence"]').forEach((el) => { el.disabled = true; });
+            btn.classList.add('is-chosen');
+            if (card.type === 'choice_scaffold') {
+                root.querySelectorAll('.unistudy-quest-card__option').forEach((el) => { el.disabled = false; });
+            } else {
+                const reveal = root.querySelector('[data-quest-action="reveal"]');
+                if (reveal) reveal.disabled = false;
+                unlockHints(root);
+            }
+            return;
+        }
 
         if (action === 'hint') {
             const list = root.querySelector('.unistudy-quest-card__hints');
@@ -233,32 +350,66 @@ function bindCard(root, card) {
             list.appendChild(li);
             list.hidden = false;
             hintIndex += 1;
-            if (hintIndex >= card.socraticHints.length) btn.disabled = true;
+            if (hintIndex >= card.socraticHints.length) {
+                btn.disabled = true;
+                btn.dataset.exhausted = 'true';
+            }
             return;
         }
 
         if (action === 'choose') {
-            if (root.dataset.answered === 'true') return;
-            root.dataset.answered = 'true';
+            if (!confidence || root.dataset.answered === 'true') return;
+            attempts += 1;
             const optionId = btn.dataset.optionId;
             const option = card.options.find((o) => o.id === optionId);
             const isCorrect = optionId === card.correctOptionId;
+
+            if (!isCorrect && attempts === 1 && allowsChoiceRetry(card)) {
+                firstWrongOptionId = optionId;
+                btn.disabled = true;
+                btn.classList.add('is-wrong', 'is-chosen');
+                unlockHints(root);
+                setFeedback(
+                    root,
+                    `<strong>再想想</strong>${option?.feedback ? `：${escapeHtml(option.feedback)}` : ''}<div class="unistudy-quest-card__note">还有一次机会${card.socraticHints.length ? '，可以先看提示' : ''}，再选一次。</div>`,
+                    'warning',
+                );
+                return;
+            }
+
+            root.dataset.answered = 'true';
             root.querySelectorAll('.unistudy-quest-card__option').forEach((el) => {
                 el.disabled = true;
                 if (el.dataset.optionId === card.correctOptionId) el.classList.add('is-correct');
             });
             btn.classList.add(isCorrect ? 'is-correct' : 'is-wrong', 'is-chosen');
+            unlockHints(root);
             const detail = isCorrect ? (card.explanation || option?.feedback) : option?.feedback;
+            const firstTry = isCorrect && attempts === 1;
             setFeedback(
                 root,
-                `<strong>${isCorrect ? '答对了' : '再想想'}</strong>${detail ? `：${escapeHtml(detail)}` : ''}<div class="unistudy-quest-card__note">已把你的作答填进输入框，可修改后再发送。</div>`,
+                `<strong>${isCorrect ? (firstTry ? '答对了' : '这次对了') : (attempts > 1 ? '两次都没选对' : '再想想')}</strong>${detail ? `：${escapeHtml(detail)}` : ''}${calibrationHtml(confidence, firstTry)}<div class="unistudy-quest-card__note">已排进复习；你的作答已填进输入框，可修改后再发送。</div>`,
                 isCorrect ? 'success' : 'warning',
             );
-            emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: buildChoiceDraftText(card, optionId), card, isCorrect });
+            emit(documentObj, INLINE_QUEST_DRAFT_EVENT, {
+                text: buildChoiceDraftText(card, optionId, { confidence, attempts, firstWrongOptionId }),
+                card,
+                isCorrect,
+            });
+            emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
+                card: {
+                    title: card.title,
+                    front: card.prompt,
+                    back: buildChoiceReviewBack(card),
+                    rating: choiceFsrsRating({ isCorrect, attempts, confidence, hintsUsed: hintIndex }),
+                    confidence,
+                },
+            });
             return;
         }
 
         if (action === 'reveal') {
+            if (!confidence) return;
             const answer = root.querySelector('.unistudy-quest-card__answer');
             const ratings = root.querySelector('.unistudy-quest-card__ratings');
             if (answer) answer.hidden = false;
@@ -270,17 +421,19 @@ function bindCard(root, card) {
         if (action === 'rate') {
             if (root.dataset.answered === 'true') return;
             root.dataset.answered = 'true';
-            const rating = Number(btn.dataset.rating) || 1;
+            const selfRating = Number(btn.dataset.rating) || 1;
+            const rating = recallFsrsRating(selfRating, hintIndex);
             root.querySelectorAll('[data-quest-action="rate"]').forEach((el) => { el.disabled = true; });
             btn.classList.add('is-chosen');
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
-                card: { title: card.title, front: card.front, back: card.back, rating },
+                card: { title: card.title, front: card.front, back: card.back, rating, confidence },
             });
-            const draft = buildRecallDraftText(card, rating);
+            const draft = buildRecallDraftText(card, rating, { confidence });
             if (draft) emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: draft, card });
+            const cappedNote = rating < selfRating ? '看过提示，这次按“模糊”排期。' : '';
             setFeedback(
                 root,
-                `已加入 FSRS 复习队列。${draft ? '<div class="unistudy-quest-card__note">已把追问填进输入框，可修改后再发送。</div>' : ''}`,
+                `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}${draft ? '<div class="unistudy-quest-card__note">已把追问填进输入框，可修改后再发送。</div>' : ''}`,
                 'success',
             );
         }
