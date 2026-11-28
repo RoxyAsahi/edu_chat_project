@@ -24,7 +24,12 @@ import { createSourceController } from '../modules/renderer/app/source/sourceCon
 import { createTopicTitleController } from '../modules/renderer/app/topicTitles/topicTitleController.js';
 import { createDshLearningController } from '../modules/renderer/app/dshLearning/dshLearningController.js';
 import { createCommandPaletteController } from '../modules/renderer/app/dshLearning/commandPaletteController.js';
-import { createFsrsCardRecorder } from '../modules/renderer/app/dshLearning/fsrsCardRecorder.js';
+import {
+    LEARNING_EVENT,
+    createFsrsCardRecorder,
+    createLearningEventRecorder,
+    learningEventFromQuestDraft,
+} from '../modules/renderer/app/dshLearning/fsrsCardRecorder.js';
 import { createChatSearchController } from '../modules/renderer/app/chat/chatSearchController.js';
 import { createDeskpetMainBridge } from '../modules/renderer/app/deskpet/deskpetMainBridge.js';
 import { createArtifactCanvasController } from '../modules/renderer/app/artifacts/artifactCanvasController.js';
@@ -914,6 +919,15 @@ function recordFsrsCard(card, options = {}) {
         });
     }
     return fsrsCardRecorder(card, options);
+}
+let learningEventRecorder = null;
+// Pretest answers, variant requests, AI-classmate corrections: kept in main, never blocking.
+function recordLearningEvent(event) {
+    if (!event) return;
+    if (!learningEventRecorder) {
+        learningEventRecorder = createLearningEventRecorder({ chatAPI, getSession: getSessionSlice });
+    }
+    void learningEventRecorder(event)?.catch?.(() => {});
 }
 function getComposerSlice() { return getAppState().composer; }
 function getPromptModule() { return getSettingsSlice().promptModule; }
@@ -2286,9 +2300,11 @@ function bindShellEvents() {
         el.messageInput.value = event.detail?.pretestLine
             ? mergePretestDraft(el.messageInput.value, event.detail.pretestLine)
             : text;
+        recordLearningEvent(learningEventFromQuestDraft(event.detail));
         el.messageInput.focus();
         el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
+    document.addEventListener(LEARNING_EVENT, (event) => recordLearningEvent(event.detail));
     document.addEventListener(INLINE_QUEST_FSRS_EVENT, async (event) => {
         const card = event.detail?.card;
         if (!card?.front) return;

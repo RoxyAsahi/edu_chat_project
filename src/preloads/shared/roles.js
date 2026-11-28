@@ -130,6 +130,7 @@ const SESSION_KEYS = [
     'dshGetFsrsDashboard',
     'dshReviewFsrsCard',
     'dshFsrsRecordCard',
+    'dshRecordLearningEvent',
     'dshRankCognitiveMemory',
     'dshForkTopicSession',
     'dshExportExperimentJsonl',

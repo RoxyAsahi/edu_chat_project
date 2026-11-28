@@ -233,6 +233,7 @@ function createSessionCatalog(ops) {
         dshGetFsrsDashboard: query((params) => ops.invoke('dsh:get-fsrs-dashboard', params)),
         dshReviewFsrsCard: query((params) => ops.invoke('dsh:review-fsrs-card', params)),
         dshFsrsRecordCard: query((params) => ops.invoke('dsh:fsrs-record-card', params)),
+        dshRecordLearningEvent: query((params) => ops.invoke('dsh:record-learning-event', params)),
         dshDeleteFsrsCards: query((params) => ops.invoke('dsh:delete-fsrs-cards', params)),
         dshRankCognitiveMemory: query((params) => ops.invoke('dsh:rank-cognitive-memory', params)),
         dshForkTopicSession: query((params) => ops.invoke('dsh:fork-topic-session', params)),

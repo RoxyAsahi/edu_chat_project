@@ -75,8 +75,30 @@ function defaultConceptNodes() {
         { id: 'c_phy_lens_virtual', label: '虚实像分界与光屏判据', subject: '物理', mastery: 0.48, attempts: 2, correct: 1, edges: [] },
         { id: 'c_elem_chicken_rabbit', label: '鸡兔同笼假设法模型', subject: '小学数学', mastery: 0.64, attempts: 2, correct: 1, edges: [] },
         { id: 'c_high_deriv_extremum', label: '导数变号与极值判定', subject: '高中数学', mastery: 0.45, attempts: 2, correct: 1, edges: [] },
-    ];
+    ].map((node) => ({ ...node, demo: true }));
 }
+
+const DEMO_CONCEPT_IDS = new Set(defaultConceptNodes().map((node) => node.id));
+
+/** Built-in example concept, not the learner's own practice. */
+export function isDemoConcept(node) {
+    return node?.demo === true;
+}
+
+/**
+ * Loose subject match: cards and concepts store the agent name as their subject
+ * ("演示案例 - 数学"), older ones a short name ("数学"). No filter matches all.
+ */
+export function subjectMatches(subject, filter) {
+    const want = String(filter || '').trim();
+    if (!want) return true;
+    const have = String(subject || '').trim();
+    if (!have) return false;
+    return have.includes(want) || want.includes(have);
+}
+
+const LEARNING_EVENT_TYPES = new Set(['pretest.answer', 'variant.requested', 'classmate.reviewed']);
+const MISCONCEPTION_TAG_MAX = 60;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_STUDY_DAYS_KEPT = 400;
@@ -135,6 +157,15 @@ function markStudyDay(s, now = Date.now()) {
 
 function isTruthyFlag(value) {
     return /^(1|true|yes|on)$/i.test(String(value ?? '').trim());
+}
+
+function addMisconceptionTag(card, tag) {
+    const clean = String(tag || '').replace(/\s+/g, ' ').trim().slice(0, MISCONCEPTION_TAG_MAX);
+    if (!card || !clean) return false;
+    const tags = Array.isArray(card.misconceptionTags) ? card.misconceptionTags : [];
+    if (tags.includes(clean)) return false;
+    card.misconceptionTags = [...tags, clean];
+    return true;
 }
 
 function isDemoCard(card) {
@@ -455,6 +486,14 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                             dirty = true;
                         }
                     }
+                    // States from before demo tagging: a seed concept that was never
+                    // practised for real is still the example, so mark it.
+                    for (const node of state.concepts) {
+                        if (DEMO_CONCEPT_IDS.has(node?.id) && node.demo === undefined && !node.lastPracticedAt) {
+                            node.demo = true;
+                            dirty = true;
+                        }
+                    }
                     if (dirty) {
                         await writeJsonAtomic(stateFile, state);
                     }
@@ -520,6 +559,12 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 edges: [],
             };
             s.concepts.push(node);
+        }
+        if (isDemoConcept(node)) {
+            delete node.demo;
+            node.mastery = 0.45;
+            node.attempts = 0;
+            node.correct = 0;
         }
         node.attempts += 1;
         if (isCorrect) {
@@ -624,6 +669,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     async function recordStandaloneCard(params = {}) {
         const rating = Math.min(4, Math.max(1, Math.round(Number(params.rating) || 1)));
         const meta = { usedVariant: false, confidence: params.confidence };
+        // The wrong option the learner picked in an inline chat card, if any.
+        const misconceptionTag = String(params.misconceptionTag || '').trim();
         const subjectParam = String(params.subject || '').trim();
         // A known card id wins: the model may reword a /today question, and the
         // rating still belongs to the card it came from.
@@ -633,6 +680,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             const known = s.cards.find((c) => c.id === requestedId);
             if (known) {
                 if (subjectParam && (!known.subject || known.subject === '综合')) known.subject = subjectParam;
+                addMisconceptionTag(known, misconceptionTag);
                 return reviewCard(known.id, rating, meta);
             }
         }
@@ -667,6 +715,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             sourceCitation: String(params.sourceCitation || '').trim() || undefined,
         });
         if (subjectParam && (!card.subject || card.subject === '综合')) card.subject = subjectParam;
+        addMisconceptionTag(card, misconceptionTag);
         return reviewCard(card.id, rating, meta);
     }
 
@@ -680,24 +729,77 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             .map((id) => String(id || '').trim())
             .filter(Boolean));
         const demoOnly = params.demoOnly === true;
-        if (!ids.size && !demoOnly) return { removed: 0 };
+        if (!ids.size && !demoOnly) return { removed: 0, removedConcepts: 0 };
         const before = s.cards.length;
         s.cards = s.cards.filter((c) => !(ids.has(c.id) || (demoOnly && isDemoCard(c))));
         const removed = before - s.cards.length;
-        if (removed > 0) {
-            await saveState();
-            await appendTelemetry('fsrs.delete', `删除 ${removed} 张复习卡`, { removed, demoOnly });
+        let removedConcepts = 0;
+        if (demoOnly && Array.isArray(s.concepts)) {
+            const conceptsBefore = s.concepts.length;
+            s.concepts = s.concepts.filter((c) => !isDemoConcept(c));
+            removedConcepts = conceptsBefore - s.concepts.length;
         }
-        return { removed };
+        if (removed > 0 || removedConcepts > 0) {
+            await saveState();
+            await appendTelemetry('fsrs.delete', `删除 ${removed} 张复习卡${removedConcepts ? `和 ${removedConcepts} 个示例知识点` : ''}`, { removed, removedConcepts, demoOnly });
+        }
+        return { removed, removedConcepts };
+    }
+
+    /**
+     * Structured record of results that otherwise only reach the composer:
+     * pretest answers, variant requests and AI-classmate corrections.
+     * Only known types and short scalar fields are kept.
+     */
+    async function recordLearningEvent(params = {}) {
+        const type = String(params.type || '').trim();
+        if (!LEARNING_EVENT_TYPES.has(type)) throw new Error(`Unknown learning event: ${type}`);
+        const text = (value, max = 120) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+        const count = (value) => Math.max(0, Math.min(99, Math.round(Number(value) || 0)));
+        const payload = {
+            agentId: text(params.agentId, 120),
+            topicId: text(params.topicId, 120),
+            subject: text(params.subject, 40),
+            conceptLabel: text(params.conceptLabel, 40),
+        };
+        let summary;
+        const s = await ensureLoaded();
+        if (type === 'pretest.answer') {
+            payload.title = text(params.title, 80);
+            payload.isCorrect = params.isCorrect === true;
+            const rating = Number(params.rating);
+            if ([1, 2, 3, 4].includes(rating)) payload.rating = rating;
+            const confidence = normalizeConfidence(params.confidence);
+            if (confidence) payload.confidence = confidence;
+            summary = `前测 · ${payload.conceptLabel || payload.title || '一道题'}：${payload.isCorrect ? '答对' : '没答对'}`;
+            markStudyDay(s);
+        } else if (type === 'variant.requested') {
+            payload.sourceCardId = text(params.sourceCardId, 120);
+            payload.question = text(params.question, 120);
+            const source = payload.sourceCardId ? s.cards.find((c) => c.id === payload.sourceCardId) : null;
+            if (source) {
+                source.variantRequests = Number(source.variantRequests || 0) + 1;
+                source.lastVariantRequestAt = Date.now();
+            }
+            summary = `请求变式题 · ${payload.conceptLabel || payload.question || '当前题'}`;
+        } else {
+            payload.foundCount = count(params.foundCount);
+            payload.totalCount = count(params.totalCount);
+            summary = `AI 同学纠错 · 找出 ${payload.foundCount}/${payload.totalCount} 处错误`;
+            markStudyDay(s);
+        }
+        return appendTelemetry(type, summary, payload);
     }
 
     async function getFsrsDashboard(options = {}) {
         const s = await ensureLoaded();
         const now = Date.now();
         const subjectFilter = String(options.subject || '').trim();
-        const filteredCards = subjectFilter
-            ? s.cards.filter((c) => String(c.subject || '').includes(subjectFilter))
-            : s.cards;
+        const excludeDemo = options.excludeDemo === true;
+        const filteredCards = s.cards.filter((c) => (
+            (!subjectFilter || String(c.subject || '').includes(subjectFilter))
+            && !(excludeDemo && isDemoCard(c))
+        ));
 
         const enrich = (card) => ({
             ...card,
@@ -710,10 +812,11 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
         const allCards = filteredCards.map(enrich);
         const dueCards = allCards.filter((c) => c.isDue).sort((a, b) => a.dueAt - b.dueAt);
-        const concepts = computeConceptMastery(s.concepts || [], s.cards || [], now);
-        const stepPool = subjectFilter
-            ? concepts.filter((c) => String(c.subject || '').includes(subjectFilter))
-            : concepts;
+        // Example cards and concepts are for looking around, not the learner's own record.
+        const concepts = computeConceptMastery(s.concepts || [], (s.cards || []).filter((c) => !isDemoCard(c)), now)
+            .filter((c) => !(excludeDemo && isDemoConcept(c)));
+        const stepPool = concepts.filter((c) => !isDemoConcept(c)
+            && (!subjectFilter || String(c.subject || '').includes(subjectFilter)));
 
         return {
             summary: summarizeDeck(filteredCards, now),
@@ -1085,6 +1188,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         getFsrsDashboard,
         reviewCard,
         recordStandaloneCard,
+        recordLearningEvent,
         deleteCards,
         ensureCardForConcept,
         recordConceptOutcome,
@@ -1364,7 +1468,12 @@ export function unistudyQuestPlugin(ctx, config = {}) {
             : String(params.sourceText || '');
 
         const memState = await ctx.unistudyMemory.getRawState();
-        const weakConcepts = computeConceptMastery(memState.concepts || [], memState.cards || [], Date.now())
+        const weakConcepts = computeConceptMastery(
+            (memState.concepts || []).filter((c) => !isDemoConcept(c) && subjectMatches(c.subject, params.agentName)),
+            (memState.cards || []).filter((c) => !isDemoCard(c)),
+            Date.now(),
+        )
+            .filter((c) => Number(c.attempts || 0) > 0 || Number(c.cardCount || 0) > 0)
             .filter((c) => Number(c.mastery ?? 1) < 0.65)
             .slice(0, 3)
             .map((c) => c.label);

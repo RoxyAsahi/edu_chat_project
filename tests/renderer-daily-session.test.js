@@ -61,3 +61,11 @@ test('session request names each review card id so ratings go back to that card'
     assert.match(text, /（卡号 seed_fsrs_a）/);
     assert.match(text, /"reviewCardId":"卡号"/);
 });
+
+test('buildDailySessionPlan leaves example cards out of the day', async () => {
+    const { buildDailySessionPlan } = await load();
+    const plan = buildDailySessionPlan({
+        dueCards: [card('d1', 'A', 1, { demo: true }), card('r1', 'B', 2)],
+    });
+    assert.deepEqual(plan.reviews.map((r) => r.id || r.cardId), ['r1']);
+});

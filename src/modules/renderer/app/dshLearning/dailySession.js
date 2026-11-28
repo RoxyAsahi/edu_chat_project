@@ -57,7 +57,7 @@ export function interleaveByConcept(cards = []) {
 export function buildDailySessionPlan(dashboard = {}, options = {}) {
     const cfg = { ...DAILY_SESSION_DEFAULTS, ...options };
     const due = (Array.isArray(dashboard?.dueCards) ? dashboard.dueCards : [])
-        .filter((card) => clean(card?.front))
+        .filter((card) => clean(card?.front) && card?.demo !== true)
         .sort((a, b) => Number(a.dueAt || 0) - Number(b.dueAt || 0)
             || Number(a.retrievability ?? 1) - Number(b.retrievability ?? 1));
     const reviews = interleaveByConcept(due.slice(0, cfg.maxReviews)).map((card) => ({

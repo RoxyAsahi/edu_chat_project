@@ -59,11 +59,11 @@ test('deleteCards by id removes only that card', async () => {
     const mem = await makePlugin(root, { skipDefaultSeed: false });
     const cards = (await mem.getFsrsDashboard({})).allCards;
     const target = cards[0].id;
-    assert.deepEqual(await mem.deleteCards({ cardIds: [target] }), { removed: 1 });
+    assert.deepEqual(await mem.deleteCards({ cardIds: [target] }), { removed: 1, removedConcepts: 0 });
     const after = (await mem.getFsrsDashboard({})).allCards;
     assert.equal(after.length, cards.length - 1);
     assert.ok(!after.some((c) => c.id === target));
-    assert.deepEqual(await mem.deleteCards({}), { removed: 0 });
+    assert.deepEqual(await mem.deleteCards({}), { removed: 0, removedConcepts: 0 });
 });
 
 test('legacy state without seed tracking is not reseeded with deleted seeds', async () => {

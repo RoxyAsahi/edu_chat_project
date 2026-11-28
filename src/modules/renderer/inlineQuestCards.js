@@ -503,7 +503,7 @@ function bindCard(root, card) {
             focusFeedbackOrVariant(root);
             if (card.pretest) {
                 const line = buildPretestLine(card, { isCorrect, confidence });
-                emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card, isCorrect });
+                emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card, isCorrect, confidence });
             } else {
                 emit(documentObj, INLINE_QUEST_DRAFT_EVENT, {
                     text: buildChoiceDraftText(card, optionId, { confidence, attempts, firstWrongOptionId }),
@@ -511,6 +511,10 @@ function bindCard(root, card) {
                     isCorrect,
                 });
             }
+            // The wrong option the learner picked (finally, or on the first try) names the error cause.
+            const wrongOption = !isCorrect
+                ? option
+                : (attempts > 1 ? card.options.find((o) => o.id === firstWrongOptionId) : null);
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
                 card: {
                     title: card.title,
@@ -520,6 +524,7 @@ function bindCard(root, card) {
                     back: buildChoiceReviewBack(card),
                     rating: choiceFsrsRating({ isCorrect, attempts, confidence, hintsUsed: hintIndex }),
                     confidence,
+                    misconceptionTag: wrongOption?.misconceptionTag || '',
                 },
             });
             return;
@@ -550,7 +555,7 @@ function bindCard(root, card) {
             if (rating <= 2 && !card.pretest) showVariantButton(root);
             if (card.pretest) {
                 const line = buildPretestLine(card, { confidence, rating });
-                emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card });
+                emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card, rating, confidence });
                 setFeedback(
                     root,
                     `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}<div class="unistudy-quest-card__note">已记进前测结果，全部做完再发送。</div>`,

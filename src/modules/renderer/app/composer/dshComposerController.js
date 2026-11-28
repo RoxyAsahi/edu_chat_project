@@ -658,7 +658,11 @@ export function createDshComposerController(deps = {}) {
             let dashboard = {};
             try {
                 if (typeof chatAPI?.dshGetFsrsDashboard === 'function') {
-                    dashboard = unwrapIpc(await chatAPI.dshGetFsrsDashboard({})) || {};
+                    // Only this subject's own cards: example data stays out of the day's plan.
+                    dashboard = unwrapIpc(await chatAPI.dshGetFsrsDashboard({
+                        subject: ctxParams.agentName || '',
+                        excludeDemo: true,
+                    })) || {};
                 }
             } catch (_err) {
                 dashboard = {};

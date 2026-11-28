@@ -67,6 +67,10 @@ function initialize(context = {}) {
         })
     ));
 
+    ipcMain.handle('dsh:record-learning-event', async (_event, params = {}) => (
+        withRuntime('dsh:record-learning-event', (rt) => rt.memory.recordLearningEvent(params))
+    ));
+
     ipcMain.handle('dsh:review-fsrs-card', async (_event, params = {}) => (
         withRuntime('dsh:review-fsrs-card', async (rt) => {
             const card = await rt.memory.reviewCard(params.cardId, params.rating, {

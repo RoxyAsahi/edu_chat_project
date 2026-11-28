@@ -355,6 +355,15 @@ export function createFeynmanCoachArtifact({
                 const evaluation = scoreClassmateCorrection(state.classmateDraft, classmateMistakes);
                 if (evaluation.charCount < 8) return;
                 helpers.askUnico?.(buildClassmateCritiquePrompt(session, state.classmateDraft, evaluation));
+                // Keep a record of the result; the renderer forwards it to main.
+                bodyEl.ownerDocument?.dispatchEvent?.(new CustomEvent('unistudy:learning-event', {
+                    detail: {
+                        type: 'classmate.reviewed',
+                        conceptLabel: String(session.title || '').replace(/\s*·\s*费曼自述检验$/, ''),
+                        foundCount: evaluation.foundCount,
+                        totalCount: evaluation.totalCount,
+                    },
+                }));
                 helpers.ui?.showToastNotification?.('已把你的纠错填入对话框，确认后发送给 Unico 核对', 'success');
             });
             classmateAskBtn?.addEventListener('click', () => {

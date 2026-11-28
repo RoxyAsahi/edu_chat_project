@@ -50,3 +50,33 @@ test('recorder sends one IPC call and notifies; skips empty cards', async () => 
     assert.equal(calls.length, 1);
     assert.equal(notified, 1);
 });
+
+test('payload keeps the misconception tag of the wrong option, capped', async () => {
+    const { buildFsrsRecordPayload } = await load();
+    const payload = buildFsrsRecordPayload({ front: '题', rating: 1, misconceptionTag: ` ${'把加速度当速度'.repeat(20)} ` }, session);
+    assert.equal(payload.misconceptionTag.length, 60);
+    assert.ok(payload.misconceptionTag.startsWith('把加速度当速度'));
+    assert.equal('misconceptionTag' in buildFsrsRecordPayload({ front: '题', rating: 3 }, session), false);
+});
+
+test('quest drafts map to pretest and variant learning events; plain drafts to none', async () => {
+    const { learningEventFromQuestDraft, buildLearningEventPayload } = await load();
+    const pre = learningEventFromQuestDraft({ pretestLine: 'x', card: { title: '前测', conceptTag: '圆锥' }, isCorrect: false, confidence: 'high' });
+    assert.equal(pre.type, 'pretest.answer');
+    assert.equal(pre.isCorrect, false);
+    const recall = learningEventFromQuestDraft({ pretestLine: 'x', card: { conceptTag: '圆锥' }, rating: 3 });
+    assert.equal(recall.isCorrect, true);
+    assert.equal(recall.rating, 3);
+    const variant = learningEventFromQuestDraft({ variant: true, card: { conceptTag: '圆锥', reviewCardId: 'c9', prompt: '问' } });
+    assert.deepEqual(variant, { type: 'variant.requested', conceptLabel: '圆锥', sourceCardId: 'c9', question: '问' });
+    assert.equal(learningEventFromQuestDraft({ text: 'hi', card: {} }), null);
+
+    const payload = buildLearningEventPayload(pre, session);
+    assert.equal(payload.subject, '数学');
+    assert.equal(payload.topicId, 'topic_1');
+    assert.equal(payload.confidence, 'high');
+    assert.equal(buildLearningEventPayload({ type: 'evil' }, session), null);
+    const cls = buildLearningEventPayload({ type: 'classmate.reviewed', foundCount: '2', totalCount: 3.4 }, session);
+    assert.equal(cls.foundCount, 2);
+    assert.equal(cls.totalCount, 3);
+});

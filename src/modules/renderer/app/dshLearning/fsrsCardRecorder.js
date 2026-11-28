@@ -6,6 +6,10 @@
  * learner's confidence, and the id of the FSRS card being reviewed when there
  * is one. Main reviews that card in place instead of creating a duplicate.
  * Pure payload building is exported for tests; the recorder only adds IPC.
+ *
+ * Learning events (pretest answers, variant requests, AI-classmate
+ * corrections) use the same session fields, so main keeps a structured record
+ * of results that otherwise only reach the composer.
  */
 
 const CONFIDENCE_LEVELS = new Set(['low', 'mid', 'high']);
@@ -47,7 +51,77 @@ export function buildFsrsRecordPayload(card = {}, session = {}, options = {}) {
     if (confidence) payload.confidence = confidence;
     const sourceCitation = clean(card.sourceCitation);
     if (sourceCitation) payload.sourceCitation = sourceCitation.slice(0, 120);
+    const misconceptionTag = clean(card.misconceptionTag);
+    if (misconceptionTag) payload.misconceptionTag = misconceptionTag.slice(0, 60);
     return payload;
+}
+
+/** DOM event any view can dispatch with { detail: { type, ...fields } }. */
+export const LEARNING_EVENT = 'unistudy:learning-event';
+const LEARNING_EVENT_TYPES = new Set(['pretest.answer', 'variant.requested', 'classmate.reviewed']);
+
+/** Learning event for an inline quest draft (pretest answer or variant request), or null. */
+export function learningEventFromQuestDraft(detail = {}) {
+    const card = detail?.card || {};
+    if (detail?.pretestLine) {
+        const rating = Number(detail.rating ?? card.rating);
+        const isCorrect = typeof detail.isCorrect === 'boolean' ? detail.isCorrect : rating >= 3;
+        return {
+            type: 'pretest.answer',
+            title: card.title,
+            conceptLabel: card.conceptTag,
+            isCorrect,
+            confidence: detail.confidence,
+            ...(rating >= 1 && rating <= 4 ? { rating } : {}),
+        };
+    }
+    if (detail?.variant) {
+        return {
+            type: 'variant.requested',
+            conceptLabel: card.conceptTag || card.title,
+            sourceCardId: card.reviewCardId,
+            question: card.type === 'active_recall' ? card.front : card.prompt,
+        };
+    }
+    return null;
+}
+
+/** Whitelisted payload for dsh:record-learning-event, with the current subject and topic. */
+export function buildLearningEventPayload(event = {}, session = {}) {
+    const type = clean(event?.type);
+    if (!LEARNING_EVENT_TYPES.has(type)) return null;
+    const agent = session?.currentSelectedItem || {};
+    const payload = {
+        type,
+        agentId: clean(agent.id),
+        topicId: clean(session?.currentTopicId),
+        subject: clean(agent.name).slice(0, 40),
+        conceptLabel: clean(event.conceptLabel).slice(0, 40),
+    };
+    if (type === 'pretest.answer') {
+        payload.title = clean(event.title).slice(0, 80);
+        payload.isCorrect = event.isCorrect === true;
+        const rating = Number(event.rating);
+        if ([1, 2, 3, 4].includes(rating)) payload.rating = rating;
+        const confidence = normalizeRecordConfidence(event.confidence);
+        if (confidence) payload.confidence = confidence;
+    } else if (type === 'variant.requested') {
+        payload.sourceCardId = clean(event.sourceCardId).slice(0, 120);
+        payload.question = clean(event.question).slice(0, 120);
+    } else {
+        payload.foundCount = Math.max(0, Math.round(Number(event.foundCount) || 0));
+        payload.totalCount = Math.max(0, Math.round(Number(event.totalCount) || 0));
+    }
+    return payload;
+}
+
+export function createLearningEventRecorder({ chatAPI, getSession } = {}) {
+    return async function recordLearningEvent(event) {
+        if (typeof chatAPI?.dshRecordLearningEvent !== 'function') return null;
+        const payload = buildLearningEventPayload(event, getSession?.() || {});
+        if (!payload) return null;
+        return chatAPI.dshRecordLearningEvent(payload);
+    };
 }
 
 export function createFsrsCardRecorder({ chatAPI, getSession, onRecorded } = {}) {
