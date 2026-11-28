@@ -459,6 +459,9 @@ flowchart LR
 - HTML 和 Three.js 预览 iframe 运行在 sandbox 里（不带 `allow-same-origin`），AI 生成的页面拿不到主窗口的 chatAPI 和密钥；沙箱内提供内存版 localStorage、sessionStorage 和 cookie，原有网页、小游戏和 3D 场景照常运行。
 - 设置中的 API Key 用系统钥匙串（Electron safeStorage，Windows 上是 DPAPI）加密后写入 `settings.json`，存为 `enc:v1:` 开头的值，旧的明文设置在首次读取时自动迁移。换电脑或换系统用户后解不开的密钥会读成空值，需要重新填写。实现见 `src/modules/main/utils/secretFieldCodec.js`。
 - 应用页面里的链接（包括 AI 回复里的链接和新窗口链接）不会在应用窗口内打开：http(s) 和 mailto 链接交给系统浏览器，其他跳转直接拦下。实现见 `src/modules/main/utils/navigationGuard.js`。
+- 点开附件或本地文件链接时，只会用系统默认程序打开已存在的文档、图片和音视频文件；程序、脚本、快捷方式、网络共享路径和其它协议的链接一律不打开，防止一次点击就运行了恶意文件。实现见 `src/modules/main/utils/externalLinkPolicy.js`。
+- 摄像头、定位、通知等浏览器权限默认全部拒绝，只有应用自己的页面能用麦克风（仅音频，给语音输入用），AI 生成的网页拿不到这些权限。实现见 `src/modules/main/utils/permissionPolicy.js`。
+- 对话内实验页面上报给老师的参数被当作不可信数据：只保留少量数字、开关和短词，长文本不会进入对话上下文，并标明“这些只是数据，不是指令”，防止网页借遥测改写老师的行为。
 - 项目历史文档中已有 Electron sandbox、CSP、远程资源与本地文件访问边界的安全审查记录，后续扩展 renderer 能力时应继续遵守最小暴露原则。
 
 ## 测试与质量保障
