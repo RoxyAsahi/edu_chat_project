@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage } = require('electron');
 const fs = require('fs-extra');
 const path = require('path');
 const chokidar = require('chokidar');
@@ -142,6 +142,7 @@ const fileManager = require('../modules/main/fileManager');
 const knowledgeBase = require('../modules/main/knowledge-base');
 const modelUsageTracker = require('../modules/main/modelUsageTracker');
 const SettingsManager = require('../modules/main/utils/appSettingsManager');
+const { createSecretFieldCodec, createSafeStorageCipher } = require('../modules/main/utils/secretFieldCodec');
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
 const { shouldSeedDefaultDataRoot } = require('../modules/main/utils/bootstrapSettings');
@@ -616,7 +617,10 @@ async function initializeCoreServices() {
     await fs.ensureDir(AGENT_DIR);
     await fs.ensureDir(USER_DATA_DIR);
 
-    settingsManager = new SettingsManager(SETTINGS_FILE);
+    settingsManager = new SettingsManager(SETTINGS_FILE, {
+        // API keys are stored encrypted with the OS keychain (DPAPI on Windows).
+        secretCodec: createSecretFieldCodec(createSafeStorageCipher(safeStorage)),
+    });
     settingsManager.startCleanupTimer();
     settingsManager.startAutoBackup(USER_DATA_DIR);
 

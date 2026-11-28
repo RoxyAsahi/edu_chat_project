@@ -12,7 +12,8 @@
 | `src/modules/main/utils/bootstrapSettings.js` | 判断是否启用首启默认种子数据注入（识别 `UNISTUDY_SKIP_DEFAULT_SEED`） | `isTruthyFlag`, `shouldSeedDefaultDataRoot` |
 | `src/modules/main/utils/defaultDataSeeder.js` | 首次启动将 `src/seed/default-data-root/` 复制到新数据根，并修复历史附件路径、导入种子历史与知识库 | `seedDefaultDataRoot`, `copyMissingTree`, `hydrateHistoryAttachmentPaths`, `importSeedChatHistories`, `importSeedKnowledgeBase` |
 | `src/modules/main/utils/settingsSchema.js` | 全局设置默认值、字段规范化与校验（含模型服务、学习画像、学习日志策略、`cognitiveMemory` 配置等） | `DEFAULT_SETTINGS`, `DEFAULT_STUDY_LOG_POLICY`, `DEFAULT_STUDY_PROFILE`, `DEFAULT_AGENT_BUBBLE_THEME_PROMPT` 等 |
-| `src/modules/main/utils/appSettingsManager.js` | `settings.json` 原子读写、Schema 补全、定期备份与损坏恢复 | `SettingsManager` |
+| `src/modules/main/utils/appSettingsManager.js` | `settings.json` 原子读写、Schema 补全、定期备份与损坏恢复；API Key 经 `secretCodec` 加密落盘 | `SettingsManager` |
+| `src/modules/main/utils/secretFieldCodec.js` | 把 settings.json 里所有 `*apiKey(s)` 字段用注入的系统钥匙串（Electron safeStorage）加密为 `enc:v1:`，内存与 IPC 中仍是明文；不引入 electron | `createSecretFieldCodec`、`createSafeStorageCipher`、`PLAINTEXT_CODEC` |
 | `src/modules/main/utils/agentConfigManager.js` | `Agents/<id>/config.json` 读写缓存、Topic 原子更新与定时清理 | `AgentConfigManager` |
 | `src/modules/main/utils/modelService.js` | 多 Provider 预设（OpenAI/DeepSeek/OpenRouter/SiliconFlow/DashScope/Ollama/LM Studio/兼容服务）、按任务解析模型与端点规范化 | `AIP_TEST_CHAT_ENDPOINT`, `AIP_TEST_DEFAULT_MODEL` 等预设与路由解析函数 |
 | `src/modules/main/utils/promptVariableResolver.js` | 解析提示词中的 `{{CurrentDateTime}}`、学生画像、每日笔记及自定义占位符 | `buildPromptVariableMap`, `resolvePromptVariables`, `resolvePromptMessageSet`, `DEFAULT_DIV_RENDER_INSTRUCTION` |

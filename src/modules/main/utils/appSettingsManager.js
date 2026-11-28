@@ -6,6 +6,7 @@ const {
     cloneDefaultSettings,
     validateSettings,
 } = require('./settingsSchema');
+const { PLAINTEXT_CODEC } = require('./secretFieldCodec');
 
 function createValidationIssues(result = {}) {
     const unknownKeys = Array.isArray(result.unknownKeys)
@@ -37,9 +38,11 @@ function cloneSettingsWithIssues(settings = {}, issues = null) {
 }
 
 class SettingsManager extends EventEmitter {
-    constructor(settingsPath) {
+    constructor(settingsPath, { secretCodec = PLAINTEXT_CODEC } = {}) {
         super();
         this.settingsPath = settingsPath;
+        // Encrypts API keys on disk; in memory and over IPC they stay plaintext.
+        this.secretCodec = secretCodec || PLAINTEXT_CODEC;
         this.queue = [];
         this.processing = false;
         this.cache = null;
@@ -78,17 +81,25 @@ class SettingsManager extends EventEmitter {
             }
 
             const content = await fs.readFile(this.settingsPath, 'utf8');
-            const settings = JSON.parse(content.replace(/^\uFEFF/, ''));
+            const storedSettings = JSON.parse(content.replace(/^\uFEFF/, ''));
+            const settings = this.secretCodec.decodeSettings(storedSettings);
+            // Migrate plaintext keys from older versions on first read.
+            const needsSecretMigration = this.secretCodec.hasPlaintextSecrets(storedSettings);
             const validationResult = validateSettings(settings, this.defaultSettings);
             const { validated, hasIssues } = validationResult;
             const validationIssues = createValidationIssues(validationResult);
 
-            if (hasIssues) {
+            if (hasIssues || needsSecretMigration) {
                 const tempFile = this.settingsPath + '.tmp';
                 const backupFile = this.settingsPath + '.backup';
                 try {
-                    await fs.writeJson(tempFile, validated, { spaces: 2 });
-                    await fs.copy(this.settingsPath, backupFile, { overwrite: true }).catch(() => {});
+                    await fs.writeJson(tempFile, this.secretCodec.encodeSettings(validated), { spaces: 2 });
+                    if (needsSecretMigration) {
+                        // Copying the old file would keep a plaintext copy in the backup.
+                        await fs.writeJson(backupFile, this.secretCodec.encodeSettings(storedSettings), { spaces: 2 }).catch(() => {});
+                    } else {
+                        await fs.copy(this.settingsPath, backupFile, { overwrite: true }).catch(() => {});
+                    }
                     await fs.move(tempFile, this.settingsPath, { overwrite: true });
                 } catch (rewriteError) {
                     await fs.remove(tempFile).catch(() => {});
@@ -118,7 +129,7 @@ class SettingsManager extends EventEmitter {
             if (await fs.pathExists(backupPath)) {
                 try {
                     const backupContent = await fs.readFile(backupPath, 'utf8');
-                    const backupSettings = JSON.parse(backupContent.replace(/^\uFEFF/, ''));
+                    const backupSettings = this.secretCodec.decodeSettings(JSON.parse(backupContent.replace(/^\uFEFF/, '')));
                     const backupValidation = validateSettings(backupSettings, this.defaultSettings);
                     const { validated: validatedBackup } = backupValidation;
                     const backupIssues = createValidationIssues(backupValidation);
@@ -160,7 +171,7 @@ class SettingsManager extends EventEmitter {
             const validationIssues = createValidationIssues(validationResult);
             
             // Write through a temp file first.
-            await fs.writeJson(tempFile, validated, { spaces: 2 });
+            await fs.writeJson(tempFile, this.secretCodec.encodeSettings(validated), { spaces: 2 });
             
             // Verify the temp file before promoting it.
             const verifyContent = await fs.readFile(tempFile, 'utf8');
