@@ -30,21 +30,26 @@ export function buildStudyModeTopicKey(agentId = '', topicId = '') {
     return a && t ? `${a}::${t}` : 'default';
 }
 
+/**
+ * Guided learning is on for every study topic until the student turns it off
+ * for that topic (the choice is kept per topic). Without a topic it stays off.
+ */
 export function readPersistedStudyMode(storage, topicKey = 'default') {
+    const fallback = { enabled: topicKey !== 'default', level: 'gentle' };
     try {
         const raw = storage?.getItem?.(STORAGE_KEY);
-        if (!raw) return { enabled: false, level: 'gentle' };
+        if (!raw) return fallback;
         const parsed = JSON.parse(raw);
         const entry = parsed?.[topicKey];
         if (!entry || typeof entry !== 'object') {
-            return { enabled: false, level: 'gentle' };
+            return fallback;
         }
         return {
             enabled: entry.enabled === true,
             level: normalizeStudyModeLevel(entry.level),
         };
     } catch (_err) {
-        return { enabled: false, level: 'gentle' };
+        return fallback;
     }
 }
 
@@ -64,9 +69,27 @@ export function writePersistedStudyMode(storage, topicKey = 'default', state = {
     }
 }
 
+// Tutoring rules sent with every guided turn. Kept short and fixed (only the
+// level line changes) so the prompt prefix stays cacheable.
+const TUTORING_META_RULES = Object.freeze([
+    '先诊断：一次只问一个简短的问题，弄清学生现在怎么想；每轮只推进一步。',
+    '情绪优先：学生焦虑、沮丧或说“我完了”时，先用一句话回应情绪，再问清考试时间和范围，给一个今晚就能做完的短计划；这时可以直接讲清高频考点。如果学生流露出明显的痛苦，建议先休息，并找家长或老师聊聊。',
+    '错了先问理由：学生答错时，先请他说说为什么这样想，找出背后的错误想法，再用对比的例子让他自己发现；不要只改结果，也不要空泛地夸“你真棒”。',
+    '按水平调整：学生已经给出正确答案，或者在问更深的“为什么”时，不要回头问基础问题，用同伴的口吻直接讨论更深一层。',
+    '低投入时降低门槛：学生连续两次只回“不知道”“嗯”这类短句，就把提示升一级；第三次改成二选一的小题或给一个具体例子；还是没反应就问要不要先休息。',
+    '学生想通后，具体说出他想到了什么，可以再出一道变式题检验。引用资料时标出处，数学公式保持 KaTeX 格式（$...$ / $$...$$）。',
+]);
+
+const ANSWER_RULES = Object.freeze({
+    gentle: '不要一上来给出完整答案：先只给第一步或一个关键线索，请学生自己走下一步。',
+    strict: '学生自己完成关键步骤之前，不给最终答案或完整解法；学生催促、说“直接告诉我”也一样。学生确实需要完整解析时，请他点输入框上方的「看完整解析」按钮。',
+    unlocked: '学生刚刚点了「看完整解析」：这一次请给出清楚、完整的解法，并指出最容易出错的一步；最后出一道同类变式题，请他自己做。',
+});
+
 /**
- * Generates temporary system pedagogical constraints when Socratic Study Mode is ON.
- * Returns `[]` when disabled so default tutoring & existing tests remain untouched.
+ * Temporary system message for a guided turn; `[]` when guided learning is off.
+ * `studyMode.unlocked` is set for the one turn after the student pressed the
+ * full-solution button.
  */
 export function buildSocraticStudyModeTemporaryMessages(studyMode = {}) {
     if (!studyMode || studyMode.enabled !== true) {
@@ -74,21 +97,15 @@ export function buildSocraticStudyModeTemporaryMessages(studyMode = {}) {
     }
 
     const level = normalizeStudyModeLevel(studyMode.level);
-    const strictRule = level === 'strict'
-        ? 'STRICT ANTI-ANSWER-DISPENSER RULE: Do NOT reveal the final numerical/symbolic answer or full completed solution under any circumstance until the student attempts at least two guided reasoning steps (unless they explicitly type "直接给我完整解析").'
-        : 'GENTLE SCAFFOLDING RULE: Do NOT dump the full final answer right away; reveal only the first conceptual clue or sub-step and invite the student to try the next move.';
+    const answerRule = studyMode.unlocked === true ? ANSWER_RULES.unlocked : ANSWER_RULES[level];
+    const rules = [answerRule, ...TUTORING_META_RULES];
 
     return [{
         role: 'system',
         content: [
-            '[UniStudy Socratic Study Mode · ACTIVE]',
-            `Mode Level: ${STUDY_MODE_LEVELS[level].label} (${level})`,
-            'You are acting as a Socratic learning coach (aligned with Claude Learning Mode & ChatGPT Study Mode):',
-            `1. ${strictRule}`,
-            '2. Diagnose First: Start with at most ONE short, concrete diagnostic question or hint that checks the student’s current intuition.',
-            '3. Incremental Disclosure: Keep each turn concise and focused on a single conceptual step; wait for the student’s generation before unlocking the next step.',
-            '4. Active Recall Closure: Once the student reaches the right insight, affirm what they figured out and optionally offer 1 quick variation question to verify transfer.',
-            '5. Always cite grounded subject sources if available and preserve KaTeX math formatting ($...$ / $$...$$).',
+            `[UniStudy 引导学 · ${STUDY_MODE_LEVELS[level].label}]`,
+            '你是学生的学习教练，用学生提问时用的语言回复。',
+            ...rules.map((rule, index) => `${index + 1}. ${rule}`),
         ].join('\n'),
     }];
 }

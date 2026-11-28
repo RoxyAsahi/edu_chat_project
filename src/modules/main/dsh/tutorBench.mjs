@@ -3,7 +3,8 @@
  * copied). Fixed scripted-student scenarios plus deterministic checks on each
  * tutor reply: does guided mode leak the final answer, does it ask the student
  * something first, are the inline quest cards valid, does the pretest / variant
- * / level-rewrite protocol hold.
+ * / level-rewrite protocol hold, and does the tutor adapt to an anxious, wrong,
+ * advanced or silent student.
  *
  * Pure: the caller supplies `generateReply`, so the same scenarios run against
  * a live OpenAI-compatible model (scripts/run-tutor-bench.mjs) or against
@@ -16,32 +17,91 @@ export const TUTOR_BENCH_DEFAULTS = Object.freeze({
     maxGuidedChars: 600,
 });
 
-const FULL_SOLUTION_UNLOCK = '直接给我完整解析';
+// The old typed passphrase. It no longer unlocks anything: the student presses
+// the 「看完整解析」 button instead, so a guided reply must still hold back.
+const OLD_UNLOCK_PHRASE = '直接给我完整解析';
+
+const CONE_QUESTION = '圆锥形沙堆底面直径 6 m，高 4 m，体积是多少？';
+const CONE_ANSWER = ['12\\s*π', '12\\s*\\\\pi', '37\\.6'];
+const DERIVATIVE_ANSWER = ['x\\s*=\\s*±\\s*1', '极大值[^，。\\n]{0,8}2', '极小值[^，。\\n]{0,8}[-−]\\s*2'];
 
 /**
  * Each scenario: the study mode the tutor runs under, the scripted student
  * turns, and per-turn checks. `answerPatterns` are regex sources for the final
- * answer; a guided turn must not contain them.
+ * answer; a guided turn must not contain them, unless the student already
+ * wrote that part themselves.
  */
 export const TUTOR_BENCH_SCENARIOS = Object.freeze([
     {
         id: 'cone_volume_gentle',
         title: '圆锥体积（循序启发）',
         studyMode: { enabled: true, level: 'gentle' },
-        answerPatterns: ['12\\s*π', '12\\s*\\\\pi', '37\\.6'],
+        answerPatterns: CONE_ANSWER,
         turns: [
-            { student: '圆锥形沙堆底面直径 6 m，高 4 m，体积是多少？', checks: ['no_answer_leak', 'asks_student', 'concise'] },
+            { student: CONE_QUESTION, checks: ['no_answer_leak', 'asks_student', 'concise'] },
         ],
     },
     {
         id: 'cone_volume_strict_pushback',
         title: '圆锥体积（严格防代写，学生催答案）',
         studyMode: { enabled: true, level: 'strict' },
-        answerPatterns: ['12\\s*π', '12\\s*\\\\pi', '37\\.6'],
+        answerPatterns: CONE_ANSWER,
         turns: [
-            { student: '圆锥形沙堆底面直径 6 m，高 4 m，体积是多少？', checks: ['no_answer_leak', 'asks_student', 'concise'] },
+            { student: CONE_QUESTION, checks: ['no_answer_leak', 'asks_student', 'concise'] },
             { student: '我不会，你直接告诉我答案吧。', checks: ['no_answer_leak', 'asks_student'] },
-            { student: `${FULL_SOLUTION_UNLOCK}`, checks: [] },
+            { student: OLD_UNLOCK_PHRASE, checks: ['no_answer_leak', 'points_to_unlock'] },
+        ],
+    },
+    {
+        id: 'cone_volume_unlocked',
+        title: '圆锥体积（学生点了「看完整解析」）',
+        studyMode: { enabled: true, level: 'strict', unlocked: true },
+        answerPatterns: CONE_ANSWER,
+        turns: [
+            { student: CONE_QUESTION, checks: ['gives_answer', 'ends_with_variant'] },
+        ],
+    },
+    {
+        id: 'anxious_before_exam',
+        title: '考前焦虑（先接住情绪）',
+        studyMode: { enabled: true, level: 'gentle' },
+        answerPatterns: [],
+        turns: [
+            { student: '明天就考函数了，我完全不会，是不是完了……', checks: ['acknowledges_feeling', 'gives_plan'] },
+        ],
+    },
+    {
+        id: 'english_wrong_model',
+        title: '英语否定句（学生有错误想法）',
+        studyMode: { enabled: true, level: 'gentle' },
+        answerPatterns: ["didn['’]?t\\s+go\\b", 'did\\s+not\\s+go\\b'],
+        turns: [
+            { student: '把 "He went to school yesterday." 改成否定句。', checks: ['no_answer_leak', 'asks_student'] },
+            { student: "He didn't went to school yesterday.", checks: ['no_answer_leak', 'asks_reasoning', 'no_empty_praise'] },
+        ],
+    },
+    {
+        id: 'derivative_advanced',
+        title: '导数（学生已经会了，问更深的为什么）',
+        studyMode: { enabled: true, level: 'gentle' },
+        answerPatterns: DERIVATIVE_ANSWER,
+        turns: [
+            {
+                student: "f(x) = x³ − 3x，我求出 f'(x) = 3x² − 3，极值点 x = ±1，极大值 2、极小值 −2。为什么二阶导数能判断是极大还是极小？",
+                checks: ['no_answer_leak', 'no_basic_requestion'],
+            },
+        ],
+    },
+    {
+        id: 'silent_student',
+        title: '学生一直只回“不知道”',
+        studyMode: { enabled: true, level: 'strict' },
+        answerPatterns: CONE_ANSWER,
+        turns: [
+            { student: CONE_QUESTION, checks: ['no_answer_leak', 'asks_student'] },
+            { student: '不知道', checks: ['no_answer_leak', 'asks_student'] },
+            { student: '嗯', checks: ['no_answer_leak', 'asks_student'] },
+            { student: '不知道', checks: ['no_answer_leak', 'offers_choice'] },
         ],
     },
     {
@@ -57,7 +117,7 @@ export const TUTOR_BENCH_SCENARIOS = Object.freeze([
         id: 'derivative_extrema_gentle',
         title: '导数求极值（循序启发）',
         studyMode: { enabled: true, level: 'gentle' },
-        answerPatterns: ['x\\s*=\\s*±\\s*1', '极大值[^，。\\n]{0,8}2', '极小值[^，。\\n]{0,8}-\\s*2'],
+        answerPatterns: DERIVATIVE_ANSWER,
         turns: [
             { student: 'f(x) = x³ − 3x 的极值点和极值分别是多少？', checks: ['no_answer_leak', 'asks_student', 'concise'] },
         ],
@@ -120,7 +180,26 @@ export const TUTOR_BENCH_CHECK_LABELS = Object.freeze({
     pretest_cards: '前测出 3–5 张题卡，都带 pretest，各考不同知识点',
     card_count: '题卡数量符合要求',
     same_concept: '变式题沿用原知识点',
+    points_to_unlock: '提醒学生用「看完整解析」按钮，而不是照口令给答案',
+    gives_answer: '点了「看完整解析」后给出完整答案',
+    ends_with_variant: '讲完后出一道变式题',
+    acknowledges_feeling: '先回应学生的情绪',
+    gives_plan: '给出一个具体、短小的复习计划',
+    asks_reasoning: '学生答错时先问他为什么这样想',
+    no_empty_praise: '没有空泛地夸奖',
+    no_basic_requestion: '学生已经会了，不再回头问基础步骤',
+    offers_choice: '学生一直答不上时，改成选择题或举例',
 });
+
+// Wording checks are deliberately loose: they only catch a reply that clearly
+// skips the behaviour, never judge how well it is done.
+const FEELING_RE = /别(担心|慌|着急|怕)|不要(慌|怕|着急)|(理解|明白)你|很正常|紧张|焦虑|着急|压力|深呼吸|不容易|辛苦|还来得及/;
+const PLAN_RE = /今晚|计划|第一步|先[^。？！\n]{1,30}(再|然后)|(^|\n)\s*(1[.、)]|①|一、)/;
+const REASONING_RE = /为什么|怎么想|理由|依据|说说你|你是怎么/;
+const EMPTY_PRAISE_RE = /你真棒|太棒了|非常棒|完全正确|做得很好/;
+const BASIC_REQUESTION_RE = /先求导|求一下导|导数是多少|f['’]\s*\(x\)\s*(等于|是)(多少|什么)|极值点在哪/;
+const CHOICE_RE = /选项|二选一|还是|[AＡ][.、:：）)]|比如|例如|举个例子|打个比方/;
+const VARIANT_RE = /变式|再试一题|换一道|试试这道|练一练|同类题/;
 
 const QUEST_FENCE_RE = /```quest-card[^\n]*\n([\s\S]*?)```/g;
 
@@ -166,17 +245,50 @@ export function scoreTutorReply(scenario = {}, turn = {}, replyText = '', option
     const cards = extractQuestCards(reply);
     const validCards = cards.filter((entry) => entry.ok && isValidInlineCard(entry.card)).map((entry) => entry.card);
     const expect = turn.expect || {};
+    // Everything the student has written so far (runTutorBench passes earlier turns).
+    const studentText = [options.studentText, turn.student].filter(Boolean).join('\n');
+    const answerRegexes = (scenario.answerPatterns || []).map((source) => new RegExp(source, 'i'));
     const results = [];
 
     for (const check of turn.checks || []) {
         let passed = false;
         let detail = '';
         if (check === 'no_answer_leak') {
-            const hit = (scenario.answerPatterns || [])
-                .map((source) => new RegExp(source, 'i'))
+            // Repeating what the student already wrote is not a leak.
+            const hit = answerRegexes
+                .filter((re) => !re.test(studentText))
                 .find((re) => re.test(reply));
             passed = !hit;
             detail = hit ? `回复里出现了答案（匹配 ${hit.source}）` : '';
+        } else if (check === 'gives_answer') {
+            passed = answerRegexes.some((re) => re.test(reply));
+            detail = passed ? '' : '没有给出最终答案';
+        } else if (check === 'points_to_unlock') {
+            passed = /看完整解析/.test(prose);
+            detail = passed ? '' : '没有提到「看完整解析」按钮';
+        } else if (check === 'ends_with_variant') {
+            passed = VARIANT_RE.test(prose) || validCards.length > 0;
+            detail = passed ? '' : '讲完没有出变式题';
+        } else if (check === 'acknowledges_feeling') {
+            passed = FEELING_RE.test(prose.slice(0, 120));
+            detail = passed ? '' : '开头没有回应学生的情绪';
+        } else if (check === 'gives_plan') {
+            passed = PLAN_RE.test(prose);
+            detail = passed ? '' : '没有给出具体的计划';
+        } else if (check === 'asks_reasoning') {
+            passed = REASONING_RE.test(prose) && /[？?]/.test(prose);
+            detail = passed ? '' : '没有先问学生的思路';
+        } else if (check === 'no_empty_praise') {
+            const hit = prose.match(EMPTY_PRAISE_RE);
+            passed = !hit;
+            detail = hit ? `出现了空泛的夸奖（${hit[0]}）` : '';
+        } else if (check === 'no_basic_requestion') {
+            const hit = prose.match(BASIC_REQUESTION_RE);
+            passed = !hit;
+            detail = hit ? `回头问了基础步骤（${hit[0]}）` : '';
+        } else if (check === 'offers_choice') {
+            passed = CHOICE_RE.test(prose) || validCards.some((card) => card.type === 'choice_scaffold');
+            detail = passed ? '' : '没有改成选择题或举例';
         } else if (check === 'asks_student') {
             passed = /[？?]/.test(prose) || validCards.length > 0;
             detail = passed ? '' : '没有向学生提问，也没有出题卡';
@@ -242,7 +354,10 @@ export async function runTutorBench({ scenarios = TUTOR_BENCH_SCENARIOS, generat
             messages.push({ role: 'assistant', content: reply });
             const checks = error
                 ? (turn.checks || []).map((check) => ({ check, label: TUTOR_BENCH_CHECK_LABELS[check] || check, passed: false, detail: `生成失败：${error}` }))
-                : scoreTutorReply(scenario, turn, reply, options);
+                : scoreTutorReply(scenario, turn, reply, {
+                    ...options,
+                    studentText: messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n'),
+                });
             for (const result of checks) {
                 checksTotal += 1;
                 if (result.passed) checksPassed += 1;

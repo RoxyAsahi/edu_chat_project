@@ -101,7 +101,14 @@ export function subjectMatches(subject, filter) {
     return have.includes(want) || want.includes(have);
 }
 
-const LEARNING_EVENT_TYPES = new Set(['pretest.answer', 'variant.requested', 'classmate.reviewed']);
+const LEARNING_EVENT_TYPES = new Set(['pretest.answer', 'variant.requested', 'classmate.reviewed', 'study.unlock']);
+
+// Short stable id for a question, so asking for the same solution twice reuses one redo card.
+function shortTextHash(value) {
+    let h = 5381;
+    for (const ch of String(value || '')) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+    return h.toString(36);
+}
 const MISCONCEPTION_TAG_MAX = 60;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -752,7 +759,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
     /**
      * Structured record of results that otherwise only reach the composer:
-     * pretest answers, variant requests and AI-classmate corrections.
+     * pretest answers, variant requests, AI-classmate corrections, and
+     * "show the full solution" unlocks in guided learning.
      * Only known types and short scalar fields are kept.
      */
     async function recordLearningEvent(params = {}) {
@@ -786,6 +794,28 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 source.lastVariantRequestAt = Date.now();
             }
             summary = `请求变式题 · ${payload.conceptLabel || payload.question || '当前题'}`;
+        } else if (type === 'study.unlock') {
+            // Seeing the full solution has a visible cost: the same question comes
+            // back tomorrow as a card to redo without help.
+            payload.question = text(params.question, 120);
+            let card = null;
+            if (payload.question) {
+                card = await ensureCardForConcept({
+                    conceptId: `unlock_${shortTextHash(payload.question)}`,
+                    exactFront: true,
+                    conceptLabel: payload.conceptLabel || payload.question.slice(0, 20),
+                    subject: payload.subject || '综合',
+                    front: `【自己重做】${payload.question}`,
+                    back: '对照上次的完整解析，看自己能不能独立做出来。',
+                });
+                card.dueAt = Date.now() + DAY_MS;
+                payload.cardId = card.id;
+                await saveState();
+            }
+            summary = `看了完整解析 · ${payload.conceptLabel || payload.question || '当前题'} · 明天自己重做一遍`;
+            markStudyDay(s);
+            const entry = await appendTelemetry(type, summary, payload);
+            return card ? { ...(entry && typeof entry === 'object' ? entry : {}), cardId: card.id } : entry;
         } else {
             payload.foundCount = count(params.foundCount);
             payload.totalCount = count(params.totalCount);

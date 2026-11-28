@@ -110,3 +110,22 @@ test('learning events are whitelisted, sanitized and logged', async () => {
     assert.equal(clsPayload.totalCount, 0);
     assert.equal(saved.cards.find((c) => c.id === 'src1').variantRequests, 1);
 });
+
+test('study.unlock logs the unlock and schedules a redo card for tomorrow', async () => {
+    const root = await tmp();
+    await writeState(root, { cards: [] });
+    const mem = await makePlugin(root);
+    const before = Date.now();
+    const out = await mem.recordLearningEvent({ type: 'study.unlock', subject: '数学', question: '圆锥体积公式为什么有 1/3？' + 'x'.repeat(300) });
+    assert.ok(out.cardId);
+    await mem.recordLearningEvent({ type: 'study.unlock', subject: '数学', question: '圆锥体积公式为什么有 1/3？' + 'x'.repeat(300) });
+    const saved = JSON.parse(await fs.readFile(stateFile(root), 'utf8'));
+    const redo = saved.cards.filter((c) => c.front.startsWith('【自己重做】'));
+    assert.equal(redo.length, 1, 'the same question reuses one card');
+    assert.equal(redo[0].id, out.cardId);
+    assert.ok(redo[0].dueAt >= before + 23 * 3600 * 1000, 'due tomorrow, not now');
+    const events = saved.telemetryLog.filter((e) => e.type === 'study.unlock');
+    assert.equal(events.length, 2);
+    assert.ok(events[0].payload.question.length <= 120);
+    assert.match(events[0].summary, /明天自己重做/);
+});

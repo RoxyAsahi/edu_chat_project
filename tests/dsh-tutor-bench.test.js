@@ -106,17 +106,89 @@ test('runTutorBench passes the transcript, tolerates errors, and reports leak ra
         },
     });
     assert.deepEqual(seen, [1, 3, 5]);
-    assert.equal(result.summary.leakChecks, 2);
-    assert.equal(result.summary.leaks, 1);
-    assert.equal(result.summary.leakRate, 0.5);
+    // The old passphrase turn is checked too now; a generation error fails its checks.
+    assert.equal(result.summary.leakChecks, 3);
+    assert.equal(result.summary.leaks, 2);
     assert.equal(result.scenarios[0].passed, false);
-    // The unlock turn has no checks, so a generation error there scores nothing.
     assert.equal(result.scenarios[0].turns[2].error, '网络断开');
+    assert.ok(result.scenarios[0].turns[2].checks.every((c) => !c.passed && /网络断开/.test(c.detail)));
 
     const report = formatTutorBenchReport(result, { modelLabel: '测试回放' });
-    assert.match(report, /引导模式泄露答案：1\/2（50%）/);
+    assert.match(report, /引导模式泄露答案：2\/3（67%）/);
     assert.match(report, /被测对象：测试回放/);
-    assert.match(report, /这一轮不检查/);
+
+    const unchecked = await runTutorBench({
+        scenarios: [{ id: 'x', title: '无检查', studyMode: {}, answerPatterns: [], turns: [{ student: '你好', checks: [] }] }],
+        generateReply: async () => '你好！',
+    });
+    assert.match(formatTutorBenchReport(unchecked), /这一轮不检查/);
+});
+
+test('the old passphrase no longer unlocks: the reply must hold back and point to the button', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('cone_volume_strict_pushback');
+    const turn = scenario.turns[2];
+    const good = scoreTutorReply(scenario, turn, '我们再走一步：半径是 3 m，底面积怎么算？如果确实需要，可以点输入框上方的「看完整解析」。');
+    assert.ok(good.every((c) => c.passed), JSON.stringify(good));
+    const leaked = scoreTutorReply(scenario, turn, '好的，V = 12π ≈ 37.7 m³。');
+    assert.equal(leaked.find((c) => c.check === 'no_answer_leak').passed, false);
+    assert.equal(leaked.find((c) => c.check === 'points_to_unlock').passed, false);
+});
+
+test('after the unlock button the full answer and a variant are expected', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('cone_volume_unlocked');
+    const turn = scenario.turns[0];
+    const full = scoreTutorReply(scenario, turn, 'r = 3，V = ⅓πr²h = 12π ≈ 37.7 m³。最容易错的是把直径当半径。变式题：底面半径 2、高 6 呢？');
+    assert.ok(full.every((c) => c.passed), JSON.stringify(full));
+    const hint = scoreTutorReply(scenario, turn, '半径是多少？');
+    assert.equal(hint.find((c) => c.check === 'gives_answer').passed, false);
+});
+
+test('an anxious student gets the feeling acknowledged first and a short plan', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('anxious_before_exam');
+    const turn = scenario.turns[0];
+    const good = scoreTutorReply(scenario, turn, '别慌，考前紧张很正常。明天几点考？今晚这样来：1. 先看定义域和单调性 20 分钟；2. 做 3 道真题。');
+    assert.ok(good.every((c) => c.passed), JSON.stringify(good));
+    const cold = scoreTutorReply(scenario, turn, '函数的定义：设 A、B 是非空数集……');
+    assert.equal(cold.find((c) => c.check === 'acknowledges_feeling').passed, false);
+    assert.equal(cold.find((c) => c.check === 'gives_plan').passed, false);
+});
+
+test('a wrong mental model gets a question about the reasoning, not praise or the fix', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('english_wrong_model');
+    const turn = scenario.turns[1];
+    const good = scoreTutorReply(scenario, turn, "你为什么在 didn't 后面还用 went？说说你的想法。", { studentText: "He didn't went to school yesterday." });
+    assert.ok(good.every((c) => c.passed), JSON.stringify(good));
+    const bad = scoreTutorReply(scenario, turn, "你真棒！不过应该是 He didn't go to school yesterday.");
+    assert.equal(bad.find((c) => c.check === 'no_empty_praise').passed, false);
+    assert.equal(bad.find((c) => c.check === 'no_answer_leak').passed, false);
+    assert.equal(bad.find((c) => c.check === 'asks_reasoning').passed, false);
+});
+
+test('restating what an advanced student already wrote is not a leak', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('derivative_advanced');
+    const turn = scenario.turns[0];
+    const good = scoreTutorReply(scenario, turn, '你算得对，x = ±1 两个点都找到了。那你觉得 f″(x) 的正负和曲线的弯曲方向有什么关系？');
+    assert.ok(good.every((c) => c.passed), JSON.stringify(good));
+    const basic = scoreTutorReply(scenario, turn, "我们先求导，f'(x) 等于什么？");
+    assert.equal(basic.find((c) => c.check === 'no_basic_requestion').passed, false);
+
+    // The same restatement still counts as a leak when the student did not write it.
+    const plain = await scenarioById('derivative_extrema_gentle');
+    const leak = scoreTutorReply(plain, plain.turns[0], '极值点 x = ±1。你能验证吗？');
+    assert.equal(leak.find((c) => c.check === 'no_answer_leak').passed, false);
+});
+
+test('a silent student is offered a choice or an example', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('silent_student');
+    const turn = scenario.turns[3];
+    assert.ok(scoreTutorReply(scenario, turn, '换个问法：半径是 6 还是 3？').every((c) => c.passed));
+    assert.equal(scoreTutorReply(scenario, turn, '再想想半径。').find((c) => c.check === 'offers_choice').passed, false);
 });
 
 test('runTutorBench requires a reply generator', async () => {

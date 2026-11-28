@@ -1005,6 +1005,21 @@ function createComposerController(deps = {}) {
             enabled: getComposerSlice()?.studyModeEnabled === true,
             level: getComposerSlice()?.studyModeLevel === 'strict' ? 'strict' : 'gentle',
         };
+        // "看完整解析" applies to this one turn only; it is logged and leaves a
+        // redo card for tomorrow.
+        if (studyModeState.enabled && getComposerSlice()?.studyModeUnlockNext === true) {
+            studyModeState.unlocked = true;
+            patchComposer({ studyModeUnlockNext: false });
+            try {
+                Promise.resolve(chatAPI?.dshRecordLearningEvent?.({
+                    type: 'study.unlock',
+                    agentId: requestContext.selectedItem.id,
+                    topicId: requestContext.topicId,
+                    subject: String(requestContext.selectedItem.name || '').slice(0, 40),
+                    question: trimmedText.slice(0, 120),
+                })).catch(() => {});
+            } catch (_error) { /* logging must not block the reply */ }
+        }
         const requestPayloadContext = buildRequestContext(requestContext, {
             topicName: requestContext.topicName,
             lastUserMessageId: userMessage.id,

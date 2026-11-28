@@ -944,6 +944,8 @@ export function createDshComposerController(deps = {}) {
         store?.patchState?.('composer', {
             studyModeEnabled,
             studyModeLevel,
+            // A pending "看完整解析" never carries over to another topic or level.
+            studyModeUnlockNext: false,
         });
     }
 
@@ -964,6 +966,7 @@ export function createDshComposerController(deps = {}) {
                 host.classList.add('hidden');
                 host.innerHTML = '';
             } else {
+                const unlockPending = store?.getState?.()?.composer?.studyModeUnlockNext === true;
                 host.classList.remove('hidden');
                 host.innerHTML = `
                     <div class="dsh-study-mode-bar" data-study-mode-level="${escapeHtml(studyModeLevel)}">
@@ -971,6 +974,9 @@ export function createDshComposerController(deps = {}) {
                         <span class="dsh-study-mode-bar__text">${escapeHtml(levelMeta.shortDesc)}</span>
                         <button type="button" class="dsh-study-mode-bar__level" data-study-action="cycle-level" title="切换启发强度（循序启发 / 严格防代写）">
                             切至「${escapeHtml(studyModeLevel === 'strict' ? STUDY_MODE_LEVELS.gentle.label : STUDY_MODE_LEVELS.strict.label)}」
+                        </button>
+                        <button type="button" class="dsh-study-mode-bar__level${unlockPending ? ' is-active' : ''}" data-study-action="unlock" aria-pressed="${unlockPending ? 'true' : 'false'}" title="下一条回复给出完整解析；这道题会在明天作为重做题回来">
+                            ${unlockPending ? '下一条给完整解析（点击取消）' : '看完整解析（明天多一道重做题）'}
                         </button>
                         <button type="button" class="dsh-study-mode-bar__close" data-study-action="disable" title="关闭苏格拉底引导学" aria-label="关闭苏格拉底引导学">×</button>
                     </div>
@@ -2163,6 +2169,13 @@ export function createDshComposerController(deps = {}) {
                 cycleStudyModeLevel();
             } else if (action === 'disable') {
                 toggleStudyMode(false);
+            } else if (action === 'unlock') {
+                const pending = store?.getState?.()?.composer?.studyModeUnlockNext === true;
+                store?.patchState?.('composer', { studyModeUnlockNext: !pending });
+                renderStudyModeControls();
+                showToast(pending
+                    ? '已取消，继续一步步引导。'
+                    : '下一条回复会给出完整解析，这道题明天会作为重做题回来。', 'info');
             }
         });
         getById('dshTodoDock')?.addEventListener('click', (event) => {
