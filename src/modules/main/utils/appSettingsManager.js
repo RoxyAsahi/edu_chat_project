@@ -205,6 +205,22 @@ class SettingsManager extends EventEmitter {
         }
     }
 
+    /**
+     * The user cleared these keys on purpose: a saved key that cannot be
+     * decrypted on this device is not written back for them. Only settings
+     * paths that name an API key are taken.
+     */
+    forgetClearedSecrets(paths = []) {
+        if (!Array.isArray(paths)) return 0;
+        let dropped = 0;
+        for (const raw of paths.slice(0, 50)) {
+            const path = typeof raw === 'string' ? raw.slice(0, 300) : '';
+            if (!/apikeys?$/i.test(path)) continue;
+            if (this.secretCodec.forgetUndecryptable?.(path)) dropped += 1;
+        }
+        return dropped;
+    }
+
     async updateSettings(updater) {
         return new Promise((resolve, reject) => {
             this.queue.push({ updater, resolve, reject });

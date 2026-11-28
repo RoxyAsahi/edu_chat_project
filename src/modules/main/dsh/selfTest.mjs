@@ -261,9 +261,29 @@ export function gradeAnswer(item, response = {}) {
         const scale = Math.max(Math.abs(b), 1e-9);
         return Math.abs(a - b) / scale <= NUMERIC_TOLERANCE ? 'correct' : 'wrong';
     }
-    // A short answer contained in a longer written one ("体积是 12π") counts.
-    if (want.length >= 2 && given.includes(want)) return 'correct';
+    // A short answer contained in a longer written one ("体积是 12π") counts
+    // only when it is the one clear answer given; anything else is left to the student.
+    if (want.length >= 2 && isSingleClearContainment(given, want)) return 'correct';
     return 'unsure';
+}
+
+const NEGATION_RE = /不是|不对|不等于|不为|并非|而非|错误|不可能|没有|≠|!=/;
+const ALTERNATIVE_RE = /或|还是|\//;
+const NUMBER_TOKEN_RE = /\d|π/;
+
+/**
+ * True when `want` appears exactly once in `given` and nothing around it
+ * negates it ("不是12π"), offers alternatives ("12π或24π") or gives other
+ * numbers ("6π 12π 24π").
+ */
+export function isSingleClearContainment(given, want) {
+    const first = given.indexOf(want);
+    if (first < 0 || given.indexOf(want, first + 1) >= 0) return false;
+    const rest = given.slice(0, first) + ' ' + given.slice(first + want.length);
+    if (NEGATION_RE.test(given)) return false;
+    if (ALTERNATIVE_RE.test(rest)) return false;
+    if (NUMBER_TOKEN_RE.test(want) && NUMBER_TOKEN_RE.test(rest)) return false;
+    return true;
 }
 
 /** FSRS rating for a graded answer: wrong is Again, a low-confidence right is Hard. */

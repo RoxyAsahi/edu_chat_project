@@ -197,6 +197,40 @@ test('a key the user cleared is not restored', () => {
     assert.equal(otherMachine.encodeSettings(decoded).chatApiKey, '');
 });
 
+test('a list that only lost its blank placeholders keeps its unreadable keys', () => {
+    const stored = createSecretFieldCodec(fakeCipher(), { logger: quiet }).encodeSettings({
+        modelService: { providers: [{ id: 'p1', apiKeys: ['sk-a', 'sk-b'] }] },
+    });
+    const otherMachine = createSecretFieldCodec(fakeCipher({ failDecrypt: true }), { logger: quiet });
+    otherMachine.decodeSettings(stored);
+    // Settings validation strips blank entries, so the list comes back empty.
+    const resaved = otherMachine.encodeSettings({ modelService: { providers: [{ id: 'p1', apiKeys: [] }] } });
+    assert.deepEqual(resaved.modelService.providers[0].apiKeys, stored.modelService.providers[0].apiKeys);
+    // Once the caller marks the list as cleared, it stays empty.
+    otherMachine.forgetUndecryptable('modelService.providers[id=p1].apiKeys');
+    assert.deepEqual(otherMachine.encodeSettings({ modelService: { providers: [{ id: 'p1', apiKeys: [] }] } }).modelService.providers[0].apiKeys, []);
+});
+
+test('saving with clearedSecretPaths drops the unreadable copy of those keys only', async (t) => {
+    const settingsPath = await makeTempSettings(t);
+    const stored = createSecretFieldCodec(fakeCipher(), { logger: quiet }).encodeSettings({
+        ...DEFAULT_SETTINGS,
+        modelService: { providers: [{ id: 'p1', apiKeys: ['sk-a'] }, { id: 'p2', apiKeys: ['sk-b'] }] },
+    });
+    await fs.writeJson(settingsPath, stored);
+    const codec = createSecretFieldCodec(fakeCipher({ failDecrypt: true }), { logger: quiet });
+    const manager = new SettingsManager(settingsPath, { secretCodec: codec });
+    await manager.readSettings();
+    // A provider list path drops every entry under it; a non-key path is not taken.
+    assert.equal(manager.forgetClearedSecrets(['modelService.providers[id=p1].apiKeys', 'userName', 42]), 1);
+    assert.equal(manager.forgetClearedSecrets('modelService.providers[id=p1].apiKeys'), 0);
+    await manager.updateSettings({});
+    const providers = (await fs.readJson(settingsPath)).modelService.providers;
+    const byId = Object.fromEntries(providers.map((p) => [p.id, p.apiKeys]));
+    assert.deepEqual(byId.p1.filter(Boolean), []);
+    assert.deepEqual(byId.p2, stored.modelService.providers[1].apiKeys, 'a key not cleared keeps its saved copy');
+});
+
 test('old plaintext daily backups are re-encrypted, unreadable ones quarantined', async (t) => {
     const settingsPath = await makeTempSettings(t);
     const backupDir = path.join(path.dirname(settingsPath), 'backups');

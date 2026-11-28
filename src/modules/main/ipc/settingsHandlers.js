@@ -404,8 +404,11 @@ function initialize(paths) {
                 userAvatarUrl,
                 combinedItemOrder,
                 agentOrder,
+                clearedSecretPaths,
                 ...settingsToSave
             } = settings;
+            // Keys the user emptied on purpose are not restored from an old saved copy.
+            settingsManager.forgetClearedSecrets?.(clearedSecretPaths);
 
             const requestedPersistenceFields = collectRequestedPersistenceFields(settingsToSave);
             const result = await settingsManager.updateSettings(settingsToSave);

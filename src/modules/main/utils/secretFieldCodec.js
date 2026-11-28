@@ -46,9 +46,10 @@ function mapSecretStrings(value, mapString) {
 
 // A list of keys is handled as one unit: its entries have no identity of
 // their own, so they are only matched while the list keeps its length.
-function mapSecretListAt(value, mapString, path) {
+function mapSecretListAt(value, mapString, path, restoreList) {
     if (typeof value === 'string') return mapString(value, path, null);
     if (!Array.isArray(value)) return value;
+    if (restoreList) value = restoreList(value, path);
     return value.map((item, index) => (typeof item === 'string'
         ? mapString(item, `${path}[${index}]`, { listPath: path, length: value.length })
         : item));
@@ -63,9 +64,9 @@ function elementPath(path, item, index) {
 // onSecret(value, path, list): path names where the string sits, e.g.
 // "modelService.providers[id=p1].apiKeys[1]"; list is { listPath, length }
 // for an entry of a list of keys.
-function walkSettings(node, onSecret, path = '') {
+function walkSettings(node, onSecret, path = '', restoreList = null) {
     if (Array.isArray(node)) {
-        return node.map((item, index) => walkSettings(item, onSecret, elementPath(path, item, index)));
+        return node.map((item, index) => walkSettings(item, onSecret, elementPath(path, item, index), restoreList));
     }
     if (!node || typeof node !== 'object') {
         return node;
@@ -74,8 +75,8 @@ function walkSettings(node, onSecret, path = '') {
     for (const [key, value] of Object.entries(node)) {
         const childPath = path ? `${path}.${key}` : key;
         out[key] = isSecretFieldName(key)
-            ? mapSecretListAt(value, onSecret, childPath)
-            : walkSettings(value, onSecret, childPath);
+            ? mapSecretListAt(value, onSecret, childPath, restoreList)
+            : walkSettings(value, onSecret, childPath, restoreList);
     }
     return out;
 }
@@ -95,6 +96,25 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
     // Ciphertext that could not be decrypted, by settings path:
     // { cipherText, listPath, length } (listPath/length for an entry of a key list).
     const undecryptable = new Map();
+    // For a key list with unreadable entries: its length and readable entries
+    // as read, so a save that only dropped the blank placeholders (settings
+    // validation strips blank list entries) is not taken for an edit.
+    const readLists = new Map();
+
+    function restoreList(list, listPath) {
+        const read = readLists.get(listPath);
+        if (!read || list.length >= read.length) return list;
+        const missing = [];
+        for (let i = 0; i < read.length; i += 1) {
+            if (undecryptable.has(`${listPath}[${i}]`)) missing.push(i);
+        }
+        if (!missing.length || list.length !== read.length - missing.length) return list;
+        if (list.some((item, i) => item !== read.readable[i])) return list;
+        const full = [];
+        let next = 0;
+        for (let i = 0; i < read.length; i += 1) full.push(missing.includes(i) ? '' : list[next++]);
+        return full;
+    }
 
     function stillUnchanged(entry, list) {
         if (!entry.listPath) return true;
@@ -119,12 +139,25 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
                 logger?.warn?.('[Settings] Could not encrypt an API key, keeping it as plain text:', error?.message || error);
                 return plain;
             }
-        });
+        }, '', restoreList);
     }
 
-    /** Drops the saved ciphertext at `path` so the next save writes it as cleared. */
+    /**
+     * Drops the saved ciphertext at `path` (and, for a list such as
+     * "providers[id=p1].apiKeys", every entry of it) so the next save writes
+     * it as cleared.
+     */
     function forgetUndecryptable(path) {
-        return undecryptable.delete(String(path || ''));
+        const target = String(path || '');
+        if (!target) return false;
+        let dropped = false;
+        for (const key of [...undecryptable.keys()]) {
+            if (key === target || key.startsWith(`${target}[`)) {
+                undecryptable.delete(key);
+                dropped = true;
+            }
+        }
+        return dropped;
     }
 
     function decodeSettings(settings) {
@@ -132,14 +165,22 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
         // write does not wipe keys that would decrypt fine next launch.
         if (!available()) return settings;
         let failures = 0;
+        const lists = new Map();
         const decoded = walkSettings(settings, (stored, path, list) => {
-            if (!isEncryptedValue(stored)) return stored;
+            if (list && !lists.has(list.listPath)) lists.set(list.listPath, { length: list.length, values: [], failed: false });
+            const record = list ? lists.get(list.listPath) : null;
+            if (!isEncryptedValue(stored)) {
+                if (stored) record?.values.push(stored);
+                return stored;
+            }
             try {
                 const plain = cipher.decrypt(Buffer.from(stored.slice(SECRET_PREFIX.length), 'base64'));
                 undecryptable.delete(path);
+                if (plain) record?.values.push(plain);
                 return plain;
             } catch (_error) {
                 failures += 1;
+                if (record) record.failed = true;
                 undecryptable.set(path, {
                     cipherText: stored,
                     listPath: list?.listPath || '',
@@ -148,6 +189,10 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
                 return '';
             }
         });
+        readLists.clear();
+        for (const [listPath, record] of lists) {
+            if (record.failed) readLists.set(listPath, { length: record.length, readable: record.values });
+        }
         if (failures > 0) {
             logger?.warn?.(`[Settings] ${failures} saved API key(s) could not be decrypted on this device; please enter them again.`);
         }

@@ -1287,6 +1287,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     // own card once, and the whole result is saved in one write.
 
     const MAX_SELF_TESTS_KEPT = 50;
+    // Answers that arrive this long after the deadline are not accepted.
+    const SELF_TEST_GRACE_MS = 15 * 1000;
     const MAX_FOCUS_SESSIONS_KEPT = 100;
 
     function selfTestList(s) {
@@ -1338,8 +1340,28 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         }
     }
 
+    // A card gets at most one self-test grade per day, so re-testing the same
+    // few cards does not stretch their intervals again and again.
+    function gradedTodayBySelfTest(s, cardId, now = Date.now()) {
+        if (!cardId) return false;
+        const today = localStudyDayKey(now);
+        return selfTestList(s).some((p) => p.status === 'submitted' && p.result
+            && p.result.items.some((r) => r.cardId === cardId && Number.isInteger(r.rating)
+                && localStudyDayKey(r.gradedAt || p.submittedAt) === today));
+    }
+
     function applySelfTestRow(s, paper, row) {
         if (row.applied) return;
+        if (row.status === 'blank') {
+            // Not answered: marked as such, no review is written.
+            row.applied = true;
+            return;
+        }
+        if (gradedTodayBySelfTest(s, row.cardId)) {
+            row.applied = true;
+            row.gradeSkipped = 'graded-today';
+            return;
+        }
         const correct = row.status === 'correct';
         const rating = ratingFor(correct, row.confidence);
         let cardId = row.cardId;
@@ -1365,6 +1387,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         }
         applyReview(s, cardId, rating, { confidence: row.confidence, source: 'selftest' });
         row.rating = rating;
+        row.gradedAt = Date.now();
         row.applied = true;
     }
 
@@ -1373,6 +1396,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         result.correctCount = rows.filter((r) => r.status === 'correct').length;
         result.wrongCount = rows.filter((r) => r.status === 'wrong').length;
         result.unsureCount = rows.filter((r) => r.status === 'unsure').length;
+        result.blankCount = rows.filter((r) => r.status === 'blank').length;
         result.total = rows.length;
         return result;
     }
@@ -1409,7 +1433,10 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const now = Date.now();
         const rows = paper.items.map((item) => {
             const response = paper.answers?.[item.itemId] || {};
-            const status = gradeAnswer(item, response);
+            const blank = item.type === 'choice'
+                ? !Number.isInteger(response.selectedIndex)
+                : !String(response.text || '').trim();
+            const status = blank ? 'blank' : gradeAnswer(item, response);
             return {
                 itemId: item.itemId,
                 cardId: item.cardId,
@@ -1422,9 +1449,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 ...(item.type === 'choice' ? { options: item.options, correctIndex: item.correctIndex } : {}),
                 response,
                 confidence: normalizeConfidence(response.confidence),
-                blank: item.type === 'choice'
-                    ? !Number.isInteger(response.selectedIndex)
-                    : !String(response.text || '').trim(),
+                blank,
                 status,
                 applied: false,
             };
@@ -1436,7 +1461,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         paper.status = 'submitted';
         paper.submittedAt = now;
         paper.result = result;
-        markStudyDay(s, now);
+        // A paper with nothing answered (walked away, or the app was closed) is not a study day.
+        if (result.blankCount < result.total) markStudyDay(s, now);
         pushTelemetry(s, 'exam.finished', `闭卷自测 · ${result.correctCount}/${result.total} 题答对`, {
             examId: paper.id,
             subject: paper.subject || '',
@@ -1444,6 +1470,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             total: result.total,
             correct: result.correctCount,
             unsure: result.unsureCount,
+            blank: result.blankCount,
             reason,
         });
         return result;
@@ -1510,6 +1537,12 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const paper = findPaper(s, params.examId);
         if (!paper) throw new Error('没有找到这份自测。');
         if (paper.status !== 'active') return { saved: false, status: paper.status };
+        if (Date.now() > Number(paper.endsAt) + SELF_TEST_GRACE_MS) {
+            // Time is up: the paper is handed in with what was saved before the deadline.
+            await gradePaper(s, paper, { reason: 'timeout' });
+            const saveDeferred = await saveOrDefer();
+            return { saved: false, status: paper.status, paper: publicPaper(paper), saveDeferred };
+        }
         const { answers, warnings } = cleanAnswers(paper, params.answers);
         paper.answers = { ...(paper.answers || {}), ...answers };
         paper.savedAt = Date.now();
@@ -1523,14 +1556,15 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         if (!paper) throw new Error('没有找到这份自测。');
         if (paper.status === 'submitted') return { alreadySubmitted: true, paper: publicPaper(paper), saveDeferred: false };
         if (paper.status === 'abandoned') return { abandoned: true, paper: publicPaper(paper) };
-        const { answers, warnings } = cleanAnswers(paper, params.answers);
+        const late = Date.now() > Number(paper.endsAt) + SELF_TEST_GRACE_MS;
+        const { answers, warnings } = late ? { answers: {}, warnings: [] } : cleanAnswers(paper, params.answers);
         paper.answers = { ...(paper.answers || {}), ...answers };
         if (warnings.length) {
             pushTelemetry(s, 'exam.warning', '交卷时收到不属于这份卷子的题目，已忽略', { examId: paper.id, itemIds: warnings.slice(0, 20) });
         }
-        await gradePaper(s, paper, { reason: params.reason === 'timeout' ? 'timeout' : 'submit' });
+        await gradePaper(s, paper, { reason: late || params.reason === 'timeout' ? 'timeout' : 'submit' });
         const saveDeferred = await saveOrDefer();
-        return { alreadySubmitted: false, paper: publicPaper(paper), warnings, saveDeferred };
+        return { alreadySubmitted: false, paper: publicPaper(paper), warnings, saveDeferred, ...(late ? { late: true } : {}) };
     }
 
     // The student marks an unchecked recall answer right or wrong; each question once.

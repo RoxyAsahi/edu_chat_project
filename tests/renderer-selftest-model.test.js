@@ -49,6 +49,10 @@ test('a result never says 0 分 and tells what to practise next', async () => {
     assert.equal(buildResultSummary({ total: 3, correctCount: 3 }).tone, 'success');
     assert.equal(buildResultSummary({ total: 5, correctCount: 2, wrongCount: 2, unsureCount: 1 }).headline, '答对 2 / 5');
     assert.match(buildResultSummary({ total: 2, correctCount: 0, unsureCount: 2 }).headline, /先确认 2 道/);
+    const blank = buildResultSummary({ total: 3, correctCount: 0, blankCount: 3 });
+    assert.equal(blank.headline, '这次没有作答');
+    assert.match(blank.detail, /不会改动复习安排/);
+    assert.match(buildResultSummary({ total: 3, correctCount: 1, wrongCount: 1, blankCount: 1 }).detail, /1 道没作答/);
 });
 
 test('the export and the retry request list what the student answered', async () => {
@@ -77,6 +81,9 @@ test('the export and the retry request list what the student answered', async ()
     assert.match(retry, /1\. 圆锥体积？（圆锥体积）/);
     assert.doesNotMatch(retry, /母线/);
     assert.equal(buildRetryRequest({ result: { items: [paper.result.items[1]] } }), '');
+    const blankRow = { ...paper.result.items[1], prompt: '侧面积公式？', status: 'blank', response: {} };
+    assert.match(buildRetryRequest({ result: { items: [blankRow] } }), /侧面积公式/);
+    assert.match(buildSelfTestMarkdown({ result: { items: [blankRow] } }), /（未作答）/);
 });
 
 test('the focus summary counts questions and says when it is not a study day yet', async () => {

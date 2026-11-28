@@ -220,6 +220,13 @@ test('equivalent answers are accepted: 12π, 12\\pi, about 37.7 (E-17)', async (
         assert.equal(gradeAnswer(item, { text }), 'correct', text);
     }
     assert.equal(gradeAnswer(item, { text: '36' }), 'wrong');
+    assert.equal(gradeAnswer(item, { text: '体积是 12π' }), 'correct');
+    // Several candidates, a negation or an alternative is left for the student to check.
+    for (const text of ['6π 12π 24π', '不是12π', '12π或24π', '12π，也就是37.7', '12π12π']) {
+        assert.equal(gradeAnswer(item, { text }), 'unsure', text);
+    }
+    assert.equal(gradeAnswer({ type: 'recall', answer: '母线' }, { text: '这条线叫母线' }), 'correct');
+    assert.equal(gradeAnswer({ type: 'recall', answer: '母线' }, { text: '这条线不是母线' }), 'unsure');
     assert.equal(gradeAnswer(item, { text: '' }), 'wrong');
     assert.equal(gradeAnswer({ type: 'choice', correctIndex: 2 }, { selectedIndex: 2 }), 'correct');
     assert.equal(gradeAnswer({ type: 'choice', correctIndex: 2 }, {}), 'wrong');
@@ -240,19 +247,87 @@ test('answers for questions not in the paper are ignored with a warning (E-21)',
 test('a card deleted during the test still comes back when the answer was wrong (E-22)', async () => {
     const { root, mem } = await withCards([card('gone')]);
     const { paper } = await mem.createSelfTest({ subject: '数学' });
+    const { paper: full } = await rightAnswers(root, paper.id);
+    const item = full.items[0];
+    const wrong = item.type === 'choice'
+        ? { selectedIndex: (item.correctIndex + 1) % item.options.length }
+        : { text: '完全不对的回答' };
     await mem.deleteCards({ cardIds: ['gone'] });
-    await mem.submitSelfTest({ examId: paper.id, answers: {} });
+    const res = await mem.submitSelfTest({ examId: paper.id, answers: { q1: wrong } });
+    if (res.paper.result.items[0].status === 'unsure') {
+        await mem.overrideSelfTest({ examId: paper.id, itemId: 'q1', correct: false });
+    }
     const saved = await readSaved(root);
     const back = saved.cards.find((c) => c.front === '问题gone？');
     assert.ok(back, 'a new card was made');
     assert.equal(back.conceptId, 'concept_gone');
 });
 
-test('a blank paper is all Again (E-24)', async () => {
-    const { mem } = await withCards(sixCards());
+test('a blank paper writes no review and is not a study day (E-24)', async () => {
+    const { root, mem } = await withCards(sixCards());
+    const before = (await readSaved(root)).cards.map((c) => [c.reps, c.dueAt]);
     const { paper } = await mem.createSelfTest({ subject: '数学' });
     const result = await mem.submitSelfTest({ examId: paper.id, answers: {} });
-    assert.ok(result.paper.result.items.every((r) => r.status === 'wrong' && r.rating === 1 && r.blank));
+    assert.ok(result.paper.result.items.every((r) => r.status === 'blank' && r.rating === undefined && r.blank));
+    assert.equal(result.paper.result.blankCount, result.paper.result.total);
+    const saved = await readSaved(root);
+    assert.deepEqual(saved.cards.map((c) => [c.reps, c.dueAt]), before);
+    assert.equal(saved.studyDays.length, 0);
+});
+
+test('a paper left open until it timed out on the next start resets nothing', async () => {
+    const { root, mem } = await withCards(sixCards());
+    const before = (await readSaved(root)).cards.map((c) => c.reps);
+    await mem.createSelfTest({ subject: '数学' });
+    const saved = await readSaved(root);
+    saved.selfTests[0].endsAt = Date.now() - 60000;
+    await fs.writeFile(stateFile(root), JSON.stringify(saved));
+    const expired = (await (await makePlugin(root)).getActiveSelfTest()).expired;
+    assert.equal(expired.paper.result.reason, 'timeout');
+    const after = await readSaved(root);
+    assert.deepEqual(after.cards.map((c) => c.reps), before);
+    assert.equal(after.studyDays.length, 0);
+});
+
+test('a card is graded by self-tests at most once a day', async () => {
+    const { root, mem } = await withCards([card('only')]);
+    const first = (await mem.createSelfTest({ subject: '数学' })).paper;
+    await mem.submitSelfTest({ examId: first.id, answers: (await rightAnswers(root, first.id)).answers });
+    const afterFirst = (await readSaved(root)).cards[0];
+    const second = (await mem.createSelfTest({ subject: '数学' })).paper;
+    assert.equal(second.items[0].prompt, first.items[0].prompt, 'the only card comes again');
+    const res = await mem.submitSelfTest({ examId: second.id, answers: (await rightAnswers(root, second.id)).answers });
+    const row = res.paper.result.items[0];
+    assert.equal(row.status, 'correct');
+    assert.equal(row.gradeSkipped, 'graded-today');
+    const afterSecond = (await readSaved(root)).cards[0];
+    assert.equal(afterSecond.reps, afterFirst.reps);
+    assert.equal(afterSecond.dueAt, afterFirst.dueAt);
+});
+
+async function pastDeadline(root) {
+    const saved = await readSaved(root);
+    saved.selfTests[0].endsAt = Date.now() - 60000;
+    await fs.writeFile(stateFile(root), JSON.stringify(saved));
+    return makePlugin(root);
+}
+
+test('after the deadline the server takes no new answers', async () => {
+    const one = await withCards(sixCards());
+    const p1 = (await one.mem.createSelfTest({ subject: '数学' })).paper;
+    const a1 = (await rightAnswers(one.root, p1.id)).answers;
+    const save = await (await pastDeadline(one.root)).saveSelfTest({ examId: p1.id, answers: a1 });
+    assert.equal(save.saved, false);
+    assert.equal(save.paper.status, 'submitted');
+    assert.ok(save.paper.result.items.every((r) => r.status === 'blank'));
+
+    const two = await withCards(sixCards());
+    const p2 = (await two.mem.createSelfTest({ subject: '数学' })).paper;
+    const a2 = (await rightAnswers(two.root, p2.id)).answers;
+    const res = await (await pastDeadline(two.root)).submitSelfTest({ examId: p2.id, answers: a2 });
+    assert.equal(res.late, true);
+    assert.equal(res.paper.result.reason, 'timeout');
+    assert.equal(res.paper.result.correctCount, 0);
 });
 
 test('when the file cannot be written the result is kept and says it will be saved later (E-25)', async () => {

@@ -97,10 +97,15 @@ export function buildResultSummary(result = {}) {
     const correct = Number(result.correctCount || 0);
     const unsure = Number(result.unsureCount || 0);
     const wrong = Number(result.wrongCount || 0);
+    const blank = Number(result.blankCount || 0);
     if (!total) return { headline: '这次没有题目', detail: '', tone: 'neutral' };
+    if (blank === total) {
+        return { headline: '这次没有作答', detail: '没作答的题不会改动复习安排，有空再来试一次。', tone: 'neutral' };
+    }
     const lines = [];
     if (unsure) lines.push(`还有 ${unsure} 道需要你自己对照答案确认。`);
     if (wrong) lines.push(`答错的 ${wrong} 道明天会再出现，到时再试一次就好。`);
+    if (blank) lines.push(`${blank} 道没作答，不影响复习安排。`);
     if (correct === total) {
         return { headline: `全部答对：${correct} / ${total}`, detail: '这些知识点记得很牢，复习间隔会自动拉长。', tone: 'success' };
     }
@@ -118,7 +123,7 @@ export function buildResultSummary(result = {}) {
     };
 }
 
-const STATUS_TEXT = { correct: '答对', wrong: '答错', unsure: '待确认' };
+const STATUS_TEXT = { correct: '答对', wrong: '答错', unsure: '待确认', blank: '未作答' };
 
 function responseText(row) {
     const r = row.response || {};
@@ -164,13 +169,13 @@ export function buildSelfTestMarkdown(paper = {}, { now = Date.now() } = {}) {
     return lines.join('\n');
 }
 
-/** Request filled into the input box for "错题再练"; '' when nothing was wrong. */
+/** Request filled into the input box for "错题再练"; '' when nothing was wrong or left blank. */
 export function buildRetryRequest(paper = {}) {
-    const rows = (paper.result?.items || []).filter((row) => row.status === 'wrong');
+    const rows = (paper.result?.items || []).filter((row) => row.status === 'wrong' || row.status === 'blank');
     if (!rows.length) return '';
     const list = rows.map((row, i) => `${i + 1}. ${row.prompt}${row.conceptLabel ? `（${row.conceptLabel}）` : ''}`);
     return [
-        '我刚做完闭卷自测，下面这几道答错了：',
+        '我刚做完闭卷自测，下面这几道答错了或没答上来：',
         ...list,
         '请一题一题陪我重练：先让我说说思路，再给提示，最后再对答案。',
     ].join('\n');

@@ -1271,6 +1271,9 @@ function createSettingsController(deps = {}) {
     let globalSettingsSaveTimer = null;
     let isSyncingGlobalSettingsForm = false;
     let isSavingGlobalSettings = false;
+    // Key fields the user emptied since the last save; sent along so an old
+    // key that cannot be read on this device is not put back for them.
+    const clearedSecretPaths = new Set();
     let placeholderPreviewRequestId = 0;
     let lastFinalSystemPromptPreview = null;
     const modelServiceUiState = {
@@ -3898,11 +3901,16 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             topicTitlePromptTemplate: getPromptTextareaRawValue(el.topicTitlePromptTemplateInput),
             currentThemeMode: themeMode,
         };
+        if (clearedSecretPaths.size > 0) {
+            patch.clearedSecretPaths = [...clearedSecretPaths];
+            clearedSecretPaths.clear();
+        }
         isSavingGlobalSettings = true;
         setGlobalSettingsSaveStatus('正在自动保存...', 'info');
         const result = await chatAPI.saveSettings(patch);
         isSavingGlobalSettings = false;
         if (!result?.success) {
+            (patch.clearedSecretPaths || []).forEach((path) => clearedSecretPaths.add(path));
             setGlobalSettingsSaveStatus(`自动保存失败：${result?.error || '未知错误'}`, 'warning');
             setAgentBubbleThemeCaptionStatus(
                 el.agentBubbleThemePersistStatus,
@@ -4632,6 +4640,13 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                         nextProvider.apiBaseUrl = normalizeModelServiceBaseUrl(event.target.value);
                     } else if (field === 'apiKeys') {
                         nextProvider.apiKeys = parseModelServiceApiKeysInput(event.target.value);
+                        if (nextProvider.apiKeys.length === 0) {
+                            clearedSecretPaths.add(`modelService.providers[id=${provider.id}].apiKeys`);
+                            clearedSecretPaths.add('chatApiKey');
+                            clearedSecretPaths.add('kbApiKey');
+                        } else {
+                            clearedSecretPaths.delete(`modelService.providers[id=${provider.id}].apiKeys`);
+                        }
                     }
                     return nextProvider;
                 }),

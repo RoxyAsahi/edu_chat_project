@@ -124,7 +124,9 @@ export function createSelfTestController(deps = {}) {
         saveTimer = null;
         if (!paper || mode !== 'test') return;
         try {
-            await call('dshSaveSelfTest', { examId: paper.id, answers });
+            const res = await call('dshSaveSelfTest', { examId: paper.id, answers });
+            // Past the deadline the paper was handed in with what was saved before it.
+            if (res?.paper?.status === 'submitted' && mode === 'test') showResult(res.paper, res.saveDeferred);
         } catch (_error) {
             // The next save or the hand-in carries the answers again.
         }
@@ -248,7 +250,7 @@ export function createSelfTestController(deps = {}) {
                 </div>` : ''}
             </li>`;
         }).join('');
-        const hasWrong = (result.items || []).some((row) => row.status === 'wrong');
+        const hasWrong = (result.items || []).some((row) => row.status === 'wrong' || row.status === 'blank');
         ensureOverlay().innerHTML = `
             <div class="selftest-panel">
                 <header class="selftest-head">
