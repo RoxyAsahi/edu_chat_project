@@ -742,7 +742,8 @@ function createWorkspaceController(deps = {}) {
         const totalUnread = stats.reduce((sum, item) => sum + Number(item?.unreadCount || 0), 0);
         const estimatedActiveDays = Math.min(30, Math.max(0, totalTopics));
         const estimatedActiveLast7 = Math.min(7, Math.ceil(totalUnread / 2) || Math.min(7, totalTopics));
-        const estimatedStreak = Math.min(21, Math.max(0, Math.floor(totalTopics / 2)));
+        // Without study-log days we cannot know a real streak, so never invent one.
+        const estimatedStreak = 0;
 
         const score = Math.min(
             900,

@@ -1503,7 +1503,7 @@ export function createDshLearningController(deps = {}) {
                     </div>
                     <div class="fsrs-kpi-card">
                         <span>连续打卡</span>
-                        <strong class="ui-inline-stat">${iconHtml('local_fire_department', 'ui-icon--warm')}<span>${fsrsDashboard.streakDays || 1}天</span> <small>${fsrsDashboard.xp || 0} XP</small></strong>
+                        <strong class="ui-inline-stat">${iconHtml('local_fire_department', 'ui-icon--warm')}<span>${Number(fsrsDashboard.streakDays) || 0}天</span> <small>${fsrsDashboard.xp || 0} XP</small></strong>
                     </div>
                 </div>
 

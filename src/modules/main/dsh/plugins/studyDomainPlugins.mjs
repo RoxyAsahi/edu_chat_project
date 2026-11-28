@@ -67,12 +67,60 @@ function defaultConceptNodes() {
     ];
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_STUDY_DAYS_KEPT = 400;
+
+/** Local calendar day key (YYYY-MM-DD) for a timestamp. */
+export function localStudyDayKey(ts = Date.now()) {
+    const d = new Date(ts);
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/**
+ * Consecutive study days ending today, or ending yesterday when today has no
+ * study yet (the streak is still alive until the day is over).
+ */
+export function computeStudyStreak(studyDays, now = Date.now()) {
+    const days = new Set(Array.isArray(studyDays) ? studyDays : []);
+    if (!days.size) return 0;
+    let cursor = now;
+    if (!days.has(localStudyDayKey(cursor))) {
+        cursor -= DAY_MS;
+        if (!days.has(localStudyDayKey(cursor))) return 0;
+    }
+    let streak = 0;
+    // Step back by calendar day; noon anchoring avoids DST off-by-one.
+    const anchor = new Date(cursor);
+    anchor.setHours(12, 0, 0, 0);
+    while (days.has(localStudyDayKey(anchor.getTime()))) {
+        streak += 1;
+        anchor.setDate(anchor.getDate() - 1);
+    }
+    return streak;
+}
+
+function markStudyDay(s, now = Date.now()) {
+    const key = localStudyDayKey(now);
+    if (!Array.isArray(s.studyDays)) s.studyDays = [];
+    if (!s.studyDays.includes(key)) {
+        s.studyDays.push(key);
+        s.studyDays.sort();
+        if (s.studyDays.length > MAX_STUDY_DAYS_KEPT) {
+            s.studyDays = s.studyDays.slice(-MAX_STUDY_DAYS_KEPT);
+        }
+    }
+    s.streakDays = computeStudyStreak(s.studyDays, now);
+}
+
 function buildDefaultLearningState() {
     const now = Date.now();
     return {
         version: 2,
         updatedAt: now,
-        streakDays: 4,
+        streakDays: 0,
+        studyDays: [],
         xp: 280,
         combo: 0,
         cards: buildSeededFSRSCards(now),
@@ -440,6 +488,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const scheduled = scheduleReview(s.cards[idx], Number(rating), now);
         s.cards[idx] = scheduled.card;
         s.xp = (s.xp || 0) + (Number(rating) >= 3 ? 15 : 5);
+        markStudyDay(s, now);
         await recordConceptOutcome(scheduled.card.conceptId, Number(rating) >= 3, {
             label: scheduled.card.conceptLabel,
             subject: scheduled.card.subject,
@@ -524,7 +573,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
         return {
             summary: summarizeDeck(filteredCards, now),
-            streakDays: s.streakDays || 1,
+            streakDays: computeStudyStreak(s.studyDays, now),
             xp: s.xp || 0,
             dueCards,
             allCards,
@@ -904,8 +953,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             if (comboUpdate !== null) {
                 s.combo = comboUpdate;
             }
+            if (Number(delta) > 0) markStudyDay(s);
             await saveState();
-            return { xp: s.xp, combo: s.combo, streakDays: s.streakDays };
+            return { xp: s.xp, combo: s.combo, streakDays: computeStudyStreak(s.studyDays) };
         },
     };
 }

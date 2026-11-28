@@ -150,7 +150,7 @@ export function buildFsrsMasteryReportMarkdown(dashboard = {}, { exportedAt = Da
 
     const lines = [
         '# UniStudy FSRS-6 知识点掌握度报告',
-        `> 导出时间：${stamp} · 连续打卡 ${dashboard?.streakDays || 1} 天 · ${dashboard?.xp || 0} XP`,
+        `> 导出时间：${stamp} · 连续打卡 ${Number(dashboard?.streakDays) || 0} 天 · ${dashboard?.xp || 0} XP`,
         '',
         '## 核心学习指标',
         '',
