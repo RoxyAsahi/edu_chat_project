@@ -1304,6 +1304,74 @@ async function main() {
         }
         await win.evaluate(() => document.getElementById('verifyUiQuestCardProbe')?.remove());
 
+        // Existing AI HTML "播放" preview must keep working; the optional UniStudyLab bridge is additive.
+        const htmlLabConsoleErrors = [];
+        const onHtmlLabConsole = (msg) => { if (msg.type() === 'error') htmlLabConsoleErrors.push(msg.text()); };
+        win.on('console', onHtmlLabConsole);
+        const htmlLabChecks = await win.evaluate(async () => {
+            const host = document.getElementById('chatMessages');
+            if (!host) return { mounted: false };
+            const cp = await import(new URL('../modules/renderer/contentProcessor.js', window.location.href).href);
+            const labHtml = [
+                '<!DOCTYPE html><html><body>',
+                '<h2 id="labTitle">单摆实验</h2>',
+                '<svg id="labSvg" width="120" height="60"><circle cx="30" cy="30" r="20" fill="currentColor"></circle></svg>',
+                '<button id="labBtn">开始</button>',
+                '<script>document.getElementById("labBtn").textContent = "已运行";',
+                'if (window.UniStudyLab) window.UniStudyLab.report({ labKind: "verify_probe", length: 1.5, running: true });</script>',
+                '</body></html>',
+            ].join('\n');
+            const item = document.createElement('div');
+            item.id = 'verifyUiHtmlLabProbe';
+            item.className = 'message-item assistant';
+            item.innerHTML = '<div class="details-and-bubble-wrapper"><div class="message-bubble"><div class="md-content"><pre><code class="language-html"></code></pre></div></div></div>';
+            item.querySelector('code').textContent = labHtml;
+            host.appendChild(item);
+            const telemetry = new Promise((resolve) => {
+                const timer = setTimeout(() => resolve(null), 4000);
+                document.addEventListener('unistudy:inline-lab-telemetry', (e) => { clearTimeout(timer); resolve(e.detail); }, { once: true });
+            });
+            cp.processAllPreBlocksInContentDiv(item.querySelector('.md-content'));
+            const container = item.querySelector('.unistudy-html-preview-container');
+            container?.querySelector('.unistudy-html-preview-toggle')?.click();
+            const detail = await telemetry;
+            const frame = item.querySelector('.unistudy-html-preview-frame');
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            const inner = frame?.contentDocument;
+            item.scrollIntoView({ behavior: 'instant', block: 'end' });
+            return {
+                mounted: true,
+                hasToggle: Boolean(container),
+                hasFrame: Boolean(frame),
+                frameHeight: frame ? frame.getBoundingClientRect().height : 0,
+                innerTitle: inner?.getElementById('labTitle')?.textContent || '',
+                innerSvg: Boolean(inner?.getElementById('labSvg')),
+                scriptRan: inner?.getElementById('labBtn')?.textContent === '已运行',
+                previewStatus: container?.dataset.previewStatus || '',
+                telemetryKind: detail?.state?.labKind || '',
+                telemetryLength: detail?.state?.length ?? null,
+            };
+        });
+        console.log('[verify:ui] AI HTML preview + lab bridge checks:', JSON.stringify(htmlLabChecks));
+        await win.screenshot({ path: path.join(OUT_DIR, '09g_html_lab_preview_dark.png') });
+        win.off('console', onHtmlLabConsole);
+        if (!htmlLabChecks.mounted || !htmlLabChecks.hasToggle || !htmlLabChecks.hasFrame || htmlLabChecks.frameHeight < 40
+            || htmlLabChecks.innerTitle !== '单摆实验' || !htmlLabChecks.innerSvg || !htmlLabChecks.scriptRan
+            || htmlLabChecks.previewStatus === 'error' || htmlLabChecks.telemetryKind !== 'verify_probe' || htmlLabChecks.telemetryLength !== 1.5) {
+            throw new Error(`AI HTML preview / lab bridge invariant failed: ${JSON.stringify(htmlLabChecks)}`);
+        }
+        if (htmlLabConsoleErrors.length) {
+            throw new Error(`AI HTML preview produced console errors: ${htmlLabConsoleErrors.join(' | ')}`);
+        }
+        await win.evaluate(() => {
+            const probe = document.getElementById('verifyUiHtmlLabProbe');
+            if (probe) {
+                const toggle = probe.querySelector('.unistudy-html-preview-toggle');
+                if (probe.querySelector('.unistudy-html-preview-frame')) toggle?.click();
+                probe.remove();
+            }
+        });
+
         // Clean up probe and check 1024x700 FSRS dark layout stacking cleanly!
         await win.evaluate(() => document.getElementById('verifyUiRichMdProbe')?.remove());
         await win.setViewportSize({ width: 1024, height: 700 });

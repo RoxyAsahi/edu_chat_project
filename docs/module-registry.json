@@ -284,6 +284,7 @@
         "src/modules/renderer/streamManager.js",
         "src/modules/renderer/dshMessageBlocks.js",
         "src/modules/renderer/inlineQuestCards.js",
+        "src/modules/renderer/inlineLabTelemetry.js",
         "src/modules/renderer/safeHtml.js",
         "src/modules/renderer/scopedCss.js"
       ],

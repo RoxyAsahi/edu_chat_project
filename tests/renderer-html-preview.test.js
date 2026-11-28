@@ -711,3 +711,62 @@ test('messageRenderer cleans live preview resources before updateMessageContent 
     assert.equal(chatMessages.querySelector('.unistudy-html-preview-frame'), null);
     assert.equal(chatMessages.querySelector('#updated-inline-html')?.textContent, 'Updated');
 });
+
+test('regression: raw HTML, SVG and html fences keep rendering after inline quest cards and lab bridge were added', async (t) => {
+    const { chatMessages, history, messageRenderer } = await createHarness(t);
+    const doc = chatMessages.ownerDocument;
+    const message = {
+        id: 'assistant-html-regression',
+        role: 'assistant',
+        name: 'Tutor',
+        content: '<!DOCTYPE html>\n<html><body><canvas id="lab"></canvas><svg width="10" height="10"><circle cx="5" cy="5" r="4"></circle></svg><script>window.x = 1;</script></body></html>',
+        timestamp: Date.UTC(2026, 10, 28, 9, 0),
+    };
+    history.push(message);
+    await messageRenderer.renderMessage(message);
+
+    await waitFor(() => chatMessages.querySelector('.unistudy-html-preview-container'));
+    const previewContainer = chatMessages.querySelector('.unistudy-html-preview-container');
+    // No quest card was created from ordinary HTML.
+    assert.equal(chatMessages.querySelector('.unistudy-quest-card'), null);
+    previewContainer.querySelector('.unistudy-html-preview-toggle').click();
+    await waitFor(() => previewContainer.querySelector('.unistudy-html-preview-frame'));
+    const frame = previewContainer.querySelector('.unistudy-html-preview-frame');
+    // Original document is preserved verbatim, alongside the existing resize/status scripts.
+    assert.match(frame.srcdoc, /<canvas id="lab"><\/canvas>/);
+    assert.match(frame.srcdoc, /<circle cx="5" cy="5" r="4"><\/circle>/);
+    assert.match(frame.srcdoc, /window\.x = 1;/);
+    assert.match(frame.srcdoc, /unistudy-html-resize/);
+    assert.match(frame.srcdoc, /unistudy-preview-status/);
+    // The lab bridge is purely additive and optional.
+    assert.match(frame.srcdoc, /window\.UniStudyLab = Object\.freeze/);
+
+    // A telemetry message that does not come from the frame itself is ignored.
+    let telemetryEvents = 0;
+    doc.addEventListener('unistudy:inline-lab-telemetry', () => { telemetryEvents += 1; });
+    doc.defaultView.dispatchEvent(new doc.defaultView.MessageEvent('message', {
+        data: { type: 'unistudy-lab-telemetry', frameId: frame.dataset.frameId, state: { labKind: 'spoof', a: 1 } },
+    }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(telemetryEvents, 0);
+    // Existing status messages still work.
+    doc.defaultView.dispatchEvent(new doc.defaultView.MessageEvent('message', {
+        data: { type: 'unistudy-preview-status', frameId: frame.dataset.frameId, status: 'ready', message: 'ok' },
+    }));
+    await waitFor(() => previewContainer.dataset.previewStatus === 'ready');
+});
+
+test('regression: html and svg code fences are not touched by the quest-card fence transform', async () => {
+    const modulePath = path.resolve(__dirname, '../src/modules/renderer/inlineQuestCards.js');
+    const { transformInlineQuestFences } = await import(pathToFileURL(modulePath).href);
+    const samples = [
+        '```html\n<!DOCTYPE html><html><body><button>Go</button></body></html>\n```',
+        '```svg\n<svg><rect width="4" height="4"/></svg>\n```',
+        '```javascript\nconst scene = new THREE.Scene();\n```',
+        '<div id="root"><button>Start</button></div>',
+        '```json\n{"type":"choice_scaffold"}\n```',
+    ];
+    for (const sample of samples) {
+        assert.equal(transformInlineQuestFences(sample), sample);
+    }
+});

@@ -29,6 +29,33 @@ export const INLINE_QUEST_CARD_PROTOCOL = [
     '   或主动回忆卡 {"type":"active_recall","title":"…","prompt":"先在脑中作答再翻面","front":"问题","back":"答案"}。学生的选择会填入输入框由其确认后发送，回忆评分会进入 FSRS 复习队列。',
 ].join('\n');
 
+// AI-written HTML labs ("播放" previews in chat) can report their state through
+// window.UniStudyLab.report(); renderer inlineLabTelemetry.js forwards it to
+// dsh:record-lab-telemetry with cardId `inline_lab:<labKind>`.
+export const INLINE_LAB_CARD_PREFIX = 'inline_lab:';
+
+export const INLINE_LAB_TELEMETRY_PROTOCOL = [
+    '5. 写可运行的 HTML 交互实验时，可在学生拖动/切换参数后调用（务必判空）：',
+    '   if (window.UniStudyLab) window.UniStudyLab.report({ labKind: "简短英文名", 参数名: 数值, ... });',
+    '   只上报少量关键数值（不超过 16 个字段），你随后会收到学生的实时操作数据，用来追问引导。',
+].join('\n');
+
+/** Generic telemetry lines for inline labs; returns null for built-in DSH labs. */
+export function formatInlineLabTelemetry(cardId, labState = {}) {
+    if (typeof cardId !== 'string' || !cardId.startsWith(INLINE_LAB_CARD_PREFIX)) return null;
+    const labKind = cleanText(labState.labKind, cardId.slice(INLINE_LAB_CARD_PREFIX.length) || 'inline_lab');
+    const pairs = Object.entries(labState)
+        .filter(([key, value]) => key !== 'labKind' && key !== 'updatedAt'
+            && ['number', 'string', 'boolean'].includes(typeof value))
+        .slice(0, 16)
+        .map(([key, value]) => `${key}=${typeof value === 'string' ? value.slice(0, 80) : value}`);
+    const body = pairs.join(', ') || '（无参数）';
+    return {
+        summaryLine: `对话内 HTML 实验遥测（${labKind}）：${body}`,
+        injectLine: `[UniStudy 对话实验实时遥测] 学生正在操作你刚生成的 HTML 实验「${labKind}」，当前参数：${body}。请结合这些数据追问或引导，不要直接给出结论。`,
+    };
+}
+
 function cleanText(value, fallback = '') {
     const s = typeof value === 'string' ? value.trim() : '';
     return s || fallback;

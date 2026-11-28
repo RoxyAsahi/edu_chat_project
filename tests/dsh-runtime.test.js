@@ -367,6 +367,22 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         });
         assert.equal(opticsPass.evaluation.isCorrect, true);
 
+        // AI-generated in-chat HTML lab telemetry goes through the same DSH path with a generic summary.
+        const inlineLabResult = await runtime.quest.recordLabTelemetry({
+            agentId: 'phy_agent',
+            topicId: 'optics_topic_1',
+            cardId: 'inline_lab:pendulum',
+            state: { labKind: 'pendulum', length: 1.2, period: 2.2 },
+        });
+        assert.equal(inlineLabResult.ok, true);
+        assert.equal(inlineLabResult.labState.length, 1.2);
+        const { formatInlineLabTelemetry } = await import('../src/modules/main/dsh/questSchema.mjs');
+        const inlineLabLines = formatInlineLabTelemetry('inline_lab:pendulum', { labKind: 'pendulum', length: 1.2 });
+        assert.match(inlineLabLines.summaryLine, /pendulum/);
+        assert.match(inlineLabLines.summaryLine, /length=1\.2/);
+        assert.match(inlineLabLines.injectLine, /不要直接给出结论/);
+        assert.equal(formatInlineLabTelemetry('card_phy_lab_1', { labKind: 'optics_lens' }), null);
+
         // Verify Physics seeds merged into FSRS dashboard (12 cross-grade concepts, >=6 seeded cards) & TagMemo wave recall
         const fsrsAll = await runtime.memory.getFsrsDashboard();
         assert.ok(fsrsAll.allCards.some((c) => c.id === 'seed_fsrs_phy_lens'), 'Physics FSRS seed card must be present');

@@ -35,6 +35,7 @@ import { createExamBriefingArtifact } from '../modules/renderer/app/artifacts/ex
 import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
 import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
 import { INLINE_QUEST_DRAFT_EVENT, INLINE_QUEST_FSRS_EVENT } from '../modules/renderer/inlineQuestCards.js';
+import { INLINE_LAB_TELEMETRY_EVENT, createLabTelemetryThrottle } from '../modules/renderer/inlineLabTelemetry.js';
 import { buildSocraticStudyModeTemporaryMessages } from '../modules/renderer/app/composer/studyModeModel.js';
 import { DEFAULT_AGENT_AVATAR, createWorkspaceController } from '../modules/renderer/app/workspace/workspaceController.js';
 import { buildSubjectCollectionMarkup, buildSubjectOverviewMarkup } from '../modules/renderer/app/workspace/workspaceOverview.js';
@@ -2109,6 +2110,22 @@ function bindShellEvents() {
         } catch (_err) {
             // Non-blocking FSRS sync
         }
+    });
+    const inlineLabTelemetry = createLabTelemetryThrottle({
+        send: (payload) => {
+            void chatAPI.dshRecordLabTelemetry?.(payload)?.catch?.(() => {});
+        },
+    });
+    document.addEventListener(INLINE_LAB_TELEMETRY_EVENT, (event) => {
+        const state = event.detail?.state;
+        if (!state?.labKind) return;
+        const session = getSessionSlice();
+        inlineLabTelemetry.push(state.labKind, {
+            agentId: session.currentSelectedItem?.id || '',
+            topicId: session.currentTopicId || '',
+            cardId: `inline_lab:${state.labKind}`,
+            state,
+        });
     });
     document.getElementById('v3GroundingScopePill')?.addEventListener('click', () => {
         if (artifactCanvasController?.isOpen?.()) {

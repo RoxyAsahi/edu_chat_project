@@ -2,6 +2,7 @@
 
 import { scopeCss } from './scopedCss.js';
 import { mountInlineQuestCards } from './inlineQuestCards.js';
+import { INLINE_LAB_TELEMETRY_EVENT, INLINE_LAB_TELEMETRY_MESSAGE, buildLabBridgeScript, sanitizeLabTelemetryState } from './inlineLabTelemetry.js';
 
 let mainRefs = {};
 
@@ -839,6 +840,8 @@ function buildHtmlPreviewDocument(htmlContent, frameId) {
                 * { box-sizing: border-box; }
                 img { max-width: 100%; height: auto; }
             </style>
+            <script>(function () { const frameId = ${safeFrameId};${buildLabBridgeScript()}
+            })();<\/script>
         </head>
         <body>
             <div id="unistudy-preview-wrapper">${htmlContent}</div>
@@ -989,6 +992,12 @@ function createIframePreview(preElement, options) {
                     }
                 } else if (msg.data && msg.data.type === 'unistudy-preview-status' && msg.data.frameId === frameId) {
                     setPreviewStatus(msg.data.status || 'ready', msg.data.message || '');
+                } else if (msg.data && msg.data.type === INLINE_LAB_TELEMETRY_MESSAGE && msg.data.frameId === frameId
+                    && previewFrame && msg.source === previewFrame.contentWindow) {
+                    const state = sanitizeLabTelemetryState(msg.data.state);
+                    if (state) {
+                        document.dispatchEvent(new CustomEvent(INLINE_LAB_TELEMETRY_EVENT, { detail: { frameId, state } }));
+                    }
                 }
             };
             window.addEventListener('message', messageHandler);

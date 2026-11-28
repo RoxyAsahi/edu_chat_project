@@ -16,6 +16,8 @@ import {
     buildSeededFSRSCards,
     BUILTIN_TOPIC_QUESTS,
     INLINE_QUEST_CARD_PROTOCOL,
+    INLINE_LAB_TELEMETRY_PROTOCOL,
+    formatInlineLabTelemetry,
 } from '../questSchema.mjs';
 import {
     buildBm25Index,
@@ -271,6 +273,7 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
             '2. 辅导处于闯关/练习模式的学生时，遵循三阶苏格拉底脚手架：先启发思路，再给结构提示，绝不直接替学生一键交卷。',
             '3. 当学生暴露出典型错因或完成关键概念突破时，可调用 unistudy_daily_note 记录到 AI 主动记忆墙。',
             INLINE_QUEST_CARD_PROTOCOL,
+            INLINE_LAB_TELEMETRY_PROTOCOL,
         ].join('\n'),
     });
 }
@@ -1439,7 +1442,10 @@ export function unistudyQuestPlugin(ctx, config = {}) {
         const isCalculus = labState.labKind === 'calculus_tangent' || labState.x0 !== undefined;
         let summaryLine = `3D 实验室遥测：r=${labState.radius ?? '-'}, h=${labState.height ?? '-'}, V=${labState.coneVolume ?? '-'}, 圆柱对比=${labState.showCylinder ? '开' : '关'}`;
         let injectLine = `[UniStudy 3D 实验台实时遥测] 学生正在操作圆锥 3D 沙盒：半径 r=${labState.radius}，高 h=${labState.height}，圆锥体积 V=${labState.coneVolume}，同底等高圆柱对比框=${labState.showCylinder ? '已开启' : '未开启'}，相对初始体积倍数=${labState.volumeRatio}x。请结合实时实验数据启发学生！`;
-        if (isOptics) {
+        const inlineLab = formatInlineLabTelemetry(cardId, labState);
+        if (inlineLab) {
+            ({ summaryLine, injectLine } = inlineLab);
+        } else if (isOptics) {
             summaryLine = `物理光路沙盒遥测：f=${labState.focalLength ?? 10}cm, u=${labState.objectDist ?? '-'}cm, v=${labState.imageDist ?? '-'}cm, 性质=${labState.imageNature || '-'}`;
             injectLine = `[UniStudy 物理光具座实时遥测] 学生正在操作凸透镜光路沙盒：焦距 f=${labState.focalLength ?? 10}cm，物距 u=${labState.objectDist}cm，像距 v=${labState.imageDist ?? '∞'}cm，当前成像=${labState.imageNature || '待观察'}。请结合实时光路启发学生！`;
         } else if (isChickenRabbit) {
