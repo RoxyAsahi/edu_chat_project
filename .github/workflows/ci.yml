@@ -39,3 +39,34 @@ jobs:
 
       - name: Renderer logic tests
         run: npm run test:renderer:logic
+
+  ui:
+    # Drives the real Electron app with Playwright on a fresh, empty data root.
+    # Non-blocking until it has proven stable on hosted runners.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: UI verification (Electron + Playwright)
+        run: npm run verify:ui
+        env:
+          VERIFY_UI_OUT_DIR: ${{ runner.temp }}/verify-ui
+
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-ui-screenshots
+          path: ${{ runner.temp }}/verify-ui
+          if-no-files-found: ignore
+          retention-days: 7
