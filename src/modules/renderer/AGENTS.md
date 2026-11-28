@@ -68,5 +68,5 @@
 
 ```bash
 npm run test:renderer:dom
-node --test tests/renderer-stream-manager.test.js tests/renderer-html-preview.test.js tests/renderer-css-scope.test.js tests/renderer-visibility-optimizer.test.js tests/renderer-dom-builder.test.js tests/renderer-message-citations.test.js tests/renderer-message-context-menu.test.js tests/renderer-vcpchat-render-pipeline.test.js tests/renderer-ui-helper.test.js
+node --test tests/renderer-stream-manager.test.js tests/renderer-html-preview.test.js tests/renderer-css-scope.test.js tests/renderer-visibility-optimizer.test.js tests/renderer-dom-builder.test.js tests/renderer-message-citations.test.js tests/renderer-message-context-menu.test.js tests/renderer-vcpchat-render-pipeline.test.js tests/renderer-ui-helper.test.js tests/renderer-inline-quest-cards.test.js tests/renderer-inline-lab-telemetry.test.js
 ```

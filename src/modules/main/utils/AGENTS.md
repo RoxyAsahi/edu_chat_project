@@ -47,5 +47,5 @@
 ## 验证
 
 ```bash
-node --test tests/data-root-resolver.test.js tests/bootstrap-settings.test.js tests/default-data-seeder.test.js tests/settings-manager.test.js tests/model-service.test.js tests/prompt-variable-resolver.test.js tests/topic-title-main.test.js tests/upstream-capabilities.test.js tests/runtime-data-roots.test.js
+node --test tests/data-root-resolver.test.js tests/bootstrap-settings.test.js tests/default-data-seeder.test.js tests/settings-manager.test.js tests/model-service.test.js tests/prompt-variable-resolver.test.js tests/topic-title-main.test.js tests/upstream-capabilities.test.js tests/runtime-data-roots.test.js tests/settings-secret-codec.test.js tests/navigation-guard.test.js
 ```

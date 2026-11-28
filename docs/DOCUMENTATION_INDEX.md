@@ -66,14 +66,16 @@
 |------------|------------|--------------|--------------|----------|
 | 对话与话题历史 | `src/modules/main/chatClient.js`, `src/modules/main/chat-history/store.js` | `src/modules/main/ipc/chatHandlers.js` | `catalogSession.js` | `tests/chat-client.test.js`, `tests/chat-history-ipc.test.js`, `tests/chat-orchestrator.test.js` |
 | AI 主动记忆 v2 | `src/modules/main/study/` | `src/modules/main/ipc/studyHandlers.js` | `catalogSession.js` | `tests/cognitive-memory-v2.test.js`, `tests/study-memory.test.js`, `tests/renderer-cognitive-memory-center.test.js` |
-| DeepSeek Harness / FSRS | `src/modules/main/dsh/` | `src/modules/main/ipc/dshHandlers.js` | `catalogSession.js` | `tests/dsh-runtime.test.js`, `tests/renderer-dsh-trigger-core.test.js` |
+| DeepSeek Harness / FSRS | `src/modules/main/dsh/` | `src/modules/main/ipc/dshHandlers.js` | `catalogSession.js` | `tests/dsh-runtime.test.js`, `tests/dsh-compiler-llm-client.test.js`, `tests/renderer-dsh-trigger-core.test.js`, `tests/renderer-inline-quest-cards.test.js`, `tests/renderer-inline-lab-telemetry.test.js` |
 | 资料书架（RAG） | `src/modules/main/knowledge-base/` | `src/modules/main/ipc/knowledgeBaseHandlers.js` | `catalogContent.js` | `tests/knowledge-base-facade.test.js`, `tests/kb-retrieval.test.js`, `tests/renderer-source.test.js` |
-| 学习笔记与闪卡/测验 | `src/modules/main/ipc/notesHandlers.js` | `src/modules/main/ipc/notesHandlers.js` | `catalogContent.js` | `tests/notes-handlers.test.js`, `tests/renderer-notes.test.js`, `tests/renderer-flashcards.test.js` |
+| 学习笔记与闪卡/测验（闪卡评分进 FSRS） | `src/modules/main/ipc/notesHandlers.js` | `src/modules/main/ipc/notesHandlers.js` | `catalogContent.js` | `tests/notes-handlers.test.js`, `tests/renderer-notes.test.js`, `tests/renderer-flashcards.test.js` |
 | 桌面宠物 | `src/modules/main/deskpet/petService.js` | `src/modules/main/deskpet/petService.js` | `catalogDeskpet.js` | `tests/deskpet-main.test.js`, `tests/renderer-deskpet-model.test.js` |
-| 设置、模型与主题 | `src/modules/main/utils/settingsSchema.js`, `src/modules/main/utils/modelService.js` | `settingsHandlers.js`, `modelServiceHandlers.js`, `themeHandlers.js` | `catalogShell.js` | `tests/settings-handlers.test.js`, `tests/model-service.test.js`, `tests/theme-handlers.test.js` |
+| 设置、模型与主题（API Key 加密存储） | `src/modules/main/utils/settingsSchema.js`, `src/modules/main/utils/modelService.js`, `src/modules/main/utils/secretFieldCodec.js` | `settingsHandlers.js`, `modelServiceHandlers.js`, `themeHandlers.js` | `catalogShell.js` | `tests/settings-handlers.test.js`, `tests/settings-secret-codec.test.js`, `tests/model-service.test.js`, `tests/theme-handlers.test.js` |
 | Agent 与 Prompt | `src/modules/main/utils/agentConfigManager.js` | `agentHandlers.js`, `promptHandlers.js` | `catalogSession.js` | `tests/agent-handlers.test.js`, `tests/prompt-variable-resolver.test.js` |
 | 表情包与文件对话框 | `src/modules/main/emoticons/bundledCatalog.js`, `src/modules/main/fileManager.js` | `emoticonHandlers.js`, `fileDialogHandlers.js` | `catalogShell.js`, `catalogSession.js` | `tests/emoticon-handlers.test.js`, `tests/file-dialog-handlers.test.js` |
-| 仓库治理与架构护栏 | `scripts/verify-governance.js` | — | `src/preloads/shared/roles.js` | `tests/repo-governance.test.js`, `tests/renderer-architecture-guardrails.test.js`, `tests/preload-contract.test.js` |
+| 窗口导航与外链 | `src/modules/main/utils/navigationGuard.js`（由 `src/main/main.js` 挂到每个 webContents） | — | — | `tests/navigation-guard.test.js` |
+| HTML / Three.js 预览沙箱 | — | — | — | `tests/renderer-html-preview.test.js`, `tests/renderer-inline-lab-telemetry.test.js` |
+| 仓库治理与架构护栏 | `scripts/verify-governance.js` | — | `src/preloads/shared/roles.js` | `tests/repo-governance.test.js`, `tests/renderer-architecture-guardrails.test.js`, `tests/preload-contract.test.js`；CI：`.github/workflows/ci.yml` |
 
 ---
 

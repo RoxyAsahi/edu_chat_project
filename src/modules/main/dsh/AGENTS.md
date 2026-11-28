@@ -23,7 +23,7 @@
 
 ## 核心契约
 
-- **CJS / ESM 边界**：仅 `bridge.js` 为 CommonJS，供 `src/main/main.js`、`chatHandlers.js`、`dshHandlers.js` 同步 `require`；其余 8 个 `.mjs` 文件严格使用 ESM 语法。
+- **CJS / ESM 边界**：仅 `bridge.js` 为 CommonJS，供 `src/main/main.js`、`chatHandlers.js`、`dshHandlers.js` 同步 `require`；其余 9 个 `.mjs` 文件严格使用 ESM 语法。
 - **共享 `studyServices`**：`runtime.mjs` 接收 `main.js` 注入的 `studyServices`，并在初始化后把 FSRS 卡片读取器注入 `studyServices.setFsrsProvider(...)`，打通 FSRS 与主动记忆检索/课后整理的双向耦合。
 - **工具目录同步**：`studyDomainPlugins.mjs` 暴露的 `study_topic_memo`、`study_profile_patch` 等工具参数与返回值契约需与 `src/modules/main/study/` 保持一致。
 
@@ -42,5 +42,5 @@
 ## 验证
 
 ```bash
-node --test tests/dsh-runtime.test.js tests/cognitive-memory-v2.test.js
+node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/cognitive-memory-v2.test.js
 ```

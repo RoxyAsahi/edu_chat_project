@@ -62,6 +62,13 @@ UniStudy 的功能围绕“建立学习空间 -> 接入资料 -> 对话探究 ->
 - 支持基于对话或笔记内容生成深度分析、选择题和闪卡。
 - 支持文本 viewer 与图片 viewer 辅助窗口，方便从资料、对话和笔记之间切换阅读。
 
+### 练习、间隔复习与学习闭环
+
+- **对话内题卡**：AI 可以在回答里放入 `quest-card` 题卡（选择题脚手架、主动回忆）。点选项或自评只会把内容填进输入框草稿，由你决定发不发送，不会替你自动提问。
+- **统一的间隔复习队列**：题卡自评、划词“加入复习”、随堂巩固卡和笔记闪卡的“会 / 不会”，都进入同一个 FSRS 复习队列，按遗忘曲线安排下次复习时间，待复习角标随之更新。
+- **HTML 实验记录**：AI 生成的 HTML 实验页可以调用 `window.UniStudyLab.report()` 报告当前参数和结果，应用清洗、节流后记下来，供后续追问和复习参考。页面不调用时，渲染效果和以前完全一样。
+- **编排基座**：上述能力运行在主进程的 DeepSeek Harness（DSH）运行时上，说明见 `src/modules/main/dsh/AGENTS.md`。
+
 ### AI 主动记忆与跨学科学习
 
 - **AI 主动记忆**：AI 可以在学习过程中把值得保存的知识点、错题反思、复习策略和阶段性进展写入长期学习记忆，而不是只把它们留在聊天记录里。
@@ -420,7 +427,9 @@ flowchart LR
 - `src/modules/main/ipc/notesHandlers.js`：笔记持久化与分析类任务 IPC。
 - `src/modules/main/study/`：学习日志、学习记忆、学习工具协议和日记投影。
 - `src/modules/renderer/app/notes/`：笔记面板 DOM、操作和工具函数。
-- `src/modules/renderer/app/flashcards/` 与 `quiz/`：闪卡和测验展示辅助。
+- `src/modules/renderer/app/flashcards/` 与 `quiz/`：闪卡和测验展示辅助；笔记闪卡的“会 / 不会”会写入 FSRS 复习队列。
+- `src/modules/main/dsh/`：DSH 运行时、FSRS 引擎、Quest 题卡校验与学习域插件。
+- `src/modules/renderer/inlineQuestCards.js`、`inlineLabTelemetry.js`：对话内题卡与 HTML 实验记录。
 
 ### Viewer 与内容安全
 
@@ -428,6 +437,9 @@ flowchart LR
 - 渲染层包含安全 HTML 处理、CSS 作用域处理、消息引用、上下文菜单和可见性优化模块。
 - 预览 iframe、动画、Three.js、media、canvas 和临时对象 URL 需要在 DOM 替换、消息删除、弹窗关闭或页面卸载时主动清理。
 - 当前话题历史文件变动会优先按 message id 做局部同步；正在流式输出或正在编辑的消息不会被外部 watcher 覆盖。
+- HTML 和 Three.js 预览 iframe 运行在 sandbox 里（不带 `allow-same-origin`），AI 生成的页面拿不到主窗口的 chatAPI 和密钥；沙箱内提供内存版 localStorage、sessionStorage 和 cookie，原有网页、小游戏和 3D 场景照常运行。
+- 设置中的 API Key 用系统钥匙串（Electron safeStorage，Windows 上是 DPAPI）加密后写入 `settings.json`，存为 `enc:v1:` 开头的值，旧的明文设置在首次读取时自动迁移。换电脑或换系统用户后解不开的密钥会读成空值，需要重新填写。实现见 `src/modules/main/utils/secretFieldCodec.js`。
+- 应用页面里的链接（包括 AI 回复里的链接和新窗口链接）不会在应用窗口内打开：http(s) 和 mailto 链接交给系统浏览器，其他跳转直接拦下。实现见 `src/modules/main/utils/navigationGuard.js`。
 - 项目历史文档中已有 Electron sandbox、CSP、远程资源与本地文件访问边界的安全审查记录，后续扩展 renderer 能力时应继续遵守最小暴露原则。
 
 ## 测试与质量保障
@@ -451,6 +463,20 @@ npm run test:e2e:controlled
 npm run test:chat-config
 npm run test:data-root
 ```
+
+### 提交前检查
+
+```bash
+npm run verify:governance   # AGENTS.md、模块注册表与目录边界是否和代码一致
+npm run verify:ui           # 启动真实界面，检查主要 UI 不变量
+npm run verify:release      # preload 产物 + 主进程测试 + 渲染层逻辑测试 + verify:ui
+```
+
+新增主进程测试需要写进 `package.json` 里 `test:main` 的显式列表；渲染层测试按 `tests/renderer-*.test.js` 自动收录。
+
+### 持续集成
+
+`.github/workflows/ci.yml` 在推送到 `main`、`dsh` 分支和每个 Pull Request 时，于 Windows + Node 22 上依次运行 `verify:governance`、`verify:preloads`、`test:main` 和 `test:renderer:logic`。
 
 ### Electron smoke
 
@@ -590,7 +616,7 @@ UniStudy 当前参赛版本是在不到一个月的开发时间内完成的，�
 - 提供面向小学、初中、高中和大学等不同阶段的学科模板、讲解深度和复习配置预设。
 - 继续收敛 renderer 复杂度，增强模块边界与测试覆盖。
 - 强化资料书架引用展示、检索可解释性和资料管理体验。
-- 扩展笔记到复习计划、间隔重复、导出和第三方同步。
+- 笔记闪卡已接入间隔复习，后续继续扩展复习计划、导出和第三方同步。
 - 本地化 viewer 外部依赖，提升离线可用性。
 - 完善打包后自动 smoke、代码签名和正式发布流程。
 
