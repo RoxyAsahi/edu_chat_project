@@ -38,8 +38,10 @@ export function buildFsrsRecordPayload(card = {}, session = {}, options = {}) {
         back: String(card.back ?? '').trim(),
         rating: Math.min(4, Math.max(1, Math.round(Number(card.rating) || 1))),
     };
-    const cardId = clean(card.reviewCardId);
-    if (cardId) payload.cardId = cardId.slice(0, 120);
+    const cardId = clean(card.reviewCardId).slice(0, 120);
+    // A card id written by the model only counts when /today handed it out.
+    const allowed = options.allowedCardIds;
+    if (cardId && (!allowed || allowed.has(cardId))) payload.cardId = cardId;
     const conceptLabel = clean(card.conceptLabel);
     if (conceptLabel) payload.conceptLabel = conceptLabel.slice(0, 40);
     // The selected agent is the learner's subject; cards without one used to land in 「综合」.
@@ -113,6 +115,25 @@ export function buildLearningEventPayload(event = {}, session = {}) {
         payload.totalCount = Math.max(0, Math.round(Number(event.totalCount) || 0));
     }
     return payload;
+}
+
+// Card ids the /today plan put into the request this session. Inline chat cards
+// are model output, so only these ids may name an existing card.
+const plannedCardIds = new Set();
+const PLANNED_CARD_IDS_MAX = 200;
+
+export function rememberPlannedCardIds(ids = []) {
+    for (const id of ids) {
+        const value = clean(id).slice(0, 120);
+        if (!value) continue;
+        plannedCardIds.delete(value);
+        plannedCardIds.add(value);
+    }
+    while (plannedCardIds.size > PLANNED_CARD_IDS_MAX) plannedCardIds.delete(plannedCardIds.values().next().value);
+}
+
+export function getPlannedCardIds() {
+    return plannedCardIds;
 }
 
 export function createLearningEventRecorder({ chatAPI, getSession } = {}) {

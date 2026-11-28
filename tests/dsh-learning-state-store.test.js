@@ -160,3 +160,26 @@ test('memory ranking and quest weak concepts use the same card-based mastery as 
         assert.ok(Math.abs(hit.errorWeight - expected) < 0.01, `${hit.errorWeight} vs ${expected}`);
     }
 });
+
+test('a briefly locked learning record is read again before giving up', async () => {
+    const store = await import('../src/modules/main/dsh/learningStateStore.mjs');
+    const waits = [];
+    let calls = 0;
+    const readFile = async () => {
+        calls += 1;
+        if (calls < 3) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+        return JSON.stringify({ cards: [] });
+    };
+    const result = await store.readLearningStateFile('x.json', { readFile, wait: async (ms) => waits.push(ms) });
+    assert.equal(result.status, 'ok');
+    assert.deepEqual(waits, [200, 800]);
+});
+
+test('a learning record that stays locked fails with a readable message', async () => {
+    const store = await import('../src/modules/main/dsh/learningStateStore.mjs');
+    const readFile = async () => { throw Object.assign(new Error('perm'), { code: 'EPERM' }); };
+    await assert.rejects(
+        store.readLearningStateFile('x.json', { readFile, wait: async () => {} }),
+        (error) => /被其他程序占用/.test(error.message) && error.code === 'EPERM',
+    );
+});

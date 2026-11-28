@@ -30,12 +30,28 @@ export function buildStudyModeTopicKey(agentId = '', topicId = '') {
     return a && t ? `${a}::${t}` : 'default';
 }
 
+// School subjects and tutor roles. A translation, writing or chat assistant
+// should answer directly unless the student turns guided learning on.
+const SUBJECT_AGENT_PATTERN = /数学|语文|英语|物理|化学|生物|历史|地理|政治|道德|科学|信息技术|编程|算法|奥数|微积分|线代|线性代数|概率|统计|经济|法学|医学|会计|老师|导师|家教|辅导|学科|学习|备考|考研|高考|中考|雅思|托福|math|physics|chemistry|biology|history|geography|tutor|teacher/i;
+const NON_SUBJECT_AGENT_PATTERN = /翻译|润色|闲聊|聊天|助手|写作|文案|translat|chat|writer/i;
+
+/** true for a subject tutor, false for a clearly non-study assistant, null when unsure. */
+export function looksLikeSubjectAgent(name = '') {
+    const value = String(name || '').trim();
+    if (!value) return false;
+    if (SUBJECT_AGENT_PATTERN.test(value)) return true;
+    return !NON_SUBJECT_AGENT_PATTERN.test(value) ? null : false;
+}
+
 /**
- * Guided learning is on for every study topic until the student turns it off
- * for that topic (the choice is kept per topic). Without a topic it stays off.
+ * Guided learning is on for every subject topic until the student turns it off
+ * for that topic (the choice is kept per topic). Without a topic, or for an
+ * agent that is clearly not a subject tutor (translation, writing, chat), it
+ * starts off. `options.agentName` decides this; unknown names stay on.
  */
-export function readPersistedStudyMode(storage, topicKey = 'default') {
-    const fallback = { enabled: topicKey !== 'default', level: 'gentle' };
+export function readPersistedStudyMode(storage, topicKey = 'default', options = {}) {
+    const subjectAgent = options.agentName === undefined ? true : looksLikeSubjectAgent(options.agentName);
+    const fallback = { enabled: topicKey !== 'default' && subjectAgent !== false, level: 'gentle' };
     try {
         const raw = storage?.getItem?.(STORAGE_KEY);
         if (!raw) return fallback;
@@ -69,11 +85,32 @@ export function writePersistedStudyMode(storage, topicKey = 'default', state = {
     }
 }
 
+const UNLOCK_QUESTION_MIN_CHARS = 8;
+
+/**
+ * The question a "看完整解析" unlock is about. Students often send a short
+ * "好的" or "看看" after pressing the button, so a short message falls back to
+ * the latest earlier user message long enough to hold the problem.
+ */
+export function pickUnlockQuestion(history = [], currentText = '') {
+    const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
+    const current = clean(currentText);
+    if (current.length >= UNLOCK_QUESTION_MIN_CHARS) return current;
+    const list = Array.isArray(history) ? history : [];
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+        const message = list[i];
+        if (message?.role !== 'user') continue;
+        const text = clean(typeof message.content === 'string' ? message.content : '');
+        if (text.length >= UNLOCK_QUESTION_MIN_CHARS && text !== current) return text;
+    }
+    return current;
+}
+
 // Tutoring rules sent with every guided turn. Kept short and fixed (only the
 // level line changes) so the prompt prefix stays cacheable.
 const TUTORING_META_RULES = Object.freeze([
     '先诊断：一次只问一个简短的问题，弄清学生现在怎么想；每轮只推进一步。',
-    '情绪优先：学生焦虑、沮丧或说“我完了”时，先用一句话回应情绪，再问清考试时间和范围，给一个今晚就能做完的短计划；这时可以直接讲清高频考点。如果学生流露出明显的痛苦，建议先休息，并找家长或老师聊聊。',
+    '情绪优先：学生焦虑、沮丧或说“我完了”时，先用一句话回应情绪，再问清考试时间和范围，给一个今晚就能做完的短计划；这时可以直接讲清高频考点，但讲的是考点和方法，不是当前这道题的答案（严格模式下也一样）。如果学生流露出明显的痛苦，建议先休息，并找家长或老师聊聊。',
     '错了先问理由：学生答错时，先请他说说为什么这样想，找出背后的错误想法，再用对比的例子让他自己发现；不要只改结果，也不要空泛地夸“你真棒”。',
     '按水平调整：学生已经给出正确答案，或者在问更深的“为什么”时，不要回头问基础问题，用同伴的口吻直接讨论更深一层。',
     '低投入时降低门槛：学生连续两次只回“不知道”“嗯”这类短句，就把提示升一级；第三次改成二选一的小题或给一个具体例子；还是没反应就问要不要先休息。',

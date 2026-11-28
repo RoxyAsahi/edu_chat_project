@@ -735,6 +735,7 @@ async function registerDomainIpc() {
 
     dshHandlers.initialize({
         dshBridge,
+        getMainWindow: () => mainWindow,
     });
 
     void dshBridge.initialize({
@@ -844,7 +845,9 @@ app.on('web-contents-created', (_event, contents) => {
 app.whenReady().then(async () => {
     try {
         // Deny camera, location, notifications etc.; the mic only for voice input.
-        attachPermissionPolicy(session.defaultSession);
+        attachPermissionPolicy(session.defaultSession, {
+            isMainWindowContents: (contents) => Boolean(contents && mainWindow && !mainWindow.isDestroyed() && contents === mainWindow.webContents),
+        });
         createWindow();
         await bootstrap();
         const windowLoadPromise = loadMainWindow();

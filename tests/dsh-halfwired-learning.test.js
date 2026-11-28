@@ -129,3 +129,45 @@ test('study.unlock logs the unlock and schedules a redo card for tomorrow', asyn
     assert.ok(events[0].payload.question.length <= 120);
     assert.match(events[0].summary, /明天自己重做/);
 });
+
+test('the daily plan finds short-subject and unsorted cards from the full agent name', async () => {
+    const root = await tmp();
+    const past = Date.now() - 1000;
+    await writeState(root, {
+        cards: [
+            { id: 'short', front: '圆锥体积？', subject: '数学', conceptId: 'c1', conceptLabel: '圆锥', dueAt: past, state: 2, stability: 2, difficulty: 5, reps: 1, lapses: 0 },
+            { id: 'loose', front: '什么是函数？', subject: '综合', conceptId: 'c2', conceptLabel: '函数', dueAt: past, state: 2, stability: 2, difficulty: 5, reps: 1, lapses: 0 },
+            { id: 'other', front: '牛顿第二定律？', subject: '物理', conceptId: 'c3', conceptLabel: '力', dueAt: past, state: 2, stability: 2, difficulty: 5, reps: 1, lapses: 0 },
+        ],
+    });
+    const mem = await makePlugin(root);
+    const dash = await mem.getFsrsDashboard({ subject: '数学老师', excludeDemo: true });
+    assert.deepEqual(dash.dueCards.map((c) => c.id).sort(), ['loose', 'short']);
+});
+
+test('a card id from the model whose concept does not match creates a new card instead', async () => {
+    const root = await tmp();
+    await writeState(root, {
+        cards: [{ id: 'cone', front: '圆锥体积？', subject: '数学', conceptId: 'c1', conceptLabel: '圆锥体积', dueAt: Date.now(), state: 2, stability: 2, difficulty: 5, reps: 1, lapses: 0 }],
+    });
+    const mem = await makePlugin(root);
+    await mem.recordStandaloneCard({ cardId: 'cone', front: '过去式否定怎么写？', conceptLabel: '一般过去时否定', rating: 1, subject: '英语' });
+    let saved = JSON.parse(await fs.readFile(stateFile(root), 'utf8'));
+    assert.equal(saved.cards.find((c) => c.id === 'cone').reps, 1, 'the cone card is untouched');
+    assert.ok(saved.cards.some((c) => c.front === '过去式否定怎么写？'));
+    assert.ok(saved.telemetryLog.some((e) => e.type === 'fsrs.card_id_mismatch'));
+
+    // A reworded question on the same concept still reviews the original card.
+    await mem.recordStandaloneCard({ cardId: 'cone', front: '圆锥的体积公式是？', conceptLabel: '圆锥体积', rating: 3 });
+    saved = JSON.parse(await fs.readFile(stateFile(root), 'utf8'));
+    assert.equal(saved.cards.find((c) => c.id === 'cone').reps, 2);
+});
+
+test('seeing the full solution does not count as a study day', async () => {
+    const root = await tmp();
+    await writeState(root, { cards: [], studyDays: [] });
+    const mem = await makePlugin(root);
+    await mem.recordLearningEvent({ type: 'study.unlock', subject: '数学', question: '圆锥体积公式为什么有 1/3？' });
+    const saved = JSON.parse(await fs.readFile(stateFile(root), 'utf8'));
+    assert.equal((saved.studyDays || []).length, 0);
+});

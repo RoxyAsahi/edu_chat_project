@@ -66,3 +66,37 @@ test('readPersistedStudyMode and writePersistedStudyMode persist per-topic setti
     writePersistedStudyMode(storage, keyB, { enabled: false, level: 'gentle' });
     assert.deepEqual(readPersistedStudyMode(storage, keyB), { enabled: false, level: 'gentle' });
 });
+
+test('guided learning starts on for subject tutors and off for translation or chat helpers', async () => {
+    const { looksLikeSubjectAgent } = await import('../src/modules/renderer/app/composer/studyModeModel.js');
+    const storage = createMemoryStorage();
+    const key = buildStudyModeTopicKey('agent-x', 'topic-1');
+    assert.equal(readPersistedStudyMode(storage, key, { agentName: '高中数学老师' }).enabled, true);
+    assert.equal(readPersistedStudyMode(storage, key, { agentName: '英语写作' }).enabled, true);
+    assert.equal(readPersistedStudyMode(storage, key, { agentName: '翻译助手' }).enabled, false);
+    assert.equal(readPersistedStudyMode(storage, key, { agentName: '闲聊' }).enabled, false);
+    // A name that says nothing either way keeps the old default.
+    assert.equal(readPersistedStudyMode(storage, key, { agentName: 'Unico' }).enabled, true);
+    assert.equal(looksLikeSubjectAgent('学习助手'), true);
+    // The student's own choice wins.
+    writePersistedStudyMode(storage, key, { enabled: true, level: 'gentle' });
+    assert.equal(readPersistedStudyMode(storage, key, { agentName: '翻译助手' }).enabled, true);
+});
+
+test('the unlock question falls back to the problem when the student only says 好的', async () => {
+    const { pickUnlockQuestion } = await import('../src/modules/renderer/app/composer/studyModeModel.js');
+    const history = [
+        { role: 'user', content: '圆锥形沙堆底面直径 6 m，高 4 m，体积是多少？' },
+        { role: 'assistant', content: '半径是多少？' },
+        { role: 'user', content: '嗯' },
+    ];
+    assert.match(pickUnlockQuestion(history, '好的'), /圆锥形沙堆/);
+    assert.equal(pickUnlockQuestion(history, '这道题的完整步骤是什么？'), '这道题的完整步骤是什么？');
+    assert.equal(pickUnlockQuestion([], '好的'), '好的');
+});
+
+test('the anxious rule teaches the key points, not this problem\'s answer', () => {
+    const [msg] = buildSocraticStudyModeTemporaryMessages({ enabled: true, level: 'strict' });
+    assert.match(msg.content, /不是当前这道题的答案/);
+    assert.ok(msg.content.length < 1200, `prompt grew to ${msg.content.length} chars`);
+});

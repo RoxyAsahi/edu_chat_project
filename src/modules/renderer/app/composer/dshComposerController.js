@@ -26,6 +26,7 @@ import {
     writePersistedStudyMode,
 } from './studyModeModel.js';
 import { buildDailySessionPlan, buildDailySessionRequest } from '../dshLearning/dailySession.js';
+import { rememberPlannedCardIds } from '../dshLearning/fsrsCardRecorder.js';
 
 function escapeHtml(value = '') {
     return String(value ?? '')
@@ -668,6 +669,7 @@ export function createDshComposerController(deps = {}) {
                 dashboard = {};
             }
             const plan = buildDailySessionPlan(dashboard);
+            rememberPlannedCardIds(plan.reviews.map((r) => r.cardId));
             if (el?.messageInput) {
                 el.messageInput.value = buildDailySessionRequest(plan);
                 autoResizeTextarea(el.messageInput);
@@ -989,7 +991,7 @@ export function createDshComposerController(deps = {}) {
     function refreshStudyMode() {
         const { agentId, topicId } = getActiveTopicParams();
         const key = buildStudyModeTopicKey(agentId, topicId);
-        const persisted = readPersistedStudyMode(getStudyModeStorage(), key);
+        const persisted = readPersistedStudyMode(getStudyModeStorage(), key, { agentName: getActiveTopicParams().agentName });
         studyModeEnabled = persisted.enabled;
         studyModeLevel = persisted.level;
         syncStudyModeToStore();

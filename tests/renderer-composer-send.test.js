@@ -72,6 +72,11 @@ async function loadComposerControllerModule() {
         };
         `
     );
+    // Pure helpers without imports of their own load straight from disk.
+    source = source.replace(
+        /from\s+['"]\.\/studyModeModel\.js['"]/,
+        `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/studyModeModel.js')).href}'`
+    );
     return import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`);
 }
 

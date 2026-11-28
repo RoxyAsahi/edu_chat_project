@@ -38,13 +38,30 @@ export function isLearningStateShape(value) {
 /**
  * @returns {Promise<{status: 'missing'} | {status: 'ok', data: object} | {status: 'corrupt', reason: string}>}
  */
-export async function readLearningStateFile(filePath) {
+// Antivirus scans and cloud-sync clients briefly lock files on Windows.
+export const LOCKED_RETRY_DELAYS_MS = Object.freeze([200, 800, 2000]);
+const LOCKED_CODES = new Set(['EBUSY', 'EPERM', 'EACCES']);
+
+export async function readLearningStateFile(filePath, options = {}) {
+    const readFile = options.readFile || ((p) => fs.readFile(p, 'utf8'));
+    const delays = Array.isArray(options.retryDelaysMs) ? options.retryDelaysMs : LOCKED_RETRY_DELAYS_MS;
+    const wait = options.wait || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     let raw;
-    try {
-        raw = await fs.readFile(filePath, 'utf8');
-    } catch (error) {
-        if (error?.code === 'ENOENT') return { status: 'missing' };
-        throw error;
+    for (let attempt = 0; ; attempt += 1) {
+        try {
+            raw = await readFile(filePath);
+            break;
+        } catch (error) {
+            if (error?.code === 'ENOENT') return { status: 'missing' };
+            if (!LOCKED_CODES.has(error?.code)) throw error;
+            if (attempt >= delays.length) {
+                const locked = new Error('学习记录被其他程序占用（可能是杀毒软件或网盘同步），暂时打不开。请稍等片刻再试，或关闭占用它的程序后重启。');
+                locked.code = error.code;
+                locked.cause = error;
+                throw locked;
+            }
+            await wait(delays[attempt]);
+        }
     }
     if (!raw.trim()) return { status: 'corrupt', reason: '文件是空的' };
     let data;

@@ -14,14 +14,14 @@ function escapeHtml(text = '') {
 }
 
 const SHORTCUT_ITEMS = Object.freeze([
-    { keys: 'Ctrl + K', desc: '打开全局快捷命令面板（搜索话题、学科、伴读套件与 DSH 指令）' },
+    { keys: 'Ctrl + K', desc: '打开全局快捷命令面板（搜索话题、学科、伴读工具和学习指令）' },
     { keys: 'Ctrl + F', desc: '在当前对话或本学科全部历史话题中全文搜索消息（支持跨话题跳转）' },
     { keys: 'Ctrl + /', desc: '打开 / 关闭快捷键一览' },
     { keys: 'Ctrl + Shift + D', desc: '打开学习引擎、会话轨迹与记忆监控台' },
-    { keys: 'Ctrl + Alt + Shift + P', desc: '全局显示 / 隐藏 VCPChat 桌面桌宠' },
+    { keys: 'Ctrl + Alt + Shift + P', desc: '全局显示 / 隐藏桌面桌宠' },
     { keys: 'Ctrl + Alt + Shift + M', desc: '全局唤出桌面桌宠并展开脚下提问条' },
     { keys: '/', desc: '在输入框中唤起学习工作流（/study /companion /mindmap /audio /briefing /feynman）' },
-    { keys: '@', desc: '在输入框中精准引用学习资料、笔记与 DSH 知识点' },
+    { keys: '@', desc: '在输入框中精准引用学习资料、笔记和知识点' },
     { keys: '1 – 4 / Space', desc: '在「一节一节学」中快捷选答 A–D 或翻转当前记忆闪卡' },
     { keys: '← / →', desc: '在测验、闪卡与「听讲概览」播客中切换上一项 / 下一项' },
     { keys: 'Ctrl + 滚轮', desc: '在交互式思维导图中平滑缩放，双击空白处自动适应整图' },
@@ -113,7 +113,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '伴读画布与资料工具',
                 title: '切换苏格拉底引导学（防代写）',
-                subtitle: '开启 / 关闭分步启发教学模式（Claude Learning × Study Mode）',
+                subtitle: '开启 / 关闭分步启发的引导学模式',
                 tag: '/study',
                 icon: 'school',
                 run: () => onExecuteSlashCommand('study'),
@@ -165,7 +165,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '快捷指令',
                 title: '设置当前学习目标',
-                subtitle: '写入 @deepseek-ai/dsh-goal 并固定在输入框上方',
+                subtitle: '写下这次的学习目标，并固定在输入框上方',
                 tag: '/goal',
                 icon: 'target',
                 run: () => onExecuteSlashCommand('goal'),
@@ -173,7 +173,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '快捷指令',
                 title: '切换教学计划模式',
-                subtitle: '开启 / 关闭 DSH Plan Mode（先出分步计划再执行）',
+                subtitle: '开启 / 关闭计划模式（先出分步计划再执行）',
                 tag: '/plan',
                 icon: 'checklist',
                 run: () => onExecuteSlashCommand('plan'),
@@ -181,7 +181,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '快捷指令',
                 title: '压缩当前对话上下文',
-                subtitle: '执行 DSH Compaction 裁剪长工具输出并摘要历史',
+                subtitle: '整理长对话：压缩过长的工具输出，并给历史写摘要',
                 tag: '/compact',
                 icon: 'compress',
                 run: () => onExecuteSlashCommand('compact'),
@@ -189,7 +189,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '快捷指令',
                 title: '分叉当前会话分支',
-                subtitle: '复制当前话题历史并分叉 DSH JSONL 探索分支',
+                subtitle: '复制当前话题的对话，另开一个分支去探索',
                 tag: '/fork',
                 icon: 'git_branch',
                 run: () => onExecuteSlashCommand('fork'),
@@ -197,7 +197,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '快捷指令',
                 title: '打开苏格拉底诊断卡',
-                subtitle: '通过 DSH 交互提问卡定制讲解节奏与侧重点',
+                subtitle: '用几张小问卷定制讲解节奏和侧重点',
                 tag: '/ask',
                 icon: 'quiz',
                 run: () => onExecuteSlashCommand('ask'),
@@ -229,7 +229,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '快捷指令',
                 title: '打开会话轨迹与引擎监控台',
-                subtitle: '查看全部 插件、原生工具与 JSONL 事件流',
+                subtitle: '查看全部插件、内置工具和运行记录',
                 tag: 'Ctrl+Shift+D',
                 icon: 'bolt',
                 run: () => onOpenInspector('trajectory'),

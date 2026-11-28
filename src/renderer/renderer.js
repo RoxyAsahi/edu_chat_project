@@ -27,6 +27,7 @@ import { createCommandPaletteController } from '../modules/renderer/app/dshLearn
 import {
     LEARNING_EVENT,
     createFsrsCardRecorder,
+    getPlannedCardIds,
     createLearningEventRecorder,
     learningEventFromQuestDraft,
 } from '../modules/renderer/app/dshLearning/fsrsCardRecorder.js';
@@ -2309,7 +2310,7 @@ function bindShellEvents() {
         const card = event.detail?.card;
         if (!card?.front) return;
         try {
-            await recordFsrsCard(card, { defaultTitle: '对话回忆卡' });
+            await recordFsrsCard(card, { defaultTitle: '对话回忆卡', allowedCardIds: getPlannedCardIds() });
         } catch (_err) {
             // Non-blocking FSRS sync
         }

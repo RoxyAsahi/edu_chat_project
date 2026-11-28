@@ -11,7 +11,11 @@
  * ciphertext is left untouched rather than wiped). Values that
  * cannot be decrypted (for example a data folder copied from another user or
  * machine) read back as '' so the user is asked for the key again instead of
- * the ciphertext being sent to a provider.
+ * the ciphertext being sent to a provider. The codec remembers that
+ * ciphertext, and a later save that still holds '' at the same place writes
+ * the ciphertext back instead of wiping it (for example after a Windows
+ * password reset the original account may decrypt it again). A new value
+ * typed by the user replaces it as usual.
  *
  * No Electron import here: the cipher is passed in by src/main/main.js.
  */
@@ -33,18 +37,27 @@ function mapSecretStrings(value, mapString) {
     return value;
 }
 
-function walkSettings(node, onSecret) {
+function mapSecretStringsAt(value, mapString, path) {
+    if (typeof value === 'string') return mapString(value, path);
+    if (Array.isArray(value)) return value.map((item, index) => mapSecretStringsAt(item, mapString, `${path}[${index}]`));
+    return value;
+}
+
+// onSecret(value, path): path names where the string sits, e.g.
+// "modelService.providers[0].apiKeys[1]".
+function walkSettings(node, onSecret, path = '') {
     if (Array.isArray(node)) {
-        return node.map((item) => walkSettings(item, onSecret));
+        return node.map((item, index) => walkSettings(item, onSecret, `${path}[${index}]`));
     }
     if (!node || typeof node !== 'object') {
         return node;
     }
     const out = {};
     for (const [key, value] of Object.entries(node)) {
+        const childPath = path ? `${path}.${key}` : key;
         out[key] = isSecretFieldName(key)
-            ? mapSecretStrings(value, onSecret)
-            : walkSettings(value, onSecret);
+            ? mapSecretStringsAt(value, onSecret, childPath)
+            : walkSettings(value, onSecret, childPath);
     }
     return out;
 }
@@ -61,9 +74,14 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
         }
     };
 
+    // Ciphertext that could not be decrypted, by settings path.
+    const undecryptable = new Map();
+
     function encodeSettings(settings) {
         if (!available()) return settings;
-        return walkSettings(settings, (plain) => {
+        return walkSettings(settings, (plain, path) => {
+            if (!plain && undecryptable.has(path)) return undecryptable.get(path);
+            if (plain) undecryptable.delete(path);
             if (!plain || isEncryptedValue(plain)) return plain;
             try {
                 return SECRET_PREFIX + Buffer.from(cipher.encrypt(plain)).toString('base64');
@@ -79,12 +97,15 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
         // write does not wipe keys that would decrypt fine next launch.
         if (!available()) return settings;
         let failures = 0;
-        const decoded = walkSettings(settings, (stored) => {
+        const decoded = walkSettings(settings, (stored, path) => {
             if (!isEncryptedValue(stored)) return stored;
             try {
-                return cipher.decrypt(Buffer.from(stored.slice(SECRET_PREFIX.length), 'base64'));
+                const plain = cipher.decrypt(Buffer.from(stored.slice(SECRET_PREFIX.length), 'base64'));
+                undecryptable.delete(path);
+                return plain;
             } catch (_error) {
                 failures += 1;
+                undecryptable.set(path, stored);
                 return '';
             }
         });
@@ -104,7 +125,12 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
         return found;
     }
 
-    return { encodeSettings, decodeSettings, hasPlaintextSecrets, isAvailable: available };
+    /** Settings paths whose saved key must be entered again on this device. */
+    function keysNeedingReentry() {
+        return [...undecryptable.keys()];
+    }
+
+    return { encodeSettings, decodeSettings, hasPlaintextSecrets, keysNeedingReentry, isAvailable: available };
 }
 
 /** Adapter for Electron's safeStorage. */
@@ -122,6 +148,7 @@ const PLAINTEXT_CODEC = Object.freeze({
     encodeSettings: (settings) => settings,
     decodeSettings: (settings) => settings,
     hasPlaintextSecrets: () => false,
+    keysNeedingReentry: () => [],
     isAvailable: () => false,
 });
 

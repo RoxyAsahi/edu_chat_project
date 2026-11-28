@@ -80,3 +80,14 @@ test('quest drafts map to pretest and variant learning events; plain drafts to n
     assert.equal(cls.foundCount, 2);
     assert.equal(cls.totalCount, 3);
 });
+
+test('a model-written card id is kept only when /today handed it out', async () => {
+    const { buildFsrsRecordPayload, rememberPlannedCardIds, getPlannedCardIds } = await load();
+    rememberPlannedCardIds(['plan_card', '', null]);
+    const allowedCardIds = getPlannedCardIds();
+    const planned = buildFsrsRecordPayload({ reviewCardId: 'plan_card', front: 'Q' }, session, { allowedCardIds });
+    assert.equal(planned.cardId, 'plan_card');
+    const invented = buildFsrsRecordPayload({ reviewCardId: 'someone_else', front: 'Q' }, session, { allowedCardIds });
+    assert.equal(invented.cardId, undefined);
+    assert.equal(getPlannedCardIds().has(''), false);
+});

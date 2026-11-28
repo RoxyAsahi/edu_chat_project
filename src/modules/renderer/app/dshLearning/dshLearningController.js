@@ -39,6 +39,7 @@ import {
     mountCalculusLab as mountCalculusLabModule,
 } from './labs/stemInteractiveLabs.js';
 import { createInspectorModalController } from './inspectorModalView.js';
+import { buildRecoveryNoticeMarkup, dismissRecoveryNotice } from './recoveryNotice.js';
 
 export function createDshLearningController(deps = {}) {
     const {
@@ -1486,8 +1487,10 @@ export function createDshLearningController(deps = {}) {
             `;
         }).join('');
 
+        const recoveryStorage = typeof localStorage !== 'undefined' ? localStorage : null;
         panel.innerHTML = `
             <div class="fsrs-dashboard">
+                ${buildRecoveryNoticeMarkup(fsrsDashboard.lastRecovery, recoveryStorage, escapeHtml)}
                 <div class="fsrs-kpi-strip">
                     <div class="fsrs-kpi-card">
                         <span>待复习</span>
@@ -1621,6 +1624,10 @@ export function createDshLearningController(deps = {}) {
             </div>
         `;
 
+        panel.querySelector('[data-fsrs-recovery-dismiss]')?.addEventListener('click', (event) => {
+            dismissRecoveryNotice(fsrsDashboard?.lastRecovery, recoveryStorage);
+            event.currentTarget.closest('.fsrs-recovery-notice')?.remove();
+        });
         panel.querySelectorAll('[data-fsrs-next-step]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const step = (fsrsDashboard?.nextSteps || [])[Number(btn.getAttribute('data-fsrs-next-step'))];

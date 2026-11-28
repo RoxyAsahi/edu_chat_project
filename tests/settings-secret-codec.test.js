@@ -138,3 +138,62 @@ test('SettingsManager migrates an old plaintext settings file and its backup on 
     assert.equal(plain.kbApiKey, 'sk-plain');
     assert.equal((await fs.readJson(plainPath)).kbApiKey, 'sk-plain');
 });
+
+test('a key that cannot be decrypted keeps its ciphertext on the next save', () => {
+    const stored = createSecretFieldCodec(fakeCipher(), { logger: quiet }).encodeSettings({
+        chatApiKey: 'sk-x',
+        modelService: { providers: [{ id: 'p1', apiKeys: ['sk-a', 'sk-b'] }] },
+    });
+    const otherMachine = createSecretFieldCodec(fakeCipher({ failDecrypt: true }), { logger: quiet });
+    const decoded = otherMachine.decodeSettings(stored);
+    assert.equal(decoded.chatApiKey, '');
+    assert.deepEqual(otherMachine.keysNeedingReentry().sort(), [
+        'chatApiKey', 'modelService.providers[0].apiKeys[0]', 'modelService.providers[0].apiKeys[1]',
+    ]);
+
+    // Saving without touching the key writes the old ciphertext back.
+    const resaved = otherMachine.encodeSettings({ ...decoded, userName: 'Ada' });
+    assert.equal(resaved.chatApiKey, stored.chatApiKey);
+    assert.deepEqual(resaved.modelService.providers[0].apiKeys, stored.modelService.providers[0].apiKeys);
+
+    // A newly typed key replaces it.
+    const retyped = otherMachine.encodeSettings({ ...decoded, chatApiKey: 'sk-new' });
+    assert.notEqual(retyped.chatApiKey, stored.chatApiKey);
+    assert.ok(retyped.chatApiKey.startsWith(SECRET_PREFIX));
+    assert.equal(otherMachine.keysNeedingReentry().includes('chatApiKey'), false);
+});
+
+test('old plaintext daily backups are re-encrypted, unreadable ones removed', async (t) => {
+    const settingsPath = await makeTempSettings(t);
+    const backupDir = path.join(path.dirname(settingsPath), 'backups');
+    await fs.ensureDir(backupDir);
+    const plainFile = path.join(backupDir, 'settings-2026-11-01T00-00-00-000Z.json');
+    const brokenFile = path.join(backupDir, 'settings-2026-11-02T00-00-00-000Z.json');
+    const otherFile = path.join(backupDir, 'notes.json');
+    await fs.writeJson(plainFile, { ...DEFAULT_SETTINGS, userName: 'Old', kbApiKey: 'sk-old-backup' });
+    await fs.writeFile(brokenFile, '{"kbApiKey": "sk-broken');
+    await fs.writeJson(otherFile, { kbApiKey: 'not-a-settings-backup' });
+
+    const codec = createSecretFieldCodec(fakeCipher(), { logger: quiet });
+    const manager = new SettingsManager(settingsPath, { secretCodec: codec });
+    assert.equal(await manager.scrubPlaintextBackups(backupDir), 2);
+
+    const raw = await fs.readFile(plainFile, 'utf8');
+    assert.equal(raw.includes('sk-old-backup'), false);
+    const secrets = collectSecretStrings(JSON.parse(raw));
+    assert.ok(secrets.length > 0 && secrets.every((value) => value.startsWith(SECRET_PREFIX)));
+    assert.equal(JSON.parse(raw).userName, 'Old');
+    assert.equal(await fs.pathExists(brokenFile), false);
+    assert.equal((await fs.readJson(otherFile)).kbApiKey, 'not-a-settings-backup');
+
+    // Nothing left to do on a second pass; without a cipher nothing is touched.
+    assert.equal(await manager.scrubPlaintextBackups(backupDir), 0);
+    assert.equal(await new SettingsManager(settingsPath).scrubPlaintextBackups(backupDir), 0);
+
+    // startAutoBackup runs the clean-up once at start.
+    await fs.writeJson(plainFile, { ...DEFAULT_SETTINGS, kbApiKey: 'sk-again' });
+    manager.startAutoBackup(path.dirname(settingsPath));
+    t.after(() => manager.dispose());
+    assert.equal(await manager.backupScrub, 1);
+    assert.equal((await fs.readFile(plainFile, 'utf8')).includes('sk-again'), false);
+});

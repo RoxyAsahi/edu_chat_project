@@ -8058,6 +8058,37 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
   padding: 4px 2px 24px;
 }
 
+.fsrs-recovery-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-state-warn-label);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fsrs-recovery-notice > span {
+  flex: 1;
+}
+
+.fsrs-recovery-notice__dismiss {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.fsrs-recovery-notice__dismiss:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
 .fsrs-kpi-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

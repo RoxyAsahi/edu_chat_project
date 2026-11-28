@@ -274,11 +274,45 @@ class SettingsManager extends EventEmitter {
         return this.cleanupTimer;
     }
 
+    /**
+     * Daily backups written before keys were encrypted still hold them in
+     * plain text. Re-encode each such file in place; a file that cannot be
+     * read or encrypted is deleted rather than left behind.
+     * Returns how many files were rewritten or removed.
+     */
+    async scrubPlaintextBackups(backupDir) {
+        if (!this.secretCodec.isAvailable()) return 0;
+        let changed = 0;
+        const files = await fs.readdir(backupDir).catch(() => []);
+        for (const name of files) {
+            if (!/^settings-.*\.json$/i.test(name)) continue;
+            const file = path.join(backupDir, name);
+            try {
+                const stored = JSON.parse((await fs.readFile(file, 'utf8')).replace(/^﻿/, ''));
+                if (!this.secretCodec.hasPlaintextSecrets(stored)) continue;
+                const encoded = this.secretCodec.encodeSettings(stored);
+                if (this.secretCodec.hasPlaintextSecrets(encoded)) throw new Error('encryption failed');
+                const tempFile = `${file}.tmp`;
+                await fs.writeJson(tempFile, encoded, { spaces: 2 });
+                await fs.move(tempFile, file, { overwrite: true });
+                changed += 1;
+            } catch (_error) {
+                await fs.remove(`${file}.tmp`).catch(() => {});
+                await fs.remove(file).catch(() => {});
+                changed += 1;
+            }
+        }
+        return changed;
+    }
+
     // 自动备份机制
     startAutoBackup(userDataDir) {
         if (this.autoBackupTimer) {
             return this.autoBackupTimer;
         }
+
+        this.backupScrub = this.scrubPlaintextBackups(path.join(userDataDir, 'backups'))
+            .catch((error) => { console.warn('Could not clean old settings backups:', error?.message || error); return 0; });
 
         this.autoBackupTimer = setInterval(async () => {
             try {

@@ -3,9 +3,20 @@ const { ok, fail } = require('./ipcResult');
 
 let handlersRegistered = false;
 let bridgeRef = null;
+let getMainWindowRef = null;
+
+// Learning events change the learner's record (redo cards, study days), so only
+// the main window may send them. Without a window getter (tests) any sender passes.
+function isMainWindowSender(event) {
+    if (typeof getMainWindowRef !== 'function') return true;
+    const win = getMainWindowRef();
+    if (!win || (typeof win.isDestroyed === 'function' && win.isDestroyed())) return false;
+    return Boolean(event?.sender) && event.sender === win.webContents;
+}
 
 function initialize(context = {}) {
     bridgeRef = context.dshBridge || null;
+    getMainWindowRef = typeof context.getMainWindow === 'function' ? context.getMainWindow : null;
 
     if (handlersRegistered) {
         return;
@@ -67,9 +78,10 @@ function initialize(context = {}) {
         })
     ));
 
-    ipcMain.handle('dsh:record-learning-event', async (_event, params = {}) => (
-        withRuntime('dsh:record-learning-event', (rt) => rt.memory.recordLearningEvent(params))
-    ));
+    ipcMain.handle('dsh:record-learning-event', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以记录学习事件。');
+        return withRuntime('dsh:record-learning-event', (rt) => rt.memory.recordLearningEvent(params));
+    });
 
     ipcMain.handle('dsh:review-fsrs-card', async (_event, params = {}) => (
         withRuntime('dsh:review-fsrs-card', async (rt) => {
@@ -189,4 +201,5 @@ function initialize(context = {}) {
 
 module.exports = {
     initialize,
+    isMainWindowSender,
 };

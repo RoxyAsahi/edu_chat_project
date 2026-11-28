@@ -8,6 +8,7 @@ import {
     resolveComposerAvailabilityState,
     resolveComposerSendAction,
 } from './composerUtils.js';
+import { pickUnlockQuestion } from './studyModeModel.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -1005,21 +1006,41 @@ function createComposerController(deps = {}) {
             enabled: getComposerSlice()?.studyModeEnabled === true,
             level: getComposerSlice()?.studyModeLevel === 'strict' ? 'strict' : 'gentle',
         };
-        // "看完整解析" applies to this one turn only; it is logged and leaves a
-        // redo card for tomorrow.
+        // "看完整解析" applies to this one turn only. It is taken now so a second
+        // send cannot reuse it, handed back if the request fails or is stopped,
+        // and logged (with a redo card for tomorrow) only once the reply starts.
+        let unlockPending = false;
         if (studyModeState.enabled && getComposerSlice()?.studyModeUnlockNext === true) {
             studyModeState.unlocked = true;
+            unlockPending = true;
             patchComposer({ studyModeUnlockNext: false });
+        }
+        const unlockQuestion = unlockPending
+            ? pickUnlockQuestion(state.currentChatHistory.filter((m) => m?.id !== userMessage.id), trimmedText)
+            : '';
+        const restoreUnlock = () => {
+            if (!unlockPending) return;
+            unlockPending = false;
+            patchComposer({ studyModeUnlockNext: true });
+        };
+        const recordUnlock = () => {
+            if (!unlockPending) return;
+            unlockPending = false;
             try {
                 Promise.resolve(chatAPI?.dshRecordLearningEvent?.({
                     type: 'study.unlock',
                     agentId: requestContext.selectedItem.id,
                     topicId: requestContext.topicId,
                     subject: String(requestContext.selectedItem.name || '').slice(0, 40),
-                    question: trimmedText.slice(0, 120),
+                    question: unlockQuestion.slice(0, 2000),
                 })).catch(() => {});
             } catch (_error) { /* logging must not block the reply */ }
-        }
+        };
+        const stoppedBeforeSend = () => {
+            if (!finishPreparedRequestIfCancelled(assistantMessage.id)) return false;
+            restoreUnlock();
+            return true;
+        };
         const requestPayloadContext = buildRequestContext(requestContext, {
             topicName: requestContext.topicName,
             lastUserMessageId: userMessage.id,
@@ -1034,12 +1055,12 @@ function createComposerController(deps = {}) {
 
         try {
             await persistHistory();
-            if (finishPreparedRequestIfCancelled(assistantMessage.id)) {
+            if (stoppedBeforeSend()) {
                 return;
             }
 
             retrieval = await buildKnowledgeBaseRetrieval(userMessage, requestTopic);
-            if (finishPreparedRequestIfCancelled(assistantMessage.id)) {
+            if (stoppedBeforeSend()) {
                 return;
             }
 
@@ -1059,7 +1080,7 @@ function createComposerController(deps = {}) {
             }
 
             await persistHistory();
-            if (finishPreparedRequestIfCancelled(assistantMessage.id)) {
+            if (stoppedBeforeSend()) {
                 return;
             }
 
@@ -1075,7 +1096,7 @@ function createComposerController(deps = {}) {
                 ],
             });
             const backgroundTasks = buildBackgroundTasksForTurn(requestTopic, historyForRequest);
-            if (finishPreparedRequestIfCancelled(assistantMessage.id)) {
+            if (stoppedBeforeSend()) {
                 return;
             }
 
@@ -1091,6 +1112,7 @@ function createComposerController(deps = {}) {
                 backgroundTasks,
             });
         } catch (error) {
+            restoreUnlock();
             const wasPreparing = isPreparingRequest(assistantMessage.id);
             const wasCancelled = locallyCancelledBeforeSendRequestIds.has(assistantMessage.id);
             clearPreparedRequestState(assistantMessage.id);
@@ -1114,6 +1136,7 @@ function createComposerController(deps = {}) {
         }
 
         if (response?.error) {
+            restoreUnlock();
             await messageRendererApi.finalizeStreamedMessage(assistantMessage.id, 'error', requestPayloadContext, {
                 error: response.error,
                 fallbackMeta: response?.fallbackMeta || null,
@@ -1123,6 +1146,7 @@ function createComposerController(deps = {}) {
             ui.showToastNotification(`请求失败：${response.error}`, 'error');
             return;
         }
+        recordUnlock();
 
         applyAssistantResponseMetadata(assistantMessage.id, response);
         await persistHistory();

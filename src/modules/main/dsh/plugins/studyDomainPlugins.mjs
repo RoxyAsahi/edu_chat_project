@@ -689,7 +689,18 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         if (requestedId) {
             const s = await ensureLoaded();
             const known = s.cards.find((c) => c.id === requestedId);
-            if (known) {
+            // The id comes from model output: if the card it names is about a
+            // different concept, do not let this answer move that card.
+            const claimed = normalizeConceptLabel(String(params.conceptLabel || '').slice(0, 40));
+            const knownLabel = known ? normalizeConceptLabel(known.conceptLabel || '') : '';
+            const conceptConflict = Boolean(known && claimed && knownLabel && claimed !== knownLabel
+                && !knownLabel.includes(claimed) && !claimed.includes(knownLabel));
+            if (conceptConflict) {
+                await appendTelemetry('fsrs.card_id_mismatch', `卡号和知识点对不上，按新题记录 · ${claimed}`, {
+                    cardId: requestedId, claimedConcept: claimed, cardConcept: knownLabel,
+                });
+            }
+            if (known && !conceptConflict) {
                 if (subjectParam && (!known.subject || known.subject === '综合')) known.subject = subjectParam;
                 addMisconceptionTag(known, misconceptionTag);
                 return reviewCard(known.id, rating, meta);
@@ -798,10 +809,12 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             // Seeing the full solution has a visible cost: the same question comes
             // back tomorrow as a card to redo without help.
             payload.question = text(params.question, 120);
+            // Two long questions can share their first 120 characters; hash all of it.
+            const fullQuestion = text(params.question, 2000);
             let card = null;
             if (payload.question) {
                 card = await ensureCardForConcept({
-                    conceptId: `unlock_${shortTextHash(payload.question)}`,
+                    conceptId: `unlock_${shortTextHash(fullQuestion)}`,
                     exactFront: true,
                     conceptLabel: payload.conceptLabel || payload.question.slice(0, 20),
                     subject: payload.subject || '综合',
@@ -813,7 +826,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 await saveState();
             }
             summary = `看了完整解析 · ${payload.conceptLabel || payload.question || '当前题'} · 明天自己重做一遍`;
-            markStudyDay(s);
+            // Reading a solution is not practice, so it does not count as a study day.
             const entry = await appendTelemetry(type, summary, payload);
             return card ? { ...(entry && typeof entry === 'object' ? entry : {}), cardId: card.id } : entry;
         } else {
@@ -830,8 +843,15 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const now = Date.now();
         const subjectFilter = String(options.subject || '').trim();
         const excludeDemo = options.excludeDemo === true;
+        // The renderer passes the full subject-agent name while cards often carry a
+        // short subject ("数学" vs "数学老师"); unsorted cards belong to every subject.
+        const inSubject = (subject) => {
+            if (!subjectFilter) return true;
+            const value = String(subject || '').trim();
+            return !value || value === '综合' || subjectMatches(value, subjectFilter);
+        };
         const filteredCards = s.cards.filter((c) => (
-            (!subjectFilter || String(c.subject || '').includes(subjectFilter))
+            inSubject(c.subject)
             && !(excludeDemo && isDemoCard(c))
         ));
 
@@ -850,7 +870,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const concepts = computeConceptMastery(s.concepts || [], (s.cards || []).filter((c) => !isDemoCard(c)), now)
             .filter((c) => !(excludeDemo && isDemoConcept(c)));
         const stepPool = concepts.filter((c) => !isDemoConcept(c)
-            && (!subjectFilter || String(c.subject || '').includes(subjectFilter)));
+            && inSubject(c.subject));
 
         return {
             summary: summarizeDeck(filteredCards, now),

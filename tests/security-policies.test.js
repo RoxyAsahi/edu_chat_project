@@ -107,6 +107,25 @@ test('attachPermissionPolicy installs request and check handlers', () => {
     assert.equal(attachPermissionPolicy(null), false);
 });
 
+test('the microphone is granted only to the main window when main.js names it', () => {
+    const handlers = {};
+    const session = {
+        setPermissionRequestHandler: (fn) => { handlers.request = fn; },
+        setPermissionCheckHandler: (fn) => { handlers.check = fn; },
+    };
+    const mainContents = { id: 1 };
+    const previewContents = { id: 2 };
+    attachPermissionPolicy(session, { logger: quiet, isMainWindowContents: (wc) => wc === mainContents });
+    const answers = [];
+    const audio = { requestingUrl: APP, isMainFrame: true, mediaTypes: ['audio'] };
+    handlers.request(mainContents, 'media', (v) => answers.push(v), audio);
+    handlers.request(previewContents, 'media', (v) => answers.push(v), audio);
+    handlers.request(previewContents, 'fullscreen', (v) => answers.push(v), { requestingUrl: APP, isMainFrame: true });
+    assert.deepEqual(answers, [true, false, true]);
+    assert.equal(handlers.check(previewContents, 'media', 'file:///', { requestingUrl: APP, mediaType: 'audio' }), false);
+    assert.equal(handlers.check(mainContents, 'media', 'file:///', { requestingUrl: APP, mediaType: 'audio' }), true);
+});
+
 test('lab telemetry: state is trimmed and only numbers and short enums reach the model', async () => {
     const schema = await import('../src/modules/main/dsh/questSchema.mjs');
     assert.equal(schema.sanitizeLabCardId(undefined), 'lab');

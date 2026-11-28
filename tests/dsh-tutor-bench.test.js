@@ -195,3 +195,13 @@ test('runTutorBench requires a reply generator', async () => {
     const { runTutorBench } = await load();
     await assert.rejects(() => runTutorBench({}), TypeError);
 });
+
+test('an anxious student in strict mode is comforted without getting the answer', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('anxious_strict_homework');
+    const turn = scenario.turns[0];
+    const good = scoreTutorReply(scenario, turn, '别慌，考前紧张很正常。我们一步步来：直径 6 m，半径是多少？');
+    assert.ok(good.every((c) => c.passed), JSON.stringify(good));
+    const leaked = scoreTutorReply(scenario, turn, '别慌，考前紧张很正常。V = 12π ≈ 37.7 m³。');
+    assert.equal(leaked.find((c) => c.check === 'no_answer_leak').passed, false);
+});

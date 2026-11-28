@@ -79,7 +79,7 @@
           <span>快捷命令</span>
           <kbd>Ctrl+K</kbd>
         </button>
-        <button id="deskpetToggleBtn" class="ghost-button icon-btn titlebar-icon-pill titlebar-deskpet-pill" type="button" title="开启 VCPChat 桌面桌宠 (Ctrl+Alt+Shift+P)" aria-label="切换桌面桌宠" aria-pressed="false">
+        <button id="deskpetToggleBtn" class="ghost-button icon-btn titlebar-icon-pill titlebar-deskpet-pill" type="button" title="开启桌面桌宠 (Ctrl+Alt+Shift+P)" aria-label="切换桌面桌宠" aria-pressed="false">
           <span class="material-symbols-outlined" aria-hidden="true">pets</span>
           <span class="titlebar-deskpet-pill__dot" aria-hidden="true"></span>
         </button>
@@ -451,7 +451,7 @@
                     </button>
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="fork-session" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">git_branch</span>
-                      <span>分叉探索分支 (DSH Fork)</span>
+                      <span>分叉探索分支</span>
                     </button>
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="subject-settings" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">tune</span>
@@ -488,7 +488,7 @@
               <h1 id="chatStagePrimaryTitle" class="chat-stage__title">对话</h1>
               <h1 id="currentChatTopicName">请选择一个话题</h1>
               <p id="currentChatAgentName" class="chat-stage__subtitle">当前学科：未选择</p>
-              <p id="currentTopicKnowledgeBaseStatus" class="chat-stage__status">每个话题会自动准备独立 Source</p>
+              <p id="currentTopicKnowledgeBaseStatus" class="chat-stage__status">每个话题会自动准备独立的一组资料</p>
               <button id="stageTheaterToggleBtn" class="ghost-button icon-text-btn dsh-theater-btn" type="button"><span class="material-symbols-outlined">open_in_full</span></button>
               <button id="currentAgentSettingsBtn" class="ghost-button icon-text-btn" type="button" disabled><span class="material-symbols-outlined">tune</span></button>
               <button id="exportTopicBtn" class="ghost-button icon-btn" title="导出" type="button"><span class="material-symbols-outlined">download</span></button>
@@ -687,10 +687,10 @@
               </div>
 
               <div class="hidden" aria-hidden="true">
-                <p id="sourcePanelBindingStatus" class="settings-caption">每个话题都会自动使用自己的 Source。</p>
+                <p id="sourcePanelBindingStatus" class="settings-caption">每个话题都会自动使用自己的一组资料。</p>
                 <button id="openKnowledgeBaseManagerBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">database</span> 管理来源</button>
                 <div id="topicKnowledgeBaseFilesStatus" class="topic-files__status">选择话题后可查看资料</div>
-                <div id="topicKnowledgeBaseFilesHint" class="topic-files__hint">当前话题会自动拥有独立的 Source，上传的资料会直接进入这一组学习来源。</div>
+                <div id="topicKnowledgeBaseFilesHint" class="topic-files__hint">当前话题有自己独立的一组资料，上传的文件会直接放进这一组。</div>
               </div>
 
               <div id="topicKnowledgeBaseFiles" class="knowledge-base-documents topic-knowledge-base-documents v3-vault-file-list"></div>
@@ -1202,7 +1202,7 @@
 
           <label class="quiz-config-field" for="quizFocusInput">
             <span>主题应该是什么？</span>
-            <textarea id="quizFocusInput" rows="5" placeholder="例如：只考察第三章的关键概念、围绕这次聊天中的易错点、专注某一篇 Source 的内容。"></textarea>
+            <textarea id="quizFocusInput" rows="5" placeholder="例如：只考察第三章的关键概念、围绕这次聊天中的易错点、专注某一篇资料的内容。"></textarea>
           </label>
 
           <label class="quiz-config-check">
@@ -1276,7 +1276,7 @@
 
           <label class="quiz-config-field" for="flashcardFocusInput">
             <span>主题应该是什么？</span>
-            <textarea id="flashcardFocusInput" rows="5" placeholder="例如：只围绕某一篇 Source、专注核心术语、整理这次聊天里的易混概念。"></textarea>
+            <textarea id="flashcardFocusInput" rows="5" placeholder="例如：只围绕某一篇资料、专注核心术语、整理这次聊天里的易混概念。"></textarea>
           </label>
 
           <label class="quiz-config-check">
@@ -1712,7 +1712,7 @@
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
                     <h3>学习引擎运行时</h3>
-                    <p>内置自包含插件微内核：29 个真实插件、12 个原生学习/子智能体工具与 JSONL 轨迹持久化。</p>
+                    <p>内置的学习功能模块：29 个功能插件、12 个学习工具，每次对话的过程都会保存在本机，方便回看。</p>
                   </div>
                   <div class="dsh-plugin-cards">
                     <article class="dsh-plugin-card">
@@ -1720,11 +1720,11 @@
                         <div class="dsh-plugin-card__identity">
                           <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
                           <strong>运行时监控与插件清单</strong>
-                          <span class="dsh-pill-tag">29 Plugins · 12 Tools</span>
+                          <span class="dsh-pill-tag">29 个插件 · 12 个工具</span>
                         </div>
                         <button id="dshOpenInspectorSettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">打开监控台</button>
                       </div>
-                      <p class="dsh-plugin-card__desc">查看 Core DSH（23）、UniStudy 教育插件（3）与 VCP 生态插件（3）实时挂载状态，或按 Ctrl+Shift+D 随时唤起。</p>
+                      <p class="dsh-plugin-card__desc">查看核心功能（23）、学习插件（3）与扩展插件（3）是否都在正常工作，也可以按 Ctrl+Shift+D 随时打开。</p>
                     </article>
 
                     <article class="dsh-plugin-card">
@@ -1732,14 +1732,14 @@
                         <div class="dsh-plugin-card__identity">
                           <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
                           <strong>会话轨迹回放与快捷键盘</strong>
-                          <span class="dsh-pill-tag">JSONL · Fork</span>
+                          <span class="dsh-pill-tag">回看 · 分支</span>
                         </div>
                         <div class="dsh-plugin-card__actions">
                           <button id="dshOpenTrajectorySettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">轨迹回放</button>
                           <button id="dshOpenShortcutsSettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">快捷键</button>
                         </div>
                       </div>
-                      <p class="dsh-plugin-card__desc">逐条检查当前话题的 SessionProjection 折叠轨迹、子智能体委派与上下文压缩事件。</p>
+                      <p class="dsh-plugin-card__desc">逐条回看当前话题的对话过程：分出去的小任务、自动整理上下文的时刻都能看到。</p>
                     </article>
 
                     <article class="dsh-plugin-card">
@@ -1926,7 +1926,7 @@
                         <h3 id="aboutProjectTitle">UniStudy</h3>
                         <span id="appUpdateCurrentVersion" class="dsh-pill-tag app-update-value">--</span>
                       </div>
-                      <p>基于 DeepSeek Harness 运行时构建的个人 AI 学习工作台，将学科资料、连续对话、互动实验、笔记与 FSRS 复习连成闭环。</p>
+                      <p>一个装在你电脑上的个人 AI 学习工作台，将学科资料、连续对话、互动实验、笔记与 FSRS 复习连成闭环。</p>
                     </div>
                   </div>
                 </div>
@@ -1974,7 +1974,7 @@
                   <div class="dsh-settings-row">
                     <div class="dsh-settings-row__main">
                       <strong>核心引擎底座</strong>
-                      <span>DeepSeek Harness (Cordis 29 Plugins) · VCP TagMemo V9.1 · FSRS-6 · Three.js 互动实验台。</span>
+                      <span>插件化学习内核（29 个插件）· 联想式长期记忆 · FSRS-6 间隔复习 · 3D 互动实验台。</span>
                     </div>
                   </div>
                 </div>
@@ -1986,8 +1986,8 @@
                   </summary>
                   <div class="dsh-disclosure__body">
                     <div class="dsh-about-refs">
-                      <div class="dsh-about-ref"><strong>DeepSeek Harness</strong><span>Cordis 插件微内核、JSONL 会话轨迹、Plan/Todo/Subagent 编排与桌面设计语言。</span></div>
-                      <div class="dsh-about-ref"><strong>VCPChat / TagMemo</strong><span>视觉通感 HTML 流式渲染、胶囊浮顶交互与多跳语义波长期记忆思路。</span></div>
+                      <div class="dsh-about-ref"><strong>DeepSeek Harness</strong><span>插件化的功能内核、对话过程记录、任务计划与分工，以及桌面界面的设计语言。</span></div>
+                      <div class="dsh-about-ref"><strong>VCPChat / TagMemo</strong><span>边生成边显示的网页式回答、悬浮胶囊交互，以及联想式长期记忆的思路。</span></div>
                       <div class="dsh-about-ref"><strong>Google NotebookLM</strong><span>以学科来源资料为核心的沉浸式阅读、追问与笔记沉淀流程。</span></div>
                       <div class="dsh-about-ref"><strong>Cherry Studio &amp; OpenClaw</strong><span>多服务商模型管理模型与跨会话学习记忆持久化启发。</span></div>
                     </div>
