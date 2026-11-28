@@ -156,6 +156,8 @@ npm run verify:ui               # Electron 真实窗口端到端 UI 回归（含
 npm run verify:release
 ```
 
+GitHub Actions（`.github/workflows/ci.yml`）在推送到 `main` / `dsh` 和每个 PR 上于 Windows 跑第 2~4 步中的 `verify:governance`、`verify:preloads`、`test:main`、`test:renderer:logic`。`verify:ui` 需要真实窗口、耗时约 5 分钟，仍在本地运行。
+
 ---
 
 ## 子级模块知识库总表
