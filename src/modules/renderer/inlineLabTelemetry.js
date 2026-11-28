@@ -98,3 +98,54 @@ export function createLabTelemetryThrottle({ send, delayMs = 1500, setTimer = se
         },
     };
 }
+
+/**
+ * Sandbox for AI-generated previews (HTML labs and Three.js). No
+ * allow-same-origin: the page gets an opaque origin, so it cannot reach
+ * window.parent (chatAPI, settings, API keys) or the app's storage. Scripts,
+ * forms, alert/confirm and pointer lock keep working, and postMessage still
+ * carries resize/status/lab telemetry. No allow-popups / allow-top-navigation,
+ * so a page cannot open app windows or navigate the app away.
+ */
+export const PREVIEW_IFRAME_SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock';
+
+/**
+ * In an opaque-origin frame localStorage/sessionStorage/document.cookie throw
+ * SecurityError. Many AI-written pages touch them for "save my progress", so
+ * swap in per-preview in-memory versions instead of letting the page crash.
+ */
+export function buildSandboxStorageShimScript() {
+    return `
+                (function () {
+                    function makeStorage() {
+                        const data = new Map();
+                        const store = {
+                            get length() { return data.size; },
+                            key(i) { return Array.from(data.keys())[i] ?? null; },
+                            getItem(k) { k = String(k); return data.has(k) ? data.get(k) : null; },
+                            setItem(k, v) { data.set(String(k), String(v)); },
+                            removeItem(k) { data.delete(String(k)); },
+                            clear() { data.clear(); }
+                        };
+                        return store;
+                    }
+                    ['localStorage', 'sessionStorage'].forEach(function (name) {
+                        try { void window[name].length; return; } catch (_err) { /* sandboxed */ }
+                        try { Object.defineProperty(window, name, { value: makeStorage(), configurable: true }); } catch (_err) { /* ignore */ }
+                    });
+                    try { void document.cookie; } catch (_err) {
+                        const jar = new Map();
+                        try {
+                            Object.defineProperty(document, 'cookie', {
+                                configurable: true,
+                                get() { return Array.from(jar, function (e) { return e[0] + '=' + e[1]; }).join('; '); },
+                                set(v) {
+                                    const pair = String(v).split(';')[0];
+                                    const at = pair.indexOf('=');
+                                    if (at > 0) jar.set(pair.slice(0, at).trim(), pair.slice(at + 1).trim());
+                                }
+                            });
+                        } catch (_e) { /* ignore */ }
+                    }
+                })();`;
+}

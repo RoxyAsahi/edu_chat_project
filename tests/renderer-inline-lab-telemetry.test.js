@@ -72,3 +72,37 @@ test('createLabTelemetryThrottle sends only the latest snapshot and drops duplic
     throttle.flush();
     assert.deepEqual(sent.at(-1), { state: { v: 3 } });
 });
+
+test('preview sandbox drops same-origin and the storage shim replaces throwing storage', async () => {
+    const { PREVIEW_IFRAME_SANDBOX, buildSandboxStorageShimScript } = await load();
+    const tokens = PREVIEW_IFRAME_SANDBOX.split(/\s+/);
+    assert.ok(tokens.includes('allow-scripts'));
+    assert.ok(!tokens.includes('allow-same-origin'));
+    assert.ok(!tokens.includes('allow-top-navigation'));
+    assert.ok(!tokens.includes('allow-popups'));
+
+    const deny = () => { throw Object.assign(new Error('sandboxed'), { name: 'SecurityError' }); };
+    const fakeWindow = {};
+    Object.defineProperty(fakeWindow, 'localStorage', { get: deny, configurable: true });
+    Object.defineProperty(fakeWindow, 'sessionStorage', { get: deny, configurable: true });
+    const fakeDocument = {};
+    Object.defineProperty(fakeDocument, 'cookie', { get: deny, set: deny, configurable: true });
+    new Function('window', 'document', buildSandboxStorageShimScript())(fakeWindow, fakeDocument);
+
+    fakeWindow.localStorage.setItem('score', 3);
+    assert.equal(fakeWindow.localStorage.getItem('score'), '3');
+    assert.equal(fakeWindow.localStorage.length, 1);
+    assert.equal(fakeWindow.localStorage.key(0), 'score');
+    assert.equal(fakeWindow.sessionStorage.getItem('score'), null);
+    fakeWindow.localStorage.clear();
+    assert.equal(fakeWindow.localStorage.length, 0);
+    fakeDocument.cookie = 'a=1; path=/';
+    fakeDocument.cookie = 'b=2';
+    assert.equal(fakeDocument.cookie, 'a=1; b=2');
+
+    // Working storage is left alone.
+    const realStore = { length: 0 };
+    const okWindow = { localStorage: realStore, sessionStorage: realStore };
+    new Function('window', 'document', buildSandboxStorageShimScript())(okWindow, { cookie: '' });
+    assert.equal(okWindow.localStorage, realStore);
+});

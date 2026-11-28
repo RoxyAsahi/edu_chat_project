@@ -1318,7 +1318,11 @@ async function main() {
                 '<svg id="labSvg" width="120" height="60"><circle cx="30" cy="30" r="20" fill="currentColor"></circle></svg>',
                 '<button id="labBtn">开始</button>',
                 '<script>document.getElementById("labBtn").textContent = "已运行";',
-                'if (window.UniStudyLab) window.UniStudyLab.report({ labKind: "verify_probe", length: 1.5, running: true });</script>',
+                'var storageOk = false; try { localStorage.setItem("k", "v"); storageOk = localStorage.getItem("k") === "v"; } catch (e) {}',
+                'var parentBlocked = false; try { void window.parent.document.title; } catch (e) { parentBlocked = true; }',
+                'if (window.UniStudyLab) window.UniStudyLab.report({ labKind: "verify_probe", length: 1.5, running: true,',
+                '  title: document.getElementById("labTitle").textContent, svg: Boolean(document.getElementById("labSvg")),',
+                '  btn: document.getElementById("labBtn").textContent, storageOk: storageOk, parentBlocked: parentBlocked });</script>',
                 '</body></html>',
             ].join('\n');
             const item = document.createElement('div');
@@ -1337,16 +1341,20 @@ async function main() {
             const detail = await telemetry;
             const frame = item.querySelector('.unistudy-html-preview-frame');
             await new Promise((resolve) => setTimeout(resolve, 300));
-            const inner = frame?.contentDocument;
+            const state = detail?.state || {};
             item.scrollIntoView({ behavior: 'instant', block: 'end' });
             return {
                 mounted: true,
                 hasToggle: Boolean(container),
                 hasFrame: Boolean(frame),
+                sandbox: frame?.getAttribute('sandbox') || '',
+                parentSeesInnerDocument: Boolean(frame?.contentDocument),
                 frameHeight: frame ? frame.getBoundingClientRect().height : 0,
-                innerTitle: inner?.getElementById('labTitle')?.textContent || '',
-                innerSvg: Boolean(inner?.getElementById('labSvg')),
-                scriptRan: inner?.getElementById('labBtn')?.textContent === '已运行',
+                innerTitle: state.title || '',
+                innerSvg: state.svg === true,
+                scriptRan: state.btn === '已运行',
+                storageOk: state.storageOk === true,
+                parentBlocked: state.parentBlocked === true,
                 previewStatus: container?.dataset.previewStatus || '',
                 telemetryKind: detail?.state?.labKind || '',
                 telemetryLength: detail?.state?.length ?? null,
@@ -1357,6 +1365,8 @@ async function main() {
         win.off('console', onHtmlLabConsole);
         if (!htmlLabChecks.mounted || !htmlLabChecks.hasToggle || !htmlLabChecks.hasFrame || htmlLabChecks.frameHeight < 40
             || htmlLabChecks.innerTitle !== '单摆实验' || !htmlLabChecks.innerSvg || !htmlLabChecks.scriptRan
+            || !htmlLabChecks.storageOk || !htmlLabChecks.parentBlocked || htmlLabChecks.parentSeesInnerDocument
+            || htmlLabChecks.sandbox.includes('allow-same-origin') || !htmlLabChecks.sandbox.includes('allow-scripts')
             || htmlLabChecks.previewStatus === 'error' || htmlLabChecks.telemetryKind !== 'verify_probe' || htmlLabChecks.telemetryLength !== 1.5) {
             throw new Error(`AI HTML preview / lab bridge invariant failed: ${JSON.stringify(htmlLabChecks)}`);
         }
@@ -1371,6 +1381,51 @@ async function main() {
                 probe.remove();
             }
         });
+
+        // Three.js preview must still load the local vendor build inside the sandboxed (opaque-origin) frame.
+        const threeChecks = await win.evaluate(async () => {
+            const host = document.getElementById('chatMessages');
+            if (!host) return { mounted: false };
+            const cp = await import(new URL('../modules/renderer/contentProcessor.js', window.location.href).href);
+            const code = [
+                'const scene = new THREE.Scene();',
+                'const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);',
+                'camera.position.z = 3;',
+                'const renderer = new THREE.WebGLRenderer();',
+                'renderer.setSize(200, 160);',
+                'scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshNormalMaterial()));',
+                'renderer.render(scene, camera);',
+            ].join('\n');
+            const item = document.createElement('div');
+            item.id = 'verifyUiThreeProbe';
+            item.className = 'message-item assistant';
+            item.innerHTML = '<div class="details-and-bubble-wrapper"><div class="message-bubble"><div class="md-content"><pre><code class="language-javascript"></code></pre></div></div></div>';
+            item.querySelector('code').textContent = code;
+            host.appendChild(item);
+            cp.processAllPreBlocksInContentDiv(item.querySelector('.md-content'));
+            const container = item.querySelector('.unistudy-three-preview-container');
+            container?.querySelector('.unistudy-html-preview-toggle')?.click();
+            const deadline = Date.now() + 6000;
+            while (Date.now() < deadline && (!container || ['loading', 'idle', ''].includes(container.dataset.previewStatus || ''))) {
+                await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            const frame = item.querySelector('.unistudy-three-preview-frame');
+            const result = {
+                mounted: true,
+                hasContainer: Boolean(container),
+                sandbox: frame?.getAttribute('sandbox') || '',
+                status: container?.dataset.previewStatus || '',
+                message: container?.querySelector('.unistudy-html-preview-status')?.textContent || '',
+            };
+            if (frame) container.querySelector('.unistudy-html-preview-toggle')?.click();
+            item.remove();
+            return result;
+        });
+        console.log('[verify:ui] Three.js sandboxed preview checks:', JSON.stringify(threeChecks));
+        if (!threeChecks.mounted || !threeChecks.hasContainer || threeChecks.sandbox.includes('allow-same-origin')
+            || /THREE is not available/.test(threeChecks.message) || ['loading', 'idle', ''].includes(threeChecks.status)) {
+            throw new Error(`Three.js sandboxed preview invariant failed: ${JSON.stringify(threeChecks)}`);
+        }
 
         // Clean up probe and check 1024x700 FSRS dark layout stacking cleanly!
         await win.evaluate(() => document.getElementById('verifyUiRichMdProbe')?.remove());

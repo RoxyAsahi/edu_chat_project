@@ -335,9 +335,11 @@ test('messageRenderer adds a Three.js preview toggle with the local vendor runne
     assert.equal(previewContainer.querySelector('.unistudy-three-preview-frame'), null);
 
     toggle.click();
-    await waitFor(() => previewContainer.querySelector('.unistudy-three-preview-frame'));
+    await waitFor(() => previewContainer.querySelector('.unistudy-three-preview-frame')?.srcdoc);
     const frame = previewContainer.querySelector('.unistudy-three-preview-frame');
     assert.match(frame.srcdoc, /vendor\/three\.min\.js/);
+    assert.ok(frame.getAttribute('sandbox').includes('allow-scripts'));
+    assert.ok(!frame.getAttribute('sandbox').includes('allow-same-origin'));
     assert.match(frame.srcdoc, /unistudy-three-mount/);
     assert.match(frame.srcdoc, /THREE\.WebGLRenderer/);
     assert.match(frame.srcdoc, /document\.body\.appendChild/);
@@ -732,6 +734,14 @@ test('regression: raw HTML, SVG and html fences keep rendering after inline ques
     previewContainer.querySelector('.unistudy-html-preview-toggle').click();
     await waitFor(() => previewContainer.querySelector('.unistudy-html-preview-frame'));
     const frame = previewContainer.querySelector('.unistudy-html-preview-frame');
+    // Sandboxed without allow-same-origin: AI pages cannot reach window.parent (chatAPI, API keys).
+    const sandboxTokens = frame.getAttribute('sandbox').split(/\s+/);
+    assert.ok(sandboxTokens.includes('allow-scripts'));
+    assert.ok(sandboxTokens.includes('allow-forms'));
+    assert.ok(sandboxTokens.includes('allow-modals'));
+    assert.ok(!sandboxTokens.includes('allow-same-origin'));
+    assert.ok(!sandboxTokens.includes('allow-top-navigation'));
+    assert.match(frame.srcdoc, /Object\.defineProperty\(window, name/);
     // Original document is preserved verbatim, alongside the existing resize/status scripts.
     assert.match(frame.srcdoc, /<canvas id="lab"><\/canvas>/);
     assert.match(frame.srcdoc, /<circle cx="5" cy="5" r="4"><\/circle>/);

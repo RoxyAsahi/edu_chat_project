@@ -2,7 +2,7 @@
 
 import { scopeCss } from './scopedCss.js';
 import { mountInlineQuestCards } from './inlineQuestCards.js';
-import { INLINE_LAB_TELEMETRY_EVENT, INLINE_LAB_TELEMETRY_MESSAGE, buildLabBridgeScript, sanitizeLabTelemetryState } from './inlineLabTelemetry.js';
+import { INLINE_LAB_TELEMETRY_EVENT, INLINE_LAB_TELEMETRY_MESSAGE, PREVIEW_IFRAME_SANDBOX, buildLabBridgeScript, buildSandboxStorageShimScript, sanitizeLabTelemetryState } from './inlineLabTelemetry.js';
 
 let mainRefs = {};
 
@@ -545,21 +545,47 @@ function isThreeJsCodeBlock(codeElement, blockText) {
     );
 }
 
-function buildThreeJsPreviewHtml(codeContent, frameId) {
+function resolveThreeVendorSrc() {
+    try {
+        return new URL('../../vendor/three.min.js', window.location.href).href;
+    } catch (_error) {
+        return '../../vendor/three.min.js';
+    }
+}
+
+// The preview frame is sandboxed with an opaque origin, which cannot load
+// file:// scripts. The parent reads the local vendor build once and the
+// preview inlines it; if that read fails we fall back to <script src>.
+let threeVendorSourcePromise = null;
+function loadThreeVendorSource() {
+    if (!threeVendorSourcePromise) {
+        const pending = typeof fetch === 'function'
+            ? Promise.resolve()
+                .then(() => fetch(resolveThreeVendorSrc()))
+                .then((res) => (res && res.ok ? res.text() : null))
+                .catch(() => null)
+            : Promise.resolve(null);
+        threeVendorSourcePromise = pending.then((text) => {
+            if (!text) threeVendorSourcePromise = null;
+            return text || null;
+        });
+    }
+    return threeVendorSourcePromise;
+}
+
+function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
     const safeScriptContent = String(codeContent || '').replace(/<\/script/gi, '<\\/script');
-    const threeScriptSrc = (() => {
-        try {
-            return new URL('../../vendor/three.min.js', window.location.href).href;
-        } catch (_error) {
-            return '../../vendor/three.min.js';
-        }
-    })();
+    const threeScriptSrc = resolveThreeVendorSrc();
+    const threeScriptTag = vendorSource
+        ? `<script data-unistudy-three-vendor="inline">${String(vendorSource).replace(/<\/script/gi, '<\\/script')}<\/script>`
+        : `<script src="${escapeHtml(threeScriptSrc)}"><\/script>`;
 
     return `
         <!DOCTYPE html>
         <html>
         <head>
             <meta charset="UTF-8">
+            <script>${buildSandboxStorageShimScript()}<\/script>
             <style>
                 html, body {
                     width: 100%;
@@ -603,7 +629,7 @@ function buildThreeJsPreviewHtml(codeContent, frameId) {
         </head>
         <body>
             <div id="unistudy-three-mount"></div>
-            <script src="${escapeHtml(threeScriptSrc)}"><\/script>
+            ${threeScriptTag}
             <script>
                 const frameId = ${JSON.stringify(frameId)};
                 const mount = document.getElementById('unistudy-three-mount');
@@ -840,6 +866,7 @@ function buildHtmlPreviewDocument(htmlContent, frameId) {
                 * { box-sizing: border-box; }
                 img { max-width: 100%; height: auto; }
             </style>
+            <script>${buildSandboxStorageShimScript()}<\/script>
             <script>(function () { const frameId = ${safeFrameId};${buildLabBridgeScript()}
             })();<\/script>
         </head>
@@ -974,7 +1001,7 @@ function createIframePreview(preElement, options) {
             previewFrame.className = options.frameClassName || 'unistudy-html-preview-frame';
             previewFrame.dataset.frameId = frameId;
             if (options.sandbox) {
-                previewFrame.sandbox = options.sandbox;
+                previewFrame.setAttribute('sandbox', options.sandbox);
             }
             previewFrame.style.height = initialHeight + 'px';
             previewFrame.addEventListener('load', () => {
@@ -1008,7 +1035,17 @@ function createIframePreview(preElement, options) {
                 }
             }, options.loadTimeoutMs || 3000);
 
-            previewFrame.srcdoc = options.buildSrcdoc(frameId);
+            const frameForSrcdoc = previewFrame;
+            const srcdoc = options.buildSrcdoc(frameId);
+            if (srcdoc && typeof srcdoc.then === 'function') {
+                srcdoc.then((html) => {
+                    if (previewFrame === frameForSrcdoc) previewFrame.srcdoc = html;
+                }, (error) => {
+                    if (previewFrame === frameForSrcdoc) setPreviewStatus('error', String(error && error.message || error));
+                });
+            } else {
+                previewFrame.srcdoc = srcdoc;
+            }
             container.appendChild(previewFrame);
         }
 
@@ -1050,8 +1087,9 @@ function setupThreeJsPreview(preElement, codeContent) {
         closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>',
         title: '切换 Three.js 预览 / 源码',
         fallbackHeight: 420,
-        sandbox: 'allow-scripts allow-same-origin allow-modals',
-        buildSrcdoc: (frameId) => buildThreeJsPreviewHtml(codeContent, frameId),
+        sandbox: PREVIEW_IFRAME_SANDBOX,
+        buildSrcdoc: (frameId) => loadThreeVendorSource()
+            .then((vendorSource) => buildThreeJsPreviewHtml(codeContent, frameId, vendorSource)),
     });
 }
 
@@ -1068,6 +1106,7 @@ function setupHtmlPreview(preElement, htmlContent) {
         closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>',
         title: '切换 HTML 预览 / 源码',
         fallbackHeight: 220,
+        sandbox: PREVIEW_IFRAME_SANDBOX,
         buildSrcdoc: (frameId) => buildHtmlPreviewDocument(htmlContent, frameId),
     });
 }
