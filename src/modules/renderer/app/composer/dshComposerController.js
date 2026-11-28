@@ -25,6 +25,7 @@ import {
     readPersistedStudyMode,
     writePersistedStudyMode,
 } from './studyModeModel.js';
+import { buildDailySessionPlan, buildDailySessionRequest } from '../dshLearning/dailySession.js';
 
 function escapeHtml(value = '') {
     return String(value ?? '')
@@ -181,6 +182,14 @@ const SLASH_COMMANDS = Object.freeze([
         alias: '/ask',
         description: '打开 DSH 交互式提问卡，定制讲解策略',
         icon: 'ask',
+    },
+    {
+        group: 'learning',
+        name: 'today',
+        title: '开始今日学习',
+        alias: '/today',
+        description: '把到期复习、薄弱点和一点新内容排成一节交错练习，填进输入框',
+        icon: 'todo',
     },
     {
         group: 'learning',
@@ -645,6 +654,25 @@ export function createDshComposerController(deps = {}) {
         case 'fsrs':
             onOpenFsrs?.();
             return true;
+        case 'today': {
+            let dashboard = {};
+            try {
+                if (typeof chatAPI?.dshGetFsrsDashboard === 'function') {
+                    dashboard = unwrapIpc(await chatAPI.dshGetFsrsDashboard({})) || {};
+                }
+            } catch (_err) {
+                dashboard = {};
+            }
+            const plan = buildDailySessionPlan(dashboard);
+            if (el?.messageInput) {
+                el.messageInput.value = buildDailySessionRequest(plan);
+                autoResizeTextarea(el.messageInput);
+                el.messageInput.focus?.();
+                el.messageInput.dispatchEvent?.(new Event('input', { bubbles: true }));
+            }
+            showToast(plan.isEmpty ? '今天没有到期复习，已填好“先摸底”的请求' : `今日学习已排好（约 ${plan.minutes} 分钟），确认后发送`, 'info');
+            return true;
+        }
         case 'recall':
             onOpenInspector?.('vcp');
             return true;

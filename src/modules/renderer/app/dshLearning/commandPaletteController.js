@@ -212,6 +212,14 @@ export function createCommandPaletteController(deps = {}) {
             },
             {
                 group: 'DeepSeek Harness 快捷指令',
+                title: '开始今日学习',
+                subtitle: '到期复习按知识点交错排好，再补薄弱点、学一点新的；只填进输入框',
+                tag: '/today',
+                icon: 'checklist',
+                run: () => onExecuteSlashCommand('today'),
+            },
+            {
+                group: 'DeepSeek Harness 快捷指令',
                 title: '打开智能防遗忘复习（FSRS-6）',
                 subtitle: '进入 FSRS 复习队列与概念掌握图谱',
                 tag: '/fsrs',

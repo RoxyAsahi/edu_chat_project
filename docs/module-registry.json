@@ -390,7 +390,8 @@
       ],
       "tests": [
         "tests/renderer-architecture-guardrails.test.js",
-        "tests/renderer-p0-p3-enhancements.test.js"
+        "tests/renderer-p0-p3-enhancements.test.js",
+        "tests/renderer-daily-session.test.js"
       ]
     },
     {
