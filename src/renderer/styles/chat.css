@@ -4894,10 +4894,10 @@ body.dark-theme .cog-recall-item__signals span {
 .unistudy-quest-card {
   margin: 12px 0;
   padding: 14px 16px;
-  border: 1px solid var(--color-outline-variant);
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 14px;
-  background: var(--color-surface-container);
-  color: var(--color-text-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
 }
 
 .unistudy-quest-card__head {
@@ -4911,14 +4911,14 @@ body.dark-theme .cog-recall-item__signals span {
 .unistudy-quest-card__badge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
   font-weight: 600;
 }
 
 .unistudy-quest-card__title {
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .unistudy-quest-card__prompt {
@@ -4929,8 +4929,8 @@ body.dark-theme .cog-recall-item__signals span {
 .unistudy-quest-card__excerpt {
   margin: 0 0 10px;
   padding: 6px 10px;
-  border-left: 3px solid var(--color-outline);
-  color: var(--color-text-secondary);
+  border-left: 3px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .unistudy-quest-card__options {
@@ -4945,43 +4945,55 @@ body.dark-theme .cog-recall-item__signals span {
   gap: 10px;
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid var(--color-outline-variant);
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
-  background: var(--color-surface);
+  background: var(--dsw-alias-bg-layer-2);
   color: inherit;
+  justify-content: flex-start;
+  min-height: 0;
+  height: auto;
+  font-size: 14px;
+  line-height: 1.5;
   text-align: left;
   cursor: pointer;
 }
 
 .unistudy-quest-card__option:hover:not(:disabled) {
-  border-color: var(--accent);
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-state-business-primary);
 }
 
 .unistudy-quest-card__option:disabled {
   cursor: default;
+  opacity: 1;
+  color: var(--dsw-alias-label-primary);
+}
+
+.unistudy-quest-card__option:disabled:not(.is-correct):not(.is-chosen) {
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .unistudy-quest-card__option-label {
   flex: none;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--dsw-alias-state-business-primary);
 }
 
 .unistudy-quest-card__option.is-correct {
-  border-color: #16a34a;
-  background: rgba(22, 163, 74, 0.1);
+  border-color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
 }
 
 .unistudy-quest-card__option.is-wrong {
-  border-color: #dc2626;
-  background: rgba(220, 38, 38, 0.1);
+  border-color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
 }
 
 .unistudy-quest-card__answer {
   margin-bottom: 10px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: var(--color-surface);
+  background: var(--dsw-alias-bg-layer-2);
   line-height: 1.6;
 }
 
@@ -4995,9 +5007,9 @@ body.dark-theme .cog-recall-item__signals span {
 
 .unistudy-quest-card__btn {
   padding: 5px 12px;
-  border: 1px solid var(--color-outline);
+  border: 1px solid var(--dsw-alias-border-l3);
   border-radius: 999px;
-  background: var(--color-surface);
+  background: var(--dsw-alias-bg-layer-2);
   color: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -5009,8 +5021,8 @@ body.dark-theme .cog-recall-item__signals span {
 }
 
 .unistudy-quest-card__btn.is-chosen {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-state-business-primary);
   opacity: 1;
 }
 
@@ -5018,7 +5030,7 @@ body.dark-theme .cog-recall-item__signals span {
   width: 100%;
   margin: 4px 0 0;
   padding-left: 20px;
-  color: var(--color-text-secondary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 13px;
 }
 
@@ -5029,14 +5041,14 @@ body.dark-theme .cog-recall-item__signals span {
 }
 
 .unistudy-quest-card__feedback[data-tone="success"] strong {
-  color: #16a34a;
+  color: var(--dsw-alias-state-success-primary);
 }
 
 .unistudy-quest-card__feedback[data-tone="warning"] strong {
-  color: #d97706;
+  color: var(--dsw-alias-state-warn-label);
 }
 
 .unistudy-quest-card__note {
   margin-top: 4px;
-  color: var(--color-text-muted);
+  color: var(--dsw-alias-label-tertiary);
 }

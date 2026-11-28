@@ -1215,6 +1215,95 @@ async function main() {
         }
         await win.screenshot({ path: path.join(OUT_DIR, '09d_rich_markdown_dark.png') });
 
+        // Inline Quest card (```quest-card fence) in dark, then light, then back to dark.
+        const questConsoleErrors = [];
+        const onQuestConsole = (msg) => { if (msg.type() === 'error') questConsoleErrors.push(msg.text()); };
+        win.on('console', onQuestConsole);
+        const questMountChecks = await win.evaluate(async () => {
+            const host = document.getElementById('chatMessages');
+            if (!host) return { mounted: false };
+            const mod = await import(new URL('../modules/renderer/inlineQuestCards.js', window.location.href).href);
+            const fence = '`'.repeat(3);
+            const md = `${fence}quest-card\n${JSON.stringify({
+                type: 'choice_scaffold',
+                title: '泊松近似条件',
+                prompt: '什么时候可以用泊松分布近似二项分布？',
+                options: [
+                    { id: 'a', label: 'A', text: 'n 很小、p 很大' },
+                    { id: 'b', label: 'B', text: 'n 很大、p 很小', feedback: '对，λ = np 保持适中。' },
+                    { id: 'c', label: 'C', text: '任何时候都可以' },
+                ],
+                correctOptionId: 'b',
+                socraticHints: ['想想稀有事件'],
+            })}\n${fence}\n${fence}quest-card\n${JSON.stringify({
+                type: 'active_recall', title: '泊松期望', prompt: '先在脑中作答', front: 'Poi(λ) 的期望是多少？', back: 'λ',
+            })}\n${fence}`;
+            const item = document.createElement('div');
+            item.id = 'verifyUiQuestCardProbe';
+            item.className = 'message-item assistant';
+            item.innerHTML = `<div class="details-and-bubble-wrapper"><div class="message-bubble"><div class="md-content">${mod.transformInlineQuestFences(md)}</div></div></div>`;
+            host.appendChild(item);
+            mod.mountInlineQuestCards(item);
+            let draft = '';
+            document.addEventListener(mod.INLINE_QUEST_DRAFT_EVENT, (e) => { draft = e.detail?.text || ''; }, { once: true });
+            const composer = document.getElementById('messageInput');
+            const composerBefore = composer ? composer.value : '';
+            item.querySelector('[data-quest-action="choose"][data-option-id="a"]')?.click();
+            item.querySelector('.unistudy-quest-card[data-quest-type="active_recall"] [data-quest-action="reveal"]')?.click();
+            item.scrollIntoView({ behavior: 'instant', block: 'end' });
+            const cards = item.querySelectorAll('.unistudy-quest-card');
+            const choice = item.querySelector('.unistudy-quest-card[data-quest-type="choice_scaffold"]');
+            const optionRects = [...(choice?.querySelectorAll('.unistudy-quest-card__option') || [])].map((b) => b.getBoundingClientRect());
+            const cardRect = choice?.getBoundingClientRect();
+            return {
+                mounted: true,
+                cardCount: cards.length,
+                wrongMarked: Boolean(choice?.querySelector('.unistudy-quest-card__option.is-wrong')),
+                correctMarked: Boolean(choice?.querySelector('.unistudy-quest-card__option.is-correct')),
+                feedbackShown: Boolean(choice?.querySelector('.unistudy-quest-card__feedback:not([hidden])')),
+                recallAnswerShown: Boolean(item.querySelector('.unistudy-quest-card__answer:not([hidden])')),
+                draftFilled: draft.includes('我选了 A'),
+                composerFilled: Boolean(composer) && composer.value.includes('我选了 A'),
+                composerRestored: (() => { if (composer) { composer.value = composerBefore; composer.dispatchEvent(new Event('input', { bubbles: true })); } return true; })(),
+                optionsInsideCard: Boolean(cardRect) && optionRects.every((r) => r.left >= cardRect.left - 1 && r.right <= cardRect.right + 1),
+                optionsStacked: optionRects.every((r, i) => i === 0 || r.top >= optionRects[i - 1].bottom - 1),
+                overflowX: document.documentElement.scrollWidth - window.innerWidth,
+            };
+        });
+        console.log('[verify:ui] Inline Quest card checks:', JSON.stringify(questMountChecks));
+        if (!questMountChecks.mounted || questMountChecks.cardCount !== 2 || !questMountChecks.wrongMarked
+            || !questMountChecks.correctMarked || !questMountChecks.feedbackShown || !questMountChecks.recallAnswerShown
+            || !questMountChecks.draftFilled || !questMountChecks.composerFilled || !questMountChecks.optionsInsideCard || !questMountChecks.optionsStacked
+            || questMountChecks.overflowX > 4) {
+            throw new Error(`Inline Quest card invariant failed: ${JSON.stringify(questMountChecks)}`);
+        }
+        const readQuestColors = () => win.evaluate(() => {
+            const card = document.querySelector('#verifyUiQuestCardProbe .unistudy-quest-card');
+            const title = card?.querySelector('.unistudy-quest-card__prompt');
+            return {
+                dark: document.body.classList.contains('dark-theme'),
+                cardBg: card ? getComputedStyle(card).backgroundColor : '',
+                textColor: title ? getComputedStyle(title).color : '',
+            };
+        });
+        const questDark = await readQuestColors();
+        await win.screenshot({ path: path.join(OUT_DIR, '09e_inline_quest_card_dark.png') });
+        await win.click('#themeToggleBtn');
+        await win.waitForTimeout(350);
+        const questLight = await readQuestColors();
+        await win.screenshot({ path: path.join(OUT_DIR, '09f_inline_quest_card_light.png') });
+        await win.click('#themeToggleBtn');
+        await win.waitForTimeout(350);
+        console.log('[verify:ui] Inline Quest card theme colors:', JSON.stringify({ questDark, questLight }));
+        if (!questDark.dark || questLight.dark || questDark.cardBg === questLight.cardBg || questDark.textColor === questLight.textColor) {
+            throw new Error(`Inline Quest card theme invariant failed: ${JSON.stringify({ questDark, questLight })}`);
+        }
+        win.off('console', onQuestConsole);
+        if (questConsoleErrors.length) {
+            throw new Error(`Inline Quest card produced console errors: ${questConsoleErrors.join(' | ')}`);
+        }
+        await win.evaluate(() => document.getElementById('verifyUiQuestCardProbe')?.remove());
+
         // Clean up probe and check 1024x700 FSRS dark layout stacking cleanly!
         await win.evaluate(() => document.getElementById('verifyUiRichMdProbe')?.remove());
         await win.setViewportSize({ width: 1024, height: 700 });
