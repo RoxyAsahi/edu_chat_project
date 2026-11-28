@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { loadDshPackages, resolveDshRoot } from './dshPackages.mjs';
+import { createCompilerLlmCaller } from './compilerLlmClient.mjs';
 import { createUnistudyLlmAdapter } from './unistudyLlmAdapter.mjs';
 import {
     unistudyKnowledgeBasePlugin,
@@ -314,34 +315,12 @@ export async function createUnistudyDshRuntime(options = {}) {
         return agentHandles.get(sid)?.agent || null;
     };
 
-    const invokeCompilerLlm = async (messages, params = {}) => {
-        if (!options.settingsManager || typeof options.settingsManager.readSettings !== 'function') {
-            return null;
-        }
-        const settings = await options.settingsManager.readSettings().catch(() => ({}));
-        const endpoint = String(params.endpoint || settings?.chatEndpoint || '').trim();
-        const apiKey = String(params.apiKey || settings?.chatApiKey || '').trim();
-        const model = String(params.model || settings?.defaultModel || 'deepseek-chat').trim();
-        if (!endpoint || !apiKey) {
-            return null;
-        }
-        const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${apiKey}`,
-            },
-            body: JSON.stringify({
-                model,
-                messages,
-                temperature: 0.35,
-                stream: false,
-            }),
-        });
-        if (!res.ok) return null;
-        const json = await res.json();
-        return json?.choices?.[0]?.message?.content || null;
-    };
+    const invokeCompilerLlm = createCompilerLlmCaller({
+        readSettings: typeof options.settingsManager?.readSettings === 'function'
+            ? () => options.settingsManager.readSettings()
+            : null,
+        logger: console,
+    });
 
     const resolvedKnowledgeBase = options.knowledgeBase || options.studyServices?.knowledgeBase || null;
 

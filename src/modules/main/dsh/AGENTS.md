@@ -12,6 +12,7 @@
 |------|------|----------|
 | `src/modules/main/dsh/bridge.js` | 主进程 CommonJS 门面：延迟 `import('./runtime.mjs')`、会话轮次调度、中断与优雅销毁 | `initialize`, `isReady`, `getRuntime`, `ensureReady`, `runChatTurn`, `abortTurn`, `dispose`, `resolveDefaultSessionsDir` |
 | `src/modules/main/dsh/runtime.mjs` | Cordis 运行时主控：加载插件、注册工具、会话状态/目标/计划模式、分叉与 JSONL 轨迹导出 | `createUnistudyDshRuntime`, `buildTopicSessionId` |
+| `src/modules/main/dsh/compilerLlmClient.mjs` | 题卡编译与课后整理用的单次 LLM 调用：每次请求带超时，429/5xx/超时/断网按指数退避+抖动重试（遵守 Retry-After），与 DSH llm-retry 的策略形状一致（后者只覆盖 agent 回合） | `createCompilerLlmCaller`, `COMPILER_LLM_DEFAULTS`, `parseRetryAfterMs`, `computeCompilerBackoffMs`, `isRetryableCompilerStatus` |
 | `src/modules/main/dsh/dshPackages.mjs` | 定位并按需动态加载 `vendor/dsh-runtime/` 中的捆绑包与缓存管理 | `resolveBundledDshRuntimePath`, `resolveDshRoot`, `isDshAvailable`, `loadDshPackages`, `clearDshPackageCache` |
 | `src/modules/main/dsh/unistudyLlmAdapter.mjs` | 把 DSH 的模型调用桥接到 UniStudy `modelService`/`chatClient`，并接入 `memoryThinkingTray` 记忆槽 | `createUnistudyLlmAdapter` |
 | `src/modules/main/dsh/fsrsEngine.mjs` | FSRS-4.5 记忆稳定性/难度/可提取率计算与复习卡片调度 | `RATINGS`, `RATING_LABELS`, `FSRS_FACTOR`, `FSRS_DECAY` 等 |

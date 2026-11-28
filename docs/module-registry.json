@@ -180,6 +180,7 @@
       "entrypoints": [
         "src/modules/main/dsh/bridge.js",
         "src/modules/main/dsh/runtime.mjs",
+        "src/modules/main/dsh/compilerLlmClient.mjs",
         "src/modules/main/dsh/fsrsEngine.mjs",
         "src/modules/main/dsh/questSchema.mjs"
       ],
