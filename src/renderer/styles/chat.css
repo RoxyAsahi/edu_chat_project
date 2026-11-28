@@ -3190,6 +3190,12 @@ body.dark-theme .dsh-plan-mode-btn.is-active {
   max-height: 130px;
 }
 
+.dsh-lab-effect-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .dsh-traj-row {
   display: flex;
   align-items: center;

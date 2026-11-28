@@ -183,11 +183,13 @@
         "src/modules/main/dsh/compilerLlmClient.mjs",
         "src/modules/main/dsh/fsrsEngine.mjs",
         "src/modules/main/dsh/conceptMastery.mjs",
+        "src/modules/main/dsh/labEffectiveness.mjs",
         "src/modules/main/dsh/questSchema.mjs"
       ],
       "tests": [
         "tests/dsh-runtime.test.js",
-        "tests/dsh-concept-mastery.test.js"
+        "tests/dsh-concept-mastery.test.js",
+        "tests/dsh-lab-effectiveness.test.js"
       ]
     },
     {
@@ -391,7 +393,8 @@
       "tests": [
         "tests/renderer-architecture-guardrails.test.js",
         "tests/renderer-p0-p3-enhancements.test.js",
-        "tests/renderer-daily-session.test.js"
+        "tests/renderer-daily-session.test.js",
+        "tests/renderer-lab-effectiveness-view.test.js"
       ]
     },
     {

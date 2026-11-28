@@ -396,6 +396,9 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         assert.match(inlineLabLines.summaryLine, /length=1\.2/);
         assert.match(inlineLabLines.injectLine, /不要直接给出结论/);
         assert.equal(formatInlineLabTelemetry('card_phy_lab_1', { labKind: 'optics_lens' }), null);
+        const { INLINE_LAB_TELEMETRY_PROTOCOL } = await import('../src/modules/main/dsh/questSchema.mjs');
+        assert.match(INLINE_LAB_TELEMETRY_PROTOCOL, /什么时候值得做实验/);
+        assert.match(INLINE_LAB_TELEMETRY_PROTOCOL, /先让学生预测/);
 
         // Verify Physics seeds merged into FSRS dashboard (12 cross-grade concepts, >=6 seeded cards) & TagMemo wave recall
         const fsrsAll = await runtime.memory.getFsrsDashboard();
@@ -645,6 +648,8 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         assert.ok(trajectory.seq > 0 && trajectory.events.length > 0, 'Session trajectory must expose real DSH JSONL events');
         assert.ok(trajectory.events.some((e) => e.type === 'todo/write'), 'Trajectory must include todo/write event');
         assert.ok(trajectory.events.some((e) => e.type === 'plan/mode'), 'Trajectory must include plan/mode event');
+        assert.ok(Array.isArray(trajectory.labEffectiveness?.labs), 'Trajectory must carry the lab effectiveness summary');
+        assert.ok(trajectory.labEffectiveness.labs.some((l) => l.labKey === 'inline_lab:pendulum' && l.interactions >= 1), 'Inline lab use shows up in the lab effectiveness summary');
 
         // 15. Verify REAL @deepseek-ai/dsh-subagent + spawn-in-process + study_subagent foreground delegation
         let subagentCallStep = 0;

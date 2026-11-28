@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { loadDshPackages, resolveDshRoot } from './dshPackages.mjs';
 import { createCompilerLlmCaller } from './compilerLlmClient.mjs';
 import { createUnistudyLlmAdapter } from './unistudyLlmAdapter.mjs';
+import { summarizeLabEffectiveness } from './labEffectiveness.mjs';
 import {
     unistudyKnowledgeBasePlugin,
     unistudyMemoryPlugin,
@@ -1381,6 +1382,7 @@ export async function createUnistudyDshRuntime(options = {}) {
 
         const rawState = await ctx.unistudyMemory.getRawState().catch(() => ({ telemetryLog: [] }));
         const telemetryEvents = (rawState.telemetryLog || []).slice(-30).reverse();
+        const labEffectiveness = summarizeLabEffectiveness(rawState.telemetryLog || []);
 
         if (!handle?.agent?.session) {
             return {
@@ -1389,6 +1391,7 @@ export async function createUnistudyDshRuntime(options = {}) {
                 surfaceCount: 0,
                 events: [],
                 telemetryEvents,
+                labEffectiveness,
             };
         }
 
@@ -1454,6 +1457,7 @@ export async function createUnistudyDshRuntime(options = {}) {
             surfaceCount: session.surface?.nodes?.length || 0,
             events: summarized.slice(-maxItems).reverse(),
             telemetryEvents,
+            labEffectiveness,
         };
     }
 

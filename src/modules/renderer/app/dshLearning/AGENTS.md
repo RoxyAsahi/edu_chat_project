@@ -12,7 +12,7 @@
 | `src/modules/renderer/app/dshLearning/dshLearningConstants.js` | 共享转义、内联富文本渲染、IPC 返回解包、贴纸 URL 与来源徽章格式化 | `UNICO_STICKER_BASE`, `escapeHtml`, `renderInlineRichText`, `unwrapIpc`, `stickerUrl`, `formatSourceBadge` |
 | `src/modules/renderer/app/dshLearning/commandPaletteController.js` | 全局快捷命令面板（切换学科、打开工具、触发复习、新建话题、执行 DSH 命令） | `createCommandPaletteController` |
 | `src/modules/renderer/app/dshLearning/dailySession.js` | “开始今日学习”（`/today`）纯函数：取最多 6 张到期卡按知识点交错排序，补上未被复习覆盖的薄弱点和一个前置已就绪的新知识点，生成填进输入框的会话请求（不自动发送） | `buildDailySessionPlan`, `buildDailySessionRequest`, `interleaveByConcept`, `DAILY_SESSION_HEADER`, `DAILY_SESSION_DEFAULTS` |
-| `src/modules/renderer/app/dshLearning/inspectorModalView.js` | DSH 插件管理、关联检索调试与会话轨迹观测弹窗视图 | `buildWaveRecallResultMarkup`, `createInspectorModalController` |
+| `src/modules/renderer/app/dshLearning/inspectorModalView.js` | DSH 插件管理、关联检索调试与会话轨迹观测弹窗视图 | `buildWaveRecallResultMarkup`, `buildLabEffectivenessMarkup`, `createInspectorModalController` |
 | `src/modules/renderer/app/dshLearning/labs/coneThreeLab.js` | 基于本地 Three.js 的交互式 3D 圆锥几何实验室（母线/底面半径滑条、实时公式联动、完整 WebGL 销毁） | `mountThreeConeLab` |
 | `src/modules/renderer/app/dshLearning/labs/stemInteractiveLabs.js` | 纯 SVG 互动实验集合（凸透镜光学成像、鸡兔同笼可视化、微积分切线与定积分实验室） | `buildOpticsLabSvg`, `mountOpticsLab`, `buildChickenRabbitSvg`, `mountChickenRabbitLab`, `buildCalculusLabSvg`, `mountCalculusLab` |
 
@@ -36,5 +36,5 @@
 ## 验证
 
 ```bash
-node --test tests/renderer-architecture-guardrails.test.js tests/renderer-p0-p3-enhancements.test.js tests/renderer-daily-session.test.js tests/dsh-runtime.test.js
+node --test tests/renderer-architecture-guardrails.test.js tests/renderer-p0-p3-enhancements.test.js tests/renderer-daily-session.test.js tests/renderer-lab-effectiveness-view.test.js tests/dsh-runtime.test.js
 ```

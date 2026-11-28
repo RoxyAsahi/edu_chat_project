@@ -11,6 +11,37 @@ import {
     unwrapIpc,
 } from './dshLearningConstants.js';
 
+function formatPct(value) {
+    return value == null ? '—' : `${Math.round(value * 100)}%`;
+}
+
+/**
+ * "互动实验效果": per lab, time and interactions, and review accuracy in the
+ * 20 minutes after use vs. answers with no lab before them. Correlation only.
+ */
+export function buildLabEffectivenessMarkup(summary) {
+    const labs = Array.isArray(summary?.labs) ? summary.labs : [];
+    const baseline = summary?.baseline || {};
+    const rowsHtml = labs.length > 0
+        ? labs.map((lab) => `
+            <div class="dsh-traj-row" data-lab-effect="${escapeHtml(lab.labKey)}">
+                <span class="dsh-traj-badge is-tool">${escapeHtml(lab.inline ? '对话实验' : '内置实验')}</span>
+                <span class="dsh-traj-detail"><strong>${escapeHtml(lab.label)}</strong> · 操作 ${Number(lab.interactions) || 0} 次 · 约 ${Number(lab.activeMinutes) || 0} 分钟 · 之后答题 ${Number(lab.followupCorrect) || 0}/${Number(lab.followupCount) || 0}（${formatPct(lab.followupAccuracy)}）· ${escapeHtml(lab.verdict || '')}</span>
+            </div>
+        `).join('')
+        : '<div class="dsh-empty-card">还没有实验操作记录。在对话里让 AI 做一个可拖动的小实验，用完后做几道题，这里就会显示效果。</div>';
+    const baselineLine = Number(baseline.count) > 0
+        ? `没用实验时的答题正确率：${formatPct(baseline.accuracy)}（${Number(baseline.correct) || 0}/${Number(baseline.count) || 0}）。`
+        : '还没有不用实验时的答题记录可作对比。';
+    return `
+        <div class="dsh-inspector-section" data-lab-effectiveness="true">
+            <h4 class="ui-inline-heading">${iconHtml('analytics')}<span>互动实验效果（实验后 20 分钟内的答题）</span></h4>
+            <div class="dsh-traj-list dsh-traj-list--compact">${rowsHtml}</div>
+            <p class="dsh-lab-effect-note">${escapeHtml(baselineLine)}只是相关性参考，样本少时别当结论。</p>
+        </div>
+    `;
+}
+
 export function buildWaveRecallResultMarkup(res) {
     if (!res) {
         return '<div class="vcp-wave-placeholder">点击上方快捷测试或输入查询词，实测 dsh-vcprag IDF 实词闸门与 TagMemo V9.1 多跳浪潮传播。</div>';
@@ -152,8 +183,11 @@ export function createInspectorModalController({
                 `).join('')
                 : '<div class="dsh-empty-card">暂无学习遥测记录</div>';
 
+            const labEffectHtml = buildLabEffectivenessMarkup(trajectoryData?.labEffectiveness);
+
             body.innerHTML = `
                 ${tabsHeaderHtml}
+                ${labEffectHtml}
                 <div class="dsh-inspector-section">
                     <h4 class="ui-inline-heading">${iconHtml('timeline')}<span>当前话题 DSH JSONL 事件流（Session: ${escapeHtml(trajectoryData?.sessionId || '未建立')} · seq=${trajectoryData?.seq ?? 0} · 活跃节点=${trajectoryData?.surfaceCount ?? 0}）</span></h4>
                     <div class="dsh-traj-list">${rowsHtml}</div>

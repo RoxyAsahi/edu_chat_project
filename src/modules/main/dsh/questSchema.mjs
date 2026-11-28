@@ -42,6 +42,8 @@ export const INLINE_LAB_TELEMETRY_PROTOCOL = [
     '5. 写可运行的 HTML 交互实验时，可在学生拖动/切换参数后调用（务必判空）：',
     '   if (window.UniStudyLab) window.UniStudyLab.report({ labKind: "简短英文名", 参数名: 数值, ... });',
     '   只上报少量关键数值（不超过 16 个字段），你随后会收到学生的实时操作数据，用来追问引导。',
+    '   什么时候值得做实验：知识点涉及随参数变化的量、空间关系或一个过程，学生动手拖一拖能看出规律时才做；纯定义、记忆类或一句话能讲清的内容不要做。',
+    '   做实验前先让学生预测会发生什么；学生操作过后，用一张同一 conceptLabel 的题卡检验是否真的看懂了（系统会统计实验后的答题正确率）。',
 ].join('\n');
 
 /** Generic telemetry lines for inline labs; returns null for built-in DSH labs. */
