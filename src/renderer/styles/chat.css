@@ -5209,6 +5209,18 @@ body.dark-theme .cog-recall-item__signals span {
   opacity: 1;
 }
 
+.unistudy-quest-card__feedback:focus,
+.unistudy-quest-card__hints:focus {
+  outline: none;
+}
+
+.unistudy-quest-card__feedback:focus-visible,
+.unistudy-quest-card__hints:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 .unistudy-quest-card__hints {
   width: 100%;
   margin: 4px 0 0;

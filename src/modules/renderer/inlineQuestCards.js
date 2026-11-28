@@ -264,10 +264,10 @@ export function buildInlineQuestCardHtml(card) {
     const isChoice = card.type === 'choice_scaffold';
     const hints = card.socraticHints.length
         ? `<button type="button" class="unistudy-quest-card__btn unistudy-quest-card__hint-btn" data-unistudy-ui-button="true" data-quest-action="hint" disabled>${isChoice ? '答一次后可看提示' : '看提示'}</button>
-           <ol class="unistudy-quest-card__hints" hidden></ol>`
+           <ol class="unistudy-quest-card__hints" tabindex="-1" hidden></ol>`
         : '';
     const confidence = `
-        <div class="unistudy-quest-card__confidence">
+        <div class="unistudy-quest-card__confidence" role="group" aria-label="作答把握">
             <span class="unistudy-quest-card__confidence-label">${isChoice ? '作答前，先估一下把握：' : '翻答案前，先估一下把握：'}</span>
             ${CONFIDENCE_LEVELS.map((level) => `<button type="button" class="unistudy-quest-card__btn" data-unistudy-ui-button="true"
                 data-quest-action="confidence" data-confidence="${level.id}">${level.label}</button>`).join('')}
@@ -285,7 +285,7 @@ export function buildInlineQuestCardHtml(card) {
             </button>`).join('');
         return `${head}${excerpt}${confidence}
             <div class="unistudy-quest-card__options">${options}</div>
-            <div class="unistudy-quest-card__feedback" hidden></div>
+            <div class="unistudy-quest-card__feedback" aria-live="polite" tabindex="-1" hidden></div>
             <div class="unistudy-quest-card__actions">${hints}${variantButtonHtml()}</div>`;
     }
 
@@ -300,7 +300,7 @@ export function buildInlineQuestCardHtml(card) {
             ${variantButtonHtml()}
         </div>
         <div class="unistudy-quest-card__ratings" hidden>${ratings}</div>
-        <div class="unistudy-quest-card__feedback" hidden></div>`;
+        <div class="unistudy-quest-card__feedback" aria-live="polite" tabindex="-1" hidden></div>`;
 }
 
 /** Draft text the learner can edit before sending. Pure for testing. */
@@ -372,6 +372,28 @@ function showVariantButton(root) {
     if (btn) btn.hidden = false;
 }
 
+/**
+ * 被点的按钮马上会变成禁用或隐藏，焦点会掉回页面顶部；键盘用户得从头再按 Tab。
+ * 只在焦点原本就在这张卡里时才挪，避免抢走输入框等别处的焦点。
+ */
+function keepFocusInCard(root, target) {
+    const doc = root.ownerDocument;
+    const active = doc?.activeElement;
+    if (active && active !== doc.body && !root.contains(active)) return;
+    const el = typeof target === 'string' ? root.querySelector(target) : target;
+    if (!el || el.hidden || el.disabled) return;
+    el.focus?.({ preventScroll: true });
+}
+
+function focusFeedbackOrVariant(root) {
+    const variant = root.querySelector('[data-quest-action="variant"]');
+    if (variant && !variant.hidden && !variant.disabled) {
+        keepFocusInCard(root, variant);
+        return;
+    }
+    keepFocusInCard(root, '.unistudy-quest-card__feedback');
+}
+
 function bindCard(root, card) {
     let missedOptionText = '';
     const documentObj = root.ownerDocument;
@@ -395,10 +417,12 @@ function bindCard(root, card) {
             btn.classList.add('is-chosen');
             if (card.type === 'choice_scaffold') {
                 root.querySelectorAll('.unistudy-quest-card__option').forEach((el) => { el.disabled = false; });
+                keepFocusInCard(root, '.unistudy-quest-card__option');
             } else {
                 const reveal = root.querySelector('[data-quest-action="reveal"]');
                 if (reveal) reveal.disabled = false;
                 unlockHints(root);
+                keepFocusInCard(root, reveal);
             }
             return;
         }
@@ -411,6 +435,7 @@ function bindCard(root, card) {
             });
             btn.disabled = true;
             btn.textContent = '已填进输入框';
+            keepFocusInCard(root, '.unistudy-quest-card__feedback');
             return;
         }
 
@@ -425,6 +450,7 @@ function bindCard(root, card) {
             if (hintIndex >= card.socraticHints.length) {
                 btn.disabled = true;
                 btn.dataset.exhausted = 'true';
+                keepFocusInCard(root, list);
             }
             return;
         }
@@ -446,6 +472,7 @@ function bindCard(root, card) {
                     `<strong>再想想</strong>${option?.feedback ? `：${escapeHtml(option.feedback)}` : ''}<div class="unistudy-quest-card__note">还有一次机会${card.socraticHints.length ? '，可以先看提示' : ''}，再选一次。</div>`,
                     'warning',
                 );
+                keepFocusInCard(root, '.unistudy-quest-card__option:not(:disabled)');
                 return;
             }
 
@@ -470,6 +497,7 @@ function bindCard(root, card) {
                 `<strong>${isCorrect ? (firstTry ? '答对了' : '这次对了') : (attempts > 1 ? '两次都没选对' : '再想想')}</strong>${detail ? `：${escapeHtml(detail)}` : ''}${calibrationHtml(confidence, firstTry)}<div class="unistudy-quest-card__note">${note}</div>`,
                 isCorrect ? 'success' : 'warning',
             );
+            focusFeedbackOrVariant(root);
             if (card.pretest) {
                 const line = buildPretestLine(card, { isCorrect, confidence });
                 emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card, isCorrect });
@@ -500,6 +528,7 @@ function bindCard(root, card) {
             if (answer) answer.hidden = false;
             if (ratings) ratings.hidden = false;
             btn.hidden = true;
+            keepFocusInCard(root, '[data-quest-action="rate"]');
             return;
         }
 
@@ -523,6 +552,7 @@ function bindCard(root, card) {
                     `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}<div class="unistudy-quest-card__note">已记进前测结果，全部做完再发送。</div>`,
                     'success',
                 );
+                focusFeedbackOrVariant(root);
                 return;
             }
             const draft = buildRecallDraftText(card, rating, { confidence });
@@ -532,6 +562,7 @@ function bindCard(root, card) {
                 `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}${draft ? '<div class="unistudy-quest-card__note">已把追问填进输入框，可修改后再发送。</div>' : ''}`,
                 'success',
             );
+            focusFeedbackOrVariant(root);
         }
     });
 }

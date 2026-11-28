@@ -311,3 +311,43 @@ test('variant practice: a miss reveals a button that asks for a same-concept var
     pre.click('[data-option-id="b"]');
     assert.equal(pre.host.querySelector('[data-quest-action="variant"]').hidden, true, 'pretests teach afterwards, not by drilling');
 });
+
+test('keyboard focus follows the card flow instead of falling back to the page', async () => {
+    const mod = await loadInline();
+    const { host, click } = mountInDom(mod, threeOptionCard);
+    const doc = host.ownerDocument;
+    const press = (selector) => {
+        host.querySelector(selector).focus();
+        click(selector);
+    };
+    press('[data-confidence="mid"]');
+    assert.equal(doc.activeElement, host.querySelector('[data-option-id="a"]'));
+    press('[data-option-id="b"]');
+    assert.equal(doc.activeElement.disabled, false);
+    assert.ok(doc.activeElement.classList.contains('unistudy-quest-card__option'));
+    press('[data-option-id="a"]');
+    assert.ok(doc.activeElement.classList.contains('unistudy-quest-card__feedback'));
+    assert.equal(doc.activeElement.getAttribute('aria-live'), 'polite');
+
+    const recall = mountInDom(mod, recallCard);
+    const rdoc = recall.host.ownerDocument;
+    recall.host.querySelector('[data-confidence="low"]').focus();
+    recall.click('[data-confidence="low"]');
+    assert.equal(rdoc.activeElement, recall.host.querySelector('[data-quest-action="reveal"]'));
+    rdoc.activeElement.focus();
+    recall.click('[data-quest-action="reveal"]');
+    assert.equal(rdoc.activeElement.dataset.questAction, 'rate');
+    recall.click('[data-rating="1"]');
+    assert.equal(rdoc.activeElement.dataset.questAction, 'variant', 'a miss offers variant practice next');
+});
+
+test('the card never steals focus from the composer', async () => {
+    const mod = await loadInline();
+    const { host, click } = mountInDom(mod, choiceCard);
+    const doc = host.ownerDocument;
+    const input = doc.createElement('textarea');
+    doc.body.appendChild(input);
+    input.focus();
+    click('[data-confidence="high"]');
+    assert.equal(doc.activeElement, input);
+});
