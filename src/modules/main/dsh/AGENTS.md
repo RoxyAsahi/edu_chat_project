@@ -17,6 +17,7 @@
 | `src/modules/main/dsh/unistudyLlmAdapter.mjs` | 把 DSH 的模型调用桥接到 UniStudy `modelService`/`chatClient`，并接入 `memoryThinkingTray` 记忆槽 | `createUnistudyLlmAdapter` |
 | `src/modules/main/dsh/fsrsEngine.mjs` | FSRS-6 复习调度：调用 ts-fsrs（MIT）计算稳定性/难度/可提取率，保持 UniStudy 卡片字段不变，旧 FSRS-4.5 卡片下次复习时直接接续 | `scheduleReview`, `previewAllRatings`, `RATINGS`, `FSRS_VERSION`, `FSRS_FACTOR`, `FSRS_DECAY` 等 |
 | `src/modules/main/dsh/conceptMastery.mjs` | 知识点掌握度与“下一步学什么”：LLM 只给卡片打知识点标签（`conceptLabel`），掌握度按该知识点下各卡的当前可提取率（按复习次数加权、向先验 0.4 收缩）确定性计算，推荐顺序为到期复习 → 补薄弱前置 → 前置已掌握的新知识点 → 巩固中 | `computeConceptMastery`, `recommendNextSteps`, `formatNextStepsLine`, `conceptIdForLabel`, `normalizeConceptLabel`, `CONCEPT_STATUS`, `NEXT_STEP_KINDS` |
+| `src/modules/main/dsh/learningStateStore.mjs` | 学习记录文件 learning-state.json 的安全读写：解析失败或内容不对时把原文件另存为 `.corrupt-<时间>.json` 并从最新的滚动备份恢复（最多 7 份、至少隔 6 小时一份，保存前备份上一份好文件），“文件不存在”以外的读取错误直接抛出、不当作空数据；按 `version` 迁移旧数据（v2→v3 从真实复习时间和事件补回学习日，连续天数不丢） | `readLearningStateFile`, `preserveCorruptFile`, `rotateStateBackup`, `restoreFromBackups`, `listStateBackups`, `latestBackupTime`, `migrateLearningState`, `isLearningStateShape`, `LEARNING_STATE_VERSION`, `MAX_STATE_BACKUPS`, `STATE_BACKUP_INTERVAL_MS` |
 | `src/modules/main/dsh/labEffectiveness.mjs` | 互动实验效果统计：只读现有遥测日志，按实验汇总操作次数、使用时长，以及用完后 20 分钟内的答题正确率，与没用实验时的正确率对比（相关性参考，样本少时明确标注），供检查器“会话轨迹”页展示 | `summarizeLabEffectiveness`, `LAB_EFFECTIVENESS_DEFAULTS` |
 | `src/modules/main/dsh/tutorBench.mjs` | 本地辅导质量基准：8 个固定的模拟学生场景（含学生催答案、前测、变式练习、按水平改写），用确定性规则检查每条回复是否泄露答案、是否先提问、篇幅是否一步一讲、题卡是否合法，不让模型给自己打分；由 `scripts/run-tutor-bench.mjs` 驱动 | `TUTOR_BENCH_SCENARIOS`, `scoreTutorReply`, `runTutorBench`, `formatTutorBenchReport`, `extractQuestCards` |
 | `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt`, `INLINE_QUEST_CARD_TYPES`, `INLINE_QUEST_CARD_PROTOCOL`（对话内联题卡协议，渲染层 `inlineQuestCards.js` 镜像其字段）, `INLINE_LAB_CARD_PREFIX`, `INLINE_LAB_TELEMETRY_PROTOCOL`, `formatInlineLabTelemetry`（对话内 HTML 实验遥测协议与摘要，cardId 以 `inline_lab:` 开头） |
@@ -46,5 +47,5 @@
 ## 验证
 
 ```bash
-node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/dsh-fsrs-engine.test.js tests/dsh-study-streak.test.js tests/dsh-demo-seed-cards.test.js tests/dsh-concept-mastery.test.js tests/dsh-lab-effectiveness.test.js tests/dsh-tutor-bench.test.js tests/cognitive-memory-v2.test.js
+node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/dsh-fsrs-engine.test.js tests/dsh-study-streak.test.js tests/dsh-demo-seed-cards.test.js tests/dsh-concept-mastery.test.js tests/dsh-learning-state-store.test.js tests/dsh-lab-effectiveness.test.js tests/dsh-tutor-bench.test.js tests/cognitive-memory-v2.test.js
 ```

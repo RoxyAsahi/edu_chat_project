@@ -183,6 +183,7 @@
         "src/modules/main/dsh/compilerLlmClient.mjs",
         "src/modules/main/dsh/fsrsEngine.mjs",
         "src/modules/main/dsh/conceptMastery.mjs",
+        "src/modules/main/dsh/learningStateStore.mjs",
         "src/modules/main/dsh/labEffectiveness.mjs",
         "src/modules/main/dsh/questSchema.mjs",
         "src/modules/main/dsh/tutorBench.mjs"

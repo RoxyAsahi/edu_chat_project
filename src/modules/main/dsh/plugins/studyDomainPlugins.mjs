@@ -36,6 +36,16 @@ import {
     normalizeConceptLabel,
     recommendNextSteps,
 } from '../conceptMastery.mjs';
+import {
+    LEARNING_STATE_VERSION,
+    STATE_BACKUP_INTERVAL_MS,
+    latestBackupTime,
+    migrateLearningState,
+    preserveCorruptFile,
+    readLearningStateFile,
+    restoreFromBackups,
+    rotateStateBackup,
+} from '../learningStateStore.mjs';
 
 const UNICO_EMOTION_STICKERS = {
     cheer: '你真棒.jpg',
@@ -140,7 +150,7 @@ function buildDefaultLearningState({ skipSeed = false } = {}) {
     const cards = skipSeed ? [] : buildDemoSeedCards(now);
     const concepts = skipSeed ? [] : defaultConceptNodes();
     return {
-        version: 2,
+        version: LEARNING_STATE_VERSION,
         updatedAt: now,
         streakDays: 0,
         studyDays: [],
@@ -217,11 +227,21 @@ function summarizeDeck(cards = [], nowMs = Date.now()) {
 }
 
 async function readJsonSafe(filePath, fallback) {
+    const useFallback = () => (typeof fallback === 'function' ? fallback() : fallback);
+    let raw;
     try {
-        const raw = await fs.readFile(filePath, 'utf8');
-        return JSON.parse(raw);
+        raw = await fs.readFile(filePath, 'utf8');
+    } catch (error) {
+        // Only a missing file means "no data yet"; a locked file must not be replaced.
+        if (error?.code === 'ENOENT') return useFallback();
+        throw error;
+    }
+    try {
+        return JSON.parse(raw.replace(/^\uFEFF/, ''));
     } catch (_error) {
-        return typeof fallback === 'function' ? fallback() : fallback;
+        // Keep the damaged file before the next save writes over it.
+        await preserveCorruptFile(filePath).catch(() => {});
+        return useFallback();
     }
 }
 
@@ -370,6 +390,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
     const stateDir = path.join(dataRoot, 'DshLearningState');
     const stateFile = path.join(stateDir, 'learning-state.json');
+    const backupDir = path.join(stateDir, 'backups');
+    let lastBackupAt = 0;
     const skipSeed = config.skipDefaultSeed ?? isTruthyFlag(process.env.UNISTUDY_SKIP_DEFAULT_SEED);
     const buildInitialState = () => buildDefaultLearningState({ skipSeed });
 
@@ -380,13 +402,31 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         if (state) return state;
         if (!loadPromise) {
             loadPromise = (async () => {
-                const loaded = await readJsonSafe(stateFile, buildInitialState);
-                if (!loaded || !Array.isArray(loaded.cards)) {
+                const read = await readLearningStateFile(stateFile);
+                let recovery = null;
+                let loaded = read.status === 'ok' ? read.data : null;
+                if (read.status === 'corrupt') {
+                    // Never write over a damaged file: copy it aside, then try the backups.
+                    const corruptFile = await preserveCorruptFile(stateFile);
+                    const restored = await restoreFromBackups(backupDir);
+                    loaded = restored?.data || null;
+                    recovery = {
+                        at: Date.now(),
+                        reason: read.reason,
+                        corruptFile: path.basename(corruptFile),
+                        restoredFrom: restored ? path.basename(restored.file) : null,
+                    };
+                }
+                lastBackupAt = await latestBackupTime(backupDir);
+                if (!loaded) {
                     state = buildInitialState();
+                    if (recovery) state.lastRecovery = recovery;
                     await writeJsonAtomic(stateFile, state);
                 } else {
                     state = loaded;
-                    let dirty = false;
+                    let dirty = Boolean(recovery);
+                    if (recovery) state.lastRecovery = recovery;
+                    if (migrateLearningState(state)) dirty = true;
                     if (!Array.isArray(state.concepts)) state.concepts = [];
                     const seedCards = buildDemoSeedCards(Date.now());
                     const seedConcepts = defaultConceptNodes();
@@ -419,15 +459,33 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                         await writeJsonAtomic(stateFile, state);
                     }
                 }
+                if (recovery) {
+                    const summary = recovery.restoredFrom
+                        ? `学习记录文件损坏，已从备份 ${recovery.restoredFrom} 恢复；损坏的文件另存为 ${recovery.corruptFile}`
+                        : `学习记录文件损坏且没有可用备份，已重新开始；损坏的文件另存为 ${recovery.corruptFile}`;
+                    state.telemetryLog = Array.isArray(state.telemetryLog) ? state.telemetryLog : [];
+                    state.telemetryLog.push({ id: `evt-${Date.now()}-recovered`, ts: Date.now(), type: 'state.recovered', summary, payload: recovery });
+                    await writeJsonAtomic(stateFile, state);
+                }
                 return state;
-            })();
+            })().catch((error) => {
+                // Let a later call retry instead of caching the failure.
+                loadPromise = null;
+                throw error;
+            });
         }
         return loadPromise;
     }
 
     async function saveState() {
         if (!state) return;
-        state.updatedAt = Date.now();
+        const now = Date.now();
+        state.updatedAt = now;
+        if (now - lastBackupAt >= STATE_BACKUP_INTERVAL_MS) {
+            // Back up the last good file before replacing it.
+            lastBackupAt = now;
+            await rotateStateBackup(stateFile, backupDir, { now }).catch(() => {});
+        }
         await writeJsonAtomic(stateFile, state);
     }
 
@@ -666,13 +724,14 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             concepts,
             nextSteps: recommendNextSteps(stepPool, { limit: 3 }),
             recentTelemetry: (s.telemetryLog || []).slice(-18).reverse(),
+            lastRecovery: s.lastRecovery || null,
         };
     }
 
     async function rankMemories(query = '', weights = {}) {
         const s = await ensureLoaded();
         const now = Date.now();
-        const conceptMap = new Map((s.concepts || []).map((c) => [c.id, c]));
+        const conceptMap = new Map(computeConceptMastery(s.concepts || [], s.cards || [], Date.now()).map((c) => [c.id, c]));
         const cards = s.cards || [];
 
         // Build real TagMemo V9.1 co-occurrence graph + dsh-vcprag BM25 index over FSRS cards
@@ -1305,7 +1364,7 @@ export function unistudyQuestPlugin(ctx, config = {}) {
             : String(params.sourceText || '');
 
         const memState = await ctx.unistudyMemory.getRawState();
-        const weakConcepts = (memState.concepts || [])
+        const weakConcepts = computeConceptMastery(memState.concepts || [], memState.cards || [], Date.now())
             .filter((c) => Number(c.mastery ?? 1) < 0.65)
             .slice(0, 3)
             .map((c) => c.label);
