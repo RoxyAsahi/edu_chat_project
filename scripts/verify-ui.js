@@ -34,6 +34,13 @@ const OUT_DIR = process.env.VERIFY_UI_OUT_DIR
     ? path.resolve(process.env.VERIFY_UI_OUT_DIR)
     : path.join(repoRoot, '.tmp', 'verify-ui');
 
+// "Failed to load resource" says nothing about which file; add the URL so CI logs are actionable.
+function describeConsoleError(msg) {
+    const text = msg.text();
+    const url = msg.location?.()?.url || '';
+    return url && !text.includes(url) ? `${text} (${url})` : text;
+}
+
 async function main() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
     const env = { ...process.env };
@@ -55,7 +62,7 @@ async function main() {
         await win.setViewportSize({ width: 1440, height: 900 });
         win.on('pageerror', (err) => pageErrors.push(String(err)));
         win.on('console', (msg) => {
-            if (msg.type() === 'error') consoleErrors.push(msg.text());
+            if (msg.type() === 'error') consoleErrors.push(describeConsoleError(msg));
         });
 
         await win.waitForSelector('.titlebar', { timeout: 25000 });
@@ -1625,7 +1632,7 @@ async function main() {
         }
         petWin.on('pageerror', (err) => pageErrors.push(`[DeskPet] ${err.message || String(err)}`));
         petWin.on('console', (msg) => {
-            if (msg.type() === 'error') consoleErrors.push(`[DeskPet] ${msg.text()}`);
+            if (msg.type() === 'error') consoleErrors.push(`[DeskPet] ${describeConsoleError(msg)}`);
         });
         await petWin.waitForLoadState('domcontentloaded');
         await petWin.waitForTimeout(900);
