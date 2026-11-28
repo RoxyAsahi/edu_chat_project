@@ -212,7 +212,7 @@ export function createCommandPaletteController(deps = {}) {
             },
             {
                 group: 'DeepSeek Harness 快捷指令',
-                title: '打开智能防遗忘复习（FSRS-4.5）',
+                title: '打开智能防遗忘复习（FSRS-6）',
                 subtitle: '进入 FSRS 复习队列与概念掌握图谱',
                 tag: '/fsrs',
                 icon: 'neurology',

@@ -8050,7 +8050,7 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
 .fsrs-rate-btn--3 { background: #e8f0fe; color: #174ea6; border-color: #aecbfa; }
 .fsrs-rate-btn--4 { background: #e6f4ea; color: #137333; border-color: #81c995; }
 
-/* FSRS-4.5 Cognitive Dashboard (3rd Tab in My Notes) */
+/* FSRS-6 Cognitive Dashboard (3rd Tab in My Notes) */
 .fsrs-dashboard {
   display: flex;
   flex-direction: column;

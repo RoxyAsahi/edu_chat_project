@@ -187,7 +187,7 @@ const SLASH_COMMANDS = Object.freeze([
         name: 'fsrs',
         title: '智能防遗忘复习',
         alias: '/fsrs',
-        description: '打开 FSRS-4.5 复习队列与掌握图谱',
+        description: '打开 FSRS-6 复习队列与掌握图谱',
         icon: 'fsrs',
     },
     {

@@ -5,7 +5,7 @@
  * Reproducibly evaluates all four algorithmic & systems pillars of UniStudy 2.0:
  *   1) dsh-vcprag IDF Content-Word Gate (Oral-Filler Noise Suppression vs Domain Recall)
  *   2) 4-Way Multi-Factor Cognitive Recall Ablation (BM25 vs +FSRS vs +TagMemo V9.1 vs Full Fusion)
- *   3) 30-Day Memory Retention & Review Workload Simulation (FSRS-4.5 vs Fixed Ebbinghaus)
+ *   3) 30-Day Memory Retention & Review Workload Simulation (FSRS-6 vs Fixed Ebbinghaus)
  *   4) Real DeepSeek Harness (dsh) 17-Plugin Cordis Runtime Latency & Telemetry Overhead
  *
  * Outputs a structured Chinese research report to `docs/实验评估与消融报告.md`.
@@ -409,7 +409,7 @@ function runExperiment2RecallAblation(bank) {
 }
 
 // ---------------------------------------------------------------------------
-// Experiment 3: 30-Day Memory Retention & Workload Simulation (FSRS-4.5 vs Fixed)
+// Experiment 3: 30-Day Memory Retention & Workload Simulation (FSRS-6 vs Fixed)
 // ---------------------------------------------------------------------------
 function runExperiment3FsrsSimulation() {
     const DAYS = 30;
@@ -668,7 +668,7 @@ function buildMarkdownReport(exp1, exp2, exp3, exp4) {
 | :--- | :--- | :---: | :--- |
 | **1. IDF 实词闸门（防噪音注入）** | 闲聊拦截率 (TNR) / 学科 F1 | **${pct(exp1.noiseSuppressionRate)}** / **${pct(exp1.f1)}** | 精确拦截“好的谢谢继续吧”等口语虚词，同时保持 **${pct(exp1.recall)}** 学科查询放行率 |
 | **2. 四维记忆召回消融实验** | Top-1 / 紧急薄弱题命中 / MRR | **${pct(fullCfg.top1Rate)}** / **${pct(fullCfg.urgencyTop1Rate)}** / **${round(fullCfg.mrr, 3)}** | 较纯 BM25 基线 Top-1 **+${top1Gain}%**、薄弱题优先召回 **+${urgencyGain}%**、MRR **+${mrrGain}%** |
-| **3. 30 天 FSRS-4.5 防遗忘仿真** | 总复习减负 / 效率指数 | **-${totalWorkloadDrop}%** / **${exp3.fsrs.efficiency}** | 稳守 **${pct(exp3.fsrs.meanR)}**（≥90% 目标线）记住率，简单题复习量直降 **${easyWorkloadDrop}%**，单位复习效率 **+${effGain}%** |
+| **3. 30 天 FSRS-6 防遗忘仿真** | 总复习减负 / 效率指数 | **-${totalWorkloadDrop}%** / **${exp3.fsrs.efficiency}** | 稳守 **${pct(exp3.fsrs.meanR)}**（≥90% 目标线）记住率，简单题复习量直降 **${easyWorkloadDrop}%**，单位复习效率 **+${effGain}%** |
 | **4. 真实 \`dsh\` 运行时端到端开销** | 冷启动 / 浪潮召回 / 会话分叉 | **${exp4.bootMs} ms** / **${exp4.waveAvgMs} ms** / **${exp4.forkMs} ms** | 毫秒级本地响应，完全满足中学生桌面端实时交互伴学需求 |
 
 ---
@@ -708,16 +708,16 @@ ${exp2.results.map((r) => `| ${r.name} | **${pct(r.top1Rate)}** | ${pct(r.urgenc
 
 ---
 
-## 实验三：30 天记忆留存与复习负荷仿真（FSRS-4.5 vs 固定艾宾浩斯）
+## 实验三：30 天记忆留存与复习负荷仿真（FSRS-6 vs 固定艾宾浩斯）
 
-**实验设置**：使用固定随机种子模拟 ${exp3.cardCount} 张跨难度知识卡（8 张简单题、8 张中等题、8 张易错难题）在 ${exp3.days} 天内的遗忘与复习过程，对比传统固定间隔法 \`[1, 2, 4, 7, 15, 30]\` 天与 UniStudy 2.0 内置 **FSRS-4.5 三参数模型（$D/S/R$, 目标记住率 $R_{\\text{req}}=0.90$）**。
+**实验设置**：使用固定随机种子模拟 ${exp3.cardCount} 张跨难度知识卡（8 张简单题、8 张中等题、8 张易错难题）在 ${exp3.days} 天内的遗忘与复习过程，对比传统固定间隔法 \`[1, 2, 4, 7, 15, 30]\` 天与 UniStudy 2.0 内置 **FSRS-6 三参数模型（$D/S/R$, 目标记住率 $R_{\\text{req}}=0.90$）**。
 
 | 调度策略 | 30 天全局平均记住率 | 易错难题平均记住率 | 简单题总复习次数 | 难题总复习次数 | 30 天总复习负荷 | 记忆留存效率指数 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 传统固定艾宾浩斯间隔 | ${pct(exp3.fixed.meanR)} | ${pct(exp3.fixed.meanHardR)} | ${exp3.fixed.easyReviews} 次 | ${exp3.fixed.hardReviews} 次 | ${exp3.fixed.totalReviews} 次 | ${exp3.fixed.efficiency} |
-| **UniStudy FSRS-4.5 自适应** | **${pct(exp3.fsrs.meanR)}** | **${pct(exp3.fsrs.meanHardR)}** | **${exp3.fsrs.easyReviews} 次** | **${exp3.fsrs.hardReviews} 次** | **${exp3.fsrs.totalReviews} 次** | **${exp3.fsrs.efficiency}** |
+| **UniStudy FSRS-6 自适应** | **${pct(exp3.fsrs.meanR)}** | **${pct(exp3.fsrs.meanHardR)}** | **${exp3.fsrs.easyReviews} 次** | **${exp3.fsrs.hardReviews} 次** | **${exp3.fsrs.totalReviews} 次** | **${exp3.fsrs.efficiency}** |
 
-**分析**：传统固定间隔法对“早已稳固的简单题”与“易错难题”采用相同频次机械刷题（简单题仍被迫重复 ${exp3.fixed.easyReviews} 次），造成严重的过量复习负担；UniStudy 2.0 的 **FSRS-4.5** 在严格守住 **${pct(exp3.fsrs.meanR)}**（高于 90% 目标保留率）的前提下，将简单题复习次数骤降 **${easyWorkloadDrop}%**（${exp3.fixed.easyReviews} → ${exp3.fsrs.easyReviews} 次）、30 天总复习负荷下降 **${totalWorkloadDrop}%**（${exp3.fixed.totalReviews} → ${exp3.fsrs.totalReviews} 次），使**单位复习记忆留存效率提升 +${effGain}%**（${exp3.fixed.efficiency} → ${exp3.fsrs.efficiency}），真正实现“减负提效”。
+**分析**：传统固定间隔法对“早已稳固的简单题”与“易错难题”采用相同频次机械刷题（简单题仍被迫重复 ${exp3.fixed.easyReviews} 次），造成严重的过量复习负担；UniStudy 2.0 的 **FSRS-6** 在严格守住 **${pct(exp3.fsrs.meanR)}**（高于 90% 目标保留率）的前提下，将简单题复习次数骤降 **${easyWorkloadDrop}%**（${exp3.fixed.easyReviews} → ${exp3.fsrs.easyReviews} 次）、30 天总复习负荷下降 **${totalWorkloadDrop}%**（${exp3.fixed.totalReviews} → ${exp3.fsrs.totalReviews} 次），使**单位复习记忆留存效率提升 +${effGain}%**（${exp3.fixed.efficiency} → ${exp3.fsrs.efficiency}），真正实现“减负提效”。
 
 ---
 

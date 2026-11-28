@@ -1,19 +1,42 @@
 /**
- * UniStudy 2.0 — Authentic FSRS-4.5 Spaced Repetition & Cognitive Recall Engine
+ * UniStudy 2.0 — FSRS-6 Spaced Repetition & Cognitive Recall Engine
  *
- * Implements the Three-Component Model of Memory (DSR):
+ * Scheduling is delegated to ts-fsrs (MIT, open-spaced-repetition) so the
+ * maths is the reference FSRS-6 implementation (21 weights, trainable
+ * forgetting-curve decay). This module keeps UniStudy's own card shape
+ * (camelCase, millisecond timestamps, string states) and its exports, so the
+ * DSH plugins, dashboards and stored cards keep working unchanged.
+ *
+ * Three-Component Model of Memory (DSR):
  *   - D (Difficulty): intrinsic item complexity in [1, 10]
  *   - S (Stability): days until retrievability drops from 100% to 90%
- *   - R (Retrievability): R(t, S) = (1 + (19/81) * t / S)^(-0.5)
+ *   - R (Retrievability): R(t, S) = (1 + FACTOR * t / S)^DECAY,
+ *       DECAY = -w[20], FACTOR = 0.9^(1 / DECAY) - 1
+ *
+ * Cards written by the old hand-written FSRS-4.5 engine carry the same
+ * D/S/state fields and are picked up as-is on their next review.
  *
  * Plus Multi-Factor Cognitive Memory Recall scoring:
  *   Score = alpha * semanticSim + beta * graphRel + gamma * (1 - R) + delta * errorWeight
  */
 
+import {
+    createEmptyCard,
+    default_w as TS_FSRS_DEFAULT_W,
+    forgetting_curve as tsForgettingCurve,
+    fsrs,
+    generatorParameters,
+    migrateParameters,
+    State,
+} from 'ts-fsrs';
+
+export const FSRS_VERSION = 6;
 export const MS_PER_MINUTE = 60 * 1000;
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
-export const FSRS_FACTOR = 19 / 81;
-export const FSRS_DECAY = -0.5;
+
+export const DEFAULT_FSRS_WEIGHTS = Object.freeze([...TS_FSRS_DEFAULT_W]);
+export const FSRS_DECAY = -DEFAULT_FSRS_WEIGHTS[20];
+export const FSRS_FACTOR = 0.9 ** (1 / FSRS_DECAY) - 1;
 
 export const RATINGS = Object.freeze({
     AGAIN: 1, // 忘了
@@ -36,18 +59,29 @@ export const CARD_STATES = Object.freeze({
     RELEARNING: 'relearning',
 });
 
-export const DEFAULT_FSRS_WEIGHTS = Object.freeze([
-    0.4872, 1.4003, 3.7145, 13.8206,
-    5.1618, 1.2298, 0.8975, 0.031,
-    1.6474, 0.1367, 1.0461,
-    2.1072, 0.0793, 0.3246, 1.587,
-    0.2272, 2.8755,
-]);
-
+// One short in-session step: "忘了" comes back in 10 minutes, "记得" on a new
+// card goes straight to a day-scale interval (the same feel as the old engine).
 export const DEFAULT_FSRS_CONFIG = Object.freeze({
     requestRetention: 0.9,
     maximumIntervalDays: 365,
     weights: DEFAULT_FSRS_WEIGHTS,
+    learningSteps: Object.freeze(['10m']),
+    relearningSteps: Object.freeze(['10m']),
+    enableFuzz: false,
+});
+
+const STATE_TO_TS = Object.freeze({
+    [CARD_STATES.NEW]: State.New,
+    [CARD_STATES.LEARNING]: State.Learning,
+    [CARD_STATES.REVIEW]: State.Review,
+    [CARD_STATES.RELEARNING]: State.Relearning,
+});
+
+const TS_TO_STATE = Object.freeze({
+    [State.New]: CARD_STATES.NEW,
+    [State.Learning]: CARD_STATES.LEARNING,
+    [State.Review]: CARD_STATES.REVIEW,
+    [State.Relearning]: CARD_STATES.RELEARNING,
 });
 
 function clamp(value, min, max) {
@@ -58,6 +92,32 @@ function clamp(value, min, max) {
 function round(value, decimals = 4) {
     const factor = 10 ** decimals;
     return Math.round(Number(value || 0) * factor) / factor;
+}
+
+// Accepts 17 (FSRS-4.5), 19 (FSRS-5) or 21 (FSRS-6) weights.
+function normalizeWeights(weights) {
+    if (!Array.isArray(weights) || weights.length === 0) return [...DEFAULT_FSRS_WEIGHTS];
+    if (weights.length === DEFAULT_FSRS_WEIGHTS.length) return [...weights];
+    return [...migrateParameters(weights)];
+}
+
+const schedulerCache = new WeakMap();
+
+function getScheduler(config) {
+    const key = config && typeof config === 'object' ? config : DEFAULT_FSRS_CONFIG;
+    const cached = schedulerCache.get(key);
+    if (cached) return cached;
+    const scheduler = fsrs(generatorParameters({
+        w: normalizeWeights(key.weights),
+        request_retention: clamp(key.requestRetention ?? 0.9, 0.7, 0.98),
+        maximum_interval: key.maximumIntervalDays ?? 365,
+        enable_fuzz: Boolean(key.enableFuzz),
+        enable_short_term: true,
+        learning_steps: [...(key.learningSteps || DEFAULT_FSRS_CONFIG.learningSteps)],
+        relearning_steps: [...(key.relearningSteps || DEFAULT_FSRS_CONFIG.relearningSteps)],
+    }));
+    schedulerCache.set(key, scheduler);
+    return scheduler;
 }
 
 export function createFSRSCard(meta = {}, nowMs = Date.now()) {
@@ -79,6 +139,7 @@ export function createFSRSCard(meta = {}, nowMs = Date.now()) {
         lapses: 0,
         elapsedDays: 0,
         scheduledDays: 0,
+        learningSteps: 0,
         lastReviewAt: null,
         dueAt: Number(nowMs),
         createdAt: Number(nowMs),
@@ -86,11 +147,13 @@ export function createFSRSCard(meta = {}, nowMs = Date.now()) {
     };
 }
 
-export function computeRetrievability(elapsedDays, stability) {
+export function computeRetrievability(elapsedDays, stability, decay = FSRS_DECAY) {
     const t = Math.max(0, Number(elapsedDays || 0));
     const s = Number(stability || 0);
     if (s <= 0) return 0;
-    return clamp((1 + (FSRS_FACTOR * t) / s) ** FSRS_DECAY, 0, 1);
+    // ts-fsrs takes the positive decay weight w[20].
+    const w20 = Math.abs(Number(decay)) || -FSRS_DECAY;
+    return clamp(tsForgettingCurve(w20, t, s), 0, 1);
 }
 
 export function getCardRetrievability(card, nowMs = Date.now()) {
@@ -108,40 +171,24 @@ export function computeNextInterval(stability, requestRetention = 0.9, maximumIn
     return clamp(Math.round(rawDays), 1, maximumIntervalDays);
 }
 
-function initStability(rating, w) {
-    return Math.max(0.1, w[rating - 1]);
+function isFirstReview(card) {
+    return !card || card.state === CARD_STATES.NEW || !card.lastReviewAt || !(Number(card.stability) > 0);
 }
 
-function initDifficulty(rating, w) {
-    return clamp(w[4] - (rating - 3) * w[5], 1, 10);
-}
-
-function nextDifficulty(currentD, rating, w) {
-    const d0Good = initDifficulty(RATINGS.GOOD, w);
-    const rawNext = currentD - w[6] * (rating - 3);
-    return clamp(w[7] * d0Good + (1 - w[7]) * rawNext, 1, 10);
-}
-
-function nextRecallStability(d, s, r, rating, w) {
-    const hardPenalty = rating === RATINGS.HARD ? w[15] : 1;
-    const easyBonus = rating === RATINGS.EASY ? w[16] : 1;
-    const growth =
-        Math.exp(w[8])
-        * (11 - d)
-        * (s ** -w[9])
-        * (Math.exp(w[10] * (1 - r)) - 1)
-        * hardPenalty
-        * easyBonus;
-    return Math.max(0.1, s * (1 + growth));
-}
-
-function nextForgetStability(d, s, r, w) {
-    const recalculated =
-        w[11]
-        * (d ** -w[12])
-        * (((s + 1) ** w[13]) - 1)
-        * Math.exp(w[14] * (1 - r));
-    return Math.max(0.1, Math.min(s, recalculated));
+function toTsCard(card, now) {
+    if (isFirstReview(card)) return createEmptyCard(new Date(now));
+    return {
+        due: new Date(Number(card.dueAt) || now),
+        stability: Number(card.stability),
+        difficulty: clamp(Number(card.difficulty) || 5, 1, 10),
+        elapsed_days: 0,
+        scheduled_days: Math.max(0, Math.round(Number(card.scheduledDays) || 0)),
+        learning_steps: Math.max(0, Math.round(Number(card.learningSteps) || 0)),
+        reps: Number(card.reps || 0),
+        lapses: Number(card.lapses || 0),
+        state: STATE_TO_TS[card.state] ?? State.Review,
+        last_review: new Date(Number(card.lastReviewAt)),
+    };
 }
 
 export function formatIntervalLabel(deltaMs) {
@@ -160,69 +207,28 @@ export function scheduleReview(card, rating, nowMs = Date.now(), config = DEFAUL
         throw new Error(`Invalid FSRS rating: ${rating}. Expected 1..4.`);
     }
 
-    const w = config.weights || DEFAULT_FSRS_WEIGHTS;
-    const requestRetention = config.requestRetention ?? 0.9;
-    const maxInterval = config.maximumIntervalDays ?? 365;
     const now = Number(nowMs);
+    const first = isFirstReview(card);
+    const elapsedDays = first ? 0 : Math.max(0, (now - Number(card.lastReviewAt)) / MS_PER_DAY);
+    const retrievabilityBefore = first ? 1 : computeRetrievability(elapsedDays, card.stability);
 
-    const isFirstReview = card.state === CARD_STATES.NEW || !card.lastReviewAt || card.stability <= 0;
-    const elapsedDays = isFirstReview ? 0 : Math.max(0, (now - Number(card.lastReviewAt)) / MS_PER_DAY);
-    const retrievabilityBefore = isFirstReview ? 1 : computeRetrievability(elapsedDays, card.stability);
-
-    let nextD;
-    let nextS;
-    let nextState;
-    let scheduledDays;
-    let dueAt;
-    let lapses = Number(card.lapses || 0);
-
-    if (isFirstReview) {
-        nextD = initDifficulty(normalizedRating, w);
-        nextS = initStability(normalizedRating, w);
-        if (normalizedRating === RATINGS.AGAIN) {
-            nextState = CARD_STATES.LEARNING;
-            scheduledDays = 0;
-            dueAt = now + 10 * MS_PER_MINUTE;
-            lapses += 1;
-        } else if (normalizedRating === RATINGS.HARD) {
-            nextState = CARD_STATES.LEARNING;
-            scheduledDays = 1;
-            dueAt = now + 12 * 60 * MS_PER_MINUTE;
-        } else {
-            nextState = CARD_STATES.REVIEW;
-            scheduledDays = computeNextInterval(nextS, requestRetention, maxInterval);
-            dueAt = now + scheduledDays * MS_PER_DAY;
-        }
-    } else {
-        nextD = nextDifficulty(card.difficulty, normalizedRating, w);
-        if (normalizedRating === RATINGS.AGAIN) {
-            nextS = nextForgetStability(nextD, card.stability, retrievabilityBefore, w);
-            nextState = CARD_STATES.RELEARNING;
-            scheduledDays = 0;
-            dueAt = now + 10 * MS_PER_MINUTE;
-            lapses += 1;
-        } else {
-            nextS = nextRecallStability(nextD, card.stability, retrievabilityBefore, normalizedRating, w);
-            nextState = CARD_STATES.REVIEW;
-            scheduledDays = computeNextInterval(nextS, requestRetention, maxInterval);
-            if (normalizedRating === RATINGS.EASY) {
-                scheduledDays = Math.max(scheduledDays, Math.round(card.scheduledDays || 1) + 1);
-            }
-            dueAt = now + scheduledDays * MS_PER_DAY;
-        }
-    }
+    const { card: next } = getScheduler(config).next(toTsCard(card, now), new Date(now), normalizedRating);
+    const dueAt = next.due.getTime();
+    const scheduledDays = Math.max(0, Math.round(Number(next.scheduled_days) || 0));
 
     const updatedCard = {
         ...card,
-        state: nextState,
-        difficulty: round(nextD, 3),
-        stability: round(nextS, 3),
-        reps: Number(card.reps || 0) + 1,
-        lapses,
+        state: TS_TO_STATE[next.state] || CARD_STATES.REVIEW,
+        difficulty: round(next.difficulty, 3),
+        stability: round(next.stability, 3),
+        reps: Number(card?.reps || 0) + 1,
+        lapses: Number(next.lapses || 0),
         elapsedDays: round(elapsedDays, 3),
         scheduledDays,
+        learningSteps: Number(next.learning_steps || 0),
         lastReviewAt: now,
         dueAt,
+        fsrsVersion: FSRS_VERSION,
     };
 
     return {

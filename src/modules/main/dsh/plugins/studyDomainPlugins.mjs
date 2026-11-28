@@ -280,7 +280,7 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
 unistudyKnowledgeBasePlugin.inject = ['tools', 'systemPrompt'];
 
 /**
- * Cordis Plugin 2: UniStudy Memory, FSRS-4.5 & Session Projection Plugin
+ * Cordis Plugin 2: UniStudy Memory, FSRS-6 & Session Projection Plugin
  */
 export function unistudyMemoryPlugin(ctx, config = {}) {
     const { dsh, dataRoot, studyServices, getActiveTopicContext = null } = config;
@@ -812,7 +812,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     // 3) Native `unistudy_fsrs_schedule` tool
     ctx.tools.register(defineTool({
         name: 'unistudy_fsrs_schedule',
-        description: '查询当前 FSRS-4.5 待复习记忆卡片，或将学生刚暴露的薄弱知识点加入间隔重复复习队列。',
+        description: '查询当前 FSRS-6 待复习记忆卡片，或将学生刚暴露的薄弱知识点加入间隔重复复习队列。',
         parameters: {
             action: { type: 'string', enum: ['summary', 'enqueue'], required: true, description: 'summary 查询队列，enqueue 新增复习卡' },
             conceptId: { type: 'string', description: 'enqueue 时的知识点 ID' },
@@ -843,7 +843,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 return {
                     ok: true,
                     cardId: card.id,
-                    summaryText: `已将「${card.front}」加入 FSRS-4.5 复习队列（下次复习：立即）。`,
+                    summaryText: `已将「${card.front}」加入 FSRS-6 复习队列（下次复习：立即）。`,
                 };
             }
             const dashboard = await getFsrsDashboard({ subject: args.subject });
@@ -851,7 +851,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 ok: true,
                 dueCount: dashboard.summary.dueCount,
                 avgRetrievability: dashboard.summary.avgRetrievability,
-                summaryText: `当前 FSRS-4.5 队列：共 ${dashboard.summary.totalCards} 张卡片，到期需复习 ${dashboard.summary.dueCount} 张，平均记忆保持率 ${Math.round(dashboard.summary.avgRetrievability * 100)}%。`,
+                summaryText: `当前 FSRS-6 队列：共 ${dashboard.summary.totalCards} 张卡片，到期需复习 ${dashboard.summary.dueCount} 张，平均记忆保持率 ${Math.round(dashboard.summary.avgRetrievability * 100)}%。`,
             };
         },
     }));
@@ -1046,7 +1046,7 @@ export function unistudyQuestPlugin(ctx, config = {}) {
                     id: 'node_boss',
                     order: 2,
                     title: 'Boss 关：主动回忆与变式迁移',
-                    subtitle: '写入 FSRS-4.5 长期遗忘曲线调度',
+                    subtitle: '写入 FSRS-6 长期遗忘曲线调度',
                     kind: 'boss',
                     icon: '🏆',
                     estimatedMinutes: 2,
@@ -1068,8 +1068,8 @@ export function unistudyQuestPlugin(ctx, config = {}) {
                                 back: '高质量反例结构：给出反常条件 → 指出直觉误区 → 用课本依据纠正。',
                                 transferNote: '用费曼输出法检验迁移理解！',
                             },
-                            socraticHints: ['按「依据 → 陷阱 → 检验」三段回忆。', '翻开解析核对关键术语。', '诚实打分让 FSRS-4.5 为你排期。'],
-                            explanation: '已更新 FSRS-4.5 遗忘曲线！',
+                            socraticHints: ['按「依据 → 陷阱 → 检验」三段回忆。', '翻开解析核对关键术语。', '诚实打分让 FSRS-6 为你排期。'],
+                            explanation: '已更新 FSRS-6 遗忘曲线！',
                             xpReward: 30,
                         },
                     ],
@@ -1360,7 +1360,7 @@ export function unistudyQuestPlugin(ctx, config = {}) {
                 isCorrect,
                 rating,
                 feedback: isCorrect
-                    ? `FSRS-4.5 已记录你对「${card.conceptLabel || card.title}」的记忆稳固度并计算最优间隔！`
+                    ? `FSRS-6 已记录你对「${card.conceptLabel || card.title}」的记忆稳固度并计算最优间隔！`
                     : `已将「${card.conceptLabel || card.title}」排入高优先级 FSRS 复习队列，稍后用动态变式复检。`,
             };
         }

@@ -10,7 +10,7 @@
 **UniStudy** 是基于 Electron 的桌面端个人 AI 学习工作台，采用严格隔离的 **Electron 三进程架构**（Main 主进程 CommonJS + ESM 桥接 / Preload 三角色最小暴露沙箱 / Renderer 原生 ESM UI 控制器），内置三大核心引擎：
 
 1. **AI 主动记忆引擎（`src/modules/main/study/`）**：零向量优先的轻量混合关联检索、KV-Cache 友好的按需后置记忆槽、学生学情档案、4 阶段渐进话题回溯与课后记忆整理（含人工审批防火墙）。
-2. **DeepSeek Harness 学习编排运行时（`src/modules/main/dsh/` + `vendor/dsh-runtime/`）**：Cordis 插件化编排、FSRS-4.5 间隔重复、互动题卡/STEM 实验工作台、多插件工具生态。
+2. **DeepSeek Harness 学习编排运行时（`src/modules/main/dsh/` + `vendor/dsh-runtime/`）**：Cordis 插件化编排、FSRS-6 间隔重复、互动题卡/STEM 实验工作台、多插件工具生态。
 3. **资料书架与高保真流式渲染（`src/modules/main/knowledge-base/` + `src/modules/renderer/`）**：本地 libSQL 文档切片/检索/导读、流式思维链与裸 HTML/SVG/Three.js 安全渲染、透明桌面宠物陪伴（`deskpet`）。
 
 **项目规模（源码快照）**：`src/` 共 210 个源码与样式文件（不含静态图片与打包产物），`scripts/` 共 19 个自动化脚本，`tests/` 共 87 个测试文件。
@@ -169,7 +169,7 @@ GitHub Actions（`.github/workflows/ci.yml`）在推送到 `main` / `dsh` 和每
 | 主进程共享 | `src/modules/main/` | [src/modules/main/AGENTS.md](./src/modules/main/AGENTS.md) | 模型客户端、上下文清洗、附件、用量、历史库、表情包、更新服务 |
 | 主进程 IPC | `src/modules/main/ipc/` | [src/modules/main/ipc/AGENTS.md](./src/modules/main/ipc/AGENTS.md) | 13 个领域 IPC 路由、统一返回结构与参数校验 |
 | AI 主动记忆 | `src/modules/main/study/` | [src/modules/main/study/AGENTS.md](./src/modules/main/study/AGENTS.md) | 主动记忆 v2、混合关联检索、学情档案、课后整理、日记投影 |
-| DSH 运行时 | `src/modules/main/dsh/` | [src/modules/main/dsh/AGENTS.md](./src/modules/main/dsh/AGENTS.md) | Cordis 运行时桥接、FSRS-4.5、Quest 题卡、29 插件生态 |
+| DSH 运行时 | `src/modules/main/dsh/` | [src/modules/main/dsh/AGENTS.md](./src/modules/main/dsh/AGENTS.md) | Cordis 运行时桥接、FSRS-6、Quest 题卡、29 插件生态 |
 | 资料书架 | `src/modules/main/knowledge-base/` | [src/modules/main/knowledge-base/AGENTS.md](./src/modules/main/knowledge-base/AGENTS.md) | 文档解析、切片队列、libSQL 向量检索、Rerank、导读与缩略图 |
 | 桌面宠物(主) | `src/modules/main/deskpet/` | [src/modules/main/deskpet/AGENTS.md](./src/modules/main/deskpet/AGENTS.md) | 透明窗口、`deskpet://` 协议、换装资产、物理吸附/抛掷/漫步 |
 | 主进程工具 | `src/modules/main/utils/` | [src/modules/main/utils/AGENTS.md](./src/modules/main/utils/AGENTS.md) | 数据根解析、设置 Schema、模型服务配置、Prompt 变量、首启种子 |

@@ -220,7 +220,7 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
             answer: { stepId: 'step_1', fixId: 'fix_remove_third' },
         });
         assert.equal(wrongRes.evaluation.isCorrect, false);
-        assert.ok(wrongRes.evaluation.fsrsCard, 'Wrong answer must auto-enqueue into FSRS-4.5');
+        assert.ok(wrongRes.evaluation.fsrsCard, 'Wrong answer must auto-enqueue into FSRS-6');
 
         // Socratic hint level 1 -> anti-answer-dumping guardrail active
         const hint1 = await runtime.quest.requestSocraticHint({

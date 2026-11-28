@@ -40,7 +40,7 @@ export function createSelectionActionBarController({
                 <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
                 <span>问 Unico</span>
             </button>
-            <button type="button" class="v3-sel-bar__btn" data-sel-action="fsrs" title="一键生成 FSRS-4.5 防遗忘闪卡">
+            <button type="button" class="v3-sel-bar__btn" data-sel-action="fsrs" title="一键生成 FSRS-6 防遗忘闪卡">
                 <span class="material-symbols-outlined" aria-hidden="true">style</span>
                 <span>存闪卡</span>
             </button>

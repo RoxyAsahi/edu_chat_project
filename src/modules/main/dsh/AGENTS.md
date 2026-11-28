@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、29 个内置插件与 14 个工具、FSRS-4.5 间隔重复遗忘曲线引擎、互动学习题卡（Quest）Schema 校验、TagMemo 标签关联波检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
+`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、29 个内置插件与 14 个工具、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、TagMemo 标签关联波检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
 
 外部运行时包位于 `vendor/dsh-runtime/`（由 `npm run sync:dsh` 同步），本目录源码保持零 Electron 依赖。
 
@@ -15,7 +15,7 @@
 | `src/modules/main/dsh/compilerLlmClient.mjs` | 题卡编译与课后整理用的单次 LLM 调用：每次请求带超时，429/5xx/超时/断网按指数退避+抖动重试（遵守 Retry-After），与 DSH llm-retry 的策略形状一致（后者只覆盖 agent 回合） | `createCompilerLlmCaller`, `COMPILER_LLM_DEFAULTS`, `parseRetryAfterMs`, `computeCompilerBackoffMs`, `isRetryableCompilerStatus` |
 | `src/modules/main/dsh/dshPackages.mjs` | 定位并按需动态加载 `vendor/dsh-runtime/` 中的捆绑包与缓存管理 | `resolveBundledDshRuntimePath`, `resolveDshRoot`, `isDshAvailable`, `loadDshPackages`, `clearDshPackageCache` |
 | `src/modules/main/dsh/unistudyLlmAdapter.mjs` | 把 DSH 的模型调用桥接到 UniStudy `modelService`/`chatClient`，并接入 `memoryThinkingTray` 记忆槽 | `createUnistudyLlmAdapter` |
-| `src/modules/main/dsh/fsrsEngine.mjs` | FSRS-4.5 记忆稳定性/难度/可提取率计算与复习卡片调度 | `RATINGS`, `RATING_LABELS`, `FSRS_FACTOR`, `FSRS_DECAY` 等 |
+| `src/modules/main/dsh/fsrsEngine.mjs` | FSRS-6 复习调度：调用 ts-fsrs（MIT）计算稳定性/难度/可提取率，保持 UniStudy 卡片字段不变，旧 FSRS-4.5 卡片下次复习时直接接续 | `scheduleReview`, `previewAllRatings`, `RATINGS`, `FSRS_VERSION`, `FSRS_FACTOR`, `FSRS_DECAY` 等 |
 | `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt`, `INLINE_QUEST_CARD_TYPES`, `INLINE_QUEST_CARD_PROTOCOL`（对话内联题卡协议，渲染层 `inlineQuestCards.js` 镜像其字段）, `INLINE_LAB_CARD_PREFIX`, `INLINE_LAB_TELEMETRY_PROTOCOL`, `formatInlineLabTelemetry`（对话内 HTML 实验遥测协议与摘要，cardId 以 `inline_lab:` 开头） |
 | `src/modules/main/dsh/tagMemoWave.mjs` | 中文分词、BM25 与标签共现波扩散算法（供记忆与 FSRS 标签共振复用） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
 | `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
@@ -42,5 +42,5 @@
 ## 验证
 
 ```bash
-node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/cognitive-memory-v2.test.js
+node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/dsh-fsrs-engine.test.js tests/cognitive-memory-v2.test.js
 ```

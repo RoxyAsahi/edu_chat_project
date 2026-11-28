@@ -1197,7 +1197,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                         type: CARD_TYPES.ACTIVE_RECALL,
                         stageLabel: '高考含参变式卡 · FSRS 调度',
                         title: '为什么含参题中“有极值”必须保证 Δ > 0 而非 Δ ≥ 0？',
-                        prompt: '先独立推理，再核对解析写入 FSRS-4.5 复习曲线：',
+                        prompt: '先独立推理，再核对解析写入 FSRS-6 复习曲线：',
                         conceptId: 'c_high_deriv_extremum',
                         conceptLabel: '导数变号与极值判定',
                         sourceRef: {

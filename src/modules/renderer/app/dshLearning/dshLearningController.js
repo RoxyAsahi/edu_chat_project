@@ -4,7 +4,7 @@
  *  1) Duolingo + NotebookLM + Brilliant Polymorphic Quest Arena (inside .chat-stage)
  *     Supports all 5 card types: interactive_lab, spot_bug, assemble, choice_scaffold, active_recall
  *  2) Real Three.js 3D Cone & Ghost Cylinder Volume Sandbox with bidirectional dsh telemetry
- *  3) Anki FSRS-4.5 Review Queue + SVG Concept Mastery Graph + Multi-Factor Recall Simulator
+ *  3) Anki FSRS-6 Review Queue + SVG Concept Mastery Graph + Multi-Factor Recall Simulator
  *  4) DeepSeek Harness (dsh) Cordis Inspector Modal & JSONL Experiment Export
  */
 
@@ -936,7 +936,7 @@ export function createDshLearningController(deps = {}) {
                     <div class="quest-transfer-card__face">
                         <p class="quest-transfer-card__q">${renderInlineRichText(qText)}</p>
                         <details class="quest-transfer-card__reveal" open>
-                            <summary>点击核对解析，再按 FSRS-4.5 四档自评</summary>
+                            <summary>点击核对解析，再按 FSRS-6 四档自评</summary>
                             <div class="quest-transfer-card__a">${renderInlineRichText(aText)}</div>
                         </details>
                     </div>
@@ -957,7 +957,7 @@ export function createDshLearningController(deps = {}) {
         const cls = evaluation.isCorrect ? 'quest-eval-banner--ok' : 'quest-eval-banner--warn';
         const badgeHtml = evaluation.isCorrect
             ? `${iconHtml('check_circle')}<span>思路通关 · +${evaluation.xpDelta || 0} XP</span>`
-            : `${iconHtml('puzzle')}<span>错因定位${evaluation.misconceptionTag ? `（${escapeHtml(evaluation.misconceptionTag)}）` : ''} · 已同步 FSRS-4.5 复习队列</span>`;
+            : `${iconHtml('puzzle')}<span>错因定位${evaluation.misconceptionTag ? `（${escapeHtml(evaluation.misconceptionTag)}）` : ''} · 已同步 FSRS-6 复习队列</span>`;
         let celebrationCta = '';
         if (evaluation.nodeJustCompleted) {
             celebrationCta = evaluation.newlyUnlockedNodeId
@@ -1324,7 +1324,7 @@ export function createDshLearningController(deps = {}) {
     }
 
     // -------------------------------------------------------------------------
-    // 3. FSRS-4.5 Cognitive Graph & Multi-Factor Recall Panel
+    // 3. FSRS-6 Cognitive Graph & Multi-Factor Recall Panel
     // -------------------------------------------------------------------------
     async function loadFsrsCognitivePanel() {
         if (!chatAPI?.dshGetFsrsDashboard) return;
@@ -1631,7 +1631,7 @@ export function createDshLearningController(deps = {}) {
                     fsrsDashboard = data.dashboard;
                     fsrsCardFlipped = false;
                     fsrsActiveCardIndex = (fsrsActiveCardIndex + 1) % Math.max(1, fsrsDashboard.dueCards?.length || fsrsDashboard.allCards?.length || 1);
-                    showToast(`FSRS-4.5 已排期：${data.card?.intervalLabel || `${data.card?.scheduledDays}天后`}（S=${data.card?.stability}）`, 'success');
+                    showToast(`FSRS-6 已排期：${data.card?.intervalLabel || `${data.card?.scheduledDays}天后`}（S=${data.card?.stability}）`, 'success');
                     await loadFsrsCognitivePanel();
                     void refreshHomeBannerAndStatus();
                 }

@@ -355,7 +355,7 @@ export async function createUnistudyDshRuntime(options = {}) {
         getLatestUserQuery: () => latestUserQuery,
     });
 
-    // Bridge live FSRS-4.5 cards & auxiliary Dream LLM into unified StudyServices
+    // Bridge live FSRS-6 cards & auxiliary Dream LLM into unified StudyServices
     options.studyServices?.setFsrsProvider?.(async () => {
         const raw = await ctx.unistudyMemory?.getRawState?.();
         return Array.isArray(raw?.cards) ? raw.cards : [];

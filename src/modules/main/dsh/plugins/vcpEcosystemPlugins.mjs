@@ -557,7 +557,7 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                         id: 'vcp-tagmemo-wave-plugin',
                         name: 'VCP TagMemo V9.1 浪潮记忆与 IDF 闸门',
                         upstreamRepo: 'reedflame40224/vcp-memo + YumenoSayuri/dsh-vcprag',
-                        description: '零依赖非对称 Tag 共现图多跳浪潮传播 + 中文 BM25 & IDF 实词闸门（闲聊自动拦截，零噪音注入），并与 FSRS-4.5 遗忘曲线深度融合。',
+                        description: '零依赖非对称 Tag 共现图多跳浪潮传播 + 中文 BM25 & IDF 实词闸门（闲聊自动拦截，零噪音注入），并与 FSRS-6 遗忘曲线深度融合。',
                         tools: ['vcp_memo_recall', 'vcp_memo_save'],
                         enabled: ps.plugins['vcp-tagmemo-wave-plugin']?.enabled !== false,
                         config: ps.plugins['vcp-tagmemo-wave-plugin'],

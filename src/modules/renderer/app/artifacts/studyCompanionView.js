@@ -4,7 +4,7 @@
  * - 100% real KaTeX formula rendering (display $$...$$ & inline $...$),
  * - Section-by-section pacing bar + "显示整讲" toggle + Resume banner,
  * - Inline "先试一题" segmented Quiz / Flashcard recall widget with live score,
- * - Automatic wrong-answer & weak-card sync into UniStudy's FSRS-4.5 review queue,
+ * - Automatic wrong-answer & weak-card sync into UniStudy's FSRS-6 review queue,
  * - Direct "问 Unico" Socratic follow-up bridge into the left chat composer.
  */
 import {
