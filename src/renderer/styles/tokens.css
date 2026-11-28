@@ -79,9 +79,10 @@
   --dsw-alias-border-l4: rgba(0, 0, 0, 0.15);
   --dsw-alias-label-primary: var(--dsw-static-neutral-bluish-1000);
   --dsw-alias-label-secondary: var(--dsw-static-neutral-bluish-700);
-  --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-600);
-  --dsw-alias-label-caption: var(--dsw-static-neutral-bluish-400);
-  --dsw-alias-label-dimmed: var(--dsw-static-neutral-bluish-400);
+  /* Text tokens meet WCAG AA 4.5:1 on base and layer backgrounds. */
+  --dsw-alias-label-tertiary: rgb(102, 107, 114);
+  --dsw-alias-label-caption: rgb(105, 110, 117);
+  --dsw-alias-label-dimmed: rgb(105, 110, 117);
   --dsw-alias-label-primary-foreground: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-brand-primary: var(--dsw-static-neutral-bluish-1000);
   --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
@@ -247,9 +248,9 @@ body.dark-theme {
   --dsw-alias-border-l4: rgba(255, 255, 255, 0.16);
   --dsw-alias-label-primary: rgb(243, 244, 246);
   --dsw-alias-label-secondary: rgb(186, 191, 200);
-  --dsw-alias-label-tertiary: rgb(142, 148, 158);
-  --dsw-alias-label-caption: rgb(110, 115, 125);
-  --dsw-alias-label-dimmed: rgb(110, 115, 125);
+  --dsw-alias-label-tertiary: rgb(160, 166, 176);
+  --dsw-alias-label-caption: rgb(150, 156, 166);
+  --dsw-alias-label-dimmed: rgb(150, 156, 166);
   --dsw-alias-label-primary-foreground: var(--dsw-static-neutral-bluish-1000);
   --dsw-alias-brand-primary: rgb(243, 244, 246);
   --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
