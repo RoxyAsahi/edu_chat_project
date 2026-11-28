@@ -19,6 +19,10 @@ import {
     INLINE_QUEST_CARD_PROTOCOL,
     INLINE_LAB_TELEMETRY_PROTOCOL,
     formatInlineLabTelemetry,
+    labStateForContext,
+    quoteLabTelemetryForContext,
+    sanitizeLabCardId,
+    sanitizeLabTelemetryState,
 } from '../questSchema.mjs';
 import {
     buildBm25Index,
@@ -1763,12 +1767,16 @@ export function unistudyQuestPlugin(ctx, config = {}) {
     }
 
     async function recordLabTelemetry(params = {}) {
+        // The state comes from a page the model wrote: keep only small scalars,
+        // and quote only numbers and short enums back to the model.
+        const cardId = sanitizeLabCardId(params.cardId);
+        if (!cardId) throw new Error('Invalid lab card id.');
         const bundle = await getTopicQuest(params);
         const { progress, topicKey } = bundle;
-        const cardId = String(params.cardId || 'lab');
-        const labState = params.state && typeof params.state === 'object' ? params.state : {};
+        const storedState = sanitizeLabTelemetryState(params.state);
+        const labState = labStateForContext(storedState);
         progress.labStates[cardId] = {
-            ...labState,
+            ...storedState,
             updatedAt: Date.now(),
         };
         const isOptics = labState.labKind === 'optics_lens' || labState.objectDist !== undefined;
@@ -1790,7 +1798,7 @@ export function unistudyQuestPlugin(ctx, config = {}) {
             injectLine = `[UniStudy 高中导数沙盒实时遥测] 学生正在拖动曲线 f(x)=⅓x³-x 的切点：x₀=${labState.x0}，切线斜率 f'(x₀)=${labState.slope}（${labState.trend}）。请结合高考极值变号判定启发学生！`;
         }
         await ctx.unistudyMemory.appendTelemetry('lab.telemetry', summaryLine, { topicKey, cardId, labState });
-        await injectAgentContext(params.agentId, params.topicId, injectLine);
+        await injectAgentContext(params.agentId, params.topicId, quoteLabTelemetryForContext(injectLine));
         return { ok: true, labState: progress.labStates[cardId] };
     }
 

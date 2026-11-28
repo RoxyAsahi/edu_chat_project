@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage, session } = require('electron');
 const fs = require('fs-extra');
 const path = require('path');
 const chokidar = require('chokidar');
@@ -144,6 +144,7 @@ const modelUsageTracker = require('../modules/main/modelUsageTracker');
 const SettingsManager = require('../modules/main/utils/appSettingsManager');
 const { createSecretFieldCodec, createSafeStorageCipher } = require('../modules/main/utils/secretFieldCodec');
 const { attachNavigationGuard } = require('../modules/main/utils/navigationGuard');
+const { attachPermissionPolicy } = require('../modules/main/utils/permissionPolicy');
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
 const { shouldSeedDefaultDataRoot } = require('../modules/main/utils/bootstrapSettings');
@@ -842,6 +843,8 @@ app.on('web-contents-created', (_event, contents) => {
 
 app.whenReady().then(async () => {
     try {
+        // Deny camera, location, notifications etc.; the mic only for voice input.
+        attachPermissionPolicy(session.defaultSession);
         createWindow();
         await bootstrap();
         const windowLoadPromise = loadMainWindow();

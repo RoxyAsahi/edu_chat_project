@@ -4,6 +4,7 @@ const fs = require('fs-extra');
 const path = require('path');
 const fileManager = require('../fileManager');
 const { PRELOAD_ROLES, resolveAppPreload } = require('../services/preloadPaths');
+const { openExternalLinkSafely } = require('../utils/externalLinkPolicy');
 // sharp is now lazy-loaded
 
 /**
@@ -259,14 +260,12 @@ function initialize(mainWindow, context) {
         }
     });
 
+    // Web links open in the browser; local attachments only if they are a
+    // known document/media type (never programs, scripts or shortcuts).
     ipcMain.on('open-external-link', (event, url) => {
-        if (url && (url.startsWith('http:') || url.startsWith('https:') || url.startsWith('file:') || url.startsWith('magnet:'))) {
-            shell.openExternal(url).catch(err => {
-                console.error('Failed to open external link:', err);
-            });
-        } else {
-            console.warn(`[Main Process] Received request to open non-standard link externally, ignoring: ${url}`);
-        }
+        openExternalLinkSafely(url, { shell, fs }).catch(err => {
+            console.error('Failed to open external link:', err);
+        });
     });
 
     ipcMain.on('show-image-context-menu', (event, imageUrl) => {
@@ -326,7 +325,9 @@ function initialize(mainWindow, context) {
             {
                 label: 'Open image externally',
                 click: () => {
-                    shell.openExternal(imageUrl);
+                    openExternalLinkSafely(imageUrl, { shell, fs }).catch(err => {
+                        console.error('Failed to open image externally:', err);
+                    });
                 }
             }
         ];
