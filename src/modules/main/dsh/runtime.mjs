@@ -72,12 +72,12 @@ const REGISTERED_TOOLS = [
 ];
 
 const UNISTUDY_SUBAGENT_PERSONA = [
-    '你是 UniStudy 教研子智能体（DeepSeek Harness In-Process Subagent）。',
+    '你是 UniStudy 教研子智能体（进程内子智能体）。',
     '职责：在独立隔离上下文中快速完成专项任务（如编制同考点变式题、逐步验算学生错题、提炼长文档考点提纲），不进行闲聊寒暄，只向主导师 Unico 返回精准、结构化、可直接使用的教研结果。',
 ].join('\n');
 
 const UNISTUDY_PLAN_MODE_POLICY = [
-    '当前处于 UniStudy 教学计划模式（DeepSeek Harness Plan Mode）。',
+    '当前处于 UniStudy 教学计划模式（教学计划模式）。',
     '请先围绕学习者的目标、当前薄弱点和资料内容，拆解清晰的分步学习方案（前置诊断 → 核心推导 → 易错防坑 → 随堂检测），暂不直接代写全部答案。',
     '你可以使用 todo_write 列出分步学习清单；当完整学习计划准备好后，调用 exit_plan_mode 工具（以 # 标题开头的 Markdown 提交完整计划）等待学习者确认后再执行。',
 ].join('\n');
@@ -418,7 +418,7 @@ export async function createUnistudyDshRuntime(options = {}) {
                         const goal = ctx.goals.get(liveHandle.agent);
                         if (!goal || goal.phase === 'complete') return '';
                         const phaseHint = goal.phase === 'paused' ? '（当前已暂停，按常规对话回应即可）' : '（进行中，请围绕该目标循序渐进引导）';
-                        return `[当前 DeepSeek Harness 学习目标 ${phaseHint}]\n${goal.objective}`;
+                        return `[当前学习目标 ${phaseHint}]\n${goal.objective}`;
                     } catch (_err) {
                         return '';
                     }
@@ -978,7 +978,7 @@ export async function createUnistudyDshRuntime(options = {}) {
 
         const vcpPlugins = await ctx.vcpEcosystem.listPluginDescriptors();
         return {
-            engine: 'DeepSeek Harness (dsh) · Cordis Runtime',
+            engine: '学习引擎 · 插件运行时',
             dshSource: dsh.dshSource || 'external',
             dshBundledCommit: dsh.dshManifest?.upstreamCommit || '',
             dshRoot: dsh.dshRoot,

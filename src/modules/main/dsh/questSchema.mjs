@@ -343,7 +343,7 @@ export function buildQuestCompilerPrompt({ subject, topicName, sourceChunks = []
         : '围绕资料核心知识点循序渐进编排。';
 
     return [
-        '你是运行在 DeepSeek Harness (dsh) 之上的 UniStudy 2.0 课程编译器。',
+        '你是 UniStudy 的课程编译器。',
         `请将以下「${subject || '中学学科'} · ${topicName || '当前学习主题'}」的资料书架切片，编译为一套 JSON 格式的闯关地图与多态活卡片包。`,
         '',
         '确定性约束：',
@@ -477,7 +477,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                     {
                         id: 'card_math_assemble_3',
                         type: CARD_TYPES.ASSEMBLE,
-                        stageLabel: '公式逆推拼装卡 · Duolingo 风格',
+                        stageLabel: '公式逆推拼装卡',
                         title: '已知圆锥体积 V 和底面积 S，拼出求高 h 的公式！',
                         prompt: '按顺序点击积木块完成推导（小心混入的干扰块）：',
                         conceptId: 'c_cone_formula',
@@ -689,7 +689,7 @@ export const BUILTIN_TOPIC_QUESTS = {
             {
                 id: 'node_en_1',
                 order: 1,
-                title: 'Duolingo 词块拼装 + FSRS 改写卡',
+                title: '词块拼装 + FSRS 改写卡',
                 subtitle: '彻底治好“did 后面忘还原动词”头号语法坑',
                 kind: 'lesson',
                 icon: '🔤',
@@ -699,7 +699,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                     {
                         id: 'card_en_assemble_1',
                         type: CARD_TYPES.ASSEMBLE,
-                        stageLabel: 'Duolingo 词块拼装卡',
+                        stageLabel: '词块拼装卡',
                         title: '拼出地道一般过去时疑问句',
                         prompt: '翻译并拼装：「你昨晚去哪儿吃粽子了？」（避开过去式陷阱词！）',
                         conceptId: 'c_en_did_base',
@@ -1362,7 +1362,7 @@ export const BUILTIN_TOPIC_QUESTS = {
                             excerpt: '基线对比回答“我比别人强多少”，消融实验回答“我的每个子模块各自贡献了多少、有没有冗余”。',
                         },
                         front: '科创答辩时评委问：“你既做了基线对比，为什么还要做消融实验（Ablation Study）？”该如何简明作答？',
-                        back: '**基线对比**证明整体方案优于现有方法；**消融实验**通过逐一移除单个模块（如去掉 TagMemo 浪潮或 FSRS 遗忘因子），证明**每个创新点都有不可替代的净贡献**而非堆砌冗余！',
+                        back: '**基线对比**证明整体方案优于现有方法；**消融实验**通过逐一移除单个模块（如去掉记忆联想模块或 FSRS 遗忘因子），证明**每个创新点都有不可替代的净贡献**而非堆砌冗余！',
                         variant: {
                             front: '【答辩追问变式】评委追问：“你们的 IDF 实词闸门拦截率 95% 中那 5% 误放行是怎么回事？”该如何高分回应？',
                             back: '诚实展示误差分析：个别口语短句中恰好包含与知识库重合的二字词；说明我们通过**可配置阈值 + 停用词增量维护**平衡“零噪音”与“100% 学科召回”，体现工程权衡思维！',

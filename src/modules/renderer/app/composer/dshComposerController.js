@@ -140,7 +140,7 @@ const SLASH_COMMANDS = Object.freeze([
         name: 'mindmap',
         title: '交互式思维导图',
         alias: '/mindmap',
-        description: '生成 NotebookLM 风格可折叠导图，点节点一键追问',
+        description: '生成 可折叠导图，点节点一键追问',
         icon: 'concept',
     },
     {
@@ -202,7 +202,7 @@ const SLASH_COMMANDS = Object.freeze([
     {
         group: 'dsh',
         name: 'recall',
-        title: 'TagMemo 记忆联想',
+        title: '记忆联想',
         alias: '/recall',
         description: '查看多跳语义波召回与 IDF 闸门',
         icon: 'wave',
@@ -228,7 +228,7 @@ const SLASH_COMMANDS = Object.freeze([
         name: 'inspector',
         title: 'DSH 引擎与插件',
         alias: '/inspector',
-        description: '打开 Cordis 运行时与插件监控中心',
+        description: '打开学习引擎与插件监控中心',
         icon: 'inspector',
     },
     {
@@ -252,7 +252,7 @@ const SLASH_COMMANDS = Object.freeze([
 const SLASH_GROUP_TITLES = Object.freeze({
     compose: '添加内容',
     learning: '学习工作流',
-    dsh: 'DeepSeek Harness 会话与记忆',
+    dsh: '会话与记忆',
     quick: '快捷操作',
 });
 
@@ -384,7 +384,7 @@ export function createDshComposerController(deps = {}) {
 
         const triggerHint = menuState.hit?.trigger === '@'
             ? '引用资料 / 笔记 / 知识点 · ↑↓ 选择 · Enter 插入'
-            : 'DeepSeek Harness 快捷指令 · ↑↓ 选择 · Enter 执行';
+            : '快捷指令 · ↑↓ 选择 · Enter 执行';
 
         host.innerHTML = `
             <div class="dsh-trigger-menu__viewport" role="listbox">${sectionsHtml}</div>
@@ -865,7 +865,7 @@ export function createDshComposerController(deps = {}) {
             goalCreating = false;
             goalEditing = false;
             goalDraft = '';
-            showToast('已更新 DeepSeek Harness 学习目标', 'success');
+            showToast('已更新学习目标', 'success');
         } catch (err) {
             showToast(`保存学习目标失败：${err?.message || err}`, 'error');
         } finally {
@@ -915,7 +915,7 @@ export function createDshComposerController(deps = {}) {
 
         host.innerHTML = `
             <div class="v3-activity-card__top">
-                <span class="v3-activity-card__title">DeepSeek Harness 状态</span>
+                <span class="v3-activity-card__title">学习引擎状态</span>
                 <div class="v3-activity-card__chips">${statusChips}</div>
             </div>
             <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '尚未设定当前学科的学习目标，输入 /goal 或点击下方按钮快速设定。'}</p>
@@ -1316,7 +1316,7 @@ export function createDshComposerController(deps = {}) {
             questions: [
                 {
                     id: 'goal_focus',
-                    header: 'DeepSeek Harness · 苏格拉底学习诊断',
+                    header: '苏格拉底学习诊断',
                     question: `针对「${topicName || '当前学习主题'}」，你此刻最想先解决哪一步？`,
                     options: [
                         { label: '抓住最容易踩坑的核心概念 (推荐)', description: 'Unico 先定位高频误区，再用类比和反例带你直观理解' },
@@ -1332,7 +1332,7 @@ export function createDshComposerController(deps = {}) {
                     options: [
                         { label: '分步苏格拉底追问 (推荐)', description: '每次只提示关键线索，不直接剧透最终答案' },
                         { label: '配一段可视化图表 / 互动演示', description: '在对话里内联渲染图形或可交互实验卡片' },
-                        { label: '结合我上传的学习来源与错题记忆', description: '优先调用课本检索与 TagMemo 记忆网络' },
+                        { label: '结合我上传的学习来源与错题记忆', description: '优先调用课本检索与 记忆网络' },
                     ],
                 },
             ],
@@ -1422,7 +1422,7 @@ export function createDshComposerController(deps = {}) {
             : '';
 
         host.innerHTML = `
-            <section class="dsh-question-card ${minimized ? 'is-minimized' : ''}" role="region" aria-label="DeepSeek Harness 交互问答">
+            <section class="dsh-question-card ${minimized ? 'is-minimized' : ''}" role="region" aria-label="交互问答">
                 <header class="dsh-question-header">
                     <div class="dsh-question-heading">
                         ${q.header ? `<div class="dsh-question-eyebrow">${escapeHtml(q.header)}</div>` : ''}
@@ -1562,7 +1562,7 @@ export function createDshComposerController(deps = {}) {
                     id="dshContextMeterTrigger"
                     aria-haspopup="dialog"
                     aria-expanded="${contextPopoverOpen ? 'true' : 'false'}"
-                    title="查看 DeepSeek Harness 上下文占用明细">
+                    title="查看上下文占用明细">
                     <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
                         <circle class="dsh-context-meter__track" cx="7" cy="7" r="${CONTEXT_RING_RADIUS}" />
                         <circle class="dsh-context-meter__fill" cx="7" cy="7" r="${CONTEXT_RING_RADIUS}" stroke-dasharray="${dashFill}" transform="rotate(-90 7 7)" />

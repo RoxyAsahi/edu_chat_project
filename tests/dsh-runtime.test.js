@@ -41,7 +41,7 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
     try {
         // 1. Verify status & all 29 Cordis plugins + 14 native tools mounted via bundled runtime
         const initialStatus = await runtime.getRuntimeStatus();
-        assert.equal(initialStatus.engine, 'DeepSeek Harness (dsh) · Cordis Runtime');
+        assert.equal(initialStatus.engine, '学习引擎 · 插件运行时');
         assert.equal(initialStatus.dshSource, 'bundled');
         assert.match(initialStatus.dshRoot, /vendor[\\/]dsh-runtime$/);
         assert.equal(initialStatus.mountedPlugins.length, 29);

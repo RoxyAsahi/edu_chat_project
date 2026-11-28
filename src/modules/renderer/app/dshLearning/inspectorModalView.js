@@ -44,7 +44,7 @@ export function buildLabEffectivenessMarkup(summary) {
 
 export function buildWaveRecallResultMarkup(res) {
     if (!res) {
-        return '<div class="vcp-wave-placeholder">点击上方快捷测试或输入查询词，实测 dsh-vcprag IDF 实词闸门与 TagMemo V9.1 多跳浪潮传播。</div>';
+        return '<div class="vcp-wave-placeholder">点击上方快捷测试或输入查询词，实测 dsh-vcprag IDF 实词闸门与多跳记忆联想。</div>';
     }
     const gate = res.idfGate || {};
     const gateBadge = gate.passed
@@ -80,7 +80,7 @@ export function buildWaveRecallResultMarkup(res) {
             <div class="vcp-wave-gate-row">${gateBadge}</div>
             <div class="vcp-wave-tags-grid">
                 <div><small>种子 Tag（直接命中）</small><div class="dsh-chip-wrap">${seedHtml}</div></div>
-                <div><small>TagMemo V9.1 浪潮涌现 Tag（多跳关联）</small><div class="dsh-chip-wrap">${emergentHtml}</div></div>
+                <div><small>多跳联想标签</small><div class="dsh-chip-wrap">${emergentHtml}</div></div>
             </div>
             <div class="vcp-wave-hits">${hitsHtml}</div>
         </div>
@@ -116,7 +116,7 @@ export function createInspectorModalController({
         if (!modal || !body) return;
         modal.classList.remove('hidden');
         modal.setAttribute('aria-hidden', 'false');
-        body.innerHTML = '<div class="dsh-empty-card">正在读取 DeepSeek Harness (dsh) 与 VCP 插件中心…</div>';
+        body.innerHTML = '<div class="dsh-empty-card">正在读取学习引擎与插件中心…</div>';
 
         const [statusRes, pluginsRes] = await Promise.all([
             chatAPI?.dshGetStatus?.(getActiveContextParams()),
@@ -146,7 +146,7 @@ export function createInspectorModalController({
                     ${iconHtml('timeline')}<span>会话轨迹回放</span>
                 </button>
                 <button type="button" class="dsh-inspector-tab ${inspectorTab === 'vcp' ? 'dsh-inspector-tab--active' : ''}" data-inspector-tab="vcp" role="tab" aria-selected="${inspectorTab === 'vcp'}">
-                    ${iconHtml('plug')}<span>记忆与插件 (TagMemo)</span>
+                    ${iconHtml('plug')}<span>记忆与插件</span>
                 </button>
             </div>
         `;
@@ -172,7 +172,7 @@ export function createInspectorModalController({
                         </div>
                     `;
                 }).join('')
-                : '<div class="dsh-empty-card">当前话题尚未记录 DeepSeek Harness 事件流（发送消息、调用工具或开启计划模式后将在此实时回放）。</div>';
+                : '<div class="dsh-empty-card">当前话题尚未记录学习事件（发送消息、调用工具或开启计划模式后将在此实时回放）。</div>';
 
             const telemetryHtml = telemetryEvents.length > 0
                 ? telemetryEvents.slice(0, 12).map((item) => `
@@ -237,10 +237,10 @@ export function createInspectorModalController({
                     </div>
                 </div>
                 <div class="dsh-inspector-section">
-                    <h4 class="ui-inline-heading">${iconHtml('plug')}<span>已挂载真实 Cordis 插件分层架构 (${allPlugins.length})</span></h4>
+                    <h4 class="ui-inline-heading">${iconHtml('plug')}<span>已挂载的插件分层 (${allPlugins.length})</span></h4>
                     <div class="dsh-plugin-tiers">
                         <div class="dsh-plugin-tier">
-                            <small>Core DeepSeek Harness (${corePlugins.length})</small>
+                            <small>核心插件 (${corePlugins.length})</small>
                             <div class="dsh-chip-wrap">${renderChips(corePlugins, 'dsh-plugin-chip')}</div>
                         </div>
                         <div class="dsh-plugin-tier">
@@ -299,7 +299,7 @@ export function createInspectorModalController({
                             <strong>${escapeHtml(p.name)}</strong>
                             <span class="vcp-upstream-pill">对齐 ${escapeHtml(p.upstreamRepo)}</span>
                         </div>
-                        <label class="vcp-toggle-switch" title="实时热切换 Cordis 插件">
+                        <label class="vcp-toggle-switch" title="实时热切换 插件">
                             <input type="checkbox" data-vcp-toggle-id="${escapeHtml(p.id)}" ${p.enabled ? 'checked' : ''} />
                             <span class="vcp-toggle-track"><span class="vcp-toggle-thumb"></span></span>
                             <span class="vcp-toggle-label">${p.enabled ? '已启用' : '已停用'}</span>
@@ -330,7 +330,7 @@ export function createInspectorModalController({
                 ${tabsHeaderHtml}
                 <div class="vcp-hub-shell">
                     <div class="vcp-kpi-bar">
-                        <span class="ui-inline-meta">${iconHtml('waypoints')}<span>TagMemo 共现节点：<strong>${graphStats.nodeCount}</strong></span></span>
+                        <span class="ui-inline-meta">${iconHtml('waypoints')}<span>记忆共现节点：<strong>${graphStats.nodeCount}</strong></span></span>
                         <span class="ui-inline-meta">${iconHtml('shuffle')}<span>有向共现边：<strong>${graphStats.edgeCount}</strong></span></span>
                         <span class="ui-inline-meta">${iconHtml('library')}<span>融合记忆语料：<strong>${graphStats.recordCount}</strong> 条</span></span>
                         <span class="ui-inline-meta">${iconHtml('notebook')}<span>跨会话日记：<strong>${graphStats.diaryCount ?? 0}</strong> 篇</span></span>
@@ -342,7 +342,7 @@ export function createInspectorModalController({
                         <div class="vcp-panel-box__head">
                             <div>
                                 <h4 class="ui-inline-heading">${iconHtml('waves')}<span>记忆联想与“防闲聊干扰”现场实测</span></h4>
-                                <small>点一下试试看：闲聊会被自动挡在门外，真正的学习问题会顺着考点网联想到历史错题（TagMemo V9.1 + IDF 闸门）</small>
+                                <small>点一下试试看：闲聊会被自动挡在门外，真正的学习问题会顺着考点网联想到历史错题（多跳记忆联想 + IDF 闸门）</small>
                             </div>
                             <div class="vcp-preset-btns">
                                 <button type="button" class="ghost-button vcp-preset-btn" data-wave-preset="好的，谢谢，继续吧">${iconHtml('ban')}<span>测闲聊不打扰</span></button>
@@ -396,7 +396,7 @@ export function createInspectorModalController({
                     const enabled = chk.checked;
                     const toggleRes = await chatAPI?.dshTogglePlugin?.({ pluginId, enabled });
                     if (unwrapIpc(toggleRes)?.updated) {
-                        showToast(`已${enabled ? '启用' : '停用'} Cordis 插件 ${pluginId}（热生效）`, 'success');
+                        showToast(`已${enabled ? '启用' : '停用'} 插件 ${pluginId}（热生效）`, 'success');
                         await openInspectorModal('vcp');
                     } else {
                         showToast(toggleRes?.error || '插件切换失败', 'error');
@@ -409,7 +409,7 @@ export function createInspectorModalController({
                 const input = getEl('vcpWaveQueryInput');
                 if (input) input.value = vcpWaveQuery;
                 const host = getEl('vcpWaveResultHost');
-                if (host) host.innerHTML = '<div class="vcp-wave-placeholder">正在计算 BM25 IDF 实词闸门与 TagMemo V9.1 浪潮传播…</div>';
+                if (host) host.innerHTML = '<div class="vcp-wave-placeholder">正在计算 BM25 IDF 实词闸门与多跳记忆联想传播…</div>';
                 const waveRes = await chatAPI?.dshWaveRecall?.({ query: vcpWaveQuery });
                 vcpWaveResult = unwrapIpc(waveRes);
                 if (host) {

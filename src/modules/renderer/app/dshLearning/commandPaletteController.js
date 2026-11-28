@@ -17,7 +17,7 @@ const SHORTCUT_ITEMS = Object.freeze([
     { keys: 'Ctrl + K', desc: '打开全局快捷命令面板（搜索话题、学科、伴读套件与 DSH 指令）' },
     { keys: 'Ctrl + F', desc: '在当前对话或本学科全部历史话题中全文搜索消息（支持跨话题跳转）' },
     { keys: 'Ctrl + /', desc: '打开 / 关闭快捷键一览' },
-    { keys: 'Ctrl + Shift + D', desc: '打开 DeepSeek Harness 引擎、会话轨迹与 TagMemo 监控台' },
+    { keys: 'Ctrl + Shift + D', desc: '打开学习引擎、会话轨迹与记忆监控台' },
     { keys: 'Ctrl + Alt + Shift + P', desc: '全局显示 / 隐藏 VCPChat 桌面桌宠' },
     { keys: 'Ctrl + Alt + Shift + M', desc: '全局唤出桌面桌宠并展开脚下提问条' },
     { keys: '/', desc: '在输入框中唤起学习工作流（/study /companion /mindmap /audio /briefing /feynman）' },
@@ -111,7 +111,7 @@ export function createCommandPaletteController(deps = {}) {
         // 1. Next-Gen Study Companion & NotebookLM Studio Commands
         items.push(
             {
-                group: '伴读画布与 NotebookLM 套件',
+                group: '伴读画布与资料工具',
                 title: '切换苏格拉底引导学（防代写）',
                 subtitle: '开启 / 关闭分步启发教学模式（Claude Learning × Study Mode）',
                 tag: '/study',
@@ -119,7 +119,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('study'),
             },
             {
-                group: '伴读画布与 NotebookLM 套件',
+                group: '伴读画布与资料工具',
                 title: '打开「一节一节学」分节伴读',
                 subtitle: '在右侧 50/50 画布中分节精学，支持真 KaTeX 公式与先试一题',
                 tag: '/companion',
@@ -127,7 +127,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('companion'),
             },
             {
-                group: '伴读画布与 NotebookLM 套件',
+                group: '伴读画布与资料工具',
                 title: '生成交互式 SVG 思维导图',
                 subtitle: '可缩放、可折叠概念图谱，点击任意节点定向向 Unico 提问',
                 tag: '/mindmap',
@@ -135,7 +135,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('mindmap'),
             },
             {
-                group: '伴读画布与 NotebookLM 套件',
+                group: '伴读画布与资料工具',
                 title: '打开双人听讲概览（播客）',
                 subtitle: 'Unico 导师 × 小研搭子离线语音播报 + 同步讲稿举手追问',
                 tag: '/audio',
@@ -143,7 +143,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('audio'),
             },
             {
-                group: '伴读画布与 NotebookLM 套件',
+                group: '伴读画布与资料工具',
                 title: '生成考前速查指南报告',
                 subtitle: '可搜索术语表、高频易错避坑对比清单与主动回忆简答自测',
                 tag: '/briefing',
@@ -151,7 +151,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('briefing'),
             },
             {
-                group: '伴读画布与 NotebookLM 套件',
+                group: '伴读画布与资料工具',
                 title: '开启费曼自述检验（教是最好的学）',
                 subtitle: '用自己的话复述核心概念，实时追踪要点覆盖并一键存入 FSRS',
                 tag: '/feynman',
@@ -163,7 +163,7 @@ export function createCommandPaletteController(deps = {}) {
         // 2. DSH Workflow Commands
         items.push(
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '设置当前学习目标',
                 subtitle: '写入 @deepseek-ai/dsh-goal 并固定在输入框上方',
                 tag: '/goal',
@@ -171,7 +171,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('goal'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '切换教学计划模式',
                 subtitle: '开启 / 关闭 DSH Plan Mode（先出分步计划再执行）',
                 tag: '/plan',
@@ -179,7 +179,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('plan'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '压缩当前对话上下文',
                 subtitle: '执行 DSH Compaction 裁剪长工具输出并摘要历史',
                 tag: '/compact',
@@ -187,7 +187,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('compact'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '分叉当前会话分支',
                 subtitle: '复制当前话题历史并分叉 DSH JSONL 探索分支',
                 tag: '/fork',
@@ -195,7 +195,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('fork'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '打开苏格拉底诊断卡',
                 subtitle: '通过 DSH 交互提问卡定制讲解节奏与侧重点',
                 tag: '/ask',
@@ -203,7 +203,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('ask'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '打开互动闯关实验台',
                 subtitle: '切换到分屏互动实验与对话学习模式',
                 tag: '/quest',
@@ -211,7 +211,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('quest'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '开始今日学习',
                 subtitle: '到期复习按知识点交错排好，再补薄弱点、学一点新的；只填进输入框',
                 tag: '/today',
@@ -219,7 +219,7 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('today'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '打开智能防遗忘复习（FSRS-6）',
                 subtitle: '进入 FSRS 复习队列与概念掌握图谱',
                 tag: '/fsrs',
@@ -227,9 +227,9 @@ export function createCommandPaletteController(deps = {}) {
                 run: () => onExecuteSlashCommand('fsrs'),
             },
             {
-                group: 'DeepSeek Harness 快捷指令',
+                group: '快捷指令',
                 title: '打开会话轨迹与引擎监控台',
-                subtitle: '查看全部 Cordis 插件、原生工具与 JSONL 事件流',
+                subtitle: '查看全部 插件、原生工具与 JSONL 事件流',
                 tag: 'Ctrl+Shift+D',
                 icon: 'bolt',
                 run: () => onOpenInspector('trajectory'),
@@ -321,7 +321,7 @@ export function createCommandPaletteController(deps = {}) {
             {
                 group: '导航与外观',
                 title: '查看全部键盘快捷键',
-                subtitle: '显示 UniStudy × DeepSeek Harness 常用快捷键速查',
+                subtitle: '显示 UniStudy 常用快捷键速查',
                 tag: 'Ctrl+/',
                 icon: 'keyboard',
                 run: () => {
@@ -451,7 +451,7 @@ export function createCommandPaletteController(deps = {}) {
             dialog.innerHTML = `
                 <div class="dsh-cmdk-search">
                     <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                    <input id="dshCmdkInput" type="text" placeholder="搜索话题、学科或 DeepSeek Harness 指令…" autocomplete="off" />
+                    <input id="dshCmdkInput" type="text" placeholder="搜索话题、学科或指令…" autocomplete="off" />
                     <kbd>Esc</kbd>
                 </div>
                 <div id="dshCmdkResults" class="dsh-cmdk-results" role="listbox"></div>

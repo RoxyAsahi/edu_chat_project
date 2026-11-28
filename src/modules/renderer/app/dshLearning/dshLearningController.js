@@ -381,7 +381,7 @@ export function createDshLearningController(deps = {}) {
         const res = await chatAPI.dshGetTopicQuest(params);
         const data = unwrapIpc(res);
         if (!data?.quest) {
-            renderQuestArenaError(res?.error || '无法加载 DeepSeek Harness 闯关路线');
+            renderQuestArenaError(res?.error || '无法加载闯关路线');
             return;
         }
         questBundle = data;
@@ -2213,7 +2213,7 @@ export function createDshLearningController(deps = {}) {
             const pill = getEl('dshStatusPillBtn');
             const pluginCount = status.mountedPlugins?.length || 29;
             if (pill) {
-                pill.title = `DeepSeek Harness 运行时在线（已加载 ${pluginCount} 个 Cordis 插件，点击打开监控中心）`;
+                pill.title = `学习引擎在线（已加载 ${pluginCount} 个插件，点击打开监控中心）`;
             }
             const pluginBadge = getEl('v3HarnessPluginBadge');
             if (pluginBadge) {

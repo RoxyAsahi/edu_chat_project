@@ -1632,7 +1632,7 @@ async function renderCurrentHistory() {
             el.chatMessages.innerHTML = `<div class="chat-empty-stage">
   <img class="chat-empty-stage__art" src="../assets/拍照片.png" alt="" />
   <strong class="chat-empty-stage__title">在「${safeSubjectName}」开始深度学习</strong>
-  <p class="chat-empty-stage__desc">右侧资料库可随时拖入课本、讲义或图片；输入 <code>/</code> 唤起 DeepSeek Harness 指令，输入 <code>@</code> 精准引用资料。</p>
+  <p class="chat-empty-stage__desc">右侧资料库可随时拖入课本、讲义或图片；输入 <code>/</code> 唤起快捷指令，输入 <code>@</code> 精准引用资料。</p>
   <div class="chat-empty-stage__guide" data-first-run-slot></div>
   <div class="chat-empty-stage__chips">
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="${buildPretestRequest()}">先测一测再学</button>

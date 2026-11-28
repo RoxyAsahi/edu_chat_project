@@ -35,7 +35,7 @@ const SETTINGS_MODAL_META = Object.freeze({
     },
     'prompt-advanced': {
         title: '引擎与插件',
-        subtitle: '查看 DeepSeek Harness（29 插件 · 14 工具）运行状态、会话轨迹与 System Prompt 诊断。',
+        subtitle: '查看学习引擎运行状态、会话轨迹与 System Prompt 诊断。',
     },
     deskpet: {
         title: '桌面桌宠',

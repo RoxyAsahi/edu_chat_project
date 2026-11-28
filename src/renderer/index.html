@@ -100,7 +100,7 @@
     <div class="workspace-pages">
       <section id="workspaceOverviewPage" class="workspace-overview-page hidden">
         <div class="workspace-overview-page__inner">
-          <section id="homeDshFsrsBanner" class="home-dsh-banner" aria-label="DeepSeek Harness 认知概览"></section>
+          <section id="homeDshFsrsBanner" class="home-dsh-banner" aria-label="学习概览"></section>
           <section id="subjectOverviewGrid" class="subject-overview-grid" aria-label="学科总览"></section>
         </div>
       </section>
@@ -399,7 +399,7 @@
           <button id="v3SidebarUserBtn" class="v3-sidebar-user-btn" type="button" title="个人学习档案与设置" aria-label="个人学习档案">
             <span id="v3SidebarUserInitials">US</span>
           </button>
-          <button id="dshStatusPillBtn" class="v3-sidebar-harness-pill" type="button" title="打开 DeepSeek Harness 运行时监控中心">
+          <button id="dshStatusPillBtn" class="v3-sidebar-harness-pill" type="button" title="打开学习引擎监控中心">
             <span class="v3-sidebar-harness-pill__label">Harness 引擎</span>
             <span class="v3-sidebar-harness-pill__dots" aria-hidden="true">
               <i class="v3-dot v3-dot--blue"></i>
@@ -775,12 +775,12 @@
           <div id="v3VaultPaneStudio" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabStudioBtn">
             <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel v3-vault-studio">
               <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel">
-                <div class="v3-studio-featured-grid" aria-label="NotebookLM 风格核心学习产物">
+                <div class="v3-studio-featured-grid" aria-label="核心学习产物">
                   <button id="openCompanionStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按“一节一节学”伴读当前主题，内置 KaTeX 公式与先试一题">
                     <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
                     <span>分节伴读</span>
                   </button>
-                  <button id="openMindMapStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="生成 NotebookLM 风格交互式思维导图，点击节点即可追问">
+                  <button id="openMindMapStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="生成交互式思维导图，点击节点即可追问">
                     <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
                     <span>思维导图</span>
                   </button>
@@ -864,7 +864,7 @@
           <!-- Vault Pane 3: 动态 (DeepSeek Harness Goal/Plan/Todo, Session Branches & AI Memory) -->
           <div id="v3VaultPaneActivity" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabActivityBtn">
             <div class="v3-activity-stack">
-              <section id="v3ActivityHarnessCard" class="v3-activity-card" aria-label="DeepSeek Harness 实时状态"></section>
+              <section id="v3ActivityHarnessCard" class="v3-activity-card" aria-label="学习引擎实时状态"></section>
 
               <section class="panel workspace-nav workspace-topic-card v3-activity-section">
                 <div class="v3-activity-section__head">
@@ -916,7 +916,7 @@
               <button id="v3ArtifactDownloadBtn" class="v3-icon-btn" type="button" title="导出为 Markdown 学习包 (.md)" aria-label="导出为 Markdown 文件">
                 <span class="material-symbols-outlined" aria-hidden="true">download</span>
               </button>
-              <button id="v3ArtifactToSourceBtn" class="v3-icon-btn" type="button" title="转为资料库来源（NotebookLM 闭环）" aria-label="转为资料库来源">
+              <button id="v3ArtifactToSourceBtn" class="v3-icon-btn" type="button" title="转为资料库来源" aria-label="转为资料库来源">
                 <span class="material-symbols-outlined" aria-hidden="true">library_add</span>
               </button>
               <button id="v3ArtifactPopoutBtn" class="v3-icon-btn hidden" type="button" title="全屏编辑详情" aria-label="全屏编辑详情">
@@ -1711,8 +1711,8 @@
               <section id="settingsModalSectionPromptAdvanced" class="settings-modal__section hidden" data-settings-section="prompt-advanced">
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
-                    <h3>DeepSeek Harness 运行时</h3>
-                    <p>内置自包含 Cordis 微内核：29 个真实插件、12 个原生学习/子智能体工具与 JSONL 轨迹持久化。</p>
+                    <h3>学习引擎运行时</h3>
+                    <p>内置自包含插件微内核：29 个真实插件、12 个原生学习/子智能体工具与 JSONL 轨迹持久化。</p>
                   </div>
                   <div class="dsh-plugin-cards">
                     <article class="dsh-plugin-card">
@@ -1746,7 +1746,7 @@
                       <div class="dsh-plugin-card__head">
                         <div class="dsh-plugin-card__identity">
                           <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
-                          <strong>TagMemo V9.1 浪潮记忆与 VCP 桥接</strong>
+                          <strong>多跳记忆联想与 VCP 桥接</strong>
                           <span class="dsh-pill-tag">IDF Gate</span>
                         </div>
                         <button id="dshOpenVcpHubBtn" class="dsh-btn dsh-btn--secondary" type="button">记忆实测</button>
@@ -2112,7 +2112,7 @@
       <header class="dsh-inspector-modal__header">
         <div>
           <h2 id="dshInspectorTitle" class="ui-inline-heading"><span class="material-symbols-outlined ui-title-icon" aria-hidden="true">bolt</span><span>AI 学习引擎与插件中心</span></h2>
-          <p class="settings-caption">查看 DeepSeek Harness 底层运行状态与记忆/工具插件（日常学习开箱即用，无需手动配置）</p>
+          <p class="settings-caption">查看学习引擎底层运行状态与记忆/工具插件（日常学习开箱即用，无需手动配置）</p>
         </div>
         <button id="dshInspectorCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭监控台">
           <span class="material-symbols-outlined">close</span>

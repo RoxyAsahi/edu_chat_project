@@ -44,7 +44,7 @@ export const UPSTREAM_VCP_MARKETPLACE_CATALOG = Object.freeze([
         id: 'reedflame40224/vcp-memo',
         name: 'vcp-memo',
         stars: 2,
-        role: 'TagMemo V9.1 浪潮共现图传播零依赖 Cordis 插件',
+        role: '记忆共现图传播零依赖插件',
         installCmd: 'dsh plugin --profile web add github:reedflame40224/vcp-memo',
         mappedLocalPlugin: 'vcp-tagmemo-wave-plugin',
     },
@@ -451,7 +451,7 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
     // Native DSH Tool: vcp_memo_save
     ctx.tools.register(defineTool({
         name: 'vcp_memo_save',
-        description: '按 VCP TagMemo 规范写入一条带保序 Tag 链的跨会话长期学习记忆，自动更新 Tag 共现图并同步 Markdown 日记。',
+        description: '写入一条带保序 Tag 链的跨会话长期学习记忆，自动更新 Tag 共现图并同步 Markdown 日记。',
         parameters: {
             title: { type: 'string', required: true, description: '简短记忆标题' },
             subject: { type: 'string', description: '所属学科，例如 数学、语文、英语' },
@@ -467,7 +467,7 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                 },
                 additionalProperties: true,
             },
-            render: (_args, value) => [{ type: 'text', text: `已写入 VCP TagMemo 记忆 #${value.id}（Tags: ${(value.tags || []).join(', ')}）` }],
+            render: (_args, value) => [{ type: 'text', text: `已写入长期记忆 #${value.id}（Tags: ${(value.tags || []).join(', ')}）` }],
         },
         async execute(args) {
             const entry = await saveTagMemo(args);
@@ -555,7 +555,7 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                 plugins: [
                     {
                         id: 'vcp-tagmemo-wave-plugin',
-                        name: 'VCP TagMemo V9.1 浪潮记忆与 IDF 闸门',
+                        name: '多跳记忆联想与 IDF 闸门',
                         upstreamRepo: 'reedflame40224/vcp-memo + YumenoSayuri/dsh-vcprag',
                         description: '零依赖非对称 Tag 共现图多跳浪潮传播 + 中文 BM25 & IDF 实词闸门（闲聊自动拦截，零噪音注入），并与 FSRS-6 遗忘曲线深度融合。',
                         tools: ['vcp_memo_recall', 'vcp_memo_save'],
