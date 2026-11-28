@@ -143,6 +143,7 @@ const knowledgeBase = require('../modules/main/knowledge-base');
 const modelUsageTracker = require('../modules/main/modelUsageTracker');
 const SettingsManager = require('../modules/main/utils/appSettingsManager');
 const { createSecretFieldCodec, createSafeStorageCipher } = require('../modules/main/utils/secretFieldCodec');
+const { attachNavigationGuard } = require('../modules/main/utils/navigationGuard');
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
 const { shouldSeedDefaultDataRoot } = require('../modules/main/utils/bootstrapSettings');
@@ -833,6 +834,11 @@ async function loadMainWindow() {
         throw error;
     }
 }
+
+// Links clicked inside app pages open in the system browser, never in-app.
+app.on('web-contents-created', (_event, contents) => {
+    attachNavigationGuard(contents, { openExternal: (url) => shell.openExternal(url) });
+});
 
 app.whenReady().then(async () => {
     try {

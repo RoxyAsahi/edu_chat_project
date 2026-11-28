@@ -15,7 +15,7 @@
 ### 启动序列（严格顺序，不可颠倒）
 1. **顶层协议预注册**：在 `app.whenReady()` 之前调用 `protocol.registerSchemesAsPrivileged([{ scheme: DESKPET_SCHEME }])`（桌面宠物自定义协议 `deskpet://`）。
 2. **日志防崩溃接管**：`installSafeConsoleWrite()` 接管 `console.*` 并写入 `<DATA_ROOT>/.tmp/main-process.log`，屏蔽 `EPIPE` 断管异常。
-3. **窗口创建**：`createWindow()` 强制 `contextIsolation: true, nodeIntegration: false, sandbox: true`，加载 `PRELOAD_ROLES.LITE` bundle。
+3. **窗口创建**：`createWindow()` 强制 `contextIsolation: true, nodeIntegration: false, sandbox: true`，加载 `PRELOAD_ROLES.LITE` bundle。所有 webContents 在 `web-contents-created` 时挂上 `navigationGuard`：页面内链接不能把窗口跳走，http(s)/mailto 改由系统浏览器打开。
 4. **核心服务初始化**：`initializeCoreServices()` 解析 `DATA_ROOT`、按需执行默认种子数据拷贝、启动 `SettingsManager`（含自动备份）、`AgentConfigManager`、`fileManager`、`modelUsageTracker`。
 5. **核心 IPC 注册**：`registerCoreIpc()` 注册窗口控制、历史文件 watcher、Markdown 导出、`renderer:fatal-error` 与 `appUpdater` 通道（8 个 `ipcMain.handle` 通道）。
 6. **领域 IPC 注册**：`registerDomainIpc()` 依次初始化 `emoticonHandlers`、`settingsHandlers`、`modelServiceHandlers`、`fileDialogHandlers`、`agentHandlers`、`deskpetService`、`chatHandlers`、`dshHandlers`、`dshBridge`（非阻塞）、`knowledgeBaseHandlers`、`notesHandlers`、`studyHandlers`、`promptHandlers`、`themeHandlers`。
