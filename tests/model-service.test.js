@@ -280,7 +280,7 @@ test('ensureBuiltInTestProvider fills current built-in defaults for the AI&P pre
     });
     assert.deepEqual(service.defaults.studyTool, {
         providerId: 'aip-test-provider',
-        modelId: modelService.AIP_TEST_DEFAULT_MODEL,
+        modelId: modelService.AIP_TEST_STUDY_TOOL_DEFAULT_MODEL,
     });
     assert.deepEqual(service.defaults.topicTitle, {
         providerId: 'aip-test-provider',

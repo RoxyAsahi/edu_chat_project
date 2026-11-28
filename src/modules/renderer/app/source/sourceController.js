@@ -133,7 +133,8 @@ function createSourceController(deps = {}) {
     }
 
     function getSourceFileActions(documentItem) {
-        const readable = isReaderSupportedDocument(documentItem) && documentItem.status === 'done';
+        const readable = isReaderSupportedDocument(documentItem)
+            && (documentItem.status === 'done' || !isImageDocument(documentItem));
         const actions = [];
 
         if (readable) {

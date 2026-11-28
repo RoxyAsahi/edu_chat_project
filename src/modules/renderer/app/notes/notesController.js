@@ -1,9 +1,13 @@
 import {
     buildBlankNoteTitle,
+    buildNotesCollectionMarkdown,
+    buildSingleNoteMarkdown,
+    filterAndSortManualNotes,
     filterGeneratedNotes,
     filterManualNotes,
     getNormalizedNoteKind,
     normalizeNote as normalizeStoredNote,
+    sanitizeExportFilename,
 } from './notesUtils.js';
 import { createNotesDom } from './notesDom.js';
 import { createNotesOperations } from './notesOperations.js';
@@ -421,6 +425,14 @@ function createNotesController(deps = {}) {
             get: () => getNotesSlice().manualNotesLibraryActivePanel || 'notes',
             set: (value) => patchNotes({ manualNotesLibraryActivePanel: String(value || 'notes') }),
         },
+        manualNotesLibrarySearchQuery: {
+            get: () => String(getNotesSlice().manualNotesLibrarySearchQuery || ''),
+            set: (value) => patchNotes({ manualNotesLibrarySearchQuery: String(value || '') }),
+        },
+        manualNotesLibrarySort: {
+            get: () => String(getNotesSlice().manualNotesLibrarySort || 'updated'),
+            set: (value) => patchNotes({ manualNotesLibrarySort: String(value || 'updated') }),
+        },
         noteAnalysisWizard: {
             get: () => normalizeNoteAnalysisWizardState(getNotesSlice().noteAnalysisWizard),
             set: (value) => patchNotes({ noteAnalysisWizard: normalizeNoteAnalysisWizardState(value) }),
@@ -591,13 +603,103 @@ function createNotesController(deps = {}) {
     function getManualLibraryNotes(filterOverride = state.manualNotesLibraryFilter) {
         const filter = resolveManualNotesLibraryFilter(filterOverride);
         const notes = getManualLibrarySourceNotes();
-        if (filter === 'analysis') {
-            return notes.filter((note) => getNormalizedNoteKind(note) === 'analysis');
+        const scoped = filter === 'analysis'
+            ? notes.filter((note) => getNormalizedNoteKind(note) === 'analysis')
+            : filterManualNotes(filter === 'all'
+                ? notes
+                : notes.filter((note) => String(note.agentId || '') === filter));
+        return filterAndSortManualNotes(scoped, {
+            query: state.manualNotesLibrarySearchQuery,
+            sort: state.manualNotesLibrarySort,
+        });
+    }
+
+    function downloadMarkdownFile(filename, markdownText) {
+        try {
+            const BlobCtor = windowObj?.Blob || globalThis.Blob;
+            const urlApi = windowObj?.URL || globalThis.URL;
+            if (!BlobCtor || !urlApi?.createObjectURL || !documentObj?.body) {
+                return false;
+            }
+            const blob = new BlobCtor([`\uFEFF${markdownText}`], { type: 'text/markdown;charset=utf-8;' });
+            const url = urlApi.createObjectURL(blob);
+            const anchor = documentObj.createElement('a');
+            anchor.href = url;
+            anchor.download = filename;
+            anchor.style.display = 'none';
+            documentObj.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+            setTimeout(() => urlApi.revokeObjectURL?.(url), 1500);
+            return true;
+        } catch (_err) {
+            return false;
+        }
+    }
+
+    function exportManualLibraryNotes() {
+        const visibleNotes = getManualLibraryNotes();
+        if (visibleNotes.length === 0) {
+            ui?.showToastNotification?.('当前筛选条件下暂无可导出的笔记。', 'warning');
+            return false;
+        }
+        const selectedSet = new Set(Array.isArray(state.selectedNoteIds) ? state.selectedNoteIds : []);
+        const selectedVisible = visibleNotes.filter((note) => selectedSet.has(note.id));
+        const targetNotes = selectedVisible.length > 0 ? selectedVisible : visibleNotes;
+        const filter = resolveManualNotesLibraryFilter(state.manualNotesLibraryFilter || 'all');
+        const scopeTitle = filter === 'analysis'
+            ? '深度分析报告汇总'
+            : (filter === 'all' ? '全部学科学习笔记' : `${getAgentDisplayLabel(filter)} 学习笔记`);
+        const markdown = buildNotesCollectionMarkdown(targetNotes, {
+            heading: `UniStudy · ${scopeTitle}`,
+            resolveAgentName: getAgentDisplayLabel,
+            resolveTopicName: getTopicDisplayLabel,
+        });
+        const filename = `${sanitizeExportFilename(`UniStudy_${scopeTitle}`, 'UniStudy_Notes')}.md`;
+        const ok = downloadMarkdownFile(filename, markdown);
+        ui?.showToastNotification?.(
+            ok
+                ? `已导出 ${targetNotes.length} 篇笔记为离线 Markdown（${filename}）`
+                : '导出 Markdown 失败，请稍后重试。',
+            ok ? 'success' : 'error',
+        );
+        return ok;
+    }
+
+    function exportActiveNoteMarkdown() {
+        const current = getCurrentDetailNote();
+        const isEditing = state.noteDetailMode === 'edit';
+        const title = (isEditing && el.noteTitleInput?.value?.trim())
+            || current?.title
+            || '未命名笔记';
+        let contentMarkdown = (isEditing && typeof el.noteContentInput?.value === 'string')
+            ? el.noteContentInput.value
+            : (current?.contentMarkdown || '');
+
+        if (!contentMarkdown.trim() && Array.isArray(current?.flashcardDeck?.cards) && current.flashcardDeck.cards.length > 0) {
+            contentMarkdown = current.flashcardDeck.cards
+                .map((card, idx) => `### 卡片 ${idx + 1}\n\n**问：** ${card.front || ''}\n\n**答：** ${card.back || ''}`)
+                .join('\n\n---\n\n');
         }
 
-        return filterManualNotes(filter === 'all'
-            ? notes
-            : notes.filter((note) => String(note.agentId || '') === filter));
+        const markdown = buildSingleNoteMarkdown(
+            {
+                ...current,
+                title,
+                contentMarkdown,
+            },
+            {
+                agentName: current?.agentId ? getAgentDisplayLabel(current.agentId) : (state.currentSelectedItem?.name || ''),
+                topicName: current?.topicId ? getTopicDisplayLabel(current.topicId) : getCurrentTopicDisplayName(),
+            },
+        );
+        const filename = `${sanitizeExportFilename(title, 'UniStudy_Note')}.md`;
+        const ok = downloadMarkdownFile(filename, markdown);
+        ui?.showToastNotification?.(
+            ok ? `已导出笔记为 ${filename}` : '导出 Markdown 失败，请稍后重试。',
+            ok ? 'success' : 'error',
+        );
+        return ok;
     }
 
     function getActiveNote() {
@@ -2406,6 +2508,34 @@ function createNotesController(deps = {}) {
         el.manualNotesLibrarySubjectToggle?.addEventListener('click', () => {
             state.manualNotesLibraryTabsCollapsed = !state.manualNotesLibraryTabsCollapsed;
             notesDomApi.renderManualNotesLibrary();
+        });
+        let manualSearchComposing = false;
+        el.manualNotesSearchInput?.addEventListener('compositionstart', () => {
+            manualSearchComposing = true;
+        });
+        el.manualNotesSearchInput?.addEventListener('compositionend', (event) => {
+            manualSearchComposing = false;
+            state.manualNotesLibrarySearchQuery = event.target?.value || '';
+            notesDomApi.renderManualNotesLibrary();
+        });
+        el.manualNotesSearchInput?.addEventListener('input', (event) => {
+            if (manualSearchComposing || event.isComposing) {
+                return;
+            }
+            state.manualNotesLibrarySearchQuery = event.target?.value || '';
+            notesDomApi.renderManualNotesLibrary();
+        });
+        el.manualNotesSortBtn?.addEventListener('click', () => {
+            const order = ['updated', 'title', 'oldest'];
+            const currentIdx = order.indexOf(state.manualNotesLibrarySort || 'updated');
+            state.manualNotesLibrarySort = order[(currentIdx + 1) % order.length];
+            notesDomApi.renderManualNotesLibrary();
+        });
+        el.manualNotesExportBtn?.addEventListener('click', () => {
+            exportManualLibraryNotes();
+        });
+        el.exportNoteMarkdownBtn?.addEventListener('click', () => {
+            exportActiveNoteMarkdown();
         });
         el.manualNotesLibraryCloseBtn?.addEventListener('click', () => {
             closeManualNotesLibrary();

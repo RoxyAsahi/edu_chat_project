@@ -20,12 +20,16 @@ test('createMessageSkeleton renders assistant meta with name and timestamp', asy
 
     try {
         const { createMessageSkeleton } = await loadDomBuilderModule();
+        const sampleTs = Date.UTC(2026, 3, 16, 8, 30);
+        const sampleDate = new Date(sampleTs);
+        const expectedTimestamp = `${sampleDate.getFullYear()}-${String(sampleDate.getMonth() + 1).padStart(2, '0')}-${String(sampleDate.getDate()).padStart(2, '0')} ${String(sampleDate.getHours()).padStart(2, '0')}:${String(sampleDate.getMinutes()).padStart(2, '0')}`;
+
         const { messageItem, avatarImg, senderNameDiv, nameTimeDiv } = createMessageSkeleton(
             {
                 id: 'assistant-1',
                 role: 'assistant',
                 name: '数学老师',
-                timestamp: Date.UTC(2026, 3, 16, 8, 30),
+                timestamp: sampleTs,
             },
             {},
             {
@@ -38,7 +42,7 @@ test('createMessageSkeleton renders assistant meta with name and timestamp', asy
         assert.equal(Boolean(avatarImg), true);
         assert.equal(avatarImg?.getAttribute('src'), '../assets/brand-logo.png');
         assert.equal(senderNameDiv?.textContent, '数学老师');
-        assert.equal(nameTimeDiv?.querySelector('.message-timestamp')?.textContent, '2026-04-16 16:30');
+        assert.equal(nameTimeDiv?.querySelector('.message-timestamp')?.textContent, expectedTimestamp);
     } finally {
         global.window = previousWindow;
         global.document = previousDocument;

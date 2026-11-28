@@ -1,5 +1,13 @@
 const fs = require('fs-extra');
 const path = require('path');
+const {
+    normalizeAnchors,
+    inferMemoryKind,
+    normalizeLifecycle,
+    normalizeLinks,
+    normalizeRecallStats,
+    mergeAnchorsIntoTags,
+} = require('./memoryAnchorParser');
 
 function makeId(prefix) {
     return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -96,6 +104,21 @@ function createStudyLogStore(options = {}) {
         );
         const notebookId = normalizeNotebookId(entryInput.notebookId || notebookName, 'default');
 
+        const contentMarkdown = sanitizeText(entryInput.contentMarkdown);
+        const anchors = normalizeAnchors(entryInput.anchors, contentMarkdown);
+        const rawTags = normalizeTagList(entryInput.tags);
+        const tags = mergeAnchorsIntoTags(rawTags, anchors, contentMarkdown);
+        const memoryKind = inferMemoryKind({
+            ...entryInput,
+            contentMarkdown,
+            tags,
+        });
+        const lifecycle = normalizeLifecycle(entryInput.lifecycle, createdAt);
+        const links = normalizeLinks(entryInput.links);
+        const recallCount = Number(entryInput.recallCount || entryInput.recallStats?.count || 0);
+        const lastRecalledAt = Number(entryInput.lastRecalledAt || entryInput.recallStats?.lastRecalledAt || 0);
+        const recallStats = normalizeRecallStats(entryInput.recallStats, recallCount, lastRecalledAt);
+
         return {
             id: sanitizeText(entryInput.id, makeId('study_log')),
             agentId,
@@ -113,11 +136,16 @@ function createStudyLogStore(options = {}) {
             toolRequest: entryInput.toolRequest && typeof entryInput.toolRequest === 'object'
                 ? entryInput.toolRequest
                 : {},
-            contentMarkdown: sanitizeText(entryInput.contentMarkdown),
-            tags: normalizeTagList(entryInput.tags),
+            contentMarkdown,
+            tags,
+            anchors,
+            memoryKind,
+            lifecycle,
+            links,
+            recallStats,
             status: sanitizeText(entryInput.status, 'written'),
-            recallCount: Number(entryInput.recallCount || 0),
-            lastRecalledAt: Number(entryInput.lastRecalledAt || 0),
+            recallCount: recallStats.count,
+            lastRecalledAt: recallStats.lastRecalledAt,
             filePath: sanitizeText(entryInput.filePath),
             topicTag: sanitizeText(entryInput.topicTag),
             agentTag: sanitizeText(entryInput.agentTag),
@@ -145,6 +173,7 @@ function createStudyLogStore(options = {}) {
             entry.subjectRaw,
             entry.subjectSignature,
             (entry.tags || []).join(' '),
+            (entry.anchors || []).map((a) => a.label).join(' '),
         ].join('\n').toLowerCase();
     }
 
@@ -154,6 +183,8 @@ function createStudyLogStore(options = {}) {
         const notebookId = sanitizeText(options.notebookId);
         const notebookName = sanitizeText(options.notebookName);
         const tag = sanitizeText(options.tag).toLowerCase();
+        const memoryKind = sanitizeText(options.memoryKind).toLowerCase();
+        const lifecycleStatus = sanitizeText(options.lifecycleStatus).toLowerCase();
 
         if (dateKey && entry.dateKey !== dateKey) {
             return false;
@@ -167,9 +198,19 @@ function createStudyLogStore(options = {}) {
             return false;
         }
 
+        if (memoryKind && sanitizeText(entry.memoryKind).toLowerCase() !== memoryKind) {
+            return false;
+        }
+
+        if (lifecycleStatus && sanitizeText(entry.lifecycle?.status, 'active').toLowerCase() !== lifecycleStatus) {
+            return false;
+        }
+
         if (tag) {
-            const hasTag = Array.isArray(entry.tags)
-                && entry.tags.some((value) => String(value || '').toLowerCase().includes(tag));
+            const hasTag = (Array.isArray(entry.tags)
+                && entry.tags.some((value) => String(value || '').toLowerCase().includes(tag)))
+                || (Array.isArray(entry.anchors)
+                    && entry.anchors.some((a) => String(a?.label || '').toLowerCase().includes(tag)));
             if (!hasTag) {
                 return false;
             }
@@ -406,10 +447,16 @@ function createStudyLogStore(options = {}) {
                 }
 
                 changed = true;
+                const nextCount = Number(entry.recallCount || entry.recallStats?.count || 0) + 1;
                 return {
                     ...entry,
-                    recallCount: Number(entry.recallCount || 0) + 1,
+                    recallCount: nextCount,
                     lastRecalledAt: recalledAt,
+                    recallStats: {
+                        ...(entry.recallStats && typeof entry.recallStats === 'object' ? entry.recallStats : {}),
+                        count: nextCount,
+                        lastRecalledAt: recalledAt,
+                    },
                 };
             });
 
@@ -417,6 +464,33 @@ function createStudyLogStore(options = {}) {
                 await writeTopicEntries(agentId, topicId, nextEntries);
             }
         }
+    }
+
+    async function setEntryLifecycle(options = {}) {
+        const entryId = sanitizeText(options.entryId);
+        const status = sanitizeText(options.status, 'resolved').toLowerCase();
+        const resolutionEvidence = sanitizeText(options.resolutionEvidence);
+        const supersededBy = sanitizeText(options.supersededBy);
+        if (!entryId) return null;
+
+        return updateEntry({
+            agentId: options.agentId,
+            topicId: options.topicId,
+            entryId,
+            updater(current) {
+                const prevLifecycle = normalizeLifecycle(current.lifecycle, current.createdAt);
+                return {
+                    ...current,
+                    lifecycle: normalizeLifecycle({
+                        ...prevLifecycle,
+                        status,
+                        resolvedAt: status === 'resolved' ? Date.now() : prevLifecycle.resolvedAt,
+                        resolutionEvidence: resolutionEvidence || prevLifecycle.resolutionEvidence,
+                        supersededBy: supersededBy || prevLifecycle.supersededBy,
+                    }, current.createdAt),
+                };
+            },
+        });
     }
 
     return {
@@ -432,6 +506,7 @@ function createStudyLogStore(options = {}) {
         normalizeNotebookId,
         normalizeNotebookName,
         readTopicEntries,
+        setEntryLifecycle,
         updateEntry,
         writeEntry,
         writeTopicEntries,

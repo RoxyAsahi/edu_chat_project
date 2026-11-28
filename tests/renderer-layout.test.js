@@ -64,3 +64,31 @@ test('layout normalizers keep numeric values and fall back for invalid ones', as
     assert.equal(normalizeStoredLayoutHeight(280, 360), 280);
     assert.equal(normalizeStoredLayoutHeight(undefined, 360), 360);
 });
+
+test('resolveLayoutWidths collapses the left sidebar cleanly while preserving center and right widths', async () => {
+    const { resolveLayoutWidths } = await loadLayoutModule();
+
+    const leftOnly = resolveLayoutWidths({
+        desiredLeft: 280,
+        desiredRight: 320,
+        contentWidth: 1200,
+        collapsed: false,
+        leftCollapsed: true,
+    });
+    assert.equal(leftOnly.left, 0);
+    assert.equal(leftOnly.leftCollapsed, true);
+    assert.equal(leftOnly.effectiveLeftDividerWidth, 0);
+    assert.equal(leftOnly.right, 320);
+    assert.equal(leftOnly.center, 868);
+
+    const bothCollapsed = resolveLayoutWidths({
+        desiredLeft: 280,
+        desiredRight: 320,
+        contentWidth: 1200,
+        collapsed: true,
+        leftCollapsed: true,
+    });
+    assert.equal(bothCollapsed.left, 0);
+    assert.equal(bothCollapsed.right, 0);
+    assert.equal(bothCollapsed.center, 1200);
+});

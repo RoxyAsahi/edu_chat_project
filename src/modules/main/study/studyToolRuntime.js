@@ -2,6 +2,11 @@ const {
     normalizeNotebookId,
     normalizeTagList,
 } = require('./studyLogStore');
+const {
+    normalizeAnchors,
+    inferMemoryKind,
+    mergeAnchorsIntoTags,
+} = require('./memoryAnchorParser');
 
 function sanitizeText(value, fallback = '') {
     const normalized = typeof value === 'string' ? value.trim() : '';
@@ -62,7 +67,9 @@ function splitContentAndTags(content = '', explicitTagValue = '') {
         ? trimmed.replace(/(?:^|\n)Tag:\s*(.+)$/i, '').trim()
         : trimmed;
     const tagSource = sanitizeText(explicitTagValue) || (tagMatch ? sanitizeText(tagMatch[1]) : '');
-    const tags = normalizeTagList(tagSource);
+    const explicitTags = normalizeTagList(tagSource);
+    const anchors = normalizeAnchors([], contentWithoutTag);
+    const tags = mergeAnchorsIntoTags(explicitTags, anchors);
     const contentMarkdown = tags.length > 0
         ? `${contentWithoutTag}\nTag: ${tags.join(', ')}`
         : contentWithoutTag;
@@ -70,6 +77,7 @@ function splitContentAndTags(content = '', explicitTagValue = '') {
     return {
         contentMarkdown,
         tags,
+        anchors,
     };
 }
 
@@ -142,6 +150,13 @@ function createStudyToolRuntime(options = {}) {
             toolRequest: storedToolRequest,
             contentMarkdown: contentParts.contentMarkdown,
             tags: contentParts.tags,
+            anchors: contentParts.anchors,
+            memoryKind: inferMemoryKind({
+                memoryKind: args.kind || args.memoryKind,
+                contentMarkdown: contentParts.contentMarkdown,
+                tags: contentParts.tags,
+                topicNameSnapshot: runtimeContext.topicName,
+            }),
             status: 'written',
             notebookId: subjectInfo.notebookId,
             notebookName: subjectInfo.notebookName,
@@ -283,6 +298,60 @@ function createStudyToolRuntime(options = {}) {
         };
     }
 
+    async function executeResolveOrSupersede(toolRequest = {}, runtimeContext = {}, targetStatus = 'resolved') {
+        const args = toolRequest.args || {};
+        const entryId = sanitizeText(args.entryId || args.id);
+        const queryTarget = sanitizeText(args.target || args.concept || args.query);
+        const evidence = sanitizeText(args.evidence || args.resolutionEvidence || args.reason);
+        const supersededBy = sanitizeText(args.supersededBy);
+
+        let targetEntry = null;
+        if (entryId) {
+            targetEntry = await studyLogStore.getEntry({
+                agentId: runtimeContext.agentId,
+                topicId: runtimeContext.topicId,
+                entryId,
+            }) || await studyLogStore.getEntry({ entryId });
+        } else if (queryTarget) {
+            const entries = await studyLogStore.listEntries({
+                agentId: runtimeContext.agentId,
+                query: queryTarget,
+                lifecycleStatus: 'active',
+                limit: 20,
+            });
+            targetEntry = entries.find((e) => e.memoryKind === 'misconception') || entries[0] || null;
+        }
+
+        if (!targetEntry) {
+            return {
+                success: false,
+                toolName: 'DailyNote',
+                command: targetStatus === 'resolved' ? 'resolve' : 'supersede',
+                message: '未找到要变更双时态状态的记忆条目（请提供 entryId 或 target 关键词）。',
+            };
+        }
+
+        const updated = await studyLogStore.setEntryLifecycle({
+            agentId: targetEntry.agentId,
+            topicId: targetEntry.topicId,
+            entryId: targetEntry.id,
+            status: targetStatus,
+            resolutionEvidence: evidence,
+            supersededBy,
+        });
+
+        return {
+            success: Boolean(updated),
+            toolName: 'DailyNote',
+            command: targetStatus === 'resolved' ? 'resolve' : 'supersede',
+            entryId: updated?.id || targetEntry.id,
+            entry: updated,
+            message: updated
+                ? `已将记忆 ${updated.id} 状态更新为 ${targetStatus}${evidence ? `（依据：${evidence}）` : ''}。`
+                : '双时态状态更新失败。',
+        };
+    }
+
     async function executeToolRequest(toolRequest = {}, runtimeContext = {}) {
         const toolName = sanitizeText(toolRequest.toolName, 'DailyNote');
         const command = sanitizeText(toolRequest.command, 'create');
@@ -302,6 +371,14 @@ function createStudyToolRuntime(options = {}) {
 
         if (command === 'update') {
             return executeUpdate(toolRequest, runtimeContext);
+        }
+
+        if (command === 'resolve' || command === 'resolve_misconception') {
+            return executeResolveOrSupersede(toolRequest, runtimeContext, 'resolved');
+        }
+
+        if (command === 'supersede') {
+            return executeResolveOrSupersede(toolRequest, runtimeContext, 'superseded');
         }
 
         return {

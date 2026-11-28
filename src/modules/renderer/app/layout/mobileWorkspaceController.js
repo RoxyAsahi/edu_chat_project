@@ -2,7 +2,7 @@ function createMobileWorkspaceController(deps = {}) {
     const store = deps.store;
     const el = deps.el;
     const windowObj = deps.windowObj || window;
-    const mobileBreakpoint = Number(deps.mobileBreakpoint) || 1180;
+    const mobileBreakpoint = Number(deps.mobileBreakpoint) || 920;
     const mobileLayoutClasses = ['layout--mobile-source', 'layout--mobile-chat', 'layout--mobile-studio'];
     const mobilePaneElements = [el.workspaceSidebar, el.chatStage, el.settingsPanel];
 
@@ -17,7 +17,7 @@ function createMobileWorkspaceController(deps = {}) {
     function syncMobileWorkspaceLayout() {
         const layout = getLayoutSlice();
         const isNarrow = isNarrowWorkspaceLayout();
-        const activeTab = layout.mobileWorkspaceTab || 'source';
+        const activeTab = layout.mobileWorkspaceTab || 'chat';
 
         el.mobileWorkspaceSourceTabBtn?.classList.toggle('mobile-workspace-tab--active', activeTab === 'source');
         el.mobileWorkspaceChatTabBtn?.classList.toggle('mobile-workspace-tab--active', activeTab === 'chat');

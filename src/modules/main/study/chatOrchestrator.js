@@ -12,6 +12,7 @@ const {
     logToolExecutionResults,
     logVisibleAssistantReply,
 } = require('./chatDebugLogger');
+const { injectMemoryThinkingTray } = require('./memoryThinkingTray');
 
 const DEFAULT_SYNTHETIC_STREAM_INTERVAL_MS = 18;
 const DEFAULT_MAX_TOOL_ROUNDS = 3;
@@ -307,6 +308,7 @@ function createChatOrchestrator(options = {}) {
     const chatClient = options.chatClient;
     const studyToolRuntime = options.studyToolRuntime;
     const studyMemoryService = options.studyMemoryService;
+    const learnerProfileStore = options.learnerProfileStore || null;
 
     async function prepareRequestMessages(request = {}) {
         const {
@@ -314,27 +316,65 @@ function createChatOrchestrator(options = {}) {
             context,
             settings = {},
         } = request;
-        const baseMessages = cloneMessages(messages);
-        const query = getLastUserMessageText(baseMessages);
+        let workingMessages = cloneMessages(messages);
+        const query = getLastUserMessageText(workingMessages);
+        const policy = settings?.studyLogPolicy && typeof settings.studyLogPolicy === 'object'
+            ? settings.studyLogPolicy
+            : {};
+
+        // Layer 1: Stable CoreLearnerProfile stays in leading system prompt (KV-Cache friendly)
+        if (learnerProfileStore && policy.enableCoreLearnerProfile !== false) {
+            const profileBlock = await learnerProfileStore.renderProfilePromptBlock({
+                agentId: context?.agentId,
+                agentName: context?.agentName,
+            }).catch(() => '');
+            if (profileBlock) {
+                workingMessages = mergeTemporarySystemMessages(workingMessages, [{ role: 'system', content: profileBlock }]);
+            }
+        }
+
         const studyMemory = await studyMemoryService.searchStudyMemory({
             agentId: context?.agentId,
             topicId: context?.topicId,
             query,
-            topK: Number(settings?.studyLogPolicy?.memoryTopK || 4),
-            fallbackTopK: Number(settings?.studyLogPolicy?.memoryFallbackTopK || 2),
+            topK: Number(policy.memoryTopK || 4),
+            fallbackTopK: Number(policy.memoryFallbackTopK || 2),
         }).catch(() => ({
             refs: [],
             contextText: '',
+            trayText: '',
             itemCount: 0,
+            trace: null,
         }));
 
-        const preparedMessages = studyMemory.contextText
-            ? mergeTemporarySystemMessages(baseMessages, [{ role: 'system', content: studyMemory.contextText }])
-            : baseMessages;
+        const dynamicText = studyMemory.trayText || studyMemory.contextText || '';
+        const useLegacySystemMode = policy.memoryInjectionMode === 'system';
+
+        let preparedMessages = workingMessages;
+        let trayMeta = { injected: false, mode: useLegacySystemMode ? 'system' : 'thinking-tray', insertIndex: -1, cacheIndex: -1 };
+        if (dynamicText) {
+            if (useLegacySystemMode) {
+                preparedMessages = mergeTemporarySystemMessages(workingMessages, [{ role: 'system', content: studyMemory.contextText || dynamicText }]);
+                trayMeta = { injected: true, mode: 'system', insertIndex: 0, cacheIndex: -1 };
+            } else {
+                const trayResult = injectMemoryThinkingTray(workingMessages, dynamicText, {
+                    depth: Number.isFinite(Number(policy.memoryTrayDepth)) ? Number(policy.memoryTrayDepth) : 1,
+                    enableCacheBreakpoint: policy.enableTrayCacheBreakpoint === true,
+                });
+                preparedMessages = trayResult.messages;
+                trayMeta = {
+                    injected: trayResult.injected,
+                    mode: 'thinking-tray',
+                    insertIndex: trayResult.insertIndex,
+                    cacheIndex: trayResult.cacheIndex,
+                };
+            }
+        }
 
         return {
             messages: preparedMessages,
             studyMemoryRefs: studyMemory.refs,
+            studyMemoryTrace: studyMemory.trace ? { ...studyMemory.trace, tray: trayMeta } : { tray: trayMeta },
         };
     }
 
@@ -361,6 +401,7 @@ function createChatOrchestrator(options = {}) {
             return {
                 error: directResult.error,
                 studyMemoryRefs: prepared.studyMemoryRefs,
+                studyMemoryTrace: prepared.studyMemoryTrace,
                 toolEvents: [],
                 fallbackMeta: directResult?.fallbackMeta || null,
             };
@@ -370,6 +411,7 @@ function createChatOrchestrator(options = {}) {
             ...(directResult || {}),
             toolEvents: [],
             studyMemoryRefs: prepared.studyMemoryRefs,
+            studyMemoryTrace: prepared.studyMemoryTrace,
             fallbackMeta: directResult?.fallbackMeta || null,
         };
     }
@@ -653,6 +695,8 @@ function createChatOrchestrator(options = {}) {
                     finishReason,
                     interrupted: streamEndResult?.interrupted === true,
                     timedOut: streamEndResult?.timedOut === true,
+                    studyMemoryRefs: prepared.studyMemoryRefs,
+                    studyMemoryTrace: prepared.studyMemoryTrace,
                     fallbackMeta,
                 });
 
@@ -665,6 +709,7 @@ function createChatOrchestrator(options = {}) {
                     finishReason,
                     toolEvents,
                     studyMemoryRefs: prepared.studyMemoryRefs,
+                    studyMemoryTrace: prepared.studyMemoryTrace,
                     fallbackMeta,
                 };
             }
@@ -880,6 +925,7 @@ function createChatOrchestrator(options = {}) {
             finishReason,
             rawResult,
             studyMemoryRefs: prepared.studyMemoryRefs,
+            studyMemoryTrace: prepared.studyMemoryTrace,
             toolEvents,
             fallbackMeta,
         };

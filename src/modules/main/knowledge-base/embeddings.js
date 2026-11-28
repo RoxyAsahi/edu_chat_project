@@ -108,8 +108,12 @@ async function requestEmbeddings(settings, inputs) {
     return allVectors;
 }
 
+function isVectorLike(value) {
+    return Array.isArray(value) || ArrayBuffer.isView(value);
+}
+
 function cosineSimilarity(a, b) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length === 0 || b.length === 0 || a.length !== b.length) {
+    if (!isVectorLike(a) || !isVectorLike(b) || a.length === 0 || b.length === 0 || a.length !== b.length) {
         return 0;
     }
 
@@ -118,8 +122,10 @@ function cosineSimilarity(a, b) {
     let normB = 0;
 
     for (let i = 0; i < a.length; i += 1) {
-        const valueA = Number(a[i]) || 0;
-        const valueB = Number(b[i]) || 0;
+        const rawA = a[i];
+        const rawB = b[i];
+        const valueA = typeof rawA === 'number' && Number.isFinite(rawA) ? rawA : (Number(rawA) || 0);
+        const valueB = typeof rawB === 'number' && Number.isFinite(rawB) ? rawB : (Number(rawB) || 0);
         dot += valueA * valueB;
         normA += valueA * valueA;
         normB += valueB * valueB;

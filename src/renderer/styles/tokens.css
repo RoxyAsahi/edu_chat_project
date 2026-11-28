@@ -1,4 +1,6 @@
-/* Renderer shell tokens and global primitives. */
+/* Renderer shell tokens and global primitives.
+ * Aligned to DeepSeek Harness design-platform.css (neutral-bluish scale + DeepSeek Blue)
+ * and progressive continuous superellipse corner curvature (DSH corner-shape.css / VCPChat PR). */
 
 @font-face {
   font-family: 'MavenProExtraBold';
@@ -30,31 +32,124 @@
 }
 
 :root {
-  --color-text-primary: #202124;
-  --color-text-secondary: #3c4043;
-  --color-text-tertiary: #5f6368;
-  --color-text-muted: #80868b;
+  /* DeepSeek Harness official static neutral-bluish & brand scale */
+  --dsw-static-deepseek-50: rgb(237, 243, 254);
+  --dsw-static-deepseek-100: rgb(228, 237, 253);
+  --dsw-static-deepseek-200: rgb(211, 226, 255);
+  --dsw-static-deepseek-400: rgb(122, 170, 255);
+  --dsw-static-deepseek-450: rgb(86, 134, 254);
+  --dsw-static-deepseek-500: rgb(65, 118, 230);
+  --dsw-static-deepseek-600: rgb(53, 102, 212);
 
-  --md-sys-color-primary: #1a73e8;
-  --md-sys-color-primary-container: #d3e3fd;
-  --md-sys-color-on-primary-container: #041e49;
-  --md-sys-color-secondary-container: #e8f0fe;
+  --dsw-static-neutral-bluish-00: rgb(255, 255, 255);
+  --dsw-static-neutral-bluish-50: rgb(249, 250, 251);
+  --dsw-static-neutral-bluish-60: rgb(245, 246, 247);
+  --dsw-static-neutral-bluish-75: rgb(241, 243, 245);
+  --dsw-static-neutral-bluish-100: rgb(235, 238, 242);
+  --dsw-static-neutral-bluish-150: rgb(233, 236, 242);
+  --dsw-static-neutral-bluish-200: rgb(225, 229, 238);
+  --dsw-static-neutral-bluish-300: rgb(207, 211, 214);
+  --dsw-static-neutral-bluish-400: rgb(173, 178, 184);
+  --dsw-static-neutral-bluish-500: rgb(151, 157, 166);
+  --dsw-static-neutral-bluish-600: rgb(129, 133, 140);
+  --dsw-static-neutral-bluish-700: rgb(97, 102, 107);
+  --dsw-static-neutral-bluish-750: rgb(67, 69, 74);
+  --dsw-static-neutral-bluish-800: rgb(53, 54, 56);
+  --dsw-static-neutral-bluish-850: rgb(44, 44, 46);
+  --dsw-static-neutral-bluish-875: rgb(35, 35, 36);
+  --dsw-static-neutral-bluish-900: rgb(27, 27, 28);
+  --dsw-static-neutral-bluish-950: rgb(21, 21, 23);
+  --dsw-static-neutral-bluish-1000: rgb(15, 17, 21);
+
+  /* DeepSeek Harness semantic aliases (Light) */
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-50);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-75);
+  --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-60);
+  --dsw-specific-sidebar-fill: rgb(247, 248, 250);
+  --dsw-specific-sidebar-nav-item-hover: rgba(38, 49, 72, 0.055);
+  --dsw-specific-sidebar-nav-item-active: rgb(236, 238, 242);
+  --dsw-specific-input-major: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
+  --dsw-alias-interactive-bg-active: rgba(38, 49, 72, 0.10);
+  --dsw-alias-border-l1: rgba(0, 0, 0, 0.05);
+  --dsw-alias-border-l2: rgba(0, 0, 0, 0.09);
+  --dsw-alias-border-l3: rgba(0, 0, 0, 0.11);
+  --dsw-alias-border-l4: rgba(0, 0, 0, 0.15);
+  --dsw-alias-label-primary: var(--dsw-static-neutral-bluish-1000);
+  --dsw-alias-label-secondary: var(--dsw-static-neutral-bluish-700);
+  --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-600);
+  --dsw-alias-label-caption: var(--dsw-static-neutral-bluish-400);
+  --dsw-alias-label-dimmed: var(--dsw-static-neutral-bluish-400);
+  --dsw-alias-label-primary-foreground: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-brand-primary: var(--dsw-static-neutral-bluish-1000);
+  --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
+  --dsw-alias-button-primary-hover: var(--dsw-static-neutral-bluish-750);
+  --dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-1);
+  --dsw-alias-settings-card-stroke: var(--dsw-alias-border-l2);
+  --dsw-alias-state-business-primary: var(--dsw-static-deepseek-500);
+  --dsw-alias-state-business-tertiary: var(--dsw-static-deepseek-100);
+  --dsw-alias-state-success-primary: #16a34a;
+  --dsw-alias-state-warn-label: #d97706;
+  --dsw-alias-state-error-primary: #dc2626;
+  --dsw-alias-interactive-bg-hover-solid: rgb(241, 243, 247);
+  --dsw-alias-interactive-bg-hover-danger: rgba(220, 38, 38, 0.08);
+  --dsw-alias-link: var(--dsw-static-deepseek-500);
+  --dsw-alias-markdown-code-block: rgb(247, 248, 250);
+  --dsw-alias-markdown-inline-code: rgba(38, 49, 72, 0.06);
+  --dsw-alias-label-shimmer: rgb(15, 17, 21);
+  --dsw-alias-switch-thumb: rgb(255, 255, 255);
+  --dsw-alias-toast-bg: rgb(42, 44, 48);
+  --dsw-alias-toast-label: rgb(255, 255, 255);
+  --dsw-alias-bg-mask-1: rgba(15, 23, 42, 0.24);
+  --dsw-mask-blur: blur(8px);
+  --dsw-menu-surface-fill: rgba(255, 255, 255, 0.92);
+  --dsw-menu-backdrop-filter: blur(20px) saturate(160%);
+  --dsw-alias-scrollbar-bg-l1: rgba(38, 49, 72, 0.16);
+  --dsw-alias-scrollbar-hover-l1: rgba(38, 49, 72, 0.34);
+  --dsw-alias-scrollbar-bg-l2: rgba(38, 49, 72, 0.20);
+  --dsw-alias-scrollbar-hover-l2: rgba(38, 49, 72, 0.38);
+  --dsw-elevation-soft: 0 2px 10px rgba(15, 23, 42, 0.05), 0 0 0 0.5px var(--dsw-alias-border-l2);
+  --dsw-elevation-panel: 0 8px 28px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.05), 0 0 0 0.5px var(--dsw-alias-border-l2);
+  --dsw-elevation-prominent: 0 18px 46px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06), 0 0 0 0.5px var(--dsw-alias-border-l2);
+  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ds-transition-duration: 0.2s;
+  --ds-transition-duration-fast: 0.12s;
+  --dsw-focus-ring-width: 2px;
+  --dsw-radius-xs: 4px;
+  --dsw-radius-sm: 8px;
+  --dsw-radius-md: 12px;
+  --dsw-radius-lg: 16px;
+  --dsw-radius-xl: 20px;
+  --dsw-radius-panel: 26px;
+
+  /* Core UniStudy semantic variables mapped onto DSH tokens */
+  --color-text-primary: var(--dsw-alias-label-primary);
+  --color-text-secondary: var(--dsw-alias-label-secondary);
+  --color-text-tertiary: var(--dsw-alias-label-tertiary);
+  --color-text-muted: var(--dsw-alias-label-caption);
+
+  --md-sys-color-primary: var(--dsw-static-deepseek-500);
+  --md-sys-color-primary-container: var(--dsw-static-deepseek-100);
+  --md-sys-color-on-primary-container: #14306e;
+  --md-sys-color-secondary-container: var(--dsw-static-deepseek-50);
   --md-sys-color-tertiary-container: #e6f4ea;
-  --md-sys-color-error: #ea4335;
-  --md-sys-color-warning: #fbbc04;
-  --md-sys-color-success: #34a853;
-  --md-sys-color-surface-variant: #e8f0fe;
-  --md-sys-color-error-container: #fce8e6;
-  --md-sys-color-success-container: #e6f4ea;
-  --md-sys-state-hover: rgba(26, 115, 232, 0.08);
-  --md-sys-state-focus: rgba(26, 115, 232, 0.16);
+  --md-sys-color-error: #dc2626;
+  --md-sys-color-warning: #d97706;
+  --md-sys-color-success: #16a34a;
+  --md-sys-color-surface-variant: var(--dsw-static-neutral-bluish-75);
+  --md-sys-color-error-container: #fee2e2;
+  --md-sys-color-success-container: #dcfce7;
+  --md-sys-state-hover: var(--dsw-alias-interactive-bg-hover);
+  --md-sys-state-focus: rgba(65, 118, 230, 0.16);
 
-  --color-surface: #ffffff;
-  --color-surface-bright: #f8f9fa;
-  --color-surface-container: #edeff9;
-  --color-surface-container-high: #edeff9;
-  --color-outline: #dadce0;
-  --color-outline-variant: #c4c7c5;
+  --color-surface: var(--dsw-alias-bg-base);
+  --color-surface-bright: var(--dsw-static-neutral-bluish-50);
+  --color-surface-container: var(--dsw-static-neutral-bluish-75);
+  --color-surface-container-high: var(--dsw-static-neutral-bluish-100);
+  --color-outline: var(--dsw-alias-border-l2);
+  --color-outline-variant: var(--dsw-alias-border-l3);
 
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -64,43 +159,69 @@
   --radius-2xl: 28px;
   --radius-pill: 999px;
 
-  --shadow-level-1:
-    0 1px 2px 0 rgba(60, 64, 67, 0.3),
-    0 1px 3px 1px rgba(60, 64, 67, 0.15);
-  --shadow-level-2:
-    0 1px 2px 0 rgba(60, 64, 67, 0.3),
-    0 2px 6px 2px rgba(60, 64, 67, 0.15);
-  --shadow-level-3:
-    0 1px 3px 0 rgba(60, 64, 67, 0.3),
-    0 4px 8px 3px rgba(60, 64, 67, 0.15);
-  --motion-standard: 240ms cubic-bezier(0.4, 0, 0.2, 1);
+  --shadow-level-1: 0 1px 3px rgba(15, 23, 42, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --shadow-level-2: 0 4px 16px rgba(15, 23, 42, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --shadow-level-3: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.09);
+  --motion-standard: 200ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  --paper: #f0f4f9;
-  --ink: var(--color-text-primary);
-  --muted: var(--color-text-tertiary);
-  --panel: var(--color-surface);
-  --panel-strong: var(--color-surface-bright);
-  --panel-soft: var(--color-surface-container);
-  --line: var(--color-outline);
-  --accent: var(--md-sys-color-primary);
-  --accent-strong: var(--md-sys-color-on-primary-container);
-  --accent-soft: var(--md-sys-color-primary-container);
+  --paper: var(--dsw-specific-sidebar-fill);
+  --ink: var(--dsw-alias-label-primary);
+  --muted: var(--dsw-alias-label-tertiary);
+  --panel: var(--dsw-alias-bg-base);
+  --panel-strong: var(--dsw-static-neutral-bluish-50);
+  --panel-soft: var(--dsw-static-neutral-bluish-75);
+  --line: var(--dsw-alias-border-l2);
+  --accent: var(--dsw-static-deepseek-500);
+  --accent-strong: #1e40af;
+  --accent-soft: var(--dsw-static-deepseek-100);
   --shadow-elevation-1: var(--shadow-level-1);
   --shadow-elevation-2: var(--shadow-level-2);
   --shadow-elevation-3: var(--shadow-level-3);
 
-  --macaron-blue: #e8f0fe;
-  --macaron-green: #e6f4ea;
-  --macaron-purple: #f3e8fd;
+  /* Unified DeepSeek Harness semantic surface, border & typography tokens */
+  --dsh-bg-canvas: var(--dsw-specific-sidebar-fill);
+  --dsh-bg-surface: #ffffff;
+  --dsh-bg-elevated: var(--dsw-static-neutral-bluish-50);
+  --dsh-bg-subtle: rgba(15, 23, 42, 0.035);
+  --dsh-bg-hover: var(--dsw-alias-interactive-bg-hover);
+  --dsh-border-l1: var(--dsw-alias-border-l1);
+  --dsh-border-l2: var(--dsw-alias-border-l2);
+  --dsh-label-primary: var(--dsw-alias-label-primary);
+  --dsh-label-secondary: var(--dsw-alias-label-secondary);
+  --dsh-label-tertiary: var(--dsw-alias-label-tertiary);
+  --dsh-accent-soft: rgba(65, 118, 230, 0.10);
+  --dsh-success: #16a34a;
+  --dsh-warning: #d97706;
+  --dsh-danger: #dc2626;
+  --dsh-radius-card: 16px;
+  --dsh-radius-control: 10px;
+
+  --macaron-blue: #eef4ff;
+  --macaron-green: #eaf8ee;
+  --macaron-purple: #f3ecff;
   --macaron-yellow: #fef7e0;
 
-  --font-family-monospace: 'UniStudy Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  /* Unified popup / dropdown / menu surface system */
+  --ui-popup-bg: #ffffff;
+  --ui-popup-border: rgba(15, 23, 42, 0.10);
+  --ui-popup-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.05);
+  --ui-popup-radius: 14px;
+  --ui-popup-item-radius: 9px;
+  --ui-popup-hover: var(--dsw-alias-interactive-bg-hover);
+  --ui-popup-active: rgba(65, 118, 230, 0.11);
+  --ui-popup-divider: rgba(15, 23, 42, 0.07);
+  --ui-popup-danger: #dc2626;
+  --ui-popup-danger-hover: rgba(220, 38, 38, 0.08);
+  --ui-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2361666b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --ds-font-family-code: 'UniStudy Code', 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, 'Liberation Mono', Menlo, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei';
+  --font-family-monospace: var(--ds-font-family-code);
   --unistudy-chat-max-width: 92%;
-  --unistudy-chat-font: 'Segoe UI', 'PingFang SC', sans-serif;
-  --unistudy-code-font: var(--font-family-monospace);
-  --unistudy-left-width: calc((100vw - 64px) / 5);
-  --unistudy-right-width: calc((100vw - 64px) / 5);
-  --unistudy-effective-right-width: calc((100vw - 64px) / 5);
+  --unistudy-chat-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --unistudy-code-font: var(--ds-font-family-code);
+  --unistudy-left-width: 260px;
+  --unistudy-right-width: 320px;
+  --unistudy-effective-right-width: 320px;
   --unistudy-center-min: 560px;
   --unistudy-divider-width: 12px;
   --unistudy-effective-right-divider-width: 12px;
@@ -109,22 +230,137 @@
 }
 
 body.dark-theme {
-  --paper: #131314;
-  --ink: #e3e3e3;
-  --muted: #c4c7c5;
-  --panel: #1e1e20;
-  --panel-strong: #282a2c;
-  --panel-soft: #232528;
-  --line: rgba(255, 255, 255, 0.08);
-  --accent: #a8c7fa;
-  --accent-strong: #d3e3fd;
-  --accent-soft: rgba(168, 199, 250, 0.16);
-  --shadow-elevation-1: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
-  --shadow-elevation-2: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
-  --shadow-elevation-3: 0 10px 24px rgba(0, 0, 0, 0.44);
+  --dsw-alias-bg-base: rgb(21, 21, 23);
+  --dsw-alias-bg-layer-1: rgb(30, 31, 34);
+  --dsw-alias-bg-layer-2: rgb(38, 39, 43);
+  --dsw-alias-bg-layer-3: rgb(49, 50, 54);
+  --dsw-alias-bg-module-platform: rgb(35, 36, 39);
+  --dsw-specific-sidebar-fill: rgb(26, 26, 28);
+  --dsw-specific-sidebar-nav-item-hover: rgba(255, 255, 255, 0.06);
+  --dsw-specific-sidebar-nav-item-active: rgb(42, 43, 47);
+  --dsw-specific-input-major: rgb(33, 34, 37);
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.07);
+  --dsw-alias-interactive-bg-active: rgba(255, 255, 255, 0.11);
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.06);
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.10);
+  --dsw-alias-border-l3: rgba(255, 255, 255, 0.12);
+  --dsw-alias-border-l4: rgba(255, 255, 255, 0.16);
+  --dsw-alias-label-primary: rgb(243, 244, 246);
+  --dsw-alias-label-secondary: rgb(186, 191, 200);
+  --dsw-alias-label-tertiary: rgb(142, 148, 158);
+  --dsw-alias-label-caption: rgb(110, 115, 125);
+  --dsw-alias-label-dimmed: rgb(110, 115, 125);
+  --dsw-alias-label-primary-foreground: var(--dsw-static-neutral-bluish-1000);
+  --dsw-alias-brand-primary: rgb(243, 244, 246);
+  --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
+  --dsw-alias-button-primary-hover: var(--dsw-static-neutral-bluish-100);
+  --dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-1);
+  --dsw-alias-settings-card-stroke: var(--dsw-alias-border-l2);
+  --dsw-alias-state-business-primary: var(--dsw-static-deepseek-400);
+  --dsw-alias-state-business-tertiary: rgba(122, 170, 255, 0.15);
+  --dsw-alias-state-success-primary: #4ade80;
+  --dsw-alias-state-warn-label: #fbbf24;
+  --dsw-alias-state-error-primary: #f87171;
+  --dsw-alias-interactive-bg-hover-solid: rgb(44, 45, 50);
+  --dsw-alias-interactive-bg-hover-danger: rgba(248, 113, 113, 0.14);
+  --dsw-alias-link: var(--dsw-static-deepseek-400);
+  --dsw-alias-markdown-code-block: rgb(28, 29, 33);
+  --dsw-alias-markdown-inline-code: rgba(255, 255, 255, 0.08);
+  --dsw-alias-label-shimmer: rgb(255, 255, 255);
+  --dsw-alias-switch-thumb: rgb(243, 244, 246);
+  --dsw-alias-toast-bg: rgb(53, 55, 60);
+  --dsw-alias-toast-label: rgb(248, 250, 252);
+  --dsw-alias-bg-mask-1: rgba(0, 0, 0, 0.48);
+  --dsw-menu-surface-fill: rgba(34, 35, 39, 0.92);
+  --dsw-alias-scrollbar-bg-l1: rgba(255, 255, 255, 0.14);
+  --dsw-alias-scrollbar-hover-l1: rgba(255, 255, 255, 0.28);
+  --dsw-alias-scrollbar-bg-l2: rgba(255, 255, 255, 0.18);
+  --dsw-alias-scrollbar-hover-l2: rgba(255, 255, 255, 0.34);
+  --dsw-elevation-soft: 0 2px 12px rgba(0, 0, 0, 0.28), 0 0 0 0.5px var(--dsw-alias-border-l2);
+  --dsw-elevation-panel: 0 12px 34px rgba(0, 0, 0, 0.48), 0 0 0 0.5px var(--dsw-alias-border-l2);
+  --dsw-elevation-prominent: 0 22px 54px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.36), 0 0 0 0.5px var(--dsw-alias-border-l3);
 
-  --macaron-blue: rgba(138, 180, 248, 0.08);
-  --macaron-green: rgba(129, 201, 149, 0.08);
-  --macaron-purple: rgba(197, 138, 249, 0.08);
-  --macaron-yellow: rgba(253, 214, 99, 0.08);
+  --color-surface: var(--dsw-alias-bg-base);
+  --color-surface-bright: var(--dsw-alias-bg-layer-1);
+  --color-surface-container: var(--dsw-alias-bg-layer-2);
+  --color-surface-container-high: var(--dsw-alias-bg-layer-3);
+  --color-outline: var(--dsw-alias-border-l2);
+  --color-outline-variant: var(--dsw-alias-border-l3);
+
+  --paper: var(--dsw-specific-sidebar-fill);
+  --ink: var(--dsw-alias-label-primary);
+  --muted: var(--dsw-alias-label-tertiary);
+  --panel: var(--dsw-alias-bg-base);
+  --panel-strong: var(--dsw-alias-bg-layer-1);
+  --panel-soft: var(--dsw-alias-bg-layer-2);
+  --line: var(--dsw-alias-border-l2);
+  --accent: var(--dsw-static-deepseek-400);
+  --accent-strong: #d3e3fd;
+  --accent-soft: rgba(122, 170, 255, 0.16);
+  --shadow-elevation-1: 0 1px 3px 0 rgba(0, 0, 0, 0.34);
+  --shadow-elevation-2: 0 4px 12px -1px rgba(0, 0, 0, 0.44);
+  --shadow-elevation-3: 0 14px 32px rgba(0, 0, 0, 0.52);
+
+  --dsh-bg-canvas: var(--dsw-specific-sidebar-fill);
+  --dsh-bg-surface: rgb(27, 28, 31);
+  --dsh-bg-elevated: rgb(37, 38, 43);
+  --dsh-bg-subtle: rgba(255, 255, 255, 0.045);
+  --dsh-bg-hover: var(--dsw-alias-interactive-bg-hover);
+  --dsh-border-l1: var(--dsw-alias-border-l1);
+  --dsh-border-l2: var(--dsw-alias-border-l2);
+  --dsh-label-primary: var(--dsw-alias-label-primary);
+  --dsh-label-secondary: var(--dsw-alias-label-secondary);
+  --dsh-label-tertiary: var(--dsw-alias-label-tertiary);
+  --dsh-accent-soft: rgba(122, 170, 255, 0.16);
+  --dsh-success: #4ade80;
+  --dsh-warning: #fbbf24;
+  --dsh-danger: #f87171;
+
+  --macaron-blue: rgba(122, 170, 255, 0.10);
+  --macaron-green: rgba(74, 222, 128, 0.10);
+  --macaron-purple: rgba(197, 138, 249, 0.10);
+  --macaron-yellow: rgba(251, 191, 36, 0.10);
+
+  --ui-popup-bg: rgb(32, 33, 37);
+  --ui-popup-border: rgba(255, 255, 255, 0.11);
+  --ui-popup-shadow: 0 18px 44px rgba(0, 0, 0, 0.54), 0 4px 12px rgba(0, 0, 0, 0.30);
+  --ui-popup-hover: rgba(255, 255, 255, 0.08);
+  --ui-popup-active: rgba(122, 170, 255, 0.18);
+  --ui-popup-divider: rgba(255, 255, 255, 0.08);
+  --ui-popup-danger: #f87171;
+  --ui-popup-danger-hover: rgba(248, 113, 113, 0.14);
+  --ui-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23babfc8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Progressive continuous superellipse corner curvature (DSH corner-shape.css & VCPChat PR) */
+@supports (corner-shape: superellipse(1.5)) {
+  :root {
+    --dsw-corner-shape: superellipse(1.5);
+  }
+
+  *,
+  *::before,
+  *::after {
+    corner-shape: var(--dsw-corner-shape);
+  }
+
+  /* Opt circular orbs & full-pill capsules back into true round ends */
+  .v3-subject-capsule,
+  .v3-subject-orb,
+  .v3-vault-tabs,
+  .v3-vault-tab,
+  .v3-sidebar-harness-pill,
+  .v3-sidebar-user-btn,
+  .dsh-stage-switch,
+  .dsh-stage-switch__btn,
+  #sendMessageBtn,
+  #dshCommandLauncherBtn,
+  #dshScrollBottomBtn,
+  .avatar,
+  .chat-avatar,
+  .titlebar-cmd-pill,
+  .badge,
+  .studio-due-badge {
+    corner-shape: round;
+  }
 }

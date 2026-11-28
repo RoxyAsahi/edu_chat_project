@@ -182,3 +182,18 @@ test('viewer windows follow the latest main window getter and clean up child ref
     assert.equal(harness.openChildWindows[0], secondViewer);
     assert.equal(nextMainWindow.focusCalls, 1);
 });
+
+test('open-image-viewer forwards dark theme to window background and viewer URL', async () => {
+    const harness = loadFileDialogHandlers();
+    const openImageViewer = harness.onHandlers.get('open-image-viewer');
+
+    await openImageViewer(null, {
+        src: 'file:///tmp/diagram.png',
+        title: 'Dark Diagram',
+        theme: 'dark',
+    });
+
+    assert.equal(harness.browserWindows.length, 1);
+    assert.equal(harness.browserWindows[0].options.backgroundColor, '#121316');
+    assert.match(harness.browserWindows[0].loadedUrl, /[?&]theme=dark(?:&|$)/);
+});

@@ -207,10 +207,49 @@ function createSessionCatalog(ops) {
         deleteStudyLogEntry: query((payload) => ops.invoke('delete-study-log-entry', payload)),
         deleteStudyDiaryWallCard: query((payload) => ops.invoke('delete-study-diary-wall-card', payload)),
         searchStudyMemory: query((payload) => ops.invoke('search-study-memory', payload)),
+        getStudyLearnerProfile: query((payload) => ops.invoke('study-memory:get-profile', payload)),
+        saveStudyLearnerProfile: query((payload) => ops.invoke('study-memory:save-profile', payload)),
+        patchStudyLearnerProfile: query((payload) => ops.invoke('study-memory:patch-profile', payload)),
+        setStudyMemoryLifecycle: query((payload) => ops.invoke('study-memory:set-lifecycle', payload)),
+        getStudyNeuralGraph: query((payload) => ops.invoke('study-memory:get-neural-graph', payload)),
+        runStudyDreamConsolidation: query((payload) => ops.invoke('study-memory:dream-run', payload)),
+        listStudyDreamProposals: query((payload) => ops.invoke('study-memory:dream-list', payload)),
+        approveStudyDreamProposal: query((payload) => ops.invoke('study-memory:dream-approve', payload)),
+        rejectStudyDreamProposal: query((payload) => ops.invoke('study-memory:dream-reject', payload)),
+        queryStudyTopicMemo: query((payload) => ops.invoke('study-memory:topic-memo', payload)),
         onAddFileToInput: subscription(ops.subscribe('add-file-to-input', (_event, filePath) => filePath)),
         watcherStart: query((filePath, agentId, topicId) => ops.invoke('watcher:start', filePath, agentId, topicId)),
         watcherStop: query(() => ops.invoke('watcher:stop')),
         onHistoryFileUpdated: subscription(ops.subscribe('watcher:history-updated', (_event, data) => data)),
+        dshGetStatus: query((params) => ops.invoke('dsh:get-status', params)),
+        dshGetTopicQuest: query((params) => ops.invoke('dsh:get-topic-quest', params)),
+        dshCompileTopicQuest: query((params) => ops.invoke('dsh:compile-topic-quest', params)),
+        dshStartQuestNode: query((params) => ops.invoke('dsh:start-quest-node', params)),
+        dshSubmitQuestAnswer: query((params) => ops.invoke('dsh:submit-quest-answer', params)),
+        dshRecordLabTelemetry: query((params) => ops.invoke('dsh:record-lab-telemetry', params)),
+        dshRequestSocraticHint: query((params) => ops.invoke('dsh:request-socratic-hint', params)),
+        dshGetFsrsDashboard: query((params) => ops.invoke('dsh:get-fsrs-dashboard', params)),
+        dshReviewFsrsCard: query((params) => ops.invoke('dsh:review-fsrs-card', params)),
+        dshRankCognitiveMemory: query((params) => ops.invoke('dsh:rank-cognitive-memory', params)),
+        dshForkTopicSession: query((params) => ops.invoke('dsh:fork-topic-session', params)),
+        dshExportExperimentJsonl: query((params) => ops.invoke('dsh:export-experiment-jsonl', params)),
+        dshListPlugins: query(() => ops.invoke('dsh:list-plugins')),
+        dshTogglePlugin: query((params) => ops.invoke('dsh:toggle-plugin', params)),
+        dshProbeVcpBridge: query((params) => ops.invoke('dsh:probe-vcp-bridge', params)),
+        dshWaveRecall: query((params) => ops.invoke('dsh:wave-recall', params)),
+        dshGetGoal: query((params) => ops.invoke('dsh:goal-get', params)),
+        dshSetGoal: query((params) => ops.invoke('dsh:goal-set', params)),
+        dshEditGoal: query((params) => ops.invoke('dsh:goal-edit', params)),
+        dshPauseGoal: query((params) => ops.invoke('dsh:goal-pause', params)),
+        dshResumeGoal: query((params) => ops.invoke('dsh:goal-resume', params)),
+        dshClearGoal: query((params) => ops.invoke('dsh:goal-clear', params)),
+        dshGetContextMetrics: query((params) => ops.invoke('dsh:get-context-metrics', params)),
+        dshAnswerUserQuestion: query((params) => ops.invoke('dsh:answer-user-question', params)),
+        dshCompactSession: query((params) => ops.invoke('dsh:compact-session', params)),
+        dshGetPlanMode: query((params) => ops.invoke('dsh:plan-mode-get', params)),
+        dshSetPlanMode: query((params) => ops.invoke('dsh:plan-mode-set', params)),
+        dshGetTodos: query((params) => ops.invoke('dsh:todos-get', params)),
+        dshGetSessionTrajectory: query((params) => ops.invoke('dsh:get-session-trajectory', params)),
     };
 }
 
@@ -250,11 +289,64 @@ function createContentCatalog(ops) {
     };
 }
 
+function createDeskpetMainCatalog(ops) {
+    return {
+        deskpetGetStatus: query(() => ops.invoke('deskpet:get-status')),
+        deskpetOpen: query(() => ops.invoke('deskpet:open')),
+        deskpetHide: query(() => ops.invoke('deskpet:hide')),
+        deskpetClose: query(() => ops.invoke('deskpet:close')),
+        deskpetToggle: query(() => ops.invoke('deskpet:toggle')),
+        deskpetTalk: query(() => ops.invoke('deskpet:talk')),
+        deskpetUpdatePrefs: query((patch) => ops.invoke('deskpet:update-prefs', patch)),
+        deskpetSetOutfit: query((payload) => ops.invoke('deskpet:set-outfit', payload)),
+        deskpetListOutfits: query(() => ops.invoke('deskpet:list-outfits')),
+        deskpetImportOutfit: query((payload) => ops.invoke('deskpet:import-outfit', payload)),
+        deskpetDeleteOutfit: query((outfitId) => ops.invoke('deskpet:delete-outfit', outfitId)),
+        deskpetSyncContext: query((ctx) => ops.invoke('deskpet:sync-context', ctx)),
+        deskpetNotifyBubble: query((payload) => ops.invoke('deskpet:notify-bubble', payload)),
+        onDeskpetStatusChanged: subscription(ops.subscribe('deskpet:status-changed', (_event, status) => status)),
+        onDeskpetSendMessage: subscription(ops.subscribe('deskpet:send-message', (_event, payload) => payload)),
+        onDeskpetOpenSettings: subscription(ops.subscribe('deskpet:open-settings', (_event, payload) => payload)),
+        onDeskpetInterruptStream: subscription(ops.subscribe('deskpet:interrupt-stream', () => undefined)),
+    };
+}
+
+function createDeskpetWindowCatalog(ops) {
+    return {
+        init: query(() => ops.invoke('deskpet:window-init')),
+        sendMessage: query((payload) => ops.invoke('deskpet:send-message', payload)),
+        reportHit: command((hit) => ops.send('deskpet:hit', Boolean(hit))),
+        setInteractive: command((interactive) => ops.send('deskpet:interactive', Boolean(interactive))),
+        dragStart: command((origin) => ops.send('deskpet:drag-start', origin)),
+        dragEnd: command((report) => ops.send('deskpet:drag-end', report)),
+        wheelResize: command((deltaY) => ops.send('deskpet:wheel-resize', deltaY)),
+        reportFigure: command((report) => ops.send('deskpet:report-figure', report)),
+        requestWalk: command((figure) => ops.send('deskpet:request-walk', figure)),
+        stopWalk: command(() => ops.send('deskpet:stop-walk')),
+        openContextMenu: command(() => ops.send('deskpet:context-menu')),
+        focusMain: command(() => ops.send('deskpet:focus-main')),
+        openSettings: command(() => ops.send('deskpet:open-settings-request')),
+        interruptStream: command(() => ops.send('deskpet:interrupt-stream')),
+        onCursor: subscription(ops.subscribe('deskpet:cursor', (_event, payload) => payload)),
+        onPrefs: subscription(ops.subscribe('deskpet:prefs', (_event, prefs) => prefs)),
+        onOutfit: subscription(ops.subscribe('deskpet:outfit', (_event, payload) => payload)),
+        onContext: subscription(ops.subscribe('deskpet:context', (_event, ctx) => ctx)),
+        onStream: subscription(ops.subscribe('deskpet:stream', (_event, payload) => payload)),
+        onBubble: subscription(ops.subscribe('deskpet:bubble', (_event, payload) => payload)),
+        onWalk: subscription(ops.subscribe('deskpet:walk', (_event, payload) => payload)),
+        onLanded: subscription(ops.subscribe('deskpet:landed', () => undefined)),
+        onVisibility: subscription(ops.subscribe('deskpet:visibility', (_event, payload) => payload)),
+        onOpenComposer: subscription(ops.subscribe('deskpet:open-composer', (_event, payload) => payload)),
+    };
+}
+
 function createCatalog(ops) {
     return {
         ...createShellCatalog(ops),
         ...createSessionCatalog(ops),
         ...createContentCatalog(ops),
+        ...createDeskpetMainCatalog(ops),
+        ...createDeskpetWindowCatalog(ops),
     };
 }
 

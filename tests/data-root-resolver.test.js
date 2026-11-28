@@ -37,7 +37,7 @@ test('resolveOverrideRoot normalizes relative env overrides', () => {
 
 test('resolveDataRootPaths uses env override as canonical userData root', () => {
     const cwd = path.join('C:', 'Workspace', 'UniStudy');
-    const app = createAppStub(path.join('C:', 'Users', 'CHENXI', 'AppData', 'Roaming', 'UniStudy'));
+    const app = createAppStub(path.join('C:', 'Users', 'ContestUser', 'AppData', 'Roaming', 'UniStudy'));
 
     const paths = resolveDataRootPaths({
         app,
@@ -58,8 +58,8 @@ test('resolveDataRootPaths uses env override as canonical userData root', () => 
 });
 
 test('resolveDataRootPaths defaults to the contest AppData root when no override is provided', () => {
-    const defaultUserData = path.join('C:', 'Users', 'CHENXI', 'AppData', 'Roaming', 'UniStudy');
-    const appDataRoot = path.join('C:', 'Users', 'CHENXI', 'AppData', 'Roaming');
+    const defaultUserData = path.join('C:', 'Users', 'ContestUser', 'AppData', 'Roaming', 'UniStudy');
+    const appDataRoot = path.join('C:', 'Users', 'ContestUser', 'AppData', 'Roaming');
     const app = createAppStub(defaultUserData, null, appDataRoot);
 
     const paths = resolveDataRootPaths({
@@ -152,7 +152,7 @@ test('resolveDataRootPaths keeps env override ahead of portable sibling data roo
 });
 
 test('resolveInstalledContestRoot falls back beside userData when appData is unavailable', () => {
-    const defaultUserData = path.join('C:', 'Users', 'CHENXI', 'AppData', 'Roaming', 'UniStudy');
+    const defaultUserData = path.join('C:', 'Users', 'ContestUser', 'AppData', 'Roaming', 'UniStudy');
     const app = createAppStub(defaultUserData);
 
     assert.equal(

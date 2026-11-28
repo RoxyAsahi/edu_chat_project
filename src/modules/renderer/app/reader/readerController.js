@@ -1,4 +1,5 @@
 import {
+    buildInstantSourceGuide,
     buildReaderSelectionPayload,
     createInitialReaderState,
     getReaderLocatorLabel,
@@ -105,6 +106,7 @@ function createReaderController(deps = {}) {
     const syncKnowledgeBasePolling = deps.syncKnowledgeBasePolling || (() => {});
     const hideSourceFileTooltip = deps.hideSourceFileTooltip || (() => {});
     const onInjectSelection = deps.onInjectSelection || (() => {});
+    const onAskUnico = deps.onAskUnico || null;
     const patchDocumentGuideStateInSource = deps.patchDocumentGuideStateInSource || (() => {});
     const patchDocumentNameInSource = deps.patchDocumentNameInSource || (() => {});
     const getLeftReaderActiveTab = deps.getLeftReaderActiveTab || (() => store.getState().layout.leftReaderActiveTab);
@@ -118,6 +120,62 @@ function createReaderController(deps = {}) {
         : () => null;
     const NodeCtor = windowObj.Node || globalThis.Node;
     let activeReaderTitleRename = null;
+    let guideCollapsed = false;
+    let readerSearchQuery = '';
+    let readerSearchMatches = [];
+    let readerSearchIndex = -1;
+
+    function syncReaderSearchUi() {
+        const countEl = documentObj?.getElementById?.('workspaceReaderSearchCount');
+        const prevBtn = documentObj?.getElementById?.('workspaceReaderSearchPrevBtn');
+        const nextBtn = documentObj?.getElementById?.('workspaceReaderSearchNextBtn');
+        const hasQuery = Boolean(String(readerSearchQuery || '').trim());
+        if (countEl) {
+            countEl.textContent = hasQuery
+                ? (readerSearchMatches.length > 0 ? `${readerSearchIndex + 1}/${readerSearchMatches.length}` : '0')
+                : '';
+            countEl.classList.toggle('hidden', !hasQuery);
+        }
+        const showNav = hasQuery && readerSearchMatches.length > 1;
+        prevBtn?.classList.toggle('hidden', !showNav);
+        nextBtn?.classList.toggle('hidden', !showNav);
+    }
+
+    function applyReaderContentSearch(query, jumpDelta = 0) {
+        readerSearchQuery = String(query || '');
+        const needle = readerSearchQuery.trim().toLowerCase();
+        if (!el.readerContent) {
+            readerSearchMatches = [];
+            readerSearchIndex = -1;
+            syncReaderSearchUi();
+            return;
+        }
+        const blocks = Array.from(el.readerContent.querySelectorAll('.reader-paragraph, .reader-markdown-doc p, .reader-markdown-doc li, .reader-markdown-doc h1, .reader-markdown-doc h2, .reader-markdown-doc h3, .reader-markdown-doc blockquote'));
+        blocks.forEach((b) => {
+            b.classList.remove('reader-paragraph--search-hit', 'reader-paragraph--search-active');
+        });
+        if (!needle) {
+            readerSearchMatches = [];
+            readerSearchIndex = -1;
+            syncReaderSearchUi();
+            return;
+        }
+        readerSearchMatches = blocks.filter((b) => String(b.textContent || '').toLowerCase().includes(needle));
+        readerSearchMatches.forEach((b) => b.classList.add('reader-paragraph--search-hit'));
+        if (readerSearchMatches.length > 0) {
+            if (jumpDelta !== 0 && readerSearchIndex >= 0) {
+                readerSearchIndex = (readerSearchIndex + jumpDelta + readerSearchMatches.length) % readerSearchMatches.length;
+            } else {
+                readerSearchIndex = 0;
+            }
+            const active = readerSearchMatches[readerSearchIndex];
+            active?.classList.add('reader-paragraph--search-active');
+            active?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        } else {
+            readerSearchIndex = -1;
+        }
+        syncReaderSearchUi();
+    }
 
     function getReaderSlice() {
         return store.getState().reader;
@@ -296,7 +354,7 @@ function createReaderController(deps = {}) {
                 <div class="reader-guide-content__title">来源指南</div>
                 <div class="empty-list-state">
                     <strong>来源指南会显示在这里</strong>
-                    <span>从左侧“学习来源”打开资料后，系统会先生成一份学习导向的阅读指南。</span>
+                    <span>从右侧「资料库」打开资料后，系统会立即为你提炼结构目录、关键概念与推荐追问。</span>
                 </div>
             `;
         } else if (reader.guideStatus === 'processing' || reader.guideStatus === 'pending') {
@@ -310,38 +368,147 @@ function createReaderController(deps = {}) {
                     <div class="reader-guide-skeleton__card"></div>
                 </div>
             `;
-        } else if (reader.guideStatus === 'failed') {
-            el.readerGuideContent.innerHTML = `
-                <div class="reader-guide-content__title">来源指南</div>
-                <div class="empty-list-state reader-guide-empty">
-                    <strong>来源指南生成失败</strong>
-                    <span>${escapeHtml(reader.guideError || '暂时无法生成来源指南。')}</span>
-                </div>
-            `;
-        } else if (reader.guideMarkdown) {
-            const sanitized = renderReaderMarkdown(reader.guideMarkdown, renderMarkdownToSafeHtml, getMarkedInstance);
-            el.readerGuideContent.innerHTML = `
-                <div class="reader-guide-content__title">来源指南</div>
-                <article class="reader-guide-card">
-                    ${sanitized}
-                </article>
-            `;
-            enhanceReaderRenderedContent(el.readerGuideContent, windowObj);
         } else {
+            const instantGuide = buildInstantSourceGuide(reader);
+            const hasAiGuide = Boolean(String(reader.guideMarkdown || '').trim());
+            const aiSectionHtml = hasAiGuide
+                ? `<article class="reader-guide-card">${renderReaderMarkdown(reader.guideMarkdown, renderMarkdownToSafeHtml, getMarkedInstance)}</article>`
+                : (instantGuide.leadExcerpt
+                    ? `<p class="reader-instant-guide__lead">${escapeHtml(instantGuide.leadExcerpt)}${instantGuide.totalChars > 140 ? '…' : ''}</p>`
+                    : '');
+            const unitLabel = instantGuide.pageCount > 0
+                ? `${instantGuide.pageCount} 页`
+                : `${instantGuide.paragraphCount} 段`;
+            const outlineHtml = instantGuide.outline.length > 0
+                ? `
+                    <div class="reader-instant-guide__block">
+                        <div class="reader-instant-guide__label">章节跳读</div>
+                        <div class="reader-instant-guide__outline">
+                            ${instantGuide.outline.map((item, idx) => `
+                                <button type="button" class="reader-instant-outline-btn" data-reader-jump-index="${idx}">
+                                    <span class="reader-instant-outline-btn__idx">${idx + 1}</span>
+                                    <span>${escapeHtml(item.label)}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+                : '';
+            const termsHtml = instantGuide.keyTerms.length > 0
+                ? `
+                    <div class="reader-instant-guide__block">
+                        <div class="reader-instant-guide__label">核心概念（点按追问）</div>
+                        <div class="reader-instant-guide__terms">
+                            ${instantGuide.keyTerms.map((term) => `
+                                <button type="button" class="reader-instant-term-chip" data-reader-ask-term="${escapeHtml(term)}">${escapeHtml(term)}</button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+                : '';
+            const questionsHtml = instantGuide.suggestedQuestions.length > 0
+                ? `
+                    <div class="reader-instant-guide__block">
+                        <div class="reader-instant-guide__label">推荐追问 Unico</div>
+                        <div class="reader-instant-guide__questions">
+                            ${instantGuide.suggestedQuestions.map((q) => `
+                                <button type="button" class="reader-instant-question-btn" data-reader-ask-question="${escapeHtml(q)}">
+                                    <span>${escapeHtml(q)}</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+                : '';
+
             el.readerGuideContent.innerHTML = `
-                <div class="reader-guide-content__title">来源指南</div>
-                <div class="empty-list-state reader-guide-empty">
-                    <strong>来源指南尚未生成</strong>
-                    <span>系统会在你首次打开资料时异步生成一份学习指南；你也可以手动刷新重新生成。</span>
+                <div class="reader-guide-content__head">
+                    <div class="reader-guide-content__title">来源指南</div>
+                    <div class="reader-guide-content__head-right">
+                        <span class="reader-instant-guide__badge">${hasAiGuide ? 'AI 精读指南' : '即时离线导读'}</span>
+                        <button type="button" class="reader-instant-collapse-btn" data-reader-toggle-guide="true" aria-expanded="${guideCollapsed ? 'false' : 'true'}">${guideCollapsed ? '展开' : '收起'}</button>
+                    </div>
+                </div>
+                <div class="reader-instant-guide__kpis">
+                    <span>约 ${instantGuide.totalChars} 字</span>
+                    <span>精读 ${instantGuide.readingMinutes} 分钟</span>
+                    <span>${escapeHtml(unitLabel)}</span>
+                </div>
+                <div class="reader-instant-guide__body ${guideCollapsed ? 'hidden' : ''}">
+                    ${aiSectionHtml}
+                    ${outlineHtml}
+                    ${termsHtml}
+                    ${questionsHtml}
                 </div>
             `;
+
+            el.readerGuideContent.querySelector('[data-reader-toggle-guide]')?.addEventListener('click', () => {
+                guideCollapsed = !guideCollapsed;
+                renderReaderPanel();
+            });
+
+            el.readerGuideContent.querySelectorAll('[data-reader-jump-index]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.readerJumpIndex);
+                    const target = instantGuide.outline[idx];
+                    if (!target) return;
+                    setLeftReaderTab('content');
+                    scheduleFrame(() => {
+                        scrollReaderToLocator({
+                            pageNumber: target.pageNumber,
+                            paragraphIndex: target.paragraphIndex,
+                            sectionTitle: target.sectionTitle,
+                        });
+                    });
+                });
+            });
+            el.readerGuideContent.querySelectorAll('[data-reader-ask-term]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const term = btn.dataset.readerAskTerm || '';
+                    if (!term) return;
+                    const prompt = `请结合《${instantGuide.documentName}》原文，帮我用通俗直观的方式讲清「${term}」，并举一个常考例子。`;
+                    if (typeof onAskUnico === 'function') {
+                        onAskUnico(prompt);
+                    } else {
+                        onInjectSelection({
+                            documentId: reader.documentId,
+                            documentName: reader.documentName,
+                            contentType: reader.contentType,
+                            selectionText: term,
+                            snippet: term,
+                            sourceType: 'reader-guide',
+                        });
+                    }
+                });
+            });
+            el.readerGuideContent.querySelectorAll('[data-reader-ask-question]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const prompt = btn.dataset.readerAskQuestion || '';
+                    if (!prompt) return;
+                    if (typeof onAskUnico === 'function') {
+                        onAskUnico(prompt);
+                    } else {
+                        onInjectSelection({
+                            documentId: reader.documentId,
+                            documentName: reader.documentName,
+                            contentType: reader.contentType,
+                            selectionText: prompt,
+                            snippet: prompt,
+                            sourceType: 'reader-guide',
+                        });
+                    }
+                });
+            });
+            enhanceReaderRenderedContent(el.readerGuideContent, windowObj);
+            windowObj?.unistudyLucideIcons?.render?.(el.readerGuideContent);
         }
 
         if (!reader.documentId || !reader.view) {
             el.readerContent.innerHTML = `
                 <div class="empty-list-state">
                     <strong>原文阅读区已就绪</strong>
-                    <span>从左侧“学习来源”打开 PDF、DOCX 或文本资料后，这里会显示可定位的原文内容。</span>
+                    <span>从右侧「资料库」打开 PDF、DOCX 或文本资料后，这里会显示可定位的原文内容。</span>
                 </div>
             `;
             return;
@@ -449,8 +616,27 @@ function createReaderController(deps = {}) {
             const allSectionNodes = Array.from(el.readerContent.querySelectorAll('[data-reader-section-title]'));
             target = allSectionNodes.find((node) => node.dataset.readerSectionTitle === locator.sectionTitle) || null;
         }
+        if (!target && el.readerContent.classList?.contains?.('reader-content--markdown')) {
+            const mdBlocks = Array.from(el.readerContent.querySelectorAll('.reader-markdown-doc p, .reader-markdown-doc li, .reader-markdown-doc blockquote, .reader-markdown-doc h2, .reader-markdown-doc h3'));
+            const needle = String(locator.snippet || locator.selectionText || '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 24)
+                .toLowerCase();
+            if (needle) {
+                target = mdBlocks.find((node) => String(node.textContent || '').replace(/\s+/g, ' ').toLowerCase().includes(needle)) || null;
+            }
+            if (!target && paragraphIndex && mdBlocks.length > 0) {
+                target = mdBlocks[Math.max(0, Math.min(mdBlocks.length - 1, paragraphIndex - 1))] || null;
+            }
+        }
 
         if (target) {
+            el.readerContent.querySelectorAll('.reader-paragraph--citation-flash').forEach((node) => {
+                node.classList.remove('reader-paragraph--citation-flash');
+            });
+            target.classList?.add?.('reader-paragraph--active');
+            target.classList?.add?.('reader-paragraph--citation-flash');
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     }
@@ -828,9 +1014,35 @@ function createReaderController(deps = {}) {
 
     function bindEvents() {
         el.workspaceReaderBackBtn?.addEventListener('click', () => {
+            readerSearchQuery = '';
+            readerSearchMatches = [];
+            readerSearchIndex = -1;
+            const searchInput = documentObj?.getElementById?.('workspaceReaderSearchInput');
+            if (searchInput) searchInput.value = '';
+            syncReaderSearchUi();
             setLeftSidebarMode('source-list');
             setLeftReaderTab('guide');
             renderTopicKnowledgeBaseFiles();
+        });
+        const readerSearchInput = documentObj?.getElementById?.('workspaceReaderSearchInput');
+        readerSearchInput?.addEventListener('input', () => {
+            applyReaderContentSearch(readerSearchInput.value, 0);
+        });
+        readerSearchInput?.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+                ev.preventDefault();
+                applyReaderContentSearch(readerSearchInput.value, ev.shiftKey ? -1 : 1);
+            } else if (ev.key === 'Escape') {
+                readerSearchInput.value = '';
+                applyReaderContentSearch('', 0);
+                readerSearchInput.blur();
+            }
+        });
+        documentObj?.getElementById?.('workspaceReaderSearchPrevBtn')?.addEventListener('click', () => {
+            applyReaderContentSearch(readerSearchQuery, -1);
+        });
+        documentObj?.getElementById?.('workspaceReaderSearchNextBtn')?.addEventListener('click', () => {
+            applyReaderContentSearch(readerSearchQuery, 1);
         });
         el.leftReaderGuideTabBtn?.addEventListener('click', () => setLeftReaderTab('guide'));
         el.leftReaderContentTabBtn?.addEventListener('click', () => setLeftReaderTab('content'));

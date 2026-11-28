@@ -1,0 +1,83 @@
+# src/modules/renderer/app 模块知识库（前端业务控制器总图与 7-Slice Store）
+
+## 概览
+
+`src/modules/renderer/app/` 是主工作台全部前端业务控制器的总目录（共 22 个子目录 + `bootstrap.js`）。本知识库直接治理 `app/bootstrap.js` 与 16 个轻量/中型业务子目录，并为 6 个大型复合子目录（`artifacts/`、`composer/`、`diaryWall/`、`dshLearning/`、`notes/`、`source/`）提供子级 `AGENTS.md` 路由。
+
+## 7-Slice 状态中心与单一写归属矩阵
+
+`src/modules/renderer/app/store/appStore.js` 将全局 UI 状态划分为 7 个独立切片，**每个切片有唯一写入归属控制器**（受 `docs/renderer-architecture-baseline.md` 与 `tests/renderer-architecture-guardrails.test.js` 保护）：
+
+| Slice 名称 | 唯一写归属控制器 | 职责 |
+|------------|------------------|------|
+| `settings` | `settings/settingsController.js` | 全局配置、模型服务、主动记忆开关、主题与 Prompt 偏好 |
+| `layout` | `layout/layoutController.js` | 左/右栏宽、左栏上下高度、右栏折叠与窄屏 Tab |
+| `session` | `workspace/workspaceController.js` | 当前 Agent/Topic、话题列表、历史消息、未读数与锁定态 |
+| `source` | `source/sourceController.js` | 资料书架知识库、文档列表与当前话题已选资料 |
+| `reader` | `reader/readerController.js` | 资料阅读器当前文档、导读/原文 Tab 与引用定位高亮 |
+| `notes` | `notes/notesController.js` + `flashcards/flashcardController.js` | 笔记列表、筛选、编辑与闪卡复习状态 |
+| `composer` | `composer/composerController.js` | 待发附件、流式请求状态、当前发送锁与编辑态 |
+
+## 快速定位
+
+### 启动装配与核心基础子目录（由本知识库直接治理）
+
+| 文件 | 子目录 | 职责 |
+|------|--------|------|
+| `src/modules/renderer/app/bootstrap.js` | `app/` | 渲染层启动引导：初始化 Marked、加载设置与主题、拉起工作区/桌宠桥/事件绑定 |
+| `src/modules/renderer/app/store/appStore.js` | `store/` | 7-Slice 轻量发布-订阅状态容器与 `createInitialAppState()` |
+| `src/modules/renderer/app/dom/collectRootElements.js` | `dom/` | 集中采集 `index.html` 全部核心 DOM 节点引用表（`el`） |
+| `src/modules/renderer/app/dom/positionFloatingElement.js` | `dom/` | 悬浮菜单/气泡视口边界防溢出定位工具 |
+| `src/modules/renderer/app/runtime/rendererRuntimeHelpers.js` | `runtime/` | Marked 初始化、Markdown 片段安全渲染器、Prompt 文本提取与 Topic 归一化 |
+| `src/modules/renderer/app/workspace/workspaceController.js` | `workspace/` | Agent 学科空间与 Topic 话题切换、历史局部 diff 同步、话题 CRUD 与导出 |
+| `src/modules/renderer/app/workspace/workspaceOverview.js` | `workspace/` | 首页学科总览卡片与收藏视图 HTML 构建 |
+| `src/modules/renderer/app/workspace/subjectEmoji.js` | `workspace/` | 学科名称到默认图标/表情映射 |
+| `src/modules/renderer/app/layout/layoutController.js` | `layout/` | 左右栏拖拽调宽、左栏拖拽调高、右栏折叠与持久化 |
+| `src/modules/renderer/app/layout/mobileWorkspaceController.js` | `layout/` | 窄屏/分屏（`<= 920px`）三栏 Tab 切换控制 |
+| `src/modules/renderer/app/settings/settingsController.js` | `settings/` | 设置面板全套表单绑定（模型服务、主动记忆开关、Prompt、渲染偏好、桌宠换装） |
+| `src/modules/renderer/app/chat/chatSearchController.js` | `chat/` | 话题内搜索栏与跨话题全文检索交互控制 |
+| `src/modules/renderer/app/chat/chatSearchUtils.js` | `chat/` | 纯函数文本提取、命中片段摘要、计数与 DOM 文本节点高亮 |
+| `src/modules/renderer/app/deskpet/deskpetMainBridge.js` | `deskpet/` | 主窗口与桌宠窗口的事件同步桥（上下文切换、消息代发、中断流与打开设置） |
+| `src/modules/renderer/app/dynamicIsland/dynamicIslandController.js` | `dynamicIsland/` | 顶部灵动岛实时状态提示（思考、检索、工具、保存、错误反馈） |
+| `src/modules/renderer/app/flashcards/flashcardController.js` | `flashcards/` | 闪卡翻转学习、掌握度标记与生成控制 |
+| `src/modules/renderer/app/flashcards/flashcardUtils.js` | `flashcards/` | 闪卡解析、清洗与队列工具（纯逻辑） |
+| `src/modules/renderer/app/quiz/quizUtils.js` | `quiz/` | 选择题解析、判题、错题汇总与格式化（纯逻辑） |
+| `src/modules/renderer/app/followUps/followUpController.js` | `followUps/` | 对话结束后推荐追问生成与点击发送 |
+| `src/modules/renderer/app/logs/logsController.js` | `logs/` | 学习日志浏览、按天筛选与条目详情查看 |
+| `src/modules/renderer/app/reader/readerController.js` | `reader/` | 右侧资料阅读器与书架独立阅读器（导读/原文/图片转写/引用滚动） |
+| `src/modules/renderer/app/reader/readerUtils.js` | `reader/` | 阅读器初始状态、段落索引与高亮辅助（纯逻辑） |
+| `src/modules/renderer/app/shelf/shelfController.js` | `shelf/` | 全屏资料书架总览、分组筛选、导入拖拽与加入当前话题 |
+| `src/modules/renderer/app/topicTitles/topicTitleController.js` | `topicTitles/` | 首轮对话后自动生成话题标题的触发与防重控制 |
+
+### 独立治理的 6 大复合功能子目录
+
+| 子目录 | 模块知识库 | 说明 |
+|--------|------------|------|
+| `src/modules/renderer/app/artifacts/` | [artifacts/AGENTS.md](./artifacts/AGENTS.md) | 产出物画布与多模态学习视图（14 个文件） |
+| `src/modules/renderer/app/composer/` | [composer/AGENTS.md](./composer/AGENTS.md) | 输入区、斜杠/提及触发与学习模式（5 个文件） |
+| `src/modules/renderer/app/diaryWall/` | [diaryWall/AGENTS.md](./diaryWall/AGENTS.md) | AI 主动记忆中心前端：学情档案、关联图谱、课后整理、日记墙（3 个文件） |
+| `src/modules/renderer/app/dshLearning/` | [dshLearning/AGENTS.md](./dshLearning/AGENTS.md) | DSH 互动学习工作台、命令面板与 STEM 实验室（6 个文件） |
+| `src/modules/renderer/app/notes/` | [notes/AGENTS.md](./notes/AGENTS.md) | 笔记库面板、卡片 DOM 与分析操作（4 个文件） |
+| `src/modules/renderer/app/source/` | [source/AGENTS.md](./source/AGENTS.md) | 资料书架与话题资料绑定四层模块（4 个文件） |
+
+## 核心契约
+
+- 所有控制器采用工厂函数依赖注入（`createXxxController({ store, el, chatAPI, ui, ... })`），严禁直接硬编码全局 `window.chatAPI` 以外的私有全局对象，确保纯 Node 逻辑测试可传入 mock 依赖。
+- 历史文件变更同步（`workspaceController.js`）必须优先按 `message.id` 做局部 diff 更新，且当目标消息正在流式输出或处于编辑态时严禁覆写。
+
+## 约定与不变量
+
+- 已退役兼容路径（`storeView.js`、`createStoreView(...)`、`FLAT_STATE_PROPERTY_PATHS`）严禁回流（受 `tests/renderer-architecture-guardrails.test.js` 强校验）。
+- 新增前端表单/视图 DOM ID 时，统一在 `collectRootElements.js` 注册并在对应控制器读取，不要四处散落重复的 `document.getElementById`。
+
+## 反模式
+
+- 不要让一个控制器跨界直接修改另一个控制器归属的 store slice。
+- 不要在纯逻辑辅助模块（`*Utils.js` / `*Model.js`）直接读写 `document` 或 `window`，保持纯函数以供 `tests/renderer-*.test.js` 直接单测。
+- 不要在未同步 `settingsSchema.js` 默认值的情况下单独在 `settingsController.js` 新增设置键。
+
+## 验证
+
+```bash
+npm run test:renderer:logic
+```

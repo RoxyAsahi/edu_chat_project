@@ -1,33 +1,17 @@
-const { requestEmbeddings, cosineSimilarity, resolveRetrievalConfig } = require('../knowledge-base/embeddings');
-const { requestRerank, resolveRerankConfig } = require('../knowledge-base/rerank');
+'use strict';
+
+const {
+    runCognitiveRecall,
+    buildNeuralGraphSnapshot,
+    estimateFsrsRetrievability,
+} = require('./cognitiveRecallEngine');
+const {
+    buildMemoryTrayContent,
+} = require('./memoryThinkingTray');
 
 function sanitizeText(value, fallback = '') {
     const normalized = typeof value === 'string' ? value.trim() : '';
     return normalized || fallback;
-}
-
-function tokenize(value) {
-    const source = String(value || '').toLowerCase();
-    const latinTokens = source.match(/[a-z0-9_]+/g) || [];
-    const cjkTokens = source.match(/[\u4e00-\u9fa5]/g) || [];
-    return [...latinTokens, ...cjkTokens];
-}
-
-function lexicalScore(query, candidate) {
-    const queryTokens = tokenize(query);
-    const candidateTokens = new Set(tokenize(candidate));
-    if (queryTokens.length === 0 || candidateTokens.size === 0) {
-        return 0;
-    }
-
-    let hitCount = 0;
-    queryTokens.forEach((token) => {
-        if (candidateTokens.has(token)) {
-            hitCount += 1;
-        }
-    });
-
-    return hitCount / queryTokens.length;
 }
 
 function buildDiarySnippet(markdown = '', limit = 280) {
@@ -42,58 +26,6 @@ function buildDiarySnippet(markdown = '', limit = 280) {
     }
 
     return `${plain.slice(0, limit).trim()}...`;
-}
-
-async function computeSemanticScores(settings, query, items) {
-    try {
-        const vectors = await requestEmbeddings(settings, [
-            query,
-            ...items.map((item) => item.text),
-        ]);
-
-        const queryVector = vectors[0];
-        return items.map((item, index) => ({
-            ...item,
-            score: cosineSimilarity(queryVector, vectors[index + 1]),
-            scoreSource: 'embedding',
-        }));
-    } catch (_error) {
-        return items.map((item) => ({
-            ...item,
-            score: lexicalScore(query, item.text),
-            scoreSource: 'lexical',
-        }));
-    }
-}
-
-async function rerankCandidates(settings, query, candidates) {
-    const rerankConfig = resolveRerankConfig(settings);
-    if (rerankConfig.useRerank !== true || candidates.length === 0) {
-        return candidates;
-    }
-
-    try {
-        const reranked = await requestRerank(
-            settings,
-            query,
-            candidates.map((candidate) => candidate.text)
-        );
-
-        const scoreMap = new Map();
-        reranked.forEach((item) => {
-            scoreMap.set(item.index, item.relevanceScore);
-        });
-
-        return candidates
-            .map((candidate, index) => ({
-                ...candidate,
-                score: scoreMap.has(index) ? scoreMap.get(index) : candidate.score,
-                scoreSource: scoreMap.has(index) ? 'rerank' : candidate.scoreSource,
-            }))
-            .sort((left, right) => Number(right.score || 0) - Number(left.score || 0));
-    } catch (_error) {
-        return candidates;
-    }
 }
 
 function buildMemoryBlock(refs = []) {
@@ -111,9 +43,14 @@ function buildMemoryBlock(refs = []) {
             : ref.scope === 'public'
                 ? 'shared public notebook'
                 : 'same agent fallback';
+        const kindTag = ref.memoryKind === 'misconception'
+            ? (ref.lifecycleStatus === 'resolved' ? ' [已攻克误区]' : ' [活跃易错点]')
+            : ref.memoryKind === 'insight'
+                ? ' [跨话题洞察]'
+                : '';
         lines.push(
             '',
-            `[${index + 1}] ${ref.dateKey} | ${scopeLabel} | [${ref.notebookName || '默认'}]`,
+            `[${index + 1}] ${ref.dateKey} | ${scopeLabel} | [${ref.notebookName || '默认'}]${kindTag}`,
             ref.snippet,
         );
     });
@@ -127,41 +64,69 @@ function buildMemoryBlock(refs = []) {
 }
 
 function createStudyMemoryService(options = {}) {
+    const dataRoot = options.dataRoot || '';
     const settingsManager = options.settingsManager;
     const diaryProjector = options.diaryProjector;
     const studyLogStore = options.studyLogStore;
+    let fsrsProvider = typeof options.getFsrsCards === 'function' ? options.getFsrsCards : null;
+
+    function setFsrsProvider(fn) {
+        fsrsProvider = typeof fn === 'function' ? fn : null;
+    }
 
     async function readSettings() {
         if (!settingsManager || typeof settingsManager.readSettings !== 'function') {
             return {};
         }
-
         return settingsManager.readSettings().catch(() => ({}));
     }
 
-    async function scoreDiaryDays(settings, query, items, limit) {
-        if (items.length === 0) {
+    async function loadFsrsCards() {
+        if (!fsrsProvider) return [];
+        try {
+            const cards = await fsrsProvider();
+            return Array.isArray(cards) ? cards : [];
+        } catch (_err) {
             return [];
         }
-
-        const candidates = await computeSemanticScores(settings, query, items);
-        const retrievalConfig = resolveRetrievalConfig(settings, {
-            topK: limit,
-            scoreThreshold: 0,
-        });
-        const rerankConfig = resolveRerankConfig(settings);
-        const shortlisted = candidates
-            .sort((left, right) => Number(right.score || 0) - Number(left.score || 0))
-            .slice(0, Math.max(retrievalConfig.topK, rerankConfig.candidateTopK));
-
-        const reranked = await rerankCandidates(settings, query, shortlisted);
-        return reranked
-            .filter((candidate) => Number(candidate.score || 0) > 0)
-            .slice(0, limit);
     }
 
-    function mapDiaryCandidates(items = [], scope) {
-        return items.map((item) => ({
+    function mapEntryCandidate(entry, scope) {
+        return {
+            id: entry.id,
+            entryId: entry.id,
+            scope,
+            diaryId: entry.diaryId || `study_diary_${entry.notebookId || 'default'}_${entry.dateKey || ''}`,
+            notebookId: entry.notebookId || 'default',
+            notebookName: entry.notebookName || '默认',
+            agentId: entry.agentId || '',
+            topicId: entry.topicId || '',
+            topicNameSnapshot: entry.topicNameSnapshot || '',
+            dateKey: entry.dateKey || '',
+            title: entry.topicNameSnapshot || entry.subjectSignature || entry.notebookName || '学习记忆',
+            contentMarkdown: entry.contentMarkdown || '',
+            content: entry.contentMarkdown || '',
+            tags: Array.isArray(entry.tags) ? entry.tags : [],
+            anchors: Array.isArray(entry.anchors) ? entry.anchors : [],
+            memoryKind: entry.memoryKind || 'episode',
+            lifecycle: entry.lifecycle || { status: 'active' },
+            links: entry.links || {},
+            createdAt: Number(entry.createdAt || 0),
+            updatedAt: Number(entry.updatedAt || entry.createdAt || 0),
+            recallCount: Number(entry.recallCount || 0),
+            entryIds: [entry.id],
+            entryRefs: [{
+                agentId: entry.agentId || '',
+                topicId: entry.topicId || '',
+                entryId: entry.id,
+            }],
+        };
+    }
+
+    function mapDiaryCandidate(item, scope) {
+        return {
+            id: item.id,
+            entryId: '',
             scope,
             diaryId: item.id,
             notebookId: item.notebookId,
@@ -169,97 +134,227 @@ function createStudyMemoryService(options = {}) {
             agentId: Array.isArray(item.agentIds) && item.agentIds.length === 1 ? item.agentIds[0] : '',
             topicId: Array.isArray(item.topicIds) && item.topicIds.length === 1 ? item.topicIds[0] : '',
             dateKey: item.dateKey,
+            title: item.notebookName || '学习日记',
+            contentMarkdown: item.viewContentMarkdown || item.contentMarkdown || '',
+            content: item.viewContentMarkdown || item.contentMarkdown || '',
+            tags: Array.isArray(item.tags) ? item.tags : [],
+            anchors: [],
+            memoryKind: 'episode',
+            lifecycle: { status: 'active' },
+            links: {},
+            createdAt: Number(item.updatedAt || Date.now()),
+            updatedAt: Number(item.updatedAt || Date.now()),
             entryIds: item.matchedEntryIds || item.entryIds || [],
             entryRefs: item.matchedEntryRefs || item.entryRefs || [],
-            text: item.viewContentMarkdown || item.contentMarkdown || '',
-        }));
+        };
     }
 
-    async function searchStudyMemory(options = {}) {
-        const agentId = sanitizeText(options.agentId);
-        const topicId = sanitizeText(options.topicId);
-        const query = sanitizeText(options.query);
-        const topK = Math.max(1, Number(options.topK || 4));
-        const fallbackTopK = Math.max(1, Number(options.fallbackTopK || 2));
-        if (!agentId || !query) {
+    async function collectScopedRecords({ agentId, topicId, includeAllAgents = false, limit = 300 } = {}) {
+        const records = [];
+
+        if (studyLogStore && typeof studyLogStore.listEntries === 'function') {
+            // Single-pass scan (eliminates 3x redundant disk reads per chat turn!)
+            const allEntries = await studyLogStore.listEntries({ limit: Math.max(limit, 400) });
+            const topicBucket = [];
+            const agentBucket = [];
+            const publicBucket = [];
+
+            for (const entry of allEntries) {
+                if (!entry?.id) continue;
+                if (includeAllAgents || !agentId) {
+                    agentBucket.push(mapEntryCandidate(entry, 'agent'));
+                    continue;
+                }
+                if (entry.agentId === agentId && topicId && entry.topicId === topicId) {
+                    topicBucket.push(mapEntryCandidate(entry, 'topic'));
+                } else if (entry.agentId === agentId) {
+                    agentBucket.push(mapEntryCandidate(entry, 'agent'));
+                } else if (entry.notebookName === '公共' || entry.isPublicNotebook === true) {
+                    publicBucket.push(mapEntryCandidate(entry, 'public'));
+                }
+            }
+
+            records.push(...topicBucket, ...agentBucket, ...publicBucket);
+            if (records.length > limit) {
+                records.length = limit;
+            }
+        }
+
+        // Legacy fallback when only projected diary files exist
+        if (records.length === 0 && diaryProjector && typeof diaryProjector.listDiaryDays === 'function') {
+            const topicDays = topicId
+                ? await diaryProjector.listDiaryDays({ agentId, topicId, limit: 80 })
+                : [];
+            const agentDays = agentId
+                ? await diaryProjector.listDiaryDays({ agentId, limit: 80 })
+                : await diaryProjector.listDiaryDays({ limit: 80 });
+            const publicDays = await diaryProjector.listDiaryDays({ notebookName: '公共', limit: 60 });
+
+            const seenDiaries = new Set();
+            const pushDiaries = (days = [], scope = 'agent') => {
+                for (const d of days) {
+                    if (!d?.id || seenDiaries.has(d.id)) continue;
+                    seenDiaries.add(d.id);
+                    records.push(mapDiaryCandidate(d, scope));
+                }
+            };
+            pushDiaries(topicDays, 'topic');
+            pushDiaries(agentDays, 'agent');
+            pushDiaries(publicDays, 'public');
+        }
+
+        return records;
+    }
+
+    async function searchStudyMemory(searchOptions = {}) {
+        const startedAt = Date.now();
+        const agentId = sanitizeText(searchOptions.agentId);
+        const topicId = sanitizeText(searchOptions.topicId);
+        const query = sanitizeText(searchOptions.query);
+        const topK = Math.max(1, Number(searchOptions.topK || 4));
+        const mode = sanitizeText(searchOptions.mode, 'hybrid');
+        const kind = sanitizeText(searchOptions.kind || searchOptions.memoryKind);
+        const status = sanitizeText(searchOptions.status || searchOptions.lifecycleStatus);
+        const includeArchived = searchOptions.includeArchived === true;
+        const bypassGate = searchOptions.bypassGate === true;
+        const markRecalled = searchOptions.markRecalled !== false;
+
+        if (!query || (!agentId && searchOptions.includeAllAgents !== true)) {
             return {
                 refs: [],
                 contextText: '',
+                trayText: '',
                 itemCount: 0,
+                trace: {
+                    engine: 'cognitive-v2',
+                    durationMs: Date.now() - startedAt,
+                    idfGate: { passed: false, reason: 'missing-query-or-agent' },
+                    omega: { omega: 0, state: 'collapsed' },
+                    wave: { seedTags: [], emergentTags: [] },
+                    boostSource: 'none',
+                },
             };
         }
 
         const settings = await readSettings();
-        const topicDays = await diaryProjector.listDiaryDays({
-            agentId,
-            topicId,
-            limit: 120,
+        const [records, fsrsCards] = await Promise.all([
+            collectScopedRecords({
+                agentId,
+                topicId,
+                includeAllAgents: searchOptions.includeAllAgents === true,
+                limit: 320,
+            }),
+            loadFsrsCards(),
+        ]);
+
+        const recall = await runCognitiveRecall({
+            query,
+            records,
+            fsrsCards,
+            topK,
+            mode,
+            kind,
+            status,
+            includeArchived,
+            bypassGate,
+            settings,
+            dataRoot,
         });
-        const sameAgentDays = await diaryProjector.listDiaryDays({
-            agentId,
-            limit: 120,
-        });
-        const publicDays = await diaryProjector.listDiaryDays({
-            notebookName: '公共',
-            limit: 120,
-        });
 
-        const topicRefs = await scoreDiaryDays(settings, query, mapDiaryCandidates(topicDays, 'topic'), topK);
-        const takenDiaryIds = new Set(topicRefs.map((ref) => ref.diaryId));
-        const remainingAfterTopic = Math.max(0, topK - topicRefs.length);
-
-        const agentFallbackCandidates = mapDiaryCandidates(sameAgentDays, 'agent')
-            .filter((item) => !takenDiaryIds.has(item.diaryId));
-        const agentFallbackRefs = remainingAfterTopic > 0
-            ? await scoreDiaryDays(
-                settings,
-                query,
-                agentFallbackCandidates,
-                Math.min(remainingAfterTopic, fallbackTopK)
-            )
-            : [];
-        agentFallbackRefs.forEach((ref) => takenDiaryIds.add(ref.diaryId));
-
-        const remainingAfterAgent = Math.max(0, topK - topicRefs.length - agentFallbackRefs.length);
-        const publicCandidates = mapDiaryCandidates(publicDays, 'public')
-            .filter((item) => !takenDiaryIds.has(item.diaryId));
-        const publicRefs = remainingAfterAgent > 0
-            ? await scoreDiaryDays(
-                settings,
-                query,
-                publicCandidates,
-                Math.min(remainingAfterAgent, fallbackTopK)
-            )
-            : [];
-
-        const refs = [...topicRefs, ...agentFallbackRefs, ...publicRefs].map((ref) => ({
-            diaryId: ref.diaryId,
-            notebookId: ref.notebookId,
-            notebookName: ref.notebookName,
-            agentId: ref.agentId,
-            topicId: ref.topicId,
-            dateKey: ref.dateKey,
-            scope: ref.scope,
-            score: Number(ref.score || 0),
-            scoreSource: ref.scoreSource,
-            entryIds: Array.isArray(ref.entryIds) ? ref.entryIds : [],
-            entryRefs: Array.isArray(ref.entryRefs) ? ref.entryRefs : [],
-            snippet: buildDiarySnippet(ref.text),
+        const refs = recall.hits.map((hit) => ({
+            entryId: hit.entryId || hit.id,
+            diaryId: hit.diaryId,
+            notebookId: hit.notebookId,
+            notebookName: hit.notebookName,
+            agentId: hit.agentId,
+            topicId: hit.topicId,
+            topicName: hit.topicNameSnapshot || '',
+            dateKey: hit.dateKey,
+            scope: hit.scope,
+            score: Number(hit.score || 0),
+            scoreSource: hit.scoreSource || 'cognitive-v2',
+            memoryKind: hit.memoryKind || 'episode',
+            lifecycleStatus: hit.lifecycle?.status || 'active',
+            tags: Array.isArray(hit.tags) ? hit.tags : [],
+            anchors: Array.isArray(hit.anchors) ? hit.anchors : [],
+            breakdown: hit.breakdown || null,
+            entryIds: Array.isArray(hit.entryIds) ? hit.entryIds : [],
+            entryRefs: Array.isArray(hit.entryRefs) ? hit.entryRefs : [],
+            snippet: buildDiarySnippet(hit.contentMarkdown || hit.content || ''),
             recalledAt: Date.now(),
         }));
 
-        await diaryProjector.markDaysRecalled(refs);
-        await studyLogStore.markEntriesRecalled(refs);
+        if (markRecalled && refs.length > 0) {
+            await diaryProjector?.markDaysRecalled?.(refs);
+            await studyLogStore?.markEntriesRecalled?.(refs);
+        }
+
+        const nowMs = Date.now();
+        const dueFsrsCards = fsrsCards
+            .filter((c) => {
+                const isDue = Number(c.dueAt || 0) > 0 && Number(c.dueAt) <= nowMs;
+                const r = estimateFsrsRetrievability(c, nowMs);
+                return isDue || (r !== null && r < 0.72);
+            })
+            .slice(0, 2);
+
+        const contextText = buildMemoryBlock(refs);
+        const trayText = buildMemoryTrayContent({
+            refs,
+            dueFsrsCards: refs.length > 0 ? dueFsrsCards : [],
+            omega: recall.omega,
+        });
 
         return {
             refs,
-            contextText: buildMemoryBlock(refs),
+            contextText,
+            trayText,
             itemCount: refs.length,
+            trace: {
+                engine: 'cognitive-v2',
+                durationMs: Date.now() - startedAt,
+                idfGate: recall.idfGate,
+                omega: recall.omega,
+                wave: recall.wave,
+                graphStats: recall.graphStats,
+                boostSource: recall.boostSource,
+            },
         };
+    }
+
+    async function searchMemoryEntries(params = {}) {
+        return searchStudyMemory({
+            ...params,
+            includeAllAgents: !sanitizeText(params.agentId),
+            bypassGate: true,
+            markRecalled: false,
+            topK: Math.max(1, Number(params.topK || 8)),
+        });
+    }
+
+    async function getNeuralGraphSnapshot(params = {}) {
+        const agentId = sanitizeText(params.agentId);
+        const [records, fsrsCards] = await Promise.all([
+            collectScopedRecords({
+                agentId,
+                includeAllAgents: !agentId,
+                limit: Math.max(20, Number(params.maxMemories || 80)),
+            }),
+            loadFsrsCards(),
+        ]);
+
+        return buildNeuralGraphSnapshot(records, {
+            fsrsCards,
+            maxMemories: params.maxMemories,
+            maxConcepts: params.maxConcepts,
+        });
     }
 
     return {
         searchStudyMemory,
+        searchMemoryEntries,
+        getNeuralGraphSnapshot,
+        setFsrsProvider,
     };
 }
 
@@ -267,5 +362,4 @@ module.exports = {
     buildDiarySnippet,
     buildMemoryBlock,
     createStudyMemoryService,
-    lexicalScore,
 };

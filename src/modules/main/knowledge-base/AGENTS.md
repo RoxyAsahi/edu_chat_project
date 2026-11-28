@@ -1,0 +1,52 @@
+# src/modules/main/knowledge-base 模块知识库（资料书架与本地 RAG 引擎）
+
+## 概览
+
+`src/modules/main/knowledge-base/` 是 UniStudy「资料书架」的后端核心（18 个纯 Node CommonJS 文件，内部目录沿用历史命名 `knowledge-base`），负责文档集中存储、PDF/DOCX/文本/图片解析与视觉转写、切片与异步索引队列、libSQL 本地向量存储、Embedding/Rerank 混合检索、阅读器结构投影、缩略图以及 AI 导读生成。
+
+## 快速定位
+
+| 文件 | 职责 | 关键导出 |
+|------|------|----------|
+| `src/modules/main/knowledge-base/index.js` | 资料书架对外统一门面（组合全部子服务、初始化/关闭与书架分组 CRUD） | `initializeKnowledgeBase`, `shutdownKnowledgeBase`, `listKnowledgeBases`, `createKnowledgeBase`, `updateKnowledgeBase` 等 |
+| `src/modules/main/knowledge-base/runtime.js` | 运行时状态管理（数据根目录、settings/agentConfig 注入、libSQL 连接生命周期） | `createKnowledgeBaseRuntime`, `createInitialState` |
+| `src/modules/main/knowledge-base/db.js` | libSQL 数据库初始化、表结构迁移与连接释放 | `initializeDatabase`, `getDb`, `getDbPath`, `closeDatabase` |
+| `src/modules/main/knowledge-base/repository.js` | SQLite/libSQL 数据访问层（知识库、文档、Chunk、向量、导读、书架链接 CRUD） | `createKnowledgeBaseRepository` |
+| `src/modules/main/knowledge-base/documentStore.js` | 文档文件落盘到 `<DATA_ROOT>/KnowledgeBase/files/`、去重与入队编排 | `createDocumentStore` |
+| `src/modules/main/knowledge-base/processingQueue.js` | 串行/受控异步处理队列、启动时恢复未完成任务与完成后触发导读 | `createProcessingQueue` |
+| `src/modules/main/knowledge-base/documentProcessor.js` | 单文档处理管线（解析/图片转写 → 切片 → 批量 Embedding → 写库与状态更新） | `createDocumentProcessor` |
+| `src/modules/main/knowledge-base/parserAdapter.js` | MIME 推断与多格式解析适配（PDF `pdf-parse`、DOCX `mammoth`、纯文本/Markdown/HTML/代码、图片） | `parseKnowledgeBaseDocument`, `inferMimeType`, `isImageMimeType`, `resolveDocumentContentType` |
+| `src/modules/main/knowledge-base/imageDocumentTranscriber.js` | 图片资料调用视觉模型转写为可检索文本 | `createImageDocumentTranscriber`, `buildImageTranscriptionPrompt`, `resolveVisionExecution` |
+| `src/modules/main/knowledge-base/chunking.js` | 文档分段与重叠切片、HTML 转结构化章节 | `chunkText`, `htmlToSections` |
+| `src/modules/main/knowledge-base/embeddings.js` | Embedding 端点归一化、批量向量请求与余弦相似度计算 | `normalizeEmbeddingEndpoint`, `requestEmbeddings`, `cosineSimilarity`, `resolveRetrievalConfig` |
+| `src/modules/main/knowledge-base/rerank.js` | 可选 Rerank 端点归一化与重排请求 | `normalizeRerankEndpoint`, `resolveRerankConfig`, `requestRerank` |
+| `src/modules/main/knowledge-base/retrievalService.js` | 按 Topic 绑定资料集合检索、Embedding 缓存、重排融合与上下文片段格式化 | `createRetrievalService`, `createEmbeddingCache`, `buildContextText`, `formatRetrievalRef` |
+| `src/modules/main/knowledge-base/guideService.js` | 文档自动导读生成与分段摘要结构化 | `createGuideService`, `buildGuidePrompt`, `buildGuideSegments` |
+| `src/modules/main/knowledge-base/readerProjection.js` | 将解析后的 Markdown/HTML/纯文本投影为右侧阅读器段落视图与高亮锚点 | `buildReaderViewFromParsedDocument`, `splitReaderParagraphs` |
+| `src/modules/main/knowledge-base/thumbnailService.js` | PDF 首页与图片缩略图生成（`sharp` / `pdf-poppler`）及本地缓存 | `createKnowledgeBaseThumbnailService` |
+| `src/modules/main/knowledge-base/constants.js` | 检索默认超参、模型默认名与错误码常量 | `DEFAULT_KB_EMBEDDING_MODEL`, `DEFAULT_KB_RERANK_MODEL`, `KB_UNSUPPORTED_OCR_ERROR` 等 |
+| `src/modules/main/knowledge-base/helpers.js` | ID 生成、数值归一化、分数取整与片段截断工具 | `makeId`, `toNumber`, `roundScore`, `buildSnippet`, `normalizeWhitespace` |
+
+## 核心契约
+
+- 资料书架在主进程通过 `startDeferredServices()` 延迟初始化；所有 IPC 入口通过 `knowledgeBaseHandlers.js` 的 `withKnowledgeBaseReady()` 等待初始化就绪。
+- 检索始终支持按 Topic 级 `selectedKnowledgeBaseDocumentIds` 精准过滤，避免无关学科资料混入当前对话。
+- 删除知识库时必须通过 `clearKnowledgeBaseBindings(kbId)` 清理所有 Agent Topic 上的悬空引用。
+
+## 约定与不变量
+
+- 全目录严禁 `require('electron')`。
+- 所有数据文件必须写入 `<DATA_ROOT>/KnowledgeBase/`，退出时由 `shutdownKnowledgeBase()` 关闭 libSQL 连接。
+- `pdf-poppler` 二进制在打包配置中位于 `asarUnpack`，缩略图生成失败时需优雅降级而不阻塞文档索引。
+
+## 反模式
+
+- 不要跳过 `index.js` 门面直接从 IPC 层操作 `db.js` 或手写 SQL。
+- 不要在主线程同步解析大体积 PDF 或阻塞应用启动流程。
+- 不要改动 `retrievalService.js` 返回的引用结构（`formatRetrievalRef`）而不同步检查 `src/modules/renderer/messageCitations.js` 与 `tests/kb-retrieval.test.js`。
+
+## 验证
+
+```bash
+node --test tests/knowledge-base-facade.test.js tests/knowledge-base-shelf.test.js tests/kb-retrieval.test.js tests/kb-guide.test.js tests/kb-image-import.test.js tests/kb-reader-view.test.js
+```

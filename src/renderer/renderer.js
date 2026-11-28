@@ -3,6 +3,7 @@ import { interrupt as interruptRequest } from '../modules/renderer/interruptHand
 import * as messageRenderer from '../modules/renderer/messageRenderer.js';
 import { renderMarkdownToSafeHtml } from '../modules/renderer/safeHtml.js';
 import { createComposerController } from '../modules/renderer/app/composer/composerController.js';
+import { createDshComposerController } from '../modules/renderer/app/composer/dshComposerController.js';
 import { normalizeHistory } from '../modules/renderer/app/composer/composerUtils.js';
 import { createFlashcardController } from '../modules/renderer/app/flashcards/flashcardController.js';
 import { createAppStore, createInitialAppState } from '../modules/renderer/app/store/appStore.js';
@@ -10,6 +11,7 @@ import { collectRootElements } from '../modules/renderer/app/dom/collectRootElem
 import { createLayoutController } from '../modules/renderer/app/layout/layoutController.js';
 import { createMobileWorkspaceController } from '../modules/renderer/app/layout/mobileWorkspaceController.js';
 import { createDiaryWallController } from '../modules/renderer/app/diaryWall/diaryWallController.js';
+import { createCognitiveMemoryCenter } from '../modules/renderer/app/diaryWall/cognitiveMemoryCenter.js';
 import { createDynamicIslandController } from '../modules/renderer/app/dynamicIsland/dynamicIslandController.js';
 import { createFollowUpController } from '../modules/renderer/app/followUps/followUpController.js';
 import { createLogsController } from '../modules/renderer/app/logs/logsController.js';
@@ -20,6 +22,19 @@ import { createSettingsController } from '../modules/renderer/app/settings/setti
 import { createShelfController } from '../modules/renderer/app/shelf/shelfController.js';
 import { createSourceController } from '../modules/renderer/app/source/sourceController.js';
 import { createTopicTitleController } from '../modules/renderer/app/topicTitles/topicTitleController.js';
+import { createDshLearningController } from '../modules/renderer/app/dshLearning/dshLearningController.js';
+import { createCommandPaletteController } from '../modules/renderer/app/dshLearning/commandPaletteController.js';
+import { createChatSearchController } from '../modules/renderer/app/chat/chatSearchController.js';
+import { createDeskpetMainBridge } from '../modules/renderer/app/deskpet/deskpetMainBridge.js';
+import { createArtifactCanvasController } from '../modules/renderer/app/artifacts/artifactCanvasController.js';
+import { stripHtmlTags } from '../modules/renderer/app/artifacts/artifactCanvasModel.js';
+import { createStudyCompanionArtifact } from '../modules/renderer/app/artifacts/studyCompanionView.js';
+import { createMindMapArtifact } from '../modules/renderer/app/artifacts/mindMapView.js';
+import { createAudioOverviewArtifact } from '../modules/renderer/app/artifacts/audioOverviewView.js';
+import { createExamBriefingArtifact } from '../modules/renderer/app/artifacts/examBriefingView.js';
+import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
+import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
+import { buildSocraticStudyModeTemporaryMessages } from '../modules/renderer/app/composer/studyModeModel.js';
 import { DEFAULT_AGENT_AVATAR, createWorkspaceController } from '../modules/renderer/app/workspace/workspaceController.js';
 import { buildSubjectCollectionMarkup, buildSubjectOverviewMarkup } from '../modules/renderer/app/workspace/workspaceOverview.js';
 import { createAppBootstrap, initializeAppRuntime as initializeBootstrapRuntime } from '../modules/renderer/app/bootstrap.js';
@@ -81,16 +96,23 @@ let flashcardController = null;
 let notesController = null;
 let logsController = null;
 let diaryWallController = null;
+let cognitiveMemoryCenter = null;
 let dynamicIslandController = null;
 let composerController = null;
+let dshComposerController = null;
 let followUpController = null;
 let topicTitleController = null;
+let dshLearningController = null;
+let commandPaletteController = null;
+let chatSearchController = null;
+let artifactCanvasController = null;
 let shelfReaderActiveTab = 'guide';
+let activeManualNotesPanel = 'notes';
 const mobileWorkspaceController = createMobileWorkspaceController({
     store,
     el,
     windowObj: window,
-    mobileBreakpoint: 1180,
+    mobileBreakpoint: 920,
 });
 const {
     bindEvents: bindMobileWorkspaceEvents,
@@ -113,6 +135,12 @@ const {
     normalizeStoredLayoutHeight,
     applyLayoutWidths,
     applyLeftSidebarHeights,
+    isLeftPanelCollapsed,
+    setLeftPanelCollapsed,
+    toggleLeftPanelCollapsed,
+    isRightPanelCollapsed,
+    setRightPanelCollapsed,
+    toggleRightPanelCollapsed,
     scheduleLayoutRefresh,
     initializeResizableLayout,
     bindEvents: bindLayoutEvents,
@@ -191,9 +219,15 @@ composerController = createComposerController({
     decorateChatMessages: (...args) => {
         followUpController?.decorateChatMessages?.(...args);
         notesController?.decorateChatMessages?.(...args);
+        artifactCanvasController?.decorateChatMessages?.(...args);
     },
     generateFollowUpsForAssistantMessage: (...args) => followUpController?.generateForAssistantMessage?.(...args),
     updateCurrentChatHistory,
+    onUserQuestionRequest: (eventData) => dshComposerController?.handleUserQuestionRequest?.(eventData),
+    onTodoUpdate: (eventData) => dshComposerController?.handleTodoUpdate?.(eventData),
+    onPlanModeUpdate: (eventData) => dshComposerController?.handlePlanModeUpdate?.(eventData),
+    onTurnComplete: (eventData) => dshComposerController?.handleTurnComplete?.(eventData),
+    buildStudyModeTemporaryMessages: buildSocraticStudyModeTemporaryMessages,
 });
 followUpController = createFollowUpController({
     store,
@@ -234,6 +268,15 @@ readerController = createReaderController({
     syncKnowledgeBasePolling: (...args) => sourceController?.syncKnowledgeBasePolling?.(...args),
     hideSourceFileTooltip: (...args) => sourceController?.hideSourceFileTooltip?.(...args),
     onInjectSelection: (selection) => composerController?.injectSelection?.(selection),
+    onAskUnico: (promptText) => {
+        if (!promptText) return;
+        if (el.messageInput) {
+            el.messageInput.value = promptText;
+            el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+            el.messageInput.focus();
+            ui?.showToastNotification?.('已将来源追问填入对话框，按 Enter 发送给 Unico', 'info');
+        }
+    },
     patchDocumentGuideStateInSource,
     patchDocumentNameInSource,
 });
@@ -320,6 +363,7 @@ notesController = createNotesController({
     setDiaryWallAgentFilter: (filter) => {
         diaryWallController?.setAgentFilter?.(filter);
         notesController?.renderManualNotesLibrary?.();
+        void cognitiveMemoryCenter?.refresh?.();
     },
 });
   logsController = createLogsController({
@@ -351,13 +395,42 @@ diaryWallController = createDiaryWallController({
     },
     onOpen: () => {
         setManualNotesLibraryPanel('diary', { skipDiaryOpen: true });
+        void cognitiveMemoryCenter?.refresh?.();
     },
     onClose: () => {
-        setManualNotesLibraryPanel('notes', { skipDiaryClose: true });
+        if (activeManualNotesPanel === 'diary') {
+            setManualNotesLibraryPanel('notes', { skipDiaryClose: true });
+        }
     },
     onAfterRefresh: () => {
         notesController?.renderManualNotesLibrary?.();
+        void cognitiveMemoryCenter?.refresh?.();
     },
+});
+cognitiveMemoryCenter = createCognitiveMemoryCenter({
+    el,
+    chatAPI,
+    ui,
+    documentObj: document,
+    windowObj: window,
+    getCurrentSelectedItem: () => getSessionSlice().currentSelectedItem,
+    getActiveAgentFilter: () => diaryWallController?.activeAgentFilter || 'all',
+    onRefreshDiaryWall: () => diaryWallController?.refresh?.({ force: true }),
+});
+cognitiveMemoryCenter.bindEvents();
+
+// Click any recalled memory inside chat recall trace capsule -> jump straight to Neural Graph!
+document.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('[data-memory-recall-open]') : null;
+    if (!btn) return;
+    const entryId = btn.getAttribute('data-memory-recall-open') || '';
+    setManualNotesLibraryPanel('diary');
+    diaryWallController?.open?.();
+    void cognitiveMemoryCenter?.refresh?.().then(() => {
+        if (entryId) {
+            cognitiveMemoryCenter?.focusNodeByEntryId?.(entryId);
+        }
+    });
 });
 dynamicIslandController = createDynamicIslandController({
     store,
@@ -365,6 +438,121 @@ dynamicIslandController = createDynamicIslandController({
     ui,
     windowObj: window,
     documentObj: document,
+});
+dshLearningController = createDshLearningController({
+    chatAPI,
+    ui,
+    documentObj: document,
+    windowObj: window,
+    getCurrentSelectedItem: () => getSessionSlice().currentSelectedItem,
+    getCurrentTopicId: () => getSessionSlice().currentTopicId,
+    getCurrentTopicName: () => workspaceController?.getCurrentTopicDisplayName?.() || '',
+    openSubjectWorkspace: () => workspaceController?.showSubjectWorkspace?.(),
+    openFsrsTab: () => setManualNotesLibraryPanel('fsrs'),
+    sendChatPrompt: async (prompt) => composerController?.sendMessage?.(prompt),
+});
+dshComposerController = createDshComposerController({
+    store,
+    el,
+    chatAPI,
+    ui,
+    windowObj: window,
+    documentObj: document,
+    composerController,
+    getCurrentSelectedItem: () => getSessionSlice().currentSelectedItem,
+    getCurrentTopicId: () => getSessionSlice().currentTopicId,
+    getCurrentTopicName: () => workspaceController?.getCurrentTopicDisplayName?.() || '',
+    getCurrentChatHistory: () => getSessionSlice().currentChatHistory,
+    getTopicDocuments: () => store.getState().source?.topicDocuments || [],
+    getTopicNotes: () => store.getState().notes?.topicNotes || [],
+    getGlobalSettings: () => getSettingsSlice().settings,
+    autoResizeTextarea: (node) => ui.autoResizeTextarea(node),
+    onOpenQuest: () => dshLearningController?.setStageMode?.('split'),
+    onOpenFsrs: () => setManualNotesLibraryPanel('fsrs'),
+    onOpenInspector: (tab) => dshLearningController?.openInspectorModal?.(tab),
+    onCreateNewTopic: () => el.quickNewTopicBtn?.click?.(),
+    onSwitchChatMode: (mode) => composerController?.setChatModelMode?.(mode),
+    onForkTopic: (opts) => forkCurrentTopicSession(opts),
+});
+chatSearchController = createChatSearchController({
+    documentObj: document,
+    windowObj: window,
+    chatAPI,
+    getChatStageEl: () => el.chatStage || document.querySelector('.chat-stage'),
+    getChatMessagesEl: () => el.chatMessages || document.getElementById('chatMessages'),
+    getCurrentAgentId: () => getSessionSlice().currentSelectedItem?.id || '',
+    getCurrentTopicId: () => getSessionSlice().currentTopicId || '',
+    getTopics: () => getSessionSlice().topics || [],
+    getCurrentChatHistory: () => getSessionSlice().currentChatHistory || [],
+    onJumpToTopicMessage: ({ topicId, messageId }) => {
+        void jumpToSourceMessage({ topicId, messageId });
+    },
+});
+chatSearchController.bindGlobalShortcut();
+
+commandPaletteController = createCommandPaletteController({
+    documentObj: document,
+    windowObj: window,
+    getAgents: () => getSessionSlice().agents || [],
+    getTopics: () => getSessionSlice().topics || [],
+    getCurrentAgentId: () => getSessionSlice().currentSelectedItem?.id || '',
+    getCurrentTopicId: () => getSessionSlice().currentTopicId || '',
+    onOpenChatSearch: () => {
+        workspaceController?.showSubjectWorkspace?.();
+        chatSearchController?.open?.();
+    },
+    onSelectAgent: async (agentId) => {
+        await workspaceController?.selectAgent?.(agentId, { showSubjectWorkspace: true });
+    },
+    onSelectTopic: async (topicId) => {
+        workspaceController?.showSubjectWorkspace?.();
+        await workspaceController?.selectTopic?.(topicId);
+    },
+    onCreateNewTopic: () => el.quickNewTopicBtn?.click?.(),
+    onGoOverview: () => el.workspaceBackToOverviewBtn?.click?.(),
+    onOpenNotes: () => setManualNotesLibraryPanel('notes'),
+    onOpenSources: () => { void shelfController?.openShelfPage?.(); },
+    onOpenSettings: () => openSettingsModal(),
+    onToggleTheme: () => el.themeToggleBtn?.click?.(),
+    onExecuteSlashCommand: (cmd) => {
+        workspaceController?.showSubjectWorkspace?.();
+        void dshComposerController?.executeSlashCommand?.(cmd, '');
+    },
+    onOpenInspector: (tab) => { void dshLearningController?.openInspectorModal?.(tab || 'trajectory'); },
+    onToggleDeskpet: () => { void deskpetBridge?.togglePet?.(); },
+    onTalkDeskpet: () => { void deskpetBridge?.talkToPet?.(); },
+    onOpenDeskpetSettings: () => {
+        openSettingsModal('deskpet', el.deskpetToggleBtn);
+        void deskpetBridge?.refreshStatus?.();
+    },
+});
+const deskpetBridge = createDeskpetMainBridge({
+    chatAPI,
+    store,
+    documentObj: document,
+    showToast: (msg) => ui?.showToast?.(msg),
+    openSettingsModal,
+    ensureSubjectWorkspace: () => workspaceController?.showSubjectWorkspace?.(),
+    createNewTopic: async () => {
+        const agentId = getSessionSlice().currentSelectedItem?.id;
+        if (!agentId) return;
+        const created = await chatAPI.createNewTopicForAgent(agentId);
+        if (created?.topicId) {
+            await workspaceController?.selectTopic?.(created.topicId);
+        }
+    },
+    sendChatPrompt: async (prompt) => composerController?.sendMessage?.(prompt),
+    interruptChatStream: () => {
+        try {
+            interruptRequest();
+        } catch (_error) {
+            // Ignore when idle.
+        }
+    },
+});
+deskpetBridge.initialize();
+document.addEventListener('unistudy:deskpet-settings-shown', () => {
+    void deskpetBridge.refreshStatus();
 });
 workspaceController = createWorkspaceController({
     store,
@@ -406,6 +594,11 @@ workspaceController = createWorkspaceController({
     buildSubjectCollectionMarkup,
     syncMobileWorkspaceLayout,
     refreshWorkspaceLayout: scheduleLayoutRefresh,
+    toggleLeftPanelCollapsed: () => {
+        const collapsed = toggleLeftPanelCollapsed();
+        syncLeftPanelCollapsedUi(collapsed);
+        return collapsed;
+    },
 });
 shelfReaderController = createReaderController({
     store: createScopedReaderStore(),
@@ -446,6 +639,100 @@ shelfController = createShelfController({
     getCurrentTopicId: () => getSessionSlice().currentTopicId,
     getCurrentTopic: (...args) => workspaceController?.getCurrentTopic?.(...args),
 });
+artifactCanvasController = createArtifactCanvasController({
+    store,
+    el,
+    ui,
+    windowObj: window,
+    documentObj: document,
+    getMarkedInstance: () => markedInstance,
+    setRightPanelCollapsed: (collapsed, options) => {
+        const result = setRightPanelCollapsed(collapsed, options);
+        syncRightPanelCollapsedUi(result);
+        return result;
+    },
+    onOpenArtifact: () => {
+        if (isNarrowWorkspaceLayout()) {
+            setMobileWorkspaceTab('studio');
+        }
+    },
+    onOpenNoteModal: (note) => {
+        artifactCanvasController?.closeArtifact?.();
+        notesController?.openNoteDetail?.(note);
+    },
+    onAskUnico: (promptText) => {
+        if (!el.messageInput) return;
+        el.messageInput.value = promptText;
+        el.messageInput.focus();
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    onSyncFSRSCard: async (card) => {
+        try {
+            const session = getSessionSlice();
+            await chatAPI.dshFsrsRecordCard?.({
+                agentId: session.currentSelectedItem?.id || '',
+                topicId: session.currentTopicId || '',
+                cardId: card?.id || makeId('fsrs'),
+                title: card?.title || '随堂巩固卡',
+                front: card?.front || '',
+                back: card?.back || '',
+                rating: Number(card?.rating || 1),
+            });
+            void dshLearningController?.refreshDueBadge?.();
+        } catch (_err) {
+            // Non-blocking FSRS sync
+        }
+    },
+    onSaveArtifactAsSource: async (artifact) => {
+        if (!artifact) return;
+        const session = getSessionSlice();
+        const agentId = session.currentSelectedItem?.id || '';
+        const topicId = session.currentTopicId || '';
+        if (!agentId || !topicId) {
+            ui.showToastNotification('请先选择一个学习话题后再转为资料。', 'warning');
+            return;
+        }
+        const kbId = workspaceController?.getCurrentTopic?.()?.knowledgeBaseId
+            || await ensureTopicSource({ silent: true });
+        if (!kbId) {
+            ui.showToastNotification('当前话题资料库尚未就绪，请稍后重试。', 'warning');
+            return;
+        }
+        const rawBody = String(artifact.rawContent || '').trim()
+            || stripHtmlTags(artifact.renderedHtml || '')
+            || artifact.title;
+        const safeBaseName = String(artifact.title || '学习产物')
+            .replace(/[\\/:*?"<>|]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 48) || '学习产物';
+        const fileName = safeBaseName.endsWith('.md') ? safeBaseName : `${safeBaseName}.md`;
+        const markdownPayload = rawBody.startsWith('#')
+            ? rawBody
+            : `# ${artifact.title || safeBaseName}\n\n${rawBody}`;
+
+        const result = await chatAPI.importKnowledgeBaseFiles(kbId, [{
+            name: fileName,
+            type: 'text/markdown',
+            contentText: markdownPayload,
+        }]).catch((error) => ({ success: false, error: error.message }));
+
+        if (!result?.success) {
+            ui.showToastNotification(`转为资料失败：${result?.error || '未知错误'}`, 'error');
+            return;
+        }
+
+        await sourceController?.loadCurrentTopicKnowledgeBaseDocuments?.({ silent: true, reuseSelected: false });
+        await sourceController?.refreshKnowledgeBaseSummaries?.({ silent: true });
+        ui.showToastNotification(`已将《${safeBaseName}》转为学科资料，可供后续对话精准引用。`, 'success');
+        document.dispatchEvent(new CustomEvent('unistudy:artifact-to-source', {
+            detail: { artifact, kbId, items: result.items || [] },
+        }));
+    },
+});
+if (typeof window !== 'undefined') {
+    window.__unistudyArtifactCanvas = artifactCanvasController;
+}
 const {
     getCurrentTopic,
     getCurrentTopicDisplayName,
@@ -855,27 +1142,48 @@ function setNotesStudioPanel(panel, options = {}) {
 }
 
 function setManualNotesLibraryPanel(panel, options = {}) {
-    const nextPanel = panel === 'diary' ? 'diary' : 'notes';
+    const nextPanel = panel === 'diary' ? 'diary' : (panel === 'fsrs' ? 'fsrs' : 'notes');
+    activeManualNotesPanel = nextPanel;
     const showDiary = nextPanel === 'diary';
+    const showFsrs = nextPanel === 'fsrs';
+    const showNotes = nextPanel === 'notes';
 
     workspaceController?.showManualNotesLibrary?.();
-    el.manualNotesLibraryNotesPanel?.classList.toggle('hidden', showDiary);
-    el.manualNotesLibraryNotesPanel?.classList.toggle('manual-notes-library-page__panel--active', !showDiary);
+    el.manualNotesLibraryNotesPanel?.classList.toggle('hidden', !showNotes);
+    el.manualNotesLibraryNotesPanel?.classList.toggle('manual-notes-library-page__panel--active', showNotes);
     el.diaryWallModal?.classList.toggle('hidden', !showDiary);
     el.diaryWallModal?.setAttribute('aria-hidden', showDiary ? 'false' : 'true');
-    el.manualNotesLibraryFilters?.classList.toggle('hidden', showDiary);
-    el.manualNotesLibraryNotesTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', !showDiary);
+    el.fsrsCognitivePanel?.classList.toggle('hidden', !showFsrs);
+    el.fsrsCognitivePanel?.classList.toggle('manual-notes-library-page__panel--active', showFsrs);
+    el.fsrsCognitivePanel?.setAttribute('aria-hidden', showFsrs ? 'false' : 'true');
+    el.manualNotesLibraryFilters?.classList.toggle('hidden', !showNotes);
+    el.manualNotesLibraryTools?.classList.toggle('hidden', !showNotes);
+    el.manualNotesLibraryNotesTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showNotes);
     el.manualNotesLibraryDiaryTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showDiary);
-    el.manualNotesLibraryNotesTabBtn?.setAttribute('aria-selected', showDiary ? 'false' : 'true');
+    el.manualNotesLibraryFsrsTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showFsrs);
+    el.manualNotesLibraryNotesTabBtn?.setAttribute('aria-selected', showNotes ? 'true' : 'false');
     el.manualNotesLibraryDiaryTabBtn?.setAttribute('aria-selected', showDiary ? 'true' : 'false');
+    el.manualNotesLibraryFsrsTabBtn?.setAttribute('aria-selected', showFsrs ? 'true' : 'false');
 
-    notesController?.setManualNotesLibraryActivePanel?.(nextPanel);
+    if (showFsrs && el.manualNotesLibraryTitle) {
+        el.manualNotesLibraryTitle.textContent = '智能复习 · 知识点掌握地图';
+    }
+    if (showFsrs && el.manualNotesLibrarySubtitle) {
+        el.manualNotesLibrarySubtitle.textContent = '自动记录你的错题与遗忘节奏，把最容易忘、最爱错的考点优先安排复习。';
+    }
+
+    if (!showFsrs) {
+        notesController?.setManualNotesLibraryActivePanel?.(nextPanel);
+    }
 
     if (showDiary && options.skipDiaryOpen !== true) {
         diaryWallController?.open?.();
     }
     if (!showDiary && options.skipDiaryClose !== true) {
         diaryWallController?.close?.();
+    }
+    if (showFsrs) {
+        void dshLearningController?.loadFsrsCognitivePanel?.();
     }
 }
 
@@ -928,22 +1236,202 @@ function setLeftReaderTab(tab) {
     el.readerSelectionBar?.classList.add('hidden');
 }
 
+function setRightVaultTab(tab = 'library') {
+    const nextTab = tab === 'studio' ? 'studio' : (tab === 'activity' ? 'activity' : 'library');
+    store.patchState('layout', {
+        rightVaultTab: nextTab,
+    });
+    const isLibrary = nextTab === 'library';
+    const isStudio = nextTab === 'studio';
+    const isActivity = nextTab === 'activity';
+
+    el.v3VaultTabLibraryBtn?.classList.toggle('v3-vault-tab--active', isLibrary);
+    el.v3VaultTabStudioBtn?.classList.toggle('v3-vault-tab--active', isStudio);
+    el.v3VaultTabActivityBtn?.classList.toggle('v3-vault-tab--active', isActivity);
+    el.v3VaultTabLibraryBtn?.setAttribute('aria-selected', isLibrary ? 'true' : 'false');
+    el.v3VaultTabStudioBtn?.setAttribute('aria-selected', isStudio ? 'true' : 'false');
+    el.v3VaultTabActivityBtn?.setAttribute('aria-selected', isActivity ? 'true' : 'false');
+
+    el.v3VaultPaneLibrary?.classList.toggle('hidden', !isLibrary);
+    el.v3VaultPaneLibrary?.classList.toggle('v3-vault-pane--active', isLibrary);
+    el.v3VaultPaneStudio?.classList.toggle('hidden', !isStudio);
+    el.v3VaultPaneStudio?.classList.toggle('v3-vault-pane--active', isStudio);
+    el.v3VaultPaneActivity?.classList.toggle('hidden', !isActivity);
+    el.v3VaultPaneActivity?.classList.toggle('v3-vault-pane--active', isActivity);
+
+    if (isActivity) {
+        void refreshVaultActivityMemory();
+    }
+}
+
+function syncRightVaultHeroMeta() {
+    if (!el.v3VaultHeroMeta) return;
+    const docs = Array.isArray(store.getState().source?.topicKnowledgeBaseDocuments)
+        ? store.getState().source.topicKnowledgeBaseDocuments
+        : [];
+    const notes = Array.isArray(store.getState().notes?.topicNotes)
+        ? store.getState().notes.topicNotes
+        : [];
+    const topics = Array.isArray(getSessionSlice().topics) ? getSessionSlice().topics : [];
+    const parts = [`${docs.length} 份资料`, `${notes.length} 篇产物`];
+    if (topics.length > 1) {
+        parts.push(`${topics.length} 段会话`);
+    }
+    el.v3VaultHeroMeta.textContent = parts.join(' · ');
+}
+
+async function refreshVaultActivityMemory() {
+    if (!el.v3ActivityMemoryList) return;
+    const agentId = getSessionSlice().currentSelectedItem?.id || '';
+    if (!agentId || typeof chatAPI.listStudyDiaryWallCards !== 'function') {
+        el.v3ActivityMemoryList.innerHTML = '<div class="v3-activity-empty">对话中自动沉淀的学习记忆会显示在这里。</div>';
+        return;
+    }
+    try {
+        const res = await chatAPI.listStudyDiaryWallCards({
+            scope: 'agent',
+            agentId,
+            topicId: '',
+            query: '',
+            dateKey: '',
+            notebookId: '',
+            notebookName: '',
+            limit: 4,
+        });
+        const items = res?.success && Array.isArray(res.items) ? res.items : [];
+        if (items.length === 0) {
+            el.v3ActivityMemoryList.innerHTML = '<div class="v3-activity-empty">当前学科还没有沉淀 AI 主动记忆，开始学习对话后会自动归纳重点。</div>';
+            return;
+        }
+        const escHtml = (s) => String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        el.v3ActivityMemoryList.innerHTML = items.slice(0, 3).map((card) => {
+            const topicNames = Object.values(card?.topics || {})
+                .map((t) => String(t?.topicName || '').trim())
+                .filter(Boolean);
+            const heading = topicNames[0] || String(card?.dateKey || card?.notebookName || '学习记忆');
+            const dateBadge = card?.dateKey && topicNames[0] ? ` · ${card.dateKey}` : '';
+            const rawSnippet = String(card?.previewMarkdown || card?.contentMarkdown || '')
+                .replace(/<<<DailyNoteStart>>>/g, '')
+                .replace(/<<<DailyNoteEnd>>>/g, '')
+                .replace(/<<<\[TOOL_REQUEST\]>>>[\s\S]*?<<<\[END_TOOL_REQUEST\]>>>/g, '')
+                .replace(/^#\s*DailyNote\s+\d{4}-\d{2}-\d{2}\s*$/gim, '')
+                .replace(/^>\s*日记本：\s*\[?[^\]]*\]?\s*$/gim, '')
+                .replace(/^#{1,6}\s*\d{2}:\d{2}(:\d{2})?\s*[·•]\s*.+$/gim, '')
+                .replace(/^#{2}\s+.+$/gim, '')
+                .replace(/^(?:Subject|Tags):\s*.+$/gim, '')
+                .replace(/\[\d{2}:\d{2}(:\d{2})?\]/g, '')
+                .replace(/[#>*`_\-\[\]]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 88);
+            return `
+                <button type="button" class="v3-activity-memory-card" data-activity-action="open-diary">
+                    <strong>${escHtml(heading)}${escHtml(dateBadge)}</strong>
+                    <span>${escHtml(rawSnippet || '点击查看完整学习记忆')}</span>
+                </button>
+            `;
+        }).join('');
+    } catch (_err) {
+        el.v3ActivityMemoryList.innerHTML = '<div class="v3-activity-empty">记忆加载中…</div>';
+    }
+}
+
+function syncLeftPanelCollapsedUi(collapsed) {
+    const isCollapsed = Boolean(collapsed);
+    if (!el.v3SubjectCapsuleBtn) return;
+    el.v3SubjectCapsuleBtn.classList.toggle('is-sidebar-collapsed', isCollapsed);
+    el.v3SubjectCapsuleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+    el.v3SubjectCapsuleBtn.title = isCollapsed
+        ? '展开左侧栏（右键打开快捷菜单）'
+        : '收起左侧栏（右键打开快捷菜单）';
+    const iconSpan = el.v3SubjectCapsuleBtn.querySelector('.v3-subject-capsule__toggle-icon');
+    if (iconSpan) {
+        iconSpan.textContent = isCollapsed ? 'panel_left_open' : 'panel_left_close';
+        delete iconSpan.dataset.lucideRendered;
+        delete iconSpan.dataset.lucideOriginalIcon;
+    }
+    window.unistudyLucideIcons?.render?.(el.v3SubjectCapsuleBtn);
+}
+
+function syncRightPanelCollapsedUi(collapsed) {
+    el.v3RightPanelExpandBtn?.classList.toggle('hidden', !collapsed);
+}
+
+function applyVaultSearchFilter() {
+    const keyword = String(el.v3VaultSearchInput?.value || '').trim().toLowerCase();
+    // Filter 资料库 rows & sync time-group headers cleanly
+    if (el.topicKnowledgeBaseFiles) {
+        el.topicKnowledgeBaseFiles.querySelectorAll('.kb-document-row').forEach((row) => {
+            const text = (row.dataset.searchText || row.textContent || '').toLowerCase();
+            row.hidden = Boolean(keyword) && !text.includes(keyword);
+        });
+        let currentHeading = null;
+        let visibleInGroup = 0;
+        Array.from(el.topicKnowledgeBaseFiles.children).forEach((child) => {
+            if (child.classList.contains('kb-time-group__label')) {
+                if (currentHeading) {
+                    currentHeading.hidden = Boolean(keyword) && visibleInGroup === 0;
+                }
+                currentHeading = child;
+                visibleInGroup = 0;
+            } else if (child.classList.contains('kb-document-row') && !child.hidden) {
+                visibleInGroup += 1;
+            }
+        });
+        if (currentHeading) {
+            currentHeading.hidden = Boolean(keyword) && visibleInGroup === 0;
+        }
+    }
+    // Filter 学习台 live artifacts + notes
+    document.querySelectorAll('#v3StudioArtifactsFeed .v3-studio-feed-row').forEach((row) => {
+        const text = (row.textContent || '').toLowerCase();
+        row.hidden = Boolean(keyword) && !text.includes(keyword);
+    });
+    el.notesList?.querySelectorAll('.note-card, .studio-note-item, [data-note-id]')?.forEach((card) => {
+        const text = (card.textContent || '').toLowerCase();
+        card.hidden = Boolean(keyword) && !text.includes(keyword);
+    });
+    // Filter 动态 topics & active memory cards
+    el.topicList?.querySelectorAll('li[data-topic-id]')?.forEach((li) => {
+        const text = (li.dataset.searchText || li.textContent || '').toLowerCase();
+        li.hidden = Boolean(keyword) && !text.includes(keyword);
+    });
+    el.v3ActivityMemoryList?.querySelectorAll('.v3-activity-memory-card')?.forEach((card) => {
+        const text = (card.textContent || '').toLowerCase();
+        card.hidden = Boolean(keyword) && !text.includes(keyword);
+    });
+}
+
 function setLeftSidebarMode(mode) {
     const nextMode = mode === 'reader' ? 'reader' : 'source-list';
-    if (nextMode === 'reader') {
+    const isReader = nextMode === 'reader';
+    if (isReader) {
+        if (artifactCanvasController?.isOpen?.()) {
+            artifactCanvasController.closeArtifact();
+        }
         rememberSourceListScrollPosition();
+        if (isRightPanelCollapsed()) {
+            setRightPanelCollapsed(false);
+            syncRightPanelCollapsedUi(false);
+        }
+        setRightVaultTab('library');
     }
 
     store.patchState('layout', {
         leftSidebarMode: nextMode,
     });
-    el.workspaceSidebar?.classList.toggle('workspace-sidebar--reader', nextMode === 'reader');
-    el.workspaceTopicCard?.classList.toggle('hidden', nextMode !== 'source-list');
-    el.sourceSidebarCard?.classList.toggle('hidden', nextMode !== 'source-list');
-    el.workspaceReaderPanel?.classList.toggle('hidden', nextMode !== 'reader');
-    el.workspaceVerticalResizeHandle?.classList.toggle('hidden', nextMode !== 'source-list');
+    el.workspaceSidebar?.classList.toggle('workspace-sidebar--reader', isReader);
+    el.settingsPanel?.classList.toggle('v3-right-vault--reader', isReader);
+    el.v3VaultHero?.classList.toggle('hidden', isReader);
+    el.v3VaultTabs?.classList.toggle('hidden', isReader);
+    el.sourceSidebarCard?.classList.toggle('hidden', isReader);
+    el.workspaceReaderPanel?.classList.toggle('hidden', !isReader);
 
-    if (nextMode === 'source-list') {
+    if (!isReader) {
         restoreSourceListScrollPosition();
     }
 }
@@ -1015,19 +1503,137 @@ async function renderCurrentHistory() {
     try {
         messageRenderer.clearChat({ preserveHistory: true });
         if (session.currentChatHistory.length === 0) {
-            el.chatMessages.innerHTML = `<div class="empty-state" style="margin-top: 48px; background: transparent; border: none; gap: 6px;">
-  <img src="../assets/拍照片.png" alt="" style="width: 136px; height: 136px; object-fit: contain; margin-bottom: 4px;" />
-  <strong style="font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--ink);">上传学习资料，开始专属对话</strong>
-  <p style="margin: 0; font-size: 16px; font-weight: 400; line-height: 1.55; color: var(--muted);">把课本、试卷、图片或笔记放进来，我会陪你一起梳理重点~</p>
+            const subjectName = String(
+                session.currentSelectedItem?.config?.name
+                || session.currentSelectedItem?.name
+                || '当前学科'
+            ).trim();
+            const safeSubjectName = subjectName
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            el.chatMessages.innerHTML = `<div class="chat-empty-stage">
+  <img class="chat-empty-stage__art" src="../assets/拍照片.png" alt="" />
+  <strong class="chat-empty-stage__title">在「${safeSubjectName}」开始深度学习</strong>
+  <p class="chat-empty-stage__desc">右侧资料库可随时拖入课本、讲义或图片；输入 <code>/</code> 唤起 DeepSeek Harness 指令，输入 <code>@</code> 精准引用资料。</p>
+  <div class="chat-empty-stage__chips">
+    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="请帮我按「核心概念 → 易错点 → 练习题」梳理这个主题的重点">梳理重点框架</button>
+    <button type="button" class="chat-empty-stage__chip" data-empty-action="upload">上传本学科资料</button>
+    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="/goal ">设定学习目标</button>
+    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="/plan ">教学计划模式</button>
+  </div>
 </div>`;
+            el.chatMessages.querySelectorAll('[data-empty-prompt]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const prompt = btn.getAttribute('data-empty-prompt') || '';
+                    if (!el.messageInput) return;
+                    el.messageInput.value = prompt;
+                    el.messageInput.focus();
+                    el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+            });
+            el.chatMessages.querySelectorAll('[data-empty-action="upload"]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    el.importTopicKnowledgeBaseFilesBtn?.click();
+                });
+            });
             return;
         }
         await messageRenderer.renderHistory(session.currentChatHistory, true);
         followUpController?.decorateChatMessages?.();
         notesController?.decorateChatMessages?.();
+        artifactCanvasController?.decorateChatMessages?.();
+        dshComposerController?.renderTurnNavigator?.();
     } finally {
         releaseChatLoading();
     }
+}
+
+async function forkCurrentTopicSession({ upToMessageId = '' } = {}) {
+    const session = getSessionSlice();
+    const agentId = session.currentSelectedItem?.id || '';
+    const topicId = session.currentTopicId || '';
+    if (!agentId || !topicId) {
+        ui?.showToastNotification?.('请先选择一个学习话题后再分叉会话。', 'warning');
+        return null;
+    }
+
+    const sourceTopic = workspaceController?.getCurrentTopic?.()
+        || (Array.isArray(session.topics) ? session.topics.find((t) => t?.id === topicId) : null);
+    const inheritedKbId = sourceTopic?.knowledgeBaseId || null;
+    const inheritedSelectedDocIds = Array.isArray(sourceTopic?.selectedKnowledgeBaseDocumentIds)
+        ? [...sourceTopic.selectedKnowledgeBaseDocumentIds]
+        : null;
+
+    const baseTitle = (workspaceController?.getCurrentTopicDisplayName?.() || '学习会话').replace(/\s*·\s*分支.*$/, '');
+    const branchTitle = `${baseTitle} · 分支`;
+    const created = await chatAPI.createNewTopicForAgent(
+        agentId,
+        branchTitle,
+        { isBranch: true, parentTopicId: topicId },
+        true,
+    );
+    if (!created?.success || !created?.topicId) {
+        ui?.showToastNotification?.(created?.error || '创建分支话题失败', 'error');
+        return null;
+    }
+
+    if (inheritedKbId && typeof chatAPI.setTopicKnowledgeBase === 'function') {
+        const kbBound = await chatAPI.setTopicKnowledgeBase(agentId, created.topicId, inheritedKbId).catch(() => null);
+        if (kbBound?.success && inheritedSelectedDocIds && typeof chatAPI.setTopicSourceSelection === 'function') {
+            await chatAPI.setTopicSourceSelection(agentId, created.topicId, inheritedSelectedDocIds).catch(() => null);
+        }
+    }
+
+    const sourceHistory = Array.isArray(session.currentChatHistory) ? session.currentChatHistory : [];
+    let clonedHistory = sourceHistory.map((m) => ({ ...m }));
+    if (upToMessageId) {
+        const cutIdx = clonedHistory.findIndex((m) => m?.id === upToMessageId);
+        if (cutIdx >= 0) {
+            clonedHistory = clonedHistory.slice(0, cutIdx + 1);
+        }
+    }
+    if (clonedHistory.length > 0) {
+        await chatAPI.saveChatHistory(agentId, created.topicId, clonedHistory);
+    }
+
+    const forkRes = await chatAPI.dshForkTopicSession?.({
+        agentId,
+        topicId,
+        newTopicId: created.topicId,
+    }).catch(() => null);
+    const forkData = forkRes?.data || forkRes;
+
+    await workspaceController?.loadTopics?.();
+    await workspaceController?.selectTopic?.(created.topicId);
+    ui?.showToastNotification?.(
+        `已创建可视探索分支「${branchTitle}」（继承 ${clonedHistory.length} 条消息${forkData?.seq ? ` · DSH seq=${forkData.seq}` : ''}）`,
+        'success',
+        3600,
+    );
+    return { topicId: created.topicId, forkData };
+}
+
+async function jumpToSourceMessage({ topicId = '', messageId = '' } = {}) {
+    if (!messageId) return;
+    notesController?.closeNoteDetail?.();
+    workspaceController?.showSubjectWorkspace?.();
+    const session = getSessionSlice();
+    if (topicId && topicId !== session.currentTopicId) {
+        await workspaceController?.selectTopic?.(topicId);
+    }
+    setTimeout(() => {
+        const target = el.chatMessages?.querySelector(`.message-item[data-message-id="${messageId}"]`);
+        if (target && typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.remove('message-item--jump-highlight');
+            void target.offsetWidth;
+            target.classList.add('message-item--jump-highlight');
+            setTimeout(() => target.classList.remove('message-item--jump-highlight'), 1500);
+        } else {
+            ui?.showToastNotification?.('原消息不在当前话题窗口中，请检查对应话题。', 'info');
+        }
+    }, 120);
 }
 
 function buildTopicContext() {
@@ -1076,14 +1682,34 @@ function bindStoreSubscriptions() {
 
     store.subscribe('settings', (nextSettingsSlice) => {
         applyRendererSettings();
+        workspaceController?.syncWorkspaceContext?.();
     });
 
+    let lastObservedTopicKey = '';
     store.subscribe('session', () => {
+        const session = getSessionSlice();
+        const topicKey = `${session.currentSelectedItem?.id || ''}::${session.currentTopicId || ''}`;
+        if (lastObservedTopicKey && topicKey !== lastObservedTopicKey) {
+            document.dispatchEvent(new CustomEvent('unistudy:topic-changed', {
+                detail: { agentId: session.currentSelectedItem?.id || '', topicId: session.currentTopicId || '' },
+            }));
+        }
+        lastObservedTopicKey = topicKey;
         syncComposerAvailability();
+        dshLearningController?.onSessionChanged?.();
+        syncRightVaultHeroMeta();
+        if (getLayoutSlice().rightVaultTab === 'activity') {
+            void refreshVaultActivityMemory();
+        }
     });
 
     store.subscribe('source', () => {
         syncCurrentTopicKnowledgeBaseControls();
+        syncRightVaultHeroMeta();
+    });
+
+    store.subscribe('notes', () => {
+        syncRightVaultHeroMeta();
     });
 
     store.subscribe('composer', () => {
@@ -1106,7 +1732,11 @@ function bindFeatureEvents() {
     bindLogsEvents();
     bindDiaryWallEvents();
     dynamicIslandController?.bindEvents?.();
+    dshLearningController?.bindEvents?.();
     bindFlashcardEvents();
+    dshComposerController?.bindEvents?.();
+    commandPaletteController?.bindEvents?.();
+    artifactCanvasController?.bindEvents?.();
     bindComposerEvents();
     bindMobileWorkspaceEvents();
     bindShellEvents();
@@ -1191,9 +1821,278 @@ function bindShellEvents() {
         setManualNotesLibraryPanel('diary');
     });
 
+    el.manualNotesLibraryFsrsTabBtn?.addEventListener('click', () => {
+        setManualNotesLibraryPanel('fsrs');
+    });
+
     el.minimizeBtn?.addEventListener('click', () => chatAPI.minimizeWindow());
     el.maximizeBtn?.addEventListener('click', () => chatAPI.maximizeWindow());
     el.closeBtn?.addEventListener('click', () => chatAPI.closeWindow());
+
+    // V3 Grokbot × DSH Right Subject Vault & Sidebar interactions
+    syncLeftPanelCollapsedUi(isLeftPanelCollapsed());
+    el.v3VaultTabLibraryBtn?.addEventListener('click', () => setRightVaultTab('library'));
+    el.v3VaultTabStudioBtn?.addEventListener('click', () => setRightVaultTab('studio'));
+    el.v3VaultTabActivityBtn?.addEventListener('click', () => setRightVaultTab('activity'));
+
+    el.v3VaultCollapseBtn?.addEventListener('click', () => {
+        const collapsed = setRightPanelCollapsed(true);
+        syncRightPanelCollapsedUi(collapsed);
+    });
+    el.v3RightPanelExpandBtn?.addEventListener('click', () => {
+        const collapsed = setRightPanelCollapsed(false);
+        syncRightPanelCollapsedUi(collapsed);
+    });
+    el.v3VaultExpandBtn?.addEventListener('click', () => {
+        const currentRight = Number(getLayoutSlice().layoutRightWidth || 320);
+        const nextWidth = currentRight > 430 ? 320 : 520;
+        store.patchState('layout', { layoutRightWidth: nextWidth, rightPanelCollapsed: false });
+        syncRightPanelCollapsedUi(false);
+        applyLayoutWidths();
+    });
+    el.v3VaultSearchBtn?.addEventListener('click', () => {
+        if (!el.v3VaultSearchWrap) return;
+        const willOpen = el.v3VaultSearchWrap.classList.contains('hidden');
+        el.v3VaultSearchWrap.classList.toggle('hidden', !willOpen);
+        el.v3VaultSearchBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) {
+            el.v3VaultSearchInput?.focus?.();
+        } else if (el.v3VaultSearchInput) {
+            el.v3VaultSearchInput.value = '';
+            applyVaultSearchFilter();
+        }
+    });
+    el.v3VaultSearchInput?.addEventListener('input', applyVaultSearchFilter);
+    el.v3VaultSearchInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            el.v3VaultSearchInput.value = '';
+            applyVaultSearchFilter();
+            el.v3VaultSearchWrap?.classList.add('hidden');
+            el.v3VaultSearchBtn?.setAttribute('aria-expanded', 'false');
+        }
+    });
+    el.v3VaultShelfImportBtn?.addEventListener('click', () => {
+        void shelfController?.openShelfPage?.();
+    });
+    el.v3ActivityForkBtn?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('unistudy:fork-session', { cancelable: true, detail: { messageId: '' } }));
+    });
+    el.v3SidebarUserBtn?.addEventListener('click', () => {
+        openSettingsModal('profile', el.v3SidebarUserBtn);
+    });
+    el.v3VaultPaneStudio?.addEventListener('click', (event) => {
+        const card = event.target?.closest?.('#notesList [data-note-id]');
+        if (!card || event.target?.closest?.('[data-note-menu]')) return;
+        const noteId = card.dataset.noteId || '';
+        const notesSlice = store.getState().notes || {};
+        const note = (notesSlice.topicNotes || []).find((n) => n?.id === noteId)
+            || (notesSlice.agentNotes || []).find((n) => n?.id === noteId);
+        if (note && artifactCanvasController?.openNoteInArtifactPane?.(note, { wide: true })) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, true);
+
+    el.v3VaultPaneActivity?.addEventListener('click', (event) => {
+        const btn = event.target?.closest?.('[data-activity-action]');
+        if (!btn) return;
+        const action = btn.dataset.activityAction;
+        if (action === 'open-diary') {
+            setManualNotesLibraryPanel('diary');
+        } else if (action === 'open-goal') {
+            dshComposerController?.openGoalCreator?.();
+        } else if (action === 'toggle-plan') {
+            void dshComposerController?.togglePlanMode?.();
+        } else if (action === 'toggle-study') {
+            dshComposerController?.toggleStudyMode?.();
+        } else if (action === 'open-inspector') {
+            void dshLearningController?.openInspectorModal?.('runtime');
+        }
+    });
+    // Direct drag-and-drop onto Right Vault 资料库 uploads into current subject source!
+    el.v3VaultPaneLibrary?.addEventListener('dragover', (event) => {
+        if (Array.from(event?.dataTransfer?.types || []).includes('Files')) {
+            event.preventDefault();
+            el.v3VaultPaneLibrary.classList.add('is-drag-over');
+        }
+    });
+    el.v3VaultPaneLibrary?.addEventListener('dragleave', (event) => {
+        if (!el.v3VaultPaneLibrary.contains(event.relatedTarget)) {
+            el.v3VaultPaneLibrary.classList.remove('is-drag-over');
+        }
+    });
+    el.v3VaultPaneLibrary?.addEventListener('drop', async (event) => {
+        el.v3VaultPaneLibrary.classList.remove('is-drag-over');
+        const files = event?.dataTransfer?.files;
+        if (!files || files.length === 0) return;
+        event.preventDefault();
+        const kbId = workspaceController?.getCurrentTopic?.()?.knowledgeBaseId
+            || await ensureTopicSource({ silent: true });
+        if (kbId) {
+            await sourceController?.importKnowledgeBaseFilesForKb?.(kbId, files);
+        }
+    });
+
+    document.addEventListener('unistudy:fork-session', (event) => {
+        event.preventDefault();
+        void forkCurrentTopicSession({ upToMessageId: event.detail?.messageId || '' });
+    });
+
+    document.addEventListener('unistudy:jump-to-message', (event) => {
+        void jumpToSourceMessage({
+            topicId: event.detail?.topicId || '',
+            messageId: event.detail?.messageId || '',
+        });
+    });
+
+    function openStudyCompanion(presetId = '') {
+        const session = getSessionSlice();
+        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
+        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
+        const artifact = createStudyCompanionArtifact({
+            subjectName,
+            topicTitle,
+            chatHistory: session.currentChatHistory || [],
+            topicNotes: store.getState().notes?.topicNotes || [],
+            sourceDocs: store.getState().source?.topicKnowledgeBaseDocuments || [],
+            presetId,
+            getMarkedInstance: () => markedInstance,
+            windowObj: window,
+            onSwitchPreset: (nextPreset) => openStudyCompanion(nextPreset),
+        });
+        artifactCanvasController?.registerCustomArtifact?.(artifact);
+        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    }
+
+    function openMindMapCanvas() {
+        const session = getSessionSlice();
+        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
+        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
+        const artifact = createMindMapArtifact({
+            subjectName,
+            topicTitle,
+            chatHistory: session.currentChatHistory || [],
+            topicNotes: store.getState().notes?.topicNotes || [],
+            sourceDocs: store.getState().source?.topicKnowledgeBaseDocuments || [],
+            onOpenSourceDoc: (docId) => {
+                if (docId) {
+                    void readerController?.openReaderDocument?.(docId);
+                }
+            },
+        });
+        artifactCanvasController?.registerCustomArtifact?.(artifact);
+        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    }
+
+    function openAudioOverviewCanvas() {
+        const session = getSessionSlice();
+        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
+        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
+        const artifact = createAudioOverviewArtifact({
+            subjectName,
+            topicTitle,
+            chatHistory: session.currentChatHistory || [],
+            topicNotes: store.getState().notes?.topicNotes || [],
+            sourceDocs: store.getState().source?.topicKnowledgeBaseDocuments || [],
+            windowObj: window,
+        });
+        artifactCanvasController?.registerCustomArtifact?.(artifact);
+        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    }
+
+    function openExamBriefingCanvas() {
+        const session = getSessionSlice();
+        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
+        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
+        const artifact = createExamBriefingArtifact({
+            subjectName,
+            topicTitle,
+            chatHistory: session.currentChatHistory || [],
+            topicNotes: store.getState().notes?.topicNotes || [],
+            sourceDocs: store.getState().source?.topicKnowledgeBaseDocuments || [],
+            getMarkedInstance: () => markedInstance,
+        });
+        artifactCanvasController?.registerCustomArtifact?.(artifact);
+        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    }
+
+    function openFeynmanCoachCanvas() {
+        const session = getSessionSlice();
+        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
+        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
+        const artifact = createFeynmanCoachArtifact({
+            subjectName,
+            topicTitle,
+            chatHistory: session.currentChatHistory || [],
+            topicNotes: store.getState().notes?.topicNotes || [],
+        });
+        artifactCanvasController?.registerCustomArtifact?.(artifact);
+        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    }
+
+    document.getElementById('openCompanionStudioBtn')?.addEventListener('click', () => {
+        openStudyCompanion('');
+    });
+    document.addEventListener('unistudy:open-companion', (event) => {
+        openStudyCompanion(event.detail?.presetId || '');
+    });
+    document.getElementById('openMindMapStudioBtn')?.addEventListener('click', () => {
+        openMindMapCanvas();
+    });
+    document.addEventListener('unistudy:open-mindmap', () => {
+        openMindMapCanvas();
+    });
+    document.getElementById('openAudioOverviewStudioBtn')?.addEventListener('click', () => {
+        openAudioOverviewCanvas();
+    });
+    document.addEventListener('unistudy:open-audio-overview', () => {
+        openAudioOverviewCanvas();
+    });
+    document.getElementById('openExamBriefingStudioBtn')?.addEventListener('click', () => {
+        openExamBriefingCanvas();
+    });
+    document.addEventListener('unistudy:open-exam-briefing', () => {
+        openExamBriefingCanvas();
+    });
+    document.addEventListener('unistudy:open-feynman', () => {
+        openFeynmanCoachCanvas();
+    });
+    const selectionActionBar = createSelectionActionBarController({
+        windowObj: window,
+        documentObj: document,
+        ui,
+        onAskUnico: (promptText) => {
+            if (!el.messageInput) return;
+            el.messageInput.value = promptText;
+            el.messageInput.focus();
+            el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        onCreateFsrsCard: async (card) => {
+            const session = getSessionSlice();
+            await chatAPI.dshFsrsRecordCard?.({
+                agentId: session.currentSelectedItem?.id || '',
+                topicId: session.currentTopicId || '',
+                cardId: makeId('fsrs'),
+                title: card?.title || '划词复习卡',
+                front: card?.front || '',
+                back: card?.back || '',
+                rating: Number(card?.rating || 1),
+            });
+            void dshLearningController?.refreshDueBadge?.();
+        },
+    });
+    selectionActionBar.bindEvents();
+    document.getElementById('v3GroundingScopePill')?.addEventListener('click', () => {
+        if (artifactCanvasController?.isOpen?.()) {
+            artifactCanvasController.closeArtifact();
+        }
+        if (isRightPanelCollapsed()) {
+            setRightPanelCollapsed(false);
+            syncRightPanelCollapsedUi(false);
+        }
+        setLeftSidebarMode('source-list');
+        setRightVaultTab('library');
+    });
 }
 
 function reportRendererFatalError(payload = {}) {
@@ -1229,7 +2128,27 @@ function installRendererFatalErrorReporting() {
     });
 }
 
+function installInputModalityTracking() {
+    const root = document.documentElement;
+    if (!root) return;
+    root.dataset.inputModality = 'pointer';
+    window.addEventListener('pointerdown', () => {
+        if (root.dataset.inputModality !== 'pointer') {
+            root.dataset.inputModality = 'pointer';
+        }
+    }, true);
+    window.addEventListener('keydown', (event) => {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.key === 'Tab' || event.key.startsWith('Arrow') || event.key === 'Enter' || event.key === ' ') {
+            if (root.dataset.inputModality !== 'keyboard') {
+                root.dataset.inputModality = 'keyboard';
+            }
+        }
+    }, true);
+}
+
 setAppBootLoading(true);
+installInputModalityTracking();
 installRendererFatalErrorReporting();
 
 bootstrap()
@@ -1246,4 +2165,5 @@ bootstrap()
     .finally(() => {
         setAppBootLoading(false);
         syncMobileWorkspaceLayout();
+        void dshLearningController?.refreshHomeBannerAndStatus?.();
     });

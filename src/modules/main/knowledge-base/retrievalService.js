@@ -5,13 +5,90 @@ const {
     toOptionalNumber,
 } = require('./helpers');
 
-function mapChunkRowToCandidate(row, cosineSimilarity, queryEmbedding) {
-    let embedding = [];
-    try {
-        embedding = JSON.parse(row.embedding);
-    } catch (_error) {
-        embedding = [];
+const DEFAULT_EMBEDDING_CACHE_MAX = 8000;
+
+function createEmbeddingCache(maxEntries = DEFAULT_EMBEDDING_CACHE_MAX) {
+    const limit = Math.max(16, Number(maxEntries) || DEFAULT_EMBEDDING_CACHE_MAX);
+    const store = new Map();
+    let hits = 0;
+    let misses = 0;
+
+    function getOrParse(cacheKey, rawEmbedding) {
+        if (Array.isArray(rawEmbedding) || ArrayBuffer.isView(rawEmbedding)) {
+            return rawEmbedding;
+        }
+        if (typeof rawEmbedding !== 'string' || !rawEmbedding) {
+            return [];
+        }
+
+        const key = cacheKey ? String(cacheKey) : '';
+        if (key && store.has(key)) {
+            const entry = store.get(key);
+            if (entry.raw === rawEmbedding) {
+                hits += 1;
+                // Refresh recency for bounded LRU eviction.
+                store.delete(key);
+                store.set(key, entry);
+                return entry.vector;
+            }
+            store.delete(key);
+        }
+
+        misses += 1;
+        let vector = [];
+        try {
+            const parsed = JSON.parse(rawEmbedding);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                const typed = new Float64Array(parsed.length);
+                for (let i = 0; i < parsed.length; i += 1) {
+                    const numeric = Number(parsed[i]);
+                    typed[i] = Number.isFinite(numeric) ? numeric : 0;
+                }
+                vector = typed;
+            }
+        } catch (_error) {
+            vector = [];
+        }
+
+        if (key) {
+            if (store.size >= limit) {
+                const oldestKey = store.keys().next().value;
+                if (oldestKey !== undefined) {
+                    store.delete(oldestKey);
+                }
+            }
+            store.set(key, { raw: rawEmbedding, vector });
+        }
+
+        return vector;
     }
+
+    return {
+        getOrParse,
+        clear: () => store.clear(),
+        size: () => store.size,
+        stats: () => ({ hits, misses, size: store.size, maxEntries: limit }),
+    };
+}
+
+function parseChunkEmbedding(row, embeddingCache = null) {
+    if (!row) return [];
+    if (embeddingCache && typeof embeddingCache.getOrParse === 'function') {
+        return embeddingCache.getOrParse(row.id, row.embedding);
+    }
+    if (Array.isArray(row.embedding) || ArrayBuffer.isView(row.embedding)) {
+        return row.embedding;
+    }
+    try {
+        const parsed = JSON.parse(row.embedding);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_error) {
+        return [];
+    }
+}
+
+function mapChunkRowToCandidate(row, cosineSimilarity, queryEmbedding, embeddingCache = null) {
+    const embedding = parseChunkEmbedding(row, embeddingCache);
 
     return {
         chunkId: row.id,
@@ -78,6 +155,7 @@ function createRetrievalService(deps = {}) {
     const resolveRetrievalConfig = deps.resolveRetrievalConfig;
     const resolveRerankConfig = deps.resolveRerankConfig;
     const cosineSimilarity = deps.cosineSimilarity;
+    const embeddingCache = deps.embeddingCache || createEmbeddingCache(deps.embeddingCacheMaxEntries);
 
     async function rankKnowledgeBaseChunks(payload = {}) {
         const kbId = payload.kbId;
@@ -135,7 +213,7 @@ function createRetrievalService(deps = {}) {
         const [queryEmbedding] = await requestEmbeddings(settings, [query]);
         const chunkRows = await repository.listChunkRowsByKnowledgeBase(kbId, documentIds);
         const vectorCandidates = chunkRows
-            .map((row) => mapChunkRowToCandidate(row, cosineSimilarity, queryEmbedding))
+            .map((row) => mapChunkRowToCandidate(row, cosineSimilarity, queryEmbedding, embeddingCache))
             .filter((item) => item.vectorScore >= scoreThreshold)
             .sort((a, b) => b.vectorScore - a.vectorScore);
 
@@ -273,10 +351,15 @@ function createRetrievalService(deps = {}) {
         retrieveKnowledgeBaseContext,
         searchKnowledgeBase,
         getKnowledgeBaseRetrievalDebug,
+        clearEmbeddingCache: () => embeddingCache.clear(),
+        getEmbeddingCacheStats: () => embeddingCache.stats(),
     };
 }
 
 module.exports = {
+    DEFAULT_EMBEDDING_CACHE_MAX,
+    createEmbeddingCache,
+    parseChunkEmbedding,
     mapChunkRowToCandidate,
     formatRetrievalRef,
     buildContextText,

@@ -10,20 +10,25 @@ function createDocumentStore(deps = {}) {
     const pathImpl = deps.path || path;
     const cryptoImpl = deps.crypto || crypto;
 
-    async function copyDocumentToStore(sourcePath, displayName) {
-        const buffer = await fsImpl.readFile(sourcePath);
-        const hash = cryptoImpl.createHash('sha256').update(buffer).digest('hex');
-        const ext = pathImpl.extname(displayName || sourcePath);
+    async function writeBufferToStore(buffer, displayName = 'source.md') {
+        const safeBuffer = Buffer.isBuffer(buffer) ? buffer : Buffer.from(String(buffer || ''), 'utf8');
+        const hash = cryptoImpl.createHash('sha256').update(safeBuffer).digest('hex');
+        const ext = pathImpl.extname(displayName || '') || '.md';
         const storedPath = pathImpl.join(runtime.getFilesRoot(), `${hash}${ext}`);
         await fsImpl.ensureDir(pathImpl.dirname(storedPath));
         if (!await fsImpl.pathExists(storedPath)) {
-            await fsImpl.writeFile(storedPath, buffer);
+            await fsImpl.writeFile(storedPath, safeBuffer);
         }
         return {
             hash,
             storedPath,
-            fileSize: buffer.length,
+            fileSize: safeBuffer.length,
         };
+    }
+
+    async function copyDocumentToStore(sourcePath, displayName) {
+        const buffer = await fsImpl.readFile(sourcePath);
+        return writeBufferToStore(buffer, displayName || sourcePath);
     }
 
     async function removeUnreferencedStoredFiles(storedPaths = []) {
@@ -57,12 +62,21 @@ function createDocumentStore(deps = {}) {
         const imported = [];
         for (const file of files) {
             const sourcePath = String(file?.path || '').trim();
-            if (!sourcePath) {
+            const hasInlineText = typeof file?.contentText === 'string' && file.contentText.trim().length > 0;
+            const hasInlineBase64 = typeof file?.contentBase64 === 'string' && file.contentBase64.trim().length > 0;
+            if (!sourcePath && !hasInlineText && !hasInlineBase64) {
                 continue;
             }
 
-            const displayName = String(file?.name || pathImpl.basename(sourcePath));
-            const { hash, storedPath, fileSize } = await copyDocumentToStore(sourcePath, displayName);
+            const fallbackName = hasInlineText ? 'artifact-source.md' : 'source.bin';
+            const displayName = String(file?.name || (sourcePath ? pathImpl.basename(sourcePath) : fallbackName)).trim() || fallbackName;
+            const storedInfo = sourcePath
+                ? await copyDocumentToStore(sourcePath, displayName)
+                : await writeBufferToStore(
+                    hasInlineBase64 ? Buffer.from(file.contentBase64, 'base64') : Buffer.from(file.contentText, 'utf8'),
+                    displayName,
+                );
+            const { hash, storedPath, fileSize } = storedInfo;
             const duplicateId = await repository.findDocumentIdByHash(kbId, hash);
             if (duplicateId) {
                 const duplicateDocument = await repository.getDocumentById(duplicateId);

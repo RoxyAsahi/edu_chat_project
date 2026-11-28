@@ -1,0 +1,431 @@
+/**
+ * DeepSeek Harness (dsh) Message Block Renderers:
+ *  - Native Reasoning Disclosure Bubble (with safe code-preserving Markdown)
+ *  - Tool Call Timeline Rows (IN / OUT collapsible cards)
+ *  - Assistant Message Icon Actions Bar (Copy / Note / Fork / Regenerate)
+ */
+import * as contentProcessor from './contentProcessor.js';
+import { formatMessageTimestamp } from './domBuilder.js';
+
+function escapeHtml(text) {
+    return contentProcessor.escapeHtml(text);
+}
+
+export const DSH_THINK_ICON_SVG = '<svg class="dsh-disclosure-icon-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+export const DSH_TOOL_META_MAP = {
+    unistudy_kb_search: { label: '检索课本来源', svg: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>' },
+    vcp_memo_recall: { label: 'TagMemo 记忆联想', svg: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>' },
+    vcp_memo_save: { label: '写入主动记忆', svg: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>' },
+    unistudy_daily_note: { label: '记录学习日记', svg: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>' },
+    unistudy_fsrs_schedule: { label: '更新 FSRS 复习队列', svg: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M9 13a4.5 4.5 0 0 0 3-4"/><path d="M12 13h4"/><path d="M12 18h6a2 2 0 0 1 2 2v1"/>' },
+    unistudy_record_lab_telemetry: { label: '同步实验遥测参数', svg: '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>' },
+    vcp_toolbox_status: { label: '检查 VCP 工具桥', svg: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>' },
+    vcp_toolbox_call: { label: '调用 VCP 工具生态', svg: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>' },
+    todo_write: { label: '更新学习步骤清单', svg: '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>' },
+    exit_plan_mode: { label: '提交教学计划方案', svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>' },
+    ask_user_question: { label: '向学习者发起交互确认', svg: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>' },
+    study_subagent: { label: '委派教研子智能体', svg: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>' },
+    study_topic_memo: { label: '渐进翻阅历史话题', svg: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/><path d="M8 11h8"/>' },
+    study_profile_patch: { label: '更新学习者核心画像', svg: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' },
+};
+
+export function extractReasoningSummaryLine(text = '') {
+    const firstNonEmpty = String(text || '')
+        .split(/\r?\n/)
+        .map((line) => line.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim())
+        .find(Boolean) || '';
+    return firstNonEmpty.length > 100 ? `${firstNonEmpty.slice(0, 100)}…` : firstNonEmpty;
+}
+
+export function formatDshToolDuration(durationMs) {
+    const ms = Number(durationMs || 0);
+    if (!Number.isFinite(ms) || ms <= 0) return '';
+    return ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`;
+}
+
+export function escapeReasoningMarkdownOutsideCode(text) {
+    const raw = String(text || '');
+    if (!raw) return '';
+    const codeSegmentRegex = /(```[\s\S]*?```|`[^`\n]+`)/g;
+    let out = '';
+    let lastIndex = 0;
+    let match;
+    while ((match = codeSegmentRegex.exec(raw)) !== null) {
+        if (match.index > lastIndex) {
+            out += escapeHtml(raw.slice(lastIndex, match.index));
+        }
+        out += match[0];
+        lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < raw.length) {
+        out += escapeHtml(raw.slice(lastIndex));
+    }
+    return out;
+}
+
+export function buildDshToolTimelineHtml(dshToolEvents = []) {
+    if (!Array.isArray(dshToolEvents) || dshToolEvents.length === 0) {
+        return '';
+    }
+
+    const rows = dshToolEvents.map((evt, idx) => {
+        if (!evt || typeof evt !== 'object') return '';
+        const name = evt.name || evt.toolName || 'tool';
+        const meta = DSH_TOOL_META_MAP[name] || {
+            label: name,
+            svg: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+        };
+        const state = evt.isError || evt.status === 'error'
+            ? 'error'
+            : (evt.status === 'stopped' ? 'stopped' : 'done');
+        const durationLabel = formatDshToolDuration(evt.durationMs);
+        let inputText = '';
+        if (evt.arguments && (typeof evt.arguments !== 'object' || Object.keys(evt.arguments).length > 0)) {
+            try {
+                inputText = typeof evt.arguments === 'string' ? evt.arguments : JSON.stringify(evt.arguments, null, 2);
+            } catch (_err) {
+                inputText = String(evt.arguments);
+            }
+        }
+        const outputText = typeof evt.summary === 'string' ? evt.summary.trim() : '';
+        const hasBody = Boolean(inputText || outputText);
+        const summaryDisplay = state === 'error'
+            ? (outputText.split('\n')[0] || evt.argsSummary || '执行失败')
+            : (evt.argsSummary || outputText.split('\n')[0] || '已完成');
+        const callId = evt.callId || `tool_row_${idx}`;
+
+        return `
+            <div class="dsh-tool-row" data-state="${state}" data-call-id="${escapeHtml(callId)}">
+                <button type="button" class="dsh-tool-row__header" ${hasBody ? '' : 'data-non-expandable="true"'} aria-expanded="false">
+                    <span class="dsh-tool-row__leading" aria-hidden="true">
+                        <svg class="dsh-tool-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${meta.svg}</svg>
+                        <svg class="dsh-tool-row__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                    </span>
+                    <span class="dsh-tool-row__title">${escapeHtml(meta.label)}</span>
+                    ${summaryDisplay ? `<span class="dsh-tool-row__sep" aria-hidden="true"></span><span class="dsh-tool-row__summary">${escapeHtml(summaryDisplay)}</span>` : ''}
+                    ${durationLabel ? `<span class="dsh-tool-row__duration">${escapeHtml(durationLabel)}</span>` : ''}
+                    <span class="dsh-tool-row__state-dot" aria-hidden="true"></span>
+                </button>
+                ${hasBody ? `
+                    <div class="dsh-tool-row__body">
+                        <div class="dsh-tool-io-card">
+                            ${inputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">IN</span><pre class="dsh-tool-io-text">${escapeHtml(inputText)}</pre></div>` : ''}
+                            ${inputText && outputText ? '<div class="dsh-tool-io-divider"></div>' : ''}
+                            ${outputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">OUT</span><pre class="dsh-tool-io-text ${state === 'error' ? 'is-error' : ''}">${escapeHtml(outputText)}</pre></div>` : ''}
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).filter(Boolean).join('');
+
+    return rows ? `<div class="dsh-tool-timeline">${rows}</div>` : '';
+}
+
+export function buildMemoryRecallCapsuleHtml(studyMemoryRefs = [], studyMemoryTrace = null) {
+    const refs = Array.isArray(studyMemoryRefs) ? studyMemoryRefs.filter((r) => r && (r.snippet || r.entryId || r.diaryId)) : [];
+    if (refs.length === 0) {
+        return '';
+    }
+
+    const trayMode = studyMemoryTrace?.tray?.mode === 'system' ? '头部注入' : '按需后置插入';
+    const topSignals = [];
+    const firstBd = refs[0]?.breakdown || {};
+    if (firstBd.matchedAnchors?.length > 0) {
+        topSignals.push(`核心概念 ${firstBd.matchedAnchors[0].label}`);
+    } else if (firstBd.hopTraces?.length > 0) {
+        topSignals.push(`关联路径 ${firstBd.hopTraces[0]}`);
+    } else if (firstBd.bm25 > 0) {
+        topSignals.push(`关键词相关度 ${firstBd.bm25}`);
+    }
+    const summaryText = `${trayMode}${topSignals.length > 0 ? ` · ${topSignals.join(' · ')}` : ''}`;
+
+    const itemsHtml = refs.map((ref) => {
+        const bd = ref.breakdown || {};
+        const kindLabel = ref.memoryKind === 'misconception'
+            ? (ref.lifecycleStatus === 'resolved' ? '已掌握误区' : '活跃易错点')
+            : ref.memoryKind === 'insight'
+                ? '规律总结'
+                : ref.memoryKind === 'concept'
+                    ? '核心知识点'
+                    : '学习记录';
+        const chips = [];
+        if (bd.bm25 > 0) chips.push(`关键词匹配 ${bd.bm25}`);
+        if (bd.tagWave > 0) chips.push(`概念关联 ${bd.tagWave}`);
+        if (bd.anchorPull > 0) chips.push(`核心锚点 ${bd.anchorPull}`);
+        if (bd.fsrsUrgency > 0 && Number.isFinite(Number(bd.retrievability))) {
+            chips.push(`记忆保持率 ${Math.round(bd.retrievability * 100)}%`);
+        }
+        if (Array.isArray(bd.hopTraces) && bd.hopTraces[0]) {
+            chips.push(`关联路径: ${bd.hopTraces[0]}`);
+        }
+
+        return `
+            <div class="cog-recall-item">
+                <div class="cog-recall-item__head">
+                    <span class="cog-recall-item__kind ${ref.lifecycleStatus === 'resolved' ? 'is-success' : (ref.memoryKind === 'misconception' ? 'is-warn' : '')}">${escapeHtml(kindLabel)}</span>
+                    <span class="cog-recall-item__meta">${escapeHtml(ref.notebookName || '默认')} · ${escapeHtml(ref.dateKey || '')}</span>
+                    ${ref.entryId ? `<button type="button" class="cog-recall-item__jump" data-memory-recall-open="${escapeHtml(ref.entryId)}">在图谱查看</button>` : ''}
+                </div>
+                <p class="cog-recall-item__snippet">${escapeHtml(String(ref.snippet || '').slice(0, 180))}</p>
+                ${chips.length > 0 ? `<div class="cog-recall-item__signals">${chips.map((c) => `<span>${escapeHtml(c)}</span>`).join('')}</div>` : ''}
+            </div>
+        `;
+    }).join('');
+
+    return `
+        <div class="dsh-tool-timeline cog-recall-capsule">
+            <div class="dsh-tool-row" data-state="done" data-recall-capsule="true">
+                <button type="button" class="dsh-tool-row__header" aria-expanded="false">
+                    <span class="dsh-tool-row__leading" aria-hidden="true">
+                        <svg class="dsh-tool-row__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/></svg>
+                        <svg class="dsh-tool-row__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                    </span>
+                    <span class="dsh-tool-row__title">本轮参考了 ${refs.length} 条学习记忆</span>
+                    <span class="dsh-tool-row__sep" aria-hidden="true"></span>
+                    <span class="dsh-tool-row__summary">${escapeHtml(summaryText)}</span>
+                    <span class="dsh-tool-row__state-dot" aria-hidden="true"></span>
+                </button>
+                <div class="dsh-tool-row__body">
+                    <div class="cog-recall-list">${itemsHtml}</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+export function buildNativeReasoningBubbleHtml(reasoningContent, reasoningElapsedText = '', markedInstance = null) {
+    if (typeof reasoningContent !== 'string' || !reasoningContent.trim()) {
+        return '';
+    }
+
+    const content = reasoningContent.trim();
+    const safeMarkdown = escapeReasoningMarkdownOutsideCode(content);
+
+    let processedContent;
+    if (markedInstance) {
+        try {
+            processedContent = markedInstance.parse(safeMarkdown);
+        } catch (_error) {
+            processedContent = `<pre>${escapeHtml(content)}</pre>`;
+        }
+    } else {
+        processedContent = `<pre>${escapeHtml(content)}</pre>`;
+    }
+
+    const elapsedSuffix = typeof reasoningElapsedText === 'string' && reasoningElapsedText.trim()
+        ? `（用时 ${escapeHtml(reasoningElapsedText.trim())}）`
+        : '';
+    const summaryLine = extractReasoningSummaryLine(content);
+
+    let html = '<div class="native-reasoning-bubble reasoning-bubble collapsible unistudy-live-reasoning-bubble is-complete" data-thought-title="原生思维链">';
+    html += '<div class="unistudy-thought-chain-header unistudy-live-reasoning-header" role="button" tabindex="0" aria-expanded="false">';
+    html += `<span class="unistudy-thought-chain-icon unistudy-live-reasoning-icon">${DSH_THINK_ICON_SVG}</span>`;
+    html += '<span class="unistudy-live-reasoning-text-wrap">';
+    html += '<span class="unistudy-live-reasoning-title-row">';
+    html += `<span class="unistudy-thought-chain-label unistudy-live-reasoning-label">已深度思考${elapsedSuffix}</span>`;
+    if (summaryLine) {
+        html += '<span class="dsh-reasoning-sep" aria-hidden="true"></span>';
+        html += `<span class="dsh-reasoning-summary">${escapeHtml(summaryLine)}</span>`;
+    }
+    html += '</span>';
+    html += '</span>';
+    html += '<span class="unistudy-live-reasoning-toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    html += '</div>';
+    html += '<div class="unistudy-thought-chain-collapsible-content">';
+    html += `<div class="unistudy-thought-chain-body unistudy-live-reasoning-body">${processedContent}</div>`;
+    html += '</div>';
+    html += '</div>';
+
+    return html;
+}
+
+export function renderAssistantMessageActionsBar(messageItem, message, {
+    mainRendererReferences,
+    onRegenerate,
+}) {
+    if (!messageItem || !message || message.role !== 'assistant' || message.isThinking) {
+        return;
+    }
+
+    const wrapper = messageItem.querySelector('.details-and-bubble-wrapper');
+    if (!wrapper) return;
+
+    wrapper.querySelector('.dsh-message-actions')?.remove();
+
+    const bar = document.createElement('div');
+    bar.className = 'dsh-message-actions';
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', '消息快捷操作');
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'dsh-message-action-btn';
+    copyBtn.title = '复制正文';
+    copyBtn.setAttribute('aria-label', '复制正文');
+    const copySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+    const checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    copyBtn.innerHTML = copySvg;
+    let copyTimer = null;
+    copyBtn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const contentDiv = messageItem.querySelector('.md-content');
+        let textToCopy = typeof message.content === 'string' ? message.content : '';
+        if (contentDiv) {
+            const clone = contentDiv.cloneNode(true);
+            clone.querySelectorAll('.tool-request-bubble, .unistudy-tool-result-bubble, .reasoning-bubble, .dsh-tool-timeline, .dsh-code-block__banner, style, script').forEach((el) => el.remove());
+            textToCopy = (clone.innerText || clone.textContent || textToCopy).replace(/\n{3,}/g, '\n\n').trim();
+        }
+        try {
+            await navigator.clipboard?.writeText?.(textToCopy);
+            copyBtn.innerHTML = checkSvg;
+            copyBtn.classList.add('is-copied');
+            clearTimeout(copyTimer);
+            copyTimer = setTimeout(() => {
+                copyBtn.innerHTML = copySvg;
+                copyBtn.classList.remove('is-copied');
+            }, 1200);
+        } catch (_err) {
+            mainRendererReferences.uiHelper?.showToastNotification?.('复制失败，请检查剪贴板权限', 'error');
+        }
+    });
+    bar.appendChild(copyBtn);
+
+    const readAloudEnabled = document.body?.dataset?.enableReadAloud === 'true';
+    if (readAloudEnabled && typeof window !== 'undefined' && window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function') {
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = 'dsh-message-action-btn dsh-message-action-btn--speak';
+        speakBtn.dataset.action = 'speak';
+        speakBtn.title = '离线朗读正文（再次点击停止）';
+        speakBtn.setAttribute('aria-label', '朗读正文');
+        const speakSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+        const stopSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+        speakBtn.innerHTML = speakSvg;
+        speakBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (speakBtn.classList.contains('is-speaking')) {
+                window.speechSynthesis.cancel();
+                speakBtn.classList.remove('is-speaking');
+                speakBtn.innerHTML = speakSvg;
+                return;
+            }
+            const contentDiv = messageItem.querySelector('.md-content');
+            const textToSpeak = window.messageRenderer?.extractSpeakableTextFromContentElement
+                ? window.messageRenderer.extractSpeakableTextFromContentElement(contentDiv)
+                : (contentDiv?.innerText || '').trim();
+            if (!textToSpeak) {
+                mainRendererReferences.uiHelper?.showToastNotification?.('此消息暂无可朗读的正文。', 'info');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            document.querySelectorAll('.dsh-message-action-btn.is-speaking').forEach((btn) => {
+                btn.classList.remove('is-speaking');
+                btn.innerHTML = speakSvg;
+            });
+            const utter = new window.SpeechSynthesisUtterance(textToSpeak.slice(0, 4000));
+            const cjk = (textToSpeak.match(/[\u4e00-\u9fff]/g) || []).length;
+            const latin = (textToSpeak.match(/[A-Za-z]/g) || []).length;
+            utter.lang = latin > cjk * 2 && latin >= 12 ? 'en-US' : 'zh-CN';
+            utter.rate = 1.02;
+            utter.onend = () => {
+                speakBtn.classList.remove('is-speaking');
+                speakBtn.innerHTML = speakSvg;
+            };
+            utter.onerror = () => {
+                speakBtn.classList.remove('is-speaking');
+                speakBtn.innerHTML = speakSvg;
+            };
+            speakBtn.classList.add('is-speaking');
+            speakBtn.innerHTML = stopSvg;
+            window.speechSynthesis.speak(utter);
+        });
+        bar.appendChild(speakBtn);
+    }
+
+    if (typeof mainRendererReferences.createNoteFromMessage === 'function') {
+        const noteBtn = document.createElement('button');
+        noteBtn.type = 'button';
+        noteBtn.className = 'dsh-message-action-btn';
+        noteBtn.title = '记入笔记';
+        noteBtn.setAttribute('aria-label', '记入笔记');
+        noteBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6"/><path d="M12 18v-6"/></svg>';
+        noteBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            void mainRendererReferences.createNoteFromMessage(message.id);
+        });
+        bar.appendChild(noteBtn);
+    }
+
+    if (typeof mainRendererReferences.electronAPI?.dshForkTopicSession === 'function') {
+        const branchBtn = document.createElement('button');
+        branchBtn.type = 'button';
+        branchBtn.className = 'dsh-message-action-btn';
+        branchBtn.title = '从此处分叉 DSH 探索分支';
+        branchBtn.setAttribute('aria-label', '分叉对话分支');
+        branchBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>';
+        branchBtn.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const forkEvent = new CustomEvent('unistudy:fork-session', {
+                cancelable: true,
+                detail: { messageId: message.id || '' },
+            });
+            const notHandled = document.dispatchEvent(forkEvent);
+            if (!notHandled) return;
+            const currentItem = mainRendererReferences.currentSelectedItemRef?.get?.();
+            const currentTopicId = mainRendererReferences.currentTopicIdRef?.get?.();
+            if (!currentItem?.id || !currentTopicId) return;
+            const res = await mainRendererReferences.electronAPI.dshForkTopicSession({
+                agentId: currentItem.id,
+                topicId: currentTopicId,
+            });
+            const data = res?.data || res;
+            if (data?.childSessionId) {
+                mainRendererReferences.uiHelper?.showToastNotification?.(`已分叉 DSH 探索会话分支（seq=${data.seq ?? 0}）`, 'success');
+            } else {
+                mainRendererReferences.uiHelper?.showToastNotification?.(res?.error || '分叉失败', 'error');
+            }
+        });
+        bar.appendChild(branchBtn);
+    }
+
+    const regenBtn = document.createElement('button');
+    regenBtn.type = 'button';
+    regenBtn.className = 'dsh-message-action-btn';
+    regenBtn.title = '重新生成';
+    regenBtn.setAttribute('aria-label', '重新生成');
+    regenBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';
+    regenBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        void onRegenerate?.(message);
+    });
+    bar.appendChild(regenBtn);
+
+    const endMeta = document.createElement('span');
+    endMeta.className = 'dsh-message-actions__meta';
+    const metaParts = [];
+    if (Array.isArray(message.dshToolEvents) && message.dshToolEvents.length > 0) {
+        metaParts.push(`${message.dshToolEvents.length} 次工具调用`);
+    }
+    if (message.timestamp) {
+        const formatted = formatMessageTimestamp(message.timestamp);
+        if (formatted) metaParts.push(formatted);
+    }
+    if (metaParts.length > 0) {
+        endMeta.textContent = metaParts.join(' · ');
+        bar.appendChild(endMeta);
+    }
+
+    const followUps = wrapper.querySelector('.message-follow-ups');
+    if (followUps) {
+        wrapper.insertBefore(bar, followUps);
+    } else {
+        wrapper.appendChild(bar);
+    }
+}

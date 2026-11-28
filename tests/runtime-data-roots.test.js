@@ -44,7 +44,7 @@ test('temporary data roots are seeded from the dedicated fixture root', async (t
     });
 
     assert.ok(await fs.pathExists(path.join(tempRoot, 'settings.json')));
-    assert.ok(await fs.pathExists(path.join(tempRoot, 'generated_lists', 'config.env')));
+    assert.ok(await fs.pathExists(path.join(tempRoot, 'generated_lists', 'fixture-config.txt')));
     assert.ok(await fs.pathExists(path.join(tempRoot, 'Agents', 'fixture-agent-001', 'config.json')));
     assert.ok(await fs.pathExists(path.join(tempRoot, 'UserData', 'fixture-agent-001', 'topics', 'fixture-topic-001', 'history.json')));
 });

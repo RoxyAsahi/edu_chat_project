@@ -13,12 +13,22 @@ import { createMessageSkeleton, formatMessageTimestamp } from './domBuilder.js';
 import * as streamManager from './streamManager.js';
 import * as emoticonUrlFixer from './emoticonUrlFixer.js';
 import { createContentPipeline, PIPELINE_MODES } from './contentPipeline.js';
+import { replaceMarkdownCodeDomains } from './markdownCodeDomainScanner.js';
 import { sanitizeHtml } from './safeHtml.js';
 import { positionFloatingElement } from './app/dom/positionFloatingElement.js';
 import {
     createCitationPopoverController,
     renderInlineCitationBadges,
 } from './messageCitations.js';
+import {
+    DSH_THINK_ICON_SVG,
+    buildDshToolTimelineHtml,
+    buildMemoryRecallCapsuleHtml,
+    buildNativeReasoningBubbleHtml,
+    escapeReasoningMarkdownOutsideCode,
+    extractReasoningSummaryLine,
+    renderAssistantMessageActionsBar,
+} from './dshMessageBlocks.js';
 
 const colorExtractionPromises = new Map();
 const ASSISTANT_LOGO_AVATAR_URL = '../assets/brand-logo.png';
@@ -55,54 +65,23 @@ import * as contextMenu from './messageContextMenu.js';
  * @returns {{text: string, map: Map<string, string>}} Placeholder mapping.
  */
 function protectLatexBlocks(text) {
+    if (typeof text !== 'string' || !text) {
+        return { text: '', map: new Map() };
+    }
+
     const map = new Map();
     let id = 0;
-    const codeFenceMap = new Map();
-    let codeFenceId = 0;
+    const codeDomainMap = new Map();
+    let codeDomainId = 0;
 
-    // Protect fenced code first so $ and $$ inside code never consume nearby math blocks.
-    const lines = text.split('\n');
-    const resultLines = [];
-    let fenceStartLine = -1;
-    let fenceBacktickCount = 0;
-
-    for (let i = 0; i < lines.length; i++) {
-        const trimmed = lines[i].trimStart();
-
-        if (fenceStartLine === -1) {
-            const openMatch = trimmed.match(/^(`{3,})/);
-            if (openMatch) {
-                fenceStartLine = resultLines.length;
-                fenceBacktickCount = openMatch[1].length;
-            }
-            resultLines.push(lines[i]);
-            continue;
-        }
-
-        resultLines.push(lines[i]);
-        const closeMatch = trimmed.match(/^(`{3,})\s*$/);
-        if (closeMatch && closeMatch[1].length >= fenceBacktickCount) {
-            const blockLines = resultLines.splice(fenceStartLine);
-            const blockContent = blockLines.join('\n');
-            const placeholder = `%%CODEFENCE_FOR_LATEX_${codeFenceId}%%`;
-            codeFenceMap.set(placeholder, blockContent);
-            codeFenceId++;
-            resultLines.push(placeholder);
-            fenceStartLine = -1;
-            fenceBacktickCount = 0;
-        }
-    }
-
-    if (fenceStartLine !== -1) {
-        const blockLines = resultLines.splice(fenceStartLine);
-        const blockContent = blockLines.join('\n');
-        const placeholder = `%%CODEFENCE_FOR_LATEX_${codeFenceId}%%`;
-        codeFenceMap.set(placeholder, blockContent);
-        codeFenceId++;
-        resultLines.push(placeholder);
-    }
-
-    let processed = resultLines.join('\n');
+    // Protect all Markdown code domains (``` / ~~~ fences and inline `code`) first
+    // so $, $$, \(, \[ inside code never collide with nearby math delimiters.
+    let processed = replaceMarkdownCodeDomains(text, (match) => {
+        const placeholder = `%%CODEFENCE_FOR_LATEX_${codeDomainId}%%`;
+        codeDomainMap.set(placeholder, match);
+        codeDomainId++;
+        return placeholder;
+    });
 
     // 1. Protect $$...$$ display math blocks.
     processed = processed.replace(/\$\$([\s\S]*?)\$\$/g, (match) => {
@@ -128,17 +107,20 @@ function protectLatexBlocks(text) {
         return placeholder;
     });
 
-    // 4. Protect $...$ inline math without crossing lines or catching prices.
-    processed = processed.replace(/\$([^\$\n]+?)\$/g, (match, content) => {
-        // Skip values that look like prices, for example $100.
-        if (/^\d/.test(content.trim())) return match;
+    // 4. Protect safe single-dollar $...$ inline math without catching currency ($100 ... $200).
+    processed = processed.replace(/(?<!\\)\$([^\$\n]+?)(?<!\\)\$/g, (match, content) => {
+        if (typeof contentProcessor.looksLikeSafeSingleDollarMath === 'function'
+            ? !contentProcessor.looksLikeSafeSingleDollarMath(content)
+            : /^\d/.test(content.trim())) {
+            return match;
+        }
         const placeholder = `%%LATEX_BLOCK_${id}%%`;
         map.set(placeholder, match);
         id++;
         return placeholder;
     });
 
-    for (const [placeholder, original] of codeFenceMap.entries()) {
+    for (const [placeholder, original] of codeDomainMap.entries()) {
         processed = processed.split(placeholder).join(original);
     }
 
@@ -171,6 +153,7 @@ const MERMAID_CODE_REGEX = /<code.*?>\s*(flowchart|graph|mermaid)\s+([\s\S]*?)<\
 const MERMAID_FENCE_REGEX = /```(mermaid|flowchart|graph)[^\S\n]*\n([\s\S]*?)```/g;
 const CODE_FENCE_REGEX = /```[^\n]*([\s\S]*?)```/g;
 const THOUGHT_CHAIN_REGEX = /\[--- \u6a21\u578b\u601d\u8003\u8fc7\u7a0b(?::\s*"([^"]*)")?\s*---\]([\s\S]*?)\[--- \u6a21\u578b\u601d\u8003\u8fc7\u7a0b\u7ed3\u675f ---\]/gs;
+const VCP_THOUGHT_CHAIN_REGEX = /\[--- VCP\u5143\u601d\u8003\u94fe(?::\s*"([^"]*)")?\s*---\]([\s\S]*?)\[--- \u5143\u601d\u8003\u94fe\u7ed3\u675f ---\]/gs;
 const CONVENTIONAL_THOUGHT_REGEX = /<think(?:ing)?>([\s\S]*?)<\/think(?:ing)?>/gi;
 const ROLE_DIVIDER_REGEX = /<<<\[(END_)?ROLE_DIVIDE_(SYSTEM|ASSISTANT|USER)\]>>>/g;
 const DESKTOP_PUSH_REGEX = /(?<!`)<<<\[DESKTOP_PUSH\]>>>([\s\S]*?)<<<\[DESKTOP_PUSH_END\]>>>(?!`)/gs;
@@ -246,54 +229,20 @@ function buildThinkingIndicatorHtml(message = {}) {
     `;
 }
 
-function buildNativeReasoningBubbleHtml(reasoningContent, reasoningElapsedText = '') {
-    if (typeof reasoningContent !== 'string' || !reasoningContent.trim()) {
-        return '';
-    }
-
-    const content = reasoningContent.trim();
-    const safeMarkdown = escapeHtml(content);
-
-    let processedContent;
-    if (mainRendererReferences.markedInstance) {
-        try {
-            processedContent = mainRendererReferences.markedInstance.parse(safeMarkdown);
-        } catch (error) {
-            processedContent = `<pre>${safeMarkdown}</pre>`;
-        }
-    } else {
-        processedContent = `<pre>${safeMarkdown}</pre>`;
-    }
-
-    const elapsedSuffix = typeof reasoningElapsedText === 'string' && reasoningElapsedText.trim()
-        ? `（用时 ${escapeHtml(reasoningElapsedText.trim())}）`
-        : '';
-
-    let html = `<div class="native-reasoning-bubble reasoning-bubble collapsible unistudy-live-reasoning-bubble is-complete" data-thought-title="原生思维链">`;
-    html += `<div class="unistudy-thought-chain-header unistudy-live-reasoning-header" role="button" tabindex="0" aria-expanded="false">`;
-    html += `<span class="unistudy-thought-chain-icon unistudy-live-reasoning-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6M10 17h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.4 1.4 2.4h4.8c.2-1 .7-1.8 1.4-2.4A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
-    html += `<span class="unistudy-live-reasoning-text-wrap">`;
-    html += `<span class="unistudy-live-reasoning-title-row">`;
-    html += `<span class="unistudy-thought-chain-label unistudy-live-reasoning-label">已深度思考${elapsedSuffix}</span>`;
-    html += `</span>`;
-    html += `</span>`;
-    html += `<span class="unistudy-live-reasoning-toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
-    html += `</div>`;
-    html += `<div class="unistudy-thought-chain-collapsible-content">`;
-    html += `<div class="unistudy-thought-chain-body unistudy-live-reasoning-body">${processedContent}</div>`;
-    html += `</div>`;
-    html += `</div>`;
-
-    return html;
-}
-
 function prependNativeReasoningBubble(rawHtml, message) {
     if (!message || message.role !== 'assistant' || message.isThinking) {
         return rawHtml;
     }
 
-    const nativeReasoningHtml = buildNativeReasoningBubbleHtml(message.reasoning_content, message.reasoning_elapsed);
-    return nativeReasoningHtml ? `${nativeReasoningHtml}${rawHtml}` : rawHtml;
+    const nativeReasoningHtml = buildNativeReasoningBubbleHtml(
+        message.reasoning_content,
+        message.reasoning_elapsed,
+        mainRendererReferences.markedInstance,
+    );
+    const memoryRecallHtml = buildMemoryRecallCapsuleHtml(message.studyMemoryRefs, message.studyMemoryTrace);
+    const toolTimelineHtml = buildDshToolTimelineHtml(message.dshToolEvents);
+    const prefix = `${nativeReasoningHtml}${memoryRecallHtml}${toolTimelineHtml}`;
+    return prefix ? `${prefix}${rawHtml}` : rawHtml;
 }
 
 function stripReasoningBlocksFromText(text) {
@@ -302,6 +251,7 @@ function stripReasoningBlocksFromText(text) {
     }
     return text
         .replace(THOUGHT_CHAIN_REGEX, '')
+        .replace(VCP_THOUGHT_CHAIN_REGEX, '')
         .replace(CONVENTIONAL_THOUGHT_REGEX, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
@@ -510,7 +460,7 @@ function applyFrontendRegexRules(text, rules, role, depth) {
  * @param {Map} [codeBlockMap] Map of code block placeholders to their original content.
  * @returns {string} The processed text with special blocks as HTML.
  */
-function transformSpecialBlocks(text, codeBlockMap) {
+function transformSpecialBlocks(text, codeBlockMap, thoughtChainMap = null) {
     let processed = text;
 
     const restoreBlocks = (textStr) => {
@@ -519,6 +469,17 @@ function transformSpecialBlocks(text, codeBlockMap) {
         for (const [placeholder, block] of codeBlockMap.entries()) {
             if (res.includes(placeholder)) {
                 res = res.replace(placeholder, () => block);
+            }
+        }
+        return res;
+    };
+
+    const restoreThoughtChains = (textStr) => {
+        if (!textStr || !thoughtChainMap || thoughtChainMap.size === 0) return textStr;
+        let res = textStr;
+        for (const [placeholder, original] of thoughtChainMap.entries()) {
+            if (res.includes(placeholder)) {
+                res = res.replace(placeholder, () => original);
             }
         }
         return res;
@@ -786,11 +747,12 @@ function transformSpecialBlocks(text, codeBlockMap) {
 
             const escapedFullContent = escapeHtml(restoreBlocks(content));
             return `<div class="tool-request-bubble">` +
-                `<div class="unistudy-tool-summary">` +
+                `<div class="unistudy-tool-summary" role="button" tabindex="0" aria-expanded="false">` +
                 `<span class="unistudy-tool-label">Tool Use:</span> ` +
                 `<span class="unistudy-tool-name-highlight">${escapeHtml(toolName)}</span>` +
                 `</div>` +
-                `<div class="unistudy-tool-details"><pre>${escapedFullContent}</pre></div>` +
+                `<template class="unistudy-tool-details-template"><pre>${escapedFullContent}</pre></template>` +
+                `<div class="unistudy-tool-details"></div>` +
                 `</div>`;
         }
     });
@@ -842,17 +804,23 @@ function transformSpecialBlocks(text, codeBlockMap) {
         return html;
     });
 
-        // Process serialized reasoning blocks.
+    // Process serialized reasoning blocks.
     const renderThoughtChain = (theme, rawContent) => {
-        const displayTheme = theme ? theme.trim() : '\u5143\u601d\u8003\u94fe';
+        const displayTheme = theme ? theme.trim() : '\u601d\u8003\u8fc7\u7a0b';
         const content = rawContent.trim();
         const escapedContent = escapeHtml(restoreBlocks(content));
+        const summaryLine = extractReasoningSummaryLine(restoreBlocks(content));
 
-        let html = `<div class="reasoning-bubble collapsible">`;
-        html += `<div class="unistudy-thought-chain-header">`;
-        html += `<span class="unistudy-thought-chain-icon">?</span>`;
-        html += `<span class="unistudy-thought-chain-label">${escapeHtml(displayTheme)}</span>`;
-        html += `<span class="unistudy-result-toggle-icon"></span>`;
+        let html = `<div class="reasoning-bubble collapsible unistudy-live-reasoning-bubble is-complete">`;
+        html += `<div class="unistudy-thought-chain-header unistudy-live-reasoning-header" role="button" tabindex="0" aria-expanded="false">`;
+        html += `<span class="unistudy-thought-chain-icon unistudy-live-reasoning-icon">${DSH_THINK_ICON_SVG}</span>`;
+        html += `<span class="unistudy-live-reasoning-text-wrap"><span class="unistudy-live-reasoning-title-row">`;
+        html += `<span class="unistudy-thought-chain-label unistudy-live-reasoning-label">${escapeHtml(displayTheme)}</span>`;
+        if (summaryLine) {
+            html += `<span class="dsh-reasoning-sep" aria-hidden="true"></span><span class="dsh-reasoning-summary">${escapeHtml(summaryLine)}</span>`;
+        }
+        html += `</span></span>`;
+        html += `<span class="unistudy-live-reasoning-toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
         html += `</div>`;
 
         html += `<div class="unistudy-thought-chain-collapsible-content">`;
@@ -868,15 +836,22 @@ function transformSpecialBlocks(text, codeBlockMap) {
             processedContent = `<pre>${escapedContent}</pre>`;
         }
 
-        html += `<div class="unistudy-thought-chain-body">${processedContent}</div>`;
+        html += `<div class="unistudy-thought-chain-body unistudy-live-reasoning-body">${processedContent}</div>`;
         html += `</div>`; // End of unistudy-thought-chain-collapsible-content
         html += `</div>`; // End of reasoning-bubble
 
         return html;
     };
 
+    // Restore fence-isolated thought chains only after tool/diary blocks have been converted.
+    processed = restoreThoughtChains(processed);
+
     processed = processed.replace(THOUGHT_CHAIN_REGEX, (match, theme, rawContent) => {
         return renderThoughtChain(theme, rawContent);
+    });
+
+    processed = processed.replace(VCP_THOUGHT_CHAIN_REGEX, (match, theme, rawContent) => {
+        return renderThoughtChain(theme || '\u601d\u8003\u8fc7\u7a0b', rawContent);
     });
 
     // Process conventional thought chains (<think>...</think>).
@@ -929,10 +904,10 @@ function extractSpeakableTextFromContentElement(contentElement) {
 
     const contentClone = contentElement.cloneNode(true);
     contentClone.querySelectorAll(
-        '.tool-request-bubble, .unistudy-tool-result-bubble, .learning-diary-bubble, .unistudy-role-divider, .reasoning-bubble, style, script'
+        '.tool-request-bubble, .unistudy-tool-result-bubble, .learning-diary-bubble, .unistudy-role-divider, .reasoning-bubble, .dsh-tool-timeline, .dsh-code-block__banner, .dsh-chat-artifact-card, .dsh-message-actions, .message-follow-ups, .study-message-actions, .dsh-search-bar, style, script'
     ).forEach(el => el.remove());
 
-    return (contentClone.innerText || '')
+    return (contentClone.innerText || contentClone.textContent || '')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }
@@ -1615,6 +1590,7 @@ function createMessageRenderSnapshot(message = {}, options = {}) {
             reasoning_content: '',
             reasoning: '',
             reasoning_elapsed: '',
+            dshToolEvents: [],
         };
     const contentHtml = sanitizeSnapshotHtml(renderMessageContentHtml({
         textToRender,
@@ -2369,6 +2345,7 @@ function initializeMessageRenderer(refs) {
             return transformed;
         },
         getToolResultRegex: () => TOOL_RESULT_REGEX,
+        getToolRequestRegex: () => TOOL_REGEX,
         getCodeFenceRegex: () => CODE_FENCE_REGEX,
         getDesktopPushRegex: () => DESKTOP_PUSH_REGEX,
         getDesktopPushPartialRegex: () => DESKTOP_PUSH_PARTIAL_REGEX,
@@ -2467,7 +2444,54 @@ function initializeMessageRenderer(refs) {
             }
         }
 
-        // 1. Handle collapsible tool results and thought chains
+        // 1. Handle collapsible DSH inline tool rows, legacy tool results, and thought chains
+        const dshToolHeader = e.target.closest('.dsh-tool-row__header');
+        if (dshToolHeader) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (dshToolHeader.closest('.unistudy-stream-tools-root') || dshToolHeader.dataset.nonExpandable === 'true') {
+                return;
+            }
+            const row = dshToolHeader.closest('.dsh-tool-row');
+            if (row) {
+                const nextExpanded = !row.classList.contains('is-expanded');
+                row.classList.toggle('is-expanded', nextExpanded);
+                dshToolHeader.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+            }
+            return;
+        }
+
+        const toggleToolRequestBubble = (bubble) => {
+            if (!bubble) return;
+            const summary = bubble.querySelector(':scope > .unistudy-tool-summary');
+            const details = bubble.querySelector(':scope > .unistudy-tool-details');
+            const template = bubble.querySelector(':scope > .unistudy-tool-details-template');
+            const willExpand = !bubble.classList.contains('expanded');
+
+            if (willExpand) {
+                if (details && template?.content && details.childNodes.length === 0) {
+                    details.appendChild(template.content.cloneNode(true));
+                }
+                bubble.classList.add('expanded');
+                summary?.setAttribute('aria-expanded', 'true');
+            } else {
+                bubble.classList.remove('expanded');
+                summary?.setAttribute('aria-expanded', 'false');
+                if (template?.content) {
+                    details?.replaceChildren();
+                }
+            }
+        };
+
+        const toolSummary = e.target.closest('.unistudy-tool-summary');
+        if (toolSummary) {
+            const bubble = toolSummary.closest('.tool-request-bubble');
+            if (bubble) {
+                toggleToolRequestBubble(bubble);
+            }
+            return;
+        }
+
         const toolHeader = e.target.closest('.unistudy-tool-result-header');
         if (toolHeader) {
             const bubble = toolHeader.closest('.unistudy-tool-result-bubble.collapsible');
@@ -2490,6 +2514,31 @@ function initializeMessageRenderer(refs) {
 
     delegatedKeydownHandler = (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
+        const toolSummary = e.target.closest?.('.unistudy-tool-summary');
+        if (toolSummary) {
+            const bubble = toolSummary.closest('.tool-request-bubble');
+            if (bubble) {
+                e.preventDefault();
+                const details = bubble.querySelector(':scope > .unistudy-tool-details');
+                const template = bubble.querySelector(':scope > .unistudy-tool-details-template');
+                const willExpand = !bubble.classList.contains('expanded');
+                if (willExpand) {
+                    if (details && template?.content && details.childNodes.length === 0) {
+                        details.appendChild(template.content.cloneNode(true));
+                    }
+                    bubble.classList.add('expanded');
+                    toolSummary.setAttribute('aria-expanded', 'true');
+                } else {
+                    bubble.classList.remove('expanded');
+                    toolSummary.setAttribute('aria-expanded', 'false');
+                    if (template?.content) {
+                        details?.replaceChildren();
+                    }
+                }
+            }
+            return;
+        }
+
         const thoughtHeader = e.target.closest?.('.unistudy-thought-chain-header');
         if (!thoughtHeader) return;
 
@@ -2562,6 +2611,155 @@ function initializeMessageRenderer(refs) {
         }
     };
 
+    const findUnclosedStreamCodeFence = (text) => {
+        if (typeof text !== 'string' || (!text.includes('```') && !text.includes('~~~'))) {
+            return null;
+        }
+        const normalizedText = text.replace(/\r\n?/g, '\n');
+        const lines = normalizedText.split('\n');
+        let activeFence = null;
+        let offset = 0;
+
+        for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+            const line = lines[lineIndex];
+            const match = line.match(/^[ \t]{0,3}(`{3,}|~{3,})(.*)$/);
+            if (match) {
+                const marker = match[1];
+                const markerChar = marker[0];
+                const trailingText = match[2] || '';
+                if (!activeFence) {
+                    const infoString = trailingText.trim();
+                    const language = (infoString.split(/\s+/)[0] || '').replace(/[^\w#+.-]/g, '');
+                    activeFence = {
+                        char: markerChar,
+                        length: marker.length,
+                        startOffset: offset,
+                        contentOffset: offset + line.length + (lineIndex < lines.length - 1 ? 1 : 0),
+                        language,
+                    };
+                } else if (
+                    markerChar === activeFence.char
+                    && marker.length >= activeFence.length
+                    && trailingText.trim() === ''
+                ) {
+                    activeFence = null;
+                }
+            }
+            offset += line.length;
+            if (lineIndex < lines.length - 1) offset += 1;
+        }
+
+        if (!activeFence) return null;
+        return {
+            prefix: normalizedText.slice(0, activeFence.startOffset),
+            code: normalizedText.slice(activeFence.contentOffset),
+            language: activeFence.language,
+        };
+    };
+
+    const findUnclosedStreamThoughtChain = (text) => {
+        if (
+            typeof text !== 'string'
+            || (!text.includes('[--- 模型思考过程') && !text.includes('[--- VCP元思考链') && !/<think(?:ing)?>/i.test(text))
+        ) {
+            return null;
+        }
+        const normalizedText = text.replace(/\r\n?/g, '\n');
+        const lines = normalizedText.split('\n');
+        let activeFence = null;
+        let activeThought = null;
+        let offset = 0;
+
+        for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+            const line = lines[lineIndex];
+            const fenceMatch = line.match(/^[ \t]{0,3}(`{3,}|~{3,})(.*)$/);
+            if (fenceMatch) {
+                const marker = fenceMatch[1];
+                const trailingText = fenceMatch[2] || '';
+                if (!activeFence) {
+                    activeFence = { char: marker[0], length: marker.length };
+                } else if (
+                    marker[0] === activeFence.char
+                    && marker.length >= activeFence.length
+                    && trailingText.trim() === ''
+                ) {
+                    activeFence = null;
+                }
+            } else if (!activeFence) {
+                if (!activeThought) {
+                    if (/^[ \t]*\[--- 模型思考过程(?::\s*"[^"]*")?\s*---\][ \t]*$/.test(line)) {
+                        activeThought = { startIndex: offset, type: 'unistudy' };
+                    } else if (/^[ \t]*\[--- VCP元思考链(?::\s*"[^"]*")?\s*---\][ \t]*$/.test(line)) {
+                        activeThought = { startIndex: offset, type: 'vcp' };
+                    } else {
+                        const convStart = line.match(/^[ \t]*<(think(?:ing)?)>[ \t]*(.*)$/i);
+                        if (convStart) {
+                            const type = convStart[1].toLowerCase();
+                            const trailingContent = convStart[2] || '';
+                            if (!new RegExp(`<\\/${type}>[ \\t]*$`, 'i').test(trailingContent)) {
+                                activeThought = { startIndex: offset, type };
+                            }
+                        }
+                    }
+                } else {
+                    const isEnd = activeThought.type === 'unistudy'
+                        ? /^[ \t]*\[--- 模型思考过程结束 ---\][ \t]*$/.test(line)
+                        : activeThought.type === 'vcp'
+                            ? /^[ \t]*\[--- 元思考链结束 ---\][ \t]*$/.test(line)
+                            : new RegExp(`<\\/${activeThought.type}>[ \\t]*$`, 'i').test(line);
+                    if (isEnd) activeThought = null;
+                }
+            }
+            offset += line.length;
+            if (lineIndex < lines.length - 1) offset += 1;
+        }
+
+        if (!activeThought) return null;
+        return {
+            prefix: normalizedText.slice(0, activeThought.startIndex),
+            thought: normalizedText.slice(activeThought.startIndex),
+            startIndex: activeThought.startIndex,
+            type: activeThought.type,
+        };
+    };
+
+    const parseStreamTailMarkdown = (text) => {
+        const safeText = typeof text === 'string' ? text : '';
+        const processedText = contentPipeline
+            ? contentPipeline.process(safeText, { mode: PIPELINE_MODES.STREAM_FAST }).text
+            : safeText;
+
+        const parseNormalChunk = (segment) => {
+            if (!segment) return '';
+            const { text: protectedSeg, map: latexMap } = protectLatexBlocks(segment);
+            const html = originalMarkedParse(protectedSeg);
+            return restoreLatexBlocks(html, latexMap);
+        };
+
+        const unclosedThought = findUnclosedStreamThoughtChain(processedText);
+        if (unclosedThought) {
+            const prefixHtml = unclosedThought.prefix ? parseNormalChunk(unclosedThought.prefix) : '';
+            return `${prefixHtml}<pre class="vcp-stream-thought-chain-sealed"><code>${escapeHtml(unclosedThought.thought)}</code></pre>`;
+        }
+
+        const unclosedFence = findUnclosedStreamCodeFence(processedText);
+        if (!unclosedFence) {
+            return parseNormalChunk(processedText);
+        }
+
+        const prefixHtml = unclosedFence.prefix ? parseNormalChunk(unclosedFence.prefix) : '';
+        const languageClass = unclosedFence.language ? ` language-${escapeHtml(unclosedFence.language)}` : '';
+        const codeLines = unclosedFence.code.replace(/\r\n?/g, '\n').split('\n');
+        const completedLineCount = Math.max(0, codeLines.length - 1);
+        const lineHtml = codeLines.map((lineText, lineIndex) => {
+            const escapedLine = lineText ? escapeHtml(lineText) : '&#8203;';
+            const completedAttr = lineIndex < completedLineCount ? ' data-vcp-stream-code-completed="true"' : '';
+            return `<span class="vcp-stream-code-line" data-vcp-key="stream-code-line-${lineIndex}" data-vcp-stream-code-line="${lineIndex}"${completedAttr}>${escapedLine}</span>`;
+        }).join('');
+
+        return `${prefixHtml}<pre class="vcp-stream-code-block"><code class="vcp-stream-code-lines${languageClass}">${lineHtml}</code></pre>`;
+    };
+
     contentProcessor.initializeContentProcessor(mainRendererReferences);
 
     const wrappedProcessRenderedContent = (contentDiv) => {
@@ -2595,6 +2793,8 @@ function initializeMessageRenderer(refs) {
         currentTopicIdRef: mainRendererReferences.currentTopicIdRef,
         chatMessagesDiv: mainRendererReferences.chatMessagesDiv,
         markedInstance: streamingMarkedInstance,
+        parseTail: parseStreamTailMarkdown,
+        visibilityOptimizer: visibilityOptimizer,
         electronAPI: mainRendererReferences.electronAPI,
         uiHelper: mainRendererReferences.uiHelper,
         morphdom: window.morphdom,
@@ -2614,7 +2814,7 @@ function initializeMessageRenderer(refs) {
         deIndentMisinterpretedCodeBlocks: contentProcessor.deIndentMisinterpretedCodeBlocks, // Pass through helper.
         processStartEndMarkers: contentProcessor.processStartEndMarkers, // Pass through safety helper.
         ensureSeparatorBetweenImgAndCode: contentProcessor.ensureSeparatorBetweenImgAndCode,
-        processAnimationsInContent: processAnimationsInContent,
+        processAnimationsInContent: (el) => processAnimationsInContent(el, visibilityOptimizer),
         emoticonUrlFixer: emoticonUrlFixer, // ? Pass emoticon fixer for live updates
         enhancedRenderDebounceTimers: enhancedRenderDebounceTimers,
         ENHANCED_RENDER_DEBOUNCE_DELAY: ENHANCED_RENDER_DEBOUNCE_DELAY,
@@ -2874,7 +3074,7 @@ async function renderMessage(message, isInitialLoad = false, appendToDom = true,
         contentDiv.innerHTML = finalHtml;
 
         // Delay the Pretext height estimate to avoid blocking the first screen render.
-        scheduleMessagePretextEstimate(message.id, textToRender, chatMessagesDiv);
+        scheduleMessagePretextEstimate(message.id, textToRender, contentDiv);
 
         // Define the post-processing logic as a function.
         // This allows us to control WHEN it gets executed.
@@ -2908,7 +3108,8 @@ async function renderMessage(message, isInitialLoad = false, appendToDom = true,
             }, 0);
 
             // Finally, process any animations and execute scripts/3D scenes.
-            processAnimationsInContent(contentDiv);
+            processAnimationsInContent(contentDiv, visibilityOptimizer);
+            renderAssistantMessageActions(messageItem, message);
         };
 
         // If we are appending directly to the DOM, schedule the processing immediately.
@@ -3079,6 +3280,17 @@ function startStreamingMessage(message, messageItem = null) {
 }
 
 
+function renderAssistantMessageActions(messageItem, message) {
+    renderAssistantMessageActionsBar(messageItem, message, {
+        mainRendererReferences,
+        onRegenerate: (msg) => contextMenu.handleRegenerateResponse(msg),
+    });
+}
+
+function appendToolStatusEvent(messageId, eventData, context) {
+    streamManager.appendToolStatusEvent(messageId, eventData, context);
+}
+
 function appendStreamChunk(messageId, chunkData, context) {
     streamManager.appendStreamChunk(messageId, chunkData, context);
 }
@@ -3221,27 +3433,52 @@ async function renderFullMessage(messageId, fullContent, agentName, agentId) {
     }, 0);
 
     // After content is rendered, run animations/scripts/3D scenes
-    processAnimationsInContent(contentDiv);
+    processAnimationsInContent(contentDiv, visibilityOptimizer);
 
     mainRendererReferences.uiHelper.scrollToBottom();
 }
 
-function scheduleMessagePretextEstimate(messageId, text, container) {
+function scheduleMessagePretextEstimate(messageId, text, contentDiv) {
     if (!window.pretextBridge || !window.pretextBridge.isReady() || !messageId || !text) return;
+
+    // Pretext only estimates plain text wrapping; structured layouts (tools, code, images, tables,
+    // HTML blocks) rely on visibilityOptimizer's measured offsetHeight to prevent jump on scroll.
+    const containsStructuredLayout =
+        /<<<\[(?:TOOL_REQUEST|ROLE_DIVIDE_|END_ROLE_DIVIDE_|DESKTOP_PUSH)|\[\[(?:VCP|工具)调用结果信息汇总:|<\s*(?:img|table|audio|video|canvas|svg|iframe|style|script)\b|```|~~~|!\[[^\]]*\]\(/i.test(text);
+    if (containsStructuredLayout) return;
 
     const run = () => {
         try {
-            const containerWidth = container ? container.clientWidth : 800;
+            const messageItem = contentDiv?.closest?.('.message-item');
+            const widthSource = contentDiv || messageItem?.parentElement;
+            const containerWidth = widthSource?.clientWidth || 800;
             window.pretextBridge.estimateHeight(messageId, text, 'body', containerWidth);
         } catch (e) {
             // Pretext failures must not block normal rendering.
         }
     };
 
-    if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(run, { timeout: 300 });
+    const ownerWindow = contentDiv?.ownerDocument?.defaultView || window;
+    if (contentDiv?._unistudyPretextIdleHandle) {
+        const previous = contentDiv._unistudyPretextIdleHandle;
+        if (previous.kind === 'idle' && typeof ownerWindow?.cancelIdleCallback === 'function') {
+            ownerWindow.cancelIdleCallback(previous.id);
+        } else if (previous.kind === 'timer') {
+            clearTimeout(previous.id);
+        }
+    }
+
+    const wrappedRun = () => {
+        if (contentDiv) delete contentDiv._unistudyPretextIdleHandle;
+        run();
+    };
+
+    if (typeof ownerWindow?.requestIdleCallback === 'function') {
+        const id = ownerWindow.requestIdleCallback(wrappedRun, { timeout: 300 });
+        if (contentDiv) contentDiv._unistudyPretextIdleHandle = { kind: 'idle', id };
     } else {
-        setTimeout(run, 0);
+        const id = setTimeout(wrappedRun, 0);
+        if (contentDiv) contentDiv._unistudyPretextIdleHandle = { kind: 'timer', id };
     }
 }
 
@@ -3316,7 +3553,10 @@ function updateMessageContent(messageId, newContent) {
     }, 0);
 
     // 5. Re-run animations/scripts/3D scenes
-    processAnimationsInContent(contentDiv);
+    processAnimationsInContent(contentDiv, visibilityOptimizer);
+    if (messageInHistory) {
+        renderAssistantMessageActions(messageItem, messageInHistory);
+    }
 }
 
 function getActiveStreamingMessageId() {
@@ -3552,6 +3792,7 @@ export {
     renderMessageBatch,
     startStreamingMessage,
     appendStreamChunk,
+    appendToolStatusEvent,
     finalizeStreamedMessage,
     renderFullMessage,
     clearChat,

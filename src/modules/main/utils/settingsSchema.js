@@ -11,6 +11,7 @@ const {
     AIP_TEST_AUXILIARY_DEFAULT_MODEL,
     AIP_TEST_DEFAULT_MODEL,
     AIP_TEST_SOURCE_DEFAULT_MODEL,
+    AIP_TEST_STUDY_TOOL_DEFAULT_MODEL,
     AIP_TEST_THINKING_DEFAULT_MODEL,
     buildSettingsMirrorFromModelService,
     createBuiltInTestModelService,
@@ -87,21 +88,22 @@ const DEFAULT_FOLLOW_UP_PROMPT_TEMPLATE = [
 ].join('\n');
 const DEFAULT_TOPIC_TITLE_PROMPT_TEMPLATE = [
     '### Task:',
-    'Generate a concise, 3-5 word title with an emoji summarizing the chat history.',
+    'Generate a concise Simplified Chinese title with an emoji summarizing the chat history.',
     '### Guidelines:',
     '- The title should clearly represent the main theme or subject of the conversation.',
     '- Use emojis that enhance understanding of the topic, but avoid quotation marks or special formatting.',
-    "- Write the title in the chat's primary language; default to English if multilingual.",
+    '- Always write the title in Simplified Chinese, even when the chat history is English or multilingual.',
+    '- Keep necessary proper nouns, product names, code identifiers, and technical terms as-is when translating would reduce clarity.',
     '- Prioritize accuracy over excessive creativity; keep it clear and simple.',
     '- Your entire response must consist solely of the JSON object, without any introductory or concluding text.',
     '- The output must be a single, raw JSON object, without any markdown code fences or other encapsulating text.',
     '- Ensure no conversational text, affirmations, or explanations precede or follow the raw JSON output.',
     '### Output:',
-    'JSON format: { "title": "your concise title here" }',
+    'JSON format: { "title": "你的中文短标题" }',
     '### Examples:',
-    '- { "title": "📉 Stock Market Trends" }',
-    '- { "title": "🍪 Perfect Chocolate Chip Recipe" }',
-    '- { "title": "🎮 Video Game Development Insights" }',
+    '- { "title": "📉 股市趋势分析" }',
+    '- { "title": "🍪 曲奇制作技巧" }',
+    '- { "title": "🎮 游戏开发思路" }',
     '### Chat History:',
     '<chat_history>',
     '{{MESSAGES:END:2}}',
@@ -122,6 +124,14 @@ const DEFAULT_STUDY_LOG_POLICY = Object.freeze({
     maxToolRounds: 3,
     memoryTopK: 4,
     memoryFallbackTopK: 2,
+    memoryInjectionMode: 'thinking-tray',
+    memoryTrayDepth: 1,
+    enableTrayCacheBreakpoint: false,
+    enableCoreLearnerProfile: true,
+    enableOptionalSemanticBoost: false,
+    enableOptionalRerank: false,
+    dreamConsolidationMode: 'manual',
+    enableLlmDreamSynthesis: false,
 });
 const THINKING_CHAT_REASONING_EFFORTS = Object.freeze([
     'default',
@@ -148,7 +158,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     thinkingChatDefaultModel: AIP_TEST_THINKING_DEFAULT_MODEL,
     thinkingChatReasoningEffort: 'low',
     followUpDefaultModel: AIP_TEST_AUXILIARY_DEFAULT_MODEL,
-    studyToolDefaultModel: AIP_TEST_DEFAULT_MODEL,
+    studyToolDefaultModel: AIP_TEST_STUDY_TOOL_DEFAULT_MODEL,
     topicTitleDefaultModel: AIP_TEST_AUXILIARY_DEFAULT_MODEL,
     lastModel: '',
     kbBaseUrl: '',
@@ -164,6 +174,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     networkNotesPaths: [],
     enableRenderingPrompt: true,
     enableEmoticonPrompt: true,
+    enableReadAloud: false,
     renderingPrompt: '',
     emoticonPrompt: '',
     dailyNoteGuide: '',
@@ -317,6 +328,11 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
         hasIssues = true;
     }
 
+    if (typeof validated.enableReadAloud !== 'boolean') {
+        validated.enableReadAloud = defaultSettings.enableReadAloud;
+        hasIssues = true;
+    }
+
     const normalizePromptText = (value, fallback = '') => {
         if (typeof value === 'string') {
             return value;
@@ -428,6 +444,12 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
         validated.studyLogPolicy = { ...DEFAULT_STUDY_LOG_POLICY };
         hasIssues = true;
     } else {
+        const rawInjectionMode = typeof validated.studyLogPolicy.memoryInjectionMode === 'string'
+            ? validated.studyLogPolicy.memoryInjectionMode.trim().toLowerCase()
+            : '';
+        const rawDreamMode = typeof validated.studyLogPolicy.dreamConsolidationMode === 'string'
+            ? validated.studyLogPolicy.dreamConsolidationMode.trim().toLowerCase()
+            : '';
         validated.studyLogPolicy = {
             enabled: validated.studyLogPolicy.enabled !== false,
             enableDailyNotePromptVariables: true,
@@ -441,6 +463,16 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
             memoryFallbackTopK: Number.isFinite(Number(validated.studyLogPolicy.memoryFallbackTopK))
                 ? Math.max(1, Number(validated.studyLogPolicy.memoryFallbackTopK))
                 : DEFAULT_STUDY_LOG_POLICY.memoryFallbackTopK,
+            memoryInjectionMode: rawInjectionMode === 'system' ? 'system' : 'thinking-tray',
+            memoryTrayDepth: Number.isFinite(Number(validated.studyLogPolicy.memoryTrayDepth))
+                ? Math.max(0, Math.min(6, Math.floor(Number(validated.studyLogPolicy.memoryTrayDepth))))
+                : DEFAULT_STUDY_LOG_POLICY.memoryTrayDepth,
+            enableTrayCacheBreakpoint: validated.studyLogPolicy.enableTrayCacheBreakpoint === true,
+            enableCoreLearnerProfile: validated.studyLogPolicy.enableCoreLearnerProfile !== false,
+            enableOptionalSemanticBoost: validated.studyLogPolicy.enableOptionalSemanticBoost === true,
+            enableOptionalRerank: validated.studyLogPolicy.enableOptionalRerank === true,
+            dreamConsolidationMode: rawDreamMode === 'idle-auto' ? 'idle-auto' : 'manual',
+            enableLlmDreamSynthesis: validated.studyLogPolicy.enableLlmDreamSynthesis === true,
         };
     }
 

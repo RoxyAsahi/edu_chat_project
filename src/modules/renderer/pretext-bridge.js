@@ -1,37 +1,36 @@
 /**
  * pretext-bridge.js
- * VChat × Pretext 集成适配层（浏览器全局模块版本）
- * 
- * 依赖：window.Pretext（由 pretext.bundle.js 提供）
+ * UniStudy × VCPChat 2026-09-25 Pretext 集成适配层（ESM 版本）
+ *
+ * 优先使用 ./pretext.esm.js（@chenglou/pretext），并兼容 window.Pretext 回退。
  * 暴露：window.pretextBridge
  */
 
-(function() {
-    'use strict';
+import { prepare as esmPrepare, layout as esmLayout } from './pretext.esm.js';
 
-    // ─── Pretext 引用 ───
+const prepare = typeof esmPrepare === 'function' ? esmPrepare : window.Pretext?.prepare;
+const layout = typeof esmLayout === 'function' ? esmLayout : window.Pretext?.layout;
 
-    const Pretext = window.Pretext;
-    if (!Pretext || !Pretext.prepare || !Pretext.layout) {
-        console.warn('[pretext-bridge] window.Pretext not found. Bridge disabled.');
-        window.pretextBridge = { isReady: () => false };
-        return;
-    }
-
-    console.log('[pretext-bridge] Pretext detected. Bridge initializing...');
-
+if (typeof prepare !== 'function' || typeof layout !== 'function') {
+    console.warn('[pretext-bridge] Pretext exports not found. Bridge disabled.');
+    window.pretextBridge = { isReady: () => false };
+} else {
     // ─── 缓存层 ───
 
     /** @type {Map<string, object>} messageId → PreparedText */
     const preparedCache = new Map();
 
-    /** @type {Map<string, {height: number, maxWidth: number, lineHeight: number}>} */
+    /** @type {Map<string, {height: number, maxWidth: number, lineHeight: number, measured?: boolean}>} */
     const heightCache = new Map();
 
     /** @type {Map<string, string>} messageId → 上次 prepare 的原始文本 */
     const textSnapshot = new Map();
 
-    // ─── 字体常量（VChat 实际使用的字体） ───
+    let currentPresentationMode = 'bubble';
+    const PRESENTATION_MODES = new Set(['bubble', 'panel', 'immersive']);
+    const IMMERSIVE_MAX_WIDTH = 880;
+
+    // ─── 字体常量（UniStudy 实际使用的字体） ───
 
     const FONTS = {
         body: "15px 'Segoe UI'",
@@ -41,18 +40,18 @@
         widget: "14px 'Segoe UI'",
         memo: "14px 'Segoe UI'",
         rag: "14px 'JetBrains Mono', monospace",
-        note: "15px 'Segoe UI'"
+        note: "15px 'Segoe UI'",
     };
 
     const LINE_HEIGHTS = {
-        body: 1.6 * 15,     // 24px
-        code: 1.5 * 14,     // 21px
+        body: 1.6 * 15,      // 24px
+        code: 1.5 * 14,      // 21px
         system: 1.5 * 14,    // 21px
         viewer: 1.6 * 15,    // 24px
         widget: 1.5 * 14,    // 21px
         memo: 1.5 * 14,      // 21px
-        rag: 1.6 * 14,      // 22.4px
-        note: 1.6 * 15       // 24px
+        rag: 1.6 * 14,       // 22.4px
+        note: 1.6 * 15,      // 24px
     };
 
     // ─── 布局间距计算 ───
@@ -65,7 +64,7 @@
         widget: { left: 12, right: 12 },
         memo: { left: 15, right: 15 },
         rag: { left: 16, right: 16 },
-        note: { left: 20, right: 20 }
+        note: { left: 20, right: 20 },
     };
 
     /**
@@ -77,10 +76,12 @@
 
         const fullWidthTypes = ['viewer', 'widget', 'memo', 'rag', 'note'];
         if (fullWidthTypes.includes(type)) {
-            // 这些模式通常占满或按比例占满可用宽度
             maxWidth = containerWidth;
+        } else if (currentPresentationMode === 'panel') {
+            maxWidth = containerWidth;
+        } else if (currentPresentationMode === 'immersive') {
+            maxWidth = Math.min(containerWidth, IMMERSIVE_MAX_WIDTH);
         } else {
-            // 聊天气泡模式（body/code/system）占 80% 宽度
             maxWidth = Math.floor(containerWidth * 0.8);
         }
 
@@ -105,30 +106,46 @@
         }
 
         // prepare + layout
-        var prepared = Pretext.prepare(text, font, { whiteSpace: whiteSpace });
+        const prepared = prepare(text, font, { whiteSpace });
         preparedCache.set(messageId, prepared);
         textSnapshot.set(messageId, text);
 
-        var result = Pretext.layout(prepared, maxWidth, lineHeight);
-        heightCache.set(messageId, { height: result.height, maxWidth: maxWidth, lineHeight: lineHeight });
+        const result = layout(prepared, maxWidth, lineHeight);
+        heightCache.set(messageId, { height: result.height, maxWidth, lineHeight, measured: false });
 
         return result.height;
     }
 
+    /**
+     * 回写实测 DOM 高度（供 visibilityOptimizer 在墓碑冻结时固化准确高度）
+     */
+    function rememberHeight(messageId, height) {
+        const numericHeight = Number(height);
+        if (!messageId || !Number.isFinite(numericHeight) || numericHeight <= 0) {
+            return;
+        }
+        const prev = heightCache.get(messageId);
+        heightCache.set(messageId, {
+            height: Math.round(numericHeight),
+            maxWidth: prev?.maxWidth || 0,
+            lineHeight: prev?.lineHeight || LINE_HEIGHTS.body,
+            measured: true,
+        });
+    }
+
     function getCachedHeight(messageId) {
-        var cached = heightCache.get(messageId);
+        const cached = heightCache.get(messageId);
         return cached ? cached.height : null;
     }
 
     function recalculateAll(newContainerWidth) {
-        var updates = new Map();
+        const updates = new Map();
 
-        preparedCache.forEach(function(prepared, messageId) {
-            var prev = heightCache.get(messageId);
-            var lineHeight = prev ? prev.lineHeight : LINE_HEIGHTS.body;
+        preparedCache.forEach((prepared, messageId) => {
+            const prev = heightCache.get(messageId);
+            const lineHeight = prev ? prev.lineHeight : LINE_HEIGHTS.body;
 
-            // 根据 lineHeight 逆推 messageType (简单启发式)
-            var messageType = 'body';
+            let messageType = 'body';
             if (lineHeight === LINE_HEIGHTS.code) messageType = 'code';
             else if (lineHeight === LINE_HEIGHTS.system) messageType = 'system';
             else if (lineHeight === LINE_HEIGHTS.viewer) messageType = 'viewer';
@@ -137,10 +154,10 @@
             else if (lineHeight === LINE_HEIGHTS.rag) messageType = 'rag';
             else if (lineHeight === LINE_HEIGHTS.note) messageType = 'note';
 
-            var maxWidth = getContentWidth(newContainerWidth, messageType);
-            var result = Pretext.layout(prepared, maxWidth, lineHeight);
+            const maxWidth = getContentWidth(newContainerWidth, messageType);
+            const result = layout(prepared, maxWidth, lineHeight);
 
-            heightCache.set(messageId, { height: result.height, maxWidth: maxWidth, lineHeight: lineHeight });
+            heightCache.set(messageId, { height: result.height, maxWidth, lineHeight, measured: false });
             updates.set(messageId, result.height);
         });
 
@@ -157,6 +174,17 @@
         preparedCache.clear();
         heightCache.clear();
         textSnapshot.clear();
+    }
+
+    function clearHeightCache() {
+        heightCache.clear();
+    }
+
+    function setPresentationMode(mode) {
+        const normalizedMode = PRESENTATION_MODES.has(mode) ? mode : 'bubble';
+        if (normalizedMode === currentPresentationMode) return;
+        currentPresentationMode = normalizedMode;
+        clearHeightCache();
     }
 
     function setChatFonts(bodyFontFamily, codeFontFamily) {
@@ -176,18 +204,21 @@
     // ─── 暴露全局 API ───
 
     window.pretextBridge = {
-        estimateHeight: estimateHeight,
-        getCachedHeight: getCachedHeight,
-        recalculateAll: recalculateAll,
-        evict: evict,
-        clearAll: clearAll,
-        setChatFonts: setChatFonts,
-        isReady: function() { return true; },
-        getContentWidth: getContentWidth,
-        FONTS: FONTS,
-        LINE_HEIGHTS: LINE_HEIGHTS
+        estimateHeight,
+        rememberHeight,
+        getCachedHeight,
+        recalculateAll,
+        evict,
+        clearAll,
+        clearHeightCache,
+        setPresentationMode,
+        getPresentationMode: () => currentPresentationMode,
+        setChatFonts,
+        isReady: () => true,
+        getContentWidth,
+        FONTS,
+        LINE_HEIGHTS,
     };
 
-    console.log('[pretext-bridge] Bridge ready. API available at window.pretextBridge');
-
-})();
+    console.log('[pretext-bridge] Bridge ready (ESM). API available at window.pretextBridge');
+}

@@ -283,21 +283,82 @@
     };
 
     /**
+     * Sanitizes raw error / HTML / Cloudflare dumps before displaying in toast notifications.
+     * @param {string} rawMessage
+     * @returns {string}
+     */
+    uiHelperFunctions.sanitizeToastMessage = function(rawMessage) {
+        const raw = typeof rawMessage === 'string' ? rawMessage : String(rawMessage ?? '');
+        const trimmed = raw.trim();
+        if (!trimmed) return '';
+
+        // Detect raw HTML error pages (Cloudflare 530 / 502 / Nginx etc.)
+        if (/<(?:!doctype|html|head|body|title|div|style|script)\b/i.test(trimmed)) {
+            const statusMatch = trimmed.match(/\bHTTP\s+(\d{3})\b/i);
+            const cfCodeMatch = trimmed.match(/Error\s+(\d{3,4})/i);
+            const titleMatch = trimmed.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+            const prefixMatch = trimmed.match(/^([^<]{1,48}?)(?:HTTP\s+\d{3}|<)/i);
+            const prefix = prefixMatch ? prefixMatch[1].replace(/[:：\s]+$/, '').trim() : '';
+            console.warn('[UI Helper] Sanitized HTML error toast:', trimmed.slice(0, 400));
+
+            if (/1033|Argo Tunnel/i.test(trimmed) || statusMatch?.[1] === '530') {
+                return `${prefix ? `${prefix}：` : ''}模型中转服务暂时不可达（HTTP 530${cfCodeMatch ? ` · Error ${cfCodeMatch[1]}` : ''}），请在设置中检查接口或切换模型。`;
+            }
+            const titleText = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '';
+            if (statusMatch) {
+                return `${prefix ? `${prefix}：` : ''}服务请求失败（HTTP ${statusMatch[1]}${titleText ? ` · ${titleText.slice(0, 56)}` : ''}），请稍后重试。`;
+            }
+            const stripped = trimmed
+                .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return stripped.length > 160 ? `${stripped.slice(0, 159)}…` : (stripped || '请求失败，请检查网络连接与模型设置。');
+        }
+
+        const collapsed = trimmed.replace(/\s+/g, ' ');
+        if (collapsed.length > 180) {
+            console.warn('[UI Helper] Truncated long toast notification:', trimmed.slice(0, 400));
+            return `${collapsed.slice(0, 179)}…`;
+        }
+        return collapsed;
+    };
+
+    /**
      * Shows a toast notification.
      * @param {string} message The message to display.
      * @param {number} [duration=3000] The duration in milliseconds.
      */
     uiHelperFunctions.showToastNotification = function(message, type = 'info', duration = 3000) {
+        const cleanMessage = uiHelperFunctions.sanitizeToastMessage(message);
+        if (!cleanMessage) return;
         const container = document.getElementById('floating-toast-notifications-container');
         if (!container) {
-            console.warn("Toast notification container not found.");
-            alert(message); // Fallback
+            console.warn('Toast notification container not found:', cleanMessage);
             return;
         }
 
+        // Smart deduplication: replace identical or rapid same-category status toasts instead of stacking clutter
+        const existingToasts = Array.from(container.querySelectorAll('.floating-toast-notification:not(.exiting)'));
+        const prefixKey = cleanMessage.slice(0, 7);
+        const dup = existingToasts.find((node) => {
+            const text = String(node.textContent || '');
+            return text === cleanMessage || (prefixKey.length >= 6 && text.startsWith(prefixKey));
+        });
+        if (dup) {
+            dup.remove();
+        } else if (existingToasts.length >= 2) {
+            existingToasts[0]?.remove();
+        }
+
         const toast = document.createElement('div');
-        toast.className = `floating-toast-notification ${type}`; // e.g., 'info', 'success', 'error'
-        toast.textContent = message;
+        toast.className = `floating-toast-notification ${type}`; // e.g., 'info', 'success', 'error', 'warning'
+        toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        toast.textContent = cleanMessage;
+        if (cleanMessage.endsWith('…')) {
+            toast.title = cleanMessage;
+        }
 
         container.appendChild(toast);
 

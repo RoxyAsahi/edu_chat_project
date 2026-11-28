@@ -68,3 +68,35 @@ test('buildChatContextMenuModel collapses to interrupt when message is streaming
         ['interrupt']
     );
 });
+
+test('buildChatContextMenuModel includes VCPChat parity quote, branch, speak, and read-mode actions when enabled', async () => {
+    const { buildChatContextMenuModel } = await loadMessageContextMenuModule();
+
+    const model = buildChatContextMenuModel({
+        isEditing: false,
+        isThinkingOrStreaming: false,
+        canRegenerate: true,
+        canCreateNote: true,
+        canQuote: true,
+        canForkBranch: true,
+        canSpeak: true,
+        isSpeaking: false,
+        canReadMode: true,
+    });
+
+    assert.deepEqual(
+        model.sections[0].items.map((item) => item.id),
+        ['edit', 'copy', 'quote']
+    );
+    assert.deepEqual(
+        model.sections[1].items.map((item) => item.id),
+        ['add-to-notes', 'fork-branch', 'speak', 'read-mode', 'regenerate']
+    );
+    assert.equal(model.sections[1].items.find((i) => i.id === 'speak').label, '朗读消息');
+
+    const speakingModel = buildChatContextMenuModel({
+        canSpeak: true,
+        isSpeaking: true,
+    });
+    assert.equal(speakingModel.sections[1].items[0].label, '停止朗读');
+});

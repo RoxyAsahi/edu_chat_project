@@ -962,7 +962,7 @@ function createShelfController(deps = {}) {
                 </div>
                 <div class="source-shelf-card__cover-topline">
                     <span class="source-shelf-card__icon source-shelf-card__icon--${escapeHtml(visual.tone)} material-symbols-outlined ${visual.spinning ? 'source-shelf-card__icon--spinning' : ''}" aria-hidden="true">${escapeHtml(visual.icon)}</span>
-                    <span class="source-shelf-card__status">${escapeHtml(formatDocumentStatus(documentItem))}</span>
+                    <span class="source-shelf-card__status">${escapeHtml(documentItem.status === 'done' ? `已入库 · ${Number(documentItem.chunkCount || 0)} 段` : formatDocumentStatus(documentItem))}</span>
                 </div>
                 <p class="source-shelf-card__preview">${escapeHtml(preview)}</p>
             </div>

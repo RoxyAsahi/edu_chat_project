@@ -1,522 +1,680 @@
 // modules/renderer/visibilityOptimizer.js
 
 /**
- * 🎬 视界优化器 - 只暂停"会动的东西"
- * 
- * 支持的动画类型：
- * 1. Web Animations API (element.animate)
- * 2. CSS @keyframes 动画（通过 class 控制）
- * 3. anime.js（需要 animation.js 注册）
- * 4. Three.js（需要 animation.js 注册）
- * 5. Canvas + rAF 动画（通过注入包装器控制）
- * 6. video/audio 媒体元素
+ * 视界优化器（融合 VCPChat 2026-09-25 墓碑冻结、事件驱动 rAF/Timer 与 Pixi v8 配额调度）
+ *
+ * 支持暂停与恢复的动态资源：
+ * 1. Web Animations API (element.animate + animationstart 捕获)
+ * 2. CSS @keyframes 动画（同步 .render-paused / .vcp-paused 屏障）
+ * 3. anime.js（由 animation.js 注册）
+ * 4. Three.js（由 animation.js 注册）
+ * 5. Pixi v8 Application（每对话根活跃热区配额，离开冻结，超额淘汰冷区）
+ * 6. Canvas + 事件驱动可暂停 rAF / setTimeout / setInterval
+ * 7. video / audio 媒体元素、SVG SMIL 动画、GIF/WebP 动图
  */
 
-// 存储每个消息的动画状态
-const messageAnimationStates = new WeakMap();
-const observedMessages = new Set();
+const visibilityOwnerByMessage = new WeakMap();
+const animateInterceptorByPrototype = new WeakMap();
 
-// 全局 Observer 实例
-let visibilityObserver = null;
-let chatContainerRef = null;
+function acquireElementAnimateInterceptor(elementPrototype) {
+    if (!elementPrototype || typeof elementPrototype.animate !== 'function') return () => {};
 
-// 原始方法备份
-let originalElementAnimate = null;
-
-// 配置
-const CONFIG = {
-    rootMargin: '200px 0px',  // 预加载边距
-    threshold: 0,
-    batchProcessDelay: 50,    // 批量处理节流
-    scanDelay: 150            // 扫描延迟，确保脚本执行完毕
-};
-
-// 批量处理队列
-let pendingPause = new Set();
-let pendingResume = new Set();
-let batchTimer = null;
-
-/**
- * 初始化可见性优化器
- */
-export function initializeVisibilityOptimizer(chatContainer) {
-    chatContainerRef = chatContainer;
-
-    if (visibilityObserver) {
-        visibilityObserver.disconnect();
-    }
-
-    // 🔑 关键：注入全局拦截器
-    injectGlobalInterceptors();
-
-    visibilityObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            const messageItem = entry.target;
-
-            if (entry.isIntersecting) {
-                pendingPause.delete(messageItem);
-                pendingResume.add(messageItem);
-            } else {
-                pendingResume.delete(messageItem);
-                pendingPause.add(messageItem);
-            }
-        });
-
-        scheduleBatchProcess();
-    }, {
-        root: chatContainer,
-        rootMargin: CONFIG.rootMargin,
-        threshold: CONFIG.threshold
-    });
-
-    // 观察所有现有消息
-    chatContainer.querySelectorAll('.message-item').forEach(observeMessage);
-
-    console.debug('[VisibilityOptimizer] Initialized with global interceptors');
-}
-
-/**
- * 💉 注入全局拦截器
- */
-function injectGlobalInterceptors() {
-    // 拦截 Web Animations API
-    if (!originalElementAnimate && typeof Element.prototype.animate === 'function') {
-        originalElementAnimate = Element.prototype.animate;
-
-        Element.prototype.animate = function (keyframes, options) {
-            const animation = originalElementAnimate.call(this, keyframes, options);
-
-            // 找到所属的消息气泡
-            const messageItem = this.closest('.message-item');
-            if (messageItem) {
-                const state = messageAnimationStates.get(messageItem);
-                if (state) {
-                    if (!state.webAnimations.includes(animation)) {
-                        state.webAnimations.push(animation);
-                    }
-
-                    // 如果当前气泡已暂停，立即暂停新动画
-                    if (state.isPaused) {
-                        // 延迟一帧确保动画初始化完成
-                        requestAnimationFrame(() => {
-                            if (state.isPaused && animation.playState === 'running') {
-                                animation.pause();
-                            }
-                        });
-                    }
-                }
-            }
-
+    let realmState = animateInterceptorByPrototype.get(elementPrototype);
+    if (!realmState) {
+        const originalAnimate = elementPrototype.animate;
+        realmState = { originalAnimate, users: 0 };
+        animateInterceptorByPrototype.set(elementPrototype, realmState);
+        elementPrototype.animate = function (keyframes, options) {
+            const animation = originalAnimate.call(this, keyframes, options);
+            const messageItem = this.closest?.('.message-item');
+            visibilityOwnerByMessage.get(messageItem)?.captureWebAnimation(messageItem, animation);
             return animation;
         };
-
-        console.debug('[VisibilityOptimizer] Element.animate interceptor installed');
     }
+    realmState.users += 1;
+
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+        realmState.users = Math.max(0, realmState.users - 1);
+        if (realmState.users === 0) {
+            if (elementPrototype.animate !== realmState.originalAnimate) {
+                elementPrototype.animate = realmState.originalAnimate;
+            }
+            animateInterceptorByPrototype.delete(elementPrototype);
+        }
+    };
 }
 
-/**
- * 批量处理暂停/恢复操作
- */
-function scheduleBatchProcess() {
-    if (batchTimer) return;
+export function createVisibilityOptimizer() {
+    let publicApi = null;
+    let releaseElementAnimateInterceptor = null;
 
-    batchTimer = setTimeout(() => {
-        batchTimer = null;
+    const messageAnimationStates = new WeakMap();
+    const observedMessages = new Set();
+    const scanTimers = new Map();
 
-        // 先处理暂停（优先释放资源）
-        pendingPause.forEach(pauseMessageAnimations);
-        pendingPause.clear();
+    let visibilityObserver = null;
+    let chatContainerRef = null;
+    let ownerWindow = null;
 
-        // 再处理恢复
-        pendingResume.forEach(resumeMessageAnimations);
-        pendingResume.clear();
-    }, CONFIG.batchProcessDelay);
-}
+    const CONFIG = {
+        rootMargin: '200px 0px',
+        threshold: 0,
+        batchProcessDelay: 50,
+        scanDelay: 150,
+        maxStartedPixiBubbles: 3,
+    };
 
-/**
- * 观察单个消息
- */
-export function observeMessage(messageItem) {
-    if (!visibilityObserver || !messageItem) return;
-    observedMessages.add(messageItem);
+    const pendingPause = new Set();
+    const pendingResume = new Set();
+    let batchTimer = null;
 
-    // 初始化状态存储
-    if (!messageAnimationStates.has(messageItem)) {
-        messageAnimationStates.set(messageItem, {
-            animeInstances: [],      // anime.js 实例
-            threeContexts: [],       // Three.js 上下文
-            webAnimations: [],       // Web Animations API
-            canvasContexts: [],      // Canvas + rAF 上下文
-            mediaElements: [],       // 视频/音频
-            svgElements: [],         // SVG SMIL 动画
-            gifImages: [],           // GIF/WebP 动图
-            mutationObserver: null,  // 动态元素监听
-            isPaused: false,
-            isInitialized: false
+    const startedPixiMessages = new Set();
+    const pixiStartOrder = [];
+
+    function initializeVisibilityOptimizer(chatContainer) {
+        if (visibilityObserver) {
+            [...observedMessages].forEach(unobserveMessage);
+            visibilityObserver.disconnect();
+        }
+
+        chatContainerRef = chatContainer;
+        ownerWindow = chatContainer?.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : globalThis);
+
+        releaseElementAnimateInterceptor?.();
+        releaseElementAnimateInterceptor = acquireElementAnimateInterceptor(ownerWindow?.Element?.prototype);
+
+        visibilityObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                const messageItem = entry.target;
+                if (entry.isIntersecting) {
+                    pendingPause.delete(messageItem);
+                    pendingResume.add(messageItem);
+                } else {
+                    pendingResume.delete(messageItem);
+                    pendingPause.add(messageItem);
+                }
+            });
+            scheduleBatchProcess();
+        }, {
+            root: chatContainer,
+            rootMargin: CONFIG.rootMargin,
+            threshold: CONFIG.threshold,
+        });
+
+        chatContainer?.querySelectorAll?.('.message-item').forEach(observeMessage);
+        console.debug('[VisibilityOptimizer] Initialized with global interceptors');
+    }
+
+    function captureWebAnimation(messageItem, animation) {
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) return;
+        if (!state.webAnimations.includes(animation)) {
+            state.webAnimations.push(animation);
+        }
+        if (state.isPaused) {
+            requestAnimationFrame(() => {
+                if (state.isPaused && animation.playState === 'running') {
+                    try {
+                        animation.pause();
+                    } catch (_error) {
+                        // ignore
+                    }
+                }
+            });
+        }
+    }
+
+    function scheduleBatchProcess() {
+        if (batchTimer) return;
+        batchTimer = setTimeout(() => {
+            batchTimer = null;
+
+            // 先暂停离开视界的气泡以优先释放资源
+            pendingPause.forEach(pauseMessageAnimations);
+            pendingPause.clear();
+
+            pendingResume.forEach(resumeMessageAnimations);
+            pendingResume.clear();
+        }, CONFIG.batchProcessDelay);
+    }
+
+    function rememberMessageHeight(messageItem) {
+        if (!messageItem || !messageItem.isConnected) return;
+        const messageId = messageItem.dataset?.messageId || messageItem.id;
+        let height = 0;
+        try {
+            height = messageItem.offsetHeight;
+        } catch (_error) {
+            height = 0;
+        }
+        if (height > 0) {
+            messageItem.dataset.vcpMeasuredHeight = String(height);
+            messageItem.style.containIntrinsicSize = `auto ${height}px`;
+            if (typeof window !== 'undefined' && typeof window.pretextBridge?.rememberHeight === 'function' && messageId) {
+                try {
+                    window.pretextBridge.rememberHeight(messageId, height);
+                } catch (_error) {
+                    // 高度回写失败不影响主流程
+                }
+            }
+            return;
+        }
+
+        // 若尚未测量到正高度，兼容 Pretext 预算缓存兜底
+        if (!messageItem.style.containIntrinsicSize || messageItem.style.containIntrinsicSize === 'auto 100px') {
+            const cachedHeight = typeof window !== 'undefined' && typeof window.pretextBridge?.getCachedHeight === 'function'
+                ? window.pretextBridge.getCachedHeight(messageId)
+                : null;
+            if (cachedHeight != null && cachedHeight > 0) {
+                messageItem.style.containIntrinsicSize = `auto ${cachedHeight}px`;
+            }
+        }
+    }
+
+    function observeMessage(messageItem) {
+        if (!visibilityObserver || !messageItem) return;
+        visibilityOwnerByMessage.set(messageItem, publicApi);
+        observedMessages.add(messageItem);
+
+        if (!messageAnimationStates.has(messageItem)) {
+            messageAnimationStates.set(messageItem, {
+                animeInstances: [],
+                threeContexts: [],
+                pixiContexts: [],
+                webAnimations: [],
+                canvasContexts: [],
+                mediaElements: [],
+                svgElements: [],
+                gifImages: [],
+                mutationObserver: null,
+                animationStartHandler: null,
+                pausedRAFCallbacks: [],
+                activePausableTimers: new Set(),
+                isPaused: false,
+                isInitialized: false,
+                pixiStarted: false,
+            });
+        }
+
+        const state = messageAnimationStates.get(messageItem);
+
+        if (!state.mutationObserver && typeof MutationObserver !== 'undefined') {
+            state.mutationObserver = new MutationObserver((mutations) => {
+                let needsRescan = false;
+                mutations.forEach((m) => {
+                    m.addedNodes.forEach((node) => {
+                        if (node.nodeType !== 1) return;
+                        const name = node.nodeName;
+                        if (name === 'CANVAS' || name === 'VIDEO' || name === 'AUDIO' || name === 'SVG' || name === 'IMG') {
+                            needsRescan = true;
+                        }
+                        if (!needsRescan && node.querySelector) {
+                            if (node.querySelector('canvas, video, audio, svg, img')) {
+                                needsRescan = true;
+                            }
+                        }
+                    });
+                });
+
+                if (needsRescan) {
+                    scanAnimatedElements(messageItem);
+                    if (state.isPaused) {
+                        applyPauseToState(messageItem, state);
+                    }
+                }
+            });
+            state.mutationObserver.observe(messageItem, { childList: true, subtree: true });
+        }
+
+        if (!state.animationStartHandler) {
+            state.animationStartHandler = () => {
+                if (!state.isPaused || !messageItem.isConnected) return;
+                try {
+                    const currentAnimations = messageItem.getAnimations?.({ subtree: true }) || [];
+                    currentAnimations.forEach((animation) => {
+                        if (!state.webAnimations.includes(animation)) {
+                            state.webAnimations.push(animation);
+                        }
+                        if (animation.playState === 'running') {
+                            animation.pause();
+                        }
+                    });
+                } catch (_error) {
+                    // CSS .render-paused / .vcp-paused 屏障会负责兜底暂停
+                }
+            };
+            messageItem.addEventListener('animationstart', state.animationStartHandler, true);
+        }
+
+        visibilityObserver.observe(messageItem);
+        rememberMessageHeight(messageItem);
+
+        const messageWindow = messageItem.ownerDocument?.defaultView || ownerWindow || globalThis;
+        const existingScanTimer = scanTimers.get(messageItem);
+        if (existingScanTimer) {
+            existingScanTimer.window.clearTimeout(existingScanTimer.id);
+        }
+        const scanTimer = messageWindow.setTimeout(() => {
+            scanTimers.delete(messageItem);
+            if (!observedMessages.has(messageItem) || visibilityOwnerByMessage.get(messageItem) !== publicApi) {
+                return;
+            }
+            scanAnimatedElements(messageItem);
+            rememberMessageHeight(messageItem);
+        }, CONFIG.scanDelay);
+        scanTimers.set(messageItem, { id: scanTimer, window: messageWindow });
+    }
+
+    function scanAnimatedElements(messageItem) {
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) return;
+
+        const contentDiv = messageItem.querySelector('.md-content');
+        if (!contentDiv) return;
+
+        try {
+            const allWebAnims = messageItem.getAnimations?.({ subtree: true }) || [];
+            allWebAnims.forEach((anim) => {
+                if (!state.webAnimations.includes(anim)) {
+                    state.webAnimations.push(anim);
+                }
+            });
+        } catch (_error) {
+            // ignore in environments without getAnimations
+        }
+
+        state.mediaElements = Array.from(contentDiv.querySelectorAll('video, audio'));
+        state.svgElements = Array.from(contentDiv.querySelectorAll('svg'));
+        state.gifImages = Array.from(contentDiv.querySelectorAll('img[src$=".gif"], img[src$=".webp"]'));
+
+        const canvases = contentDiv.querySelectorAll('canvas');
+        canvases.forEach((canvas) => {
+            const existingCtx = state.canvasContexts.find((c) => c.canvas === canvas);
+            if (!existingCtx) {
+                state.canvasContexts.push({
+                    canvas,
+                    isRegistered: false,
+                    isPaused: false,
+                });
+            }
+        });
+
+        state.isInitialized = true;
+
+        if (typeof window !== 'undefined' && window.__UNISTUDY_DEBUG_VISIBILITY__) {
+            const stats = {
+                webAnims: state.webAnimations.length,
+                anime: state.animeInstances.length,
+                three: state.threeContexts.length,
+                pixi: state.pixiContexts.length,
+                canvas: state.canvasContexts.length,
+                media: state.mediaElements.length,
+                svg: state.svgElements.length,
+                gifs: state.gifImages.length,
+            };
+            const total = Object.values(stats).reduce((a, b) => a + b, 0);
+            if (total > 0) {
+                console.debug(`[VisibilityOptimizer] Scanned ${messageItem.dataset?.messageId}:`, stats);
+            }
+        }
+    }
+
+    function destroyPixiContext(context) {
+        if (!context || context.isDestroyed) return;
+        context.isDestroyed = true;
+        try {
+            context.destroy?.();
+        } catch (error) {
+            console.warn('[VisibilityOptimizer] Pixi context destroy failed:', error);
+        }
+    }
+
+    function releasePixiMessageSlot(messageItem) {
+        if (!startedPixiMessages.delete(messageItem)) return;
+        const index = pixiStartOrder.indexOf(messageItem);
+        if (index >= 0) pixiStartOrder.splice(index, 1);
+    }
+
+    function destroyPixiForMessage(messageItem, state, releaseSlot = true) {
+        if (!state?.pixiContexts) return;
+        state.pixiContexts.forEach(destroyPixiContext);
+        state.pixiContexts.length = 0;
+        state.pixiStarted = false;
+        if (releaseSlot) releasePixiMessageSlot(messageItem);
+    }
+
+    function acquirePixiMessageSlot(messageItem, state) {
+        if (!messageItem || !state || !isMessageInHotZone(messageItem)) return false;
+        if (state.pixiStarted) return true;
+
+        const effectiveLimit = messageItem.dataset?.vcpInitialLoad === 'true'
+            ? Math.min(1, CONFIG.maxStartedPixiBubbles)
+            : CONFIG.maxStartedPixiBubbles;
+
+        while (startedPixiMessages.size >= effectiveLimit) {
+            const candidate = pixiStartOrder.find((item) => {
+                const candidateState = messageAnimationStates.get(item);
+                return candidateState && !isMessageInHotZone(item);
+            });
+            if (!candidate) return false;
+
+            const candidateState = messageAnimationStates.get(candidate);
+            destroyPixiForMessage(candidate, candidateState);
+        }
+
+        state.pixiStarted = true;
+        startedPixiMessages.add(messageItem);
+        pixiStartOrder.push(messageItem);
+        return true;
+    }
+
+    function resumePixiIfEligible(messageItem, state) {
+        const liveContexts = state.pixiContexts.filter((ctx) => !ctx.isDestroyed);
+        if (liveContexts.length === 0) return;
+
+        if (!acquirePixiMessageSlot(messageItem, state)) {
+            if (isMessageInHotZone(messageItem)) {
+                destroyPixiForMessage(messageItem, state, false);
+                messageItem.dataset.vcpPixiSuppressed = 'true';
+            }
+            return;
+        }
+
+        delete messageItem.dataset.vcpPixiSuppressed;
+        liveContexts.forEach((ctx) => {
+            if (ctx.isReady !== false && ctx.isPaused && !ctx.isDestroyed) {
+                ctx.resume?.();
+                ctx.isPaused = false;
+            }
         });
     }
 
-    const state = messageAnimationStates.get(messageItem);
+    function destroyPixiMessage(messageItem) {
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) return;
+        destroyPixiForMessage(messageItem, state);
+    }
 
-    // [新增] 监听 DOM 变化，防止 AI 延迟插入动态元素
-    if (!state.mutationObserver) {
-        state.mutationObserver = new MutationObserver((mutations) => {
-            let needsRescan = false;
-            mutations.forEach(m => {
-                m.addedNodes.forEach(node => {
-                    if (node.nodeType !== 1) return; // 只处理元素节点
-                    const name = node.nodeName;
-                    if (name === 'CANVAS' || name === 'VIDEO' || name === 'AUDIO' || name === 'SVG' || name === 'IMG') {
-                        needsRescan = true;
+    function flushPausedRAFCallbacks(messageItem, state) {
+        if (!state?.pausedRAFCallbacks?.length || !messageItem?.isConnected) return;
+        const callbacks = state.pausedRAFCallbacks.splice(0);
+        callbacks.forEach((callback) => {
+            requestAnimationFrame((timestamp) => {
+                const latestState = messageAnimationStates.get(messageItem);
+                if (!latestState || latestState.isPaused || !messageItem.isConnected) {
+                    if (latestState && latestState.isPaused && messageItem.isConnected) {
+                        latestState.pausedRAFCallbacks.push(callback);
                     }
-                    // 检查子元素
-                    if (!needsRescan && node.querySelector) {
-                        if (node.querySelector('canvas, video, audio, svg, img')) {
-                            needsRescan = true;
-                        }
-                    }
-                });
+                    return;
+                }
+                callback(timestamp);
             });
+        });
+    }
 
-            if (needsRescan) {
-                scanAnimatedElements(messageItem);
-                // 如果当前是暂停状态，新加进来的元素也要立即暂停
-                if (state.isPaused) {
-                    applyPauseToState(messageItem, state);
+    function resumePausableTimers(state) {
+        if (!state?.activePausableTimers?.size) return;
+        state.activePausableTimers.forEach((timer) => {
+            if (timer && typeof timer.resume === 'function') {
+                timer.resume();
+            }
+        });
+    }
+
+    function cleanupFinishedAnimations(state) {
+        if (state.webAnimations.length > 0) {
+            state.webAnimations = state.webAnimations.filter((anim) => {
+                try {
+                    return anim.playState !== 'finished' && anim.playState !== 'idle';
+                } catch (_error) {
+                    return false;
+                }
+            });
+        }
+
+        if (state.animeInstances.length > 0) {
+            state.animeInstances = state.animeInstances.filter((anim) => {
+                try {
+                    return !anim.completed;
+                } catch (_error) {
+                    return false;
+                }
+            });
+        }
+    }
+
+    function pauseMessageAnimations(messageItem) {
+        const state = messageAnimationStates.get(messageItem);
+        if (!state || state.isPaused) return;
+
+        if (!state.isInitialized) {
+            scanAnimatedElements(messageItem);
+        }
+
+        cleanupFinishedAnimations(state);
+        rememberMessageHeight(messageItem);
+        applyPauseToState(messageItem, state);
+        state.isPaused = true;
+    }
+
+    function applyPauseToState(messageItem, state) {
+        // 1. CSS 同步冻结屏障（同时维护 UniStudy render-paused 与 VCPChat vcp-paused 类名）
+        messageItem.classList.add('render-paused', 'vcp-paused');
+
+        // 2. Web Animations API
+        try {
+            const currentAnims = messageItem.getAnimations?.({ subtree: true }) || [];
+            currentAnims.forEach((anim) => {
+                if (!state.webAnimations.includes(anim)) {
+                    state.webAnimations.push(anim);
+                }
+            });
+        } catch (_error) { /* ignore */ }
+
+        state.webAnimations.forEach((anim) => {
+            try {
+                if (anim.playState === 'running') {
+                    anim.pause();
+                }
+            } catch (_error) { /* ignore */ }
+        });
+
+        // 3. anime.js 实例
+        state.animeInstances.forEach((anim) => {
+            try {
+                if (anim && !anim.paused) {
+                    anim.pause();
+                }
+            } catch (_error) { /* ignore */ }
+        });
+
+        // 4. Three.js 渲染循环
+        state.threeContexts.forEach((ctx) => {
+            if (!ctx.isPaused) {
+                if (ctx.animationId) {
+                    cancelAnimationFrame(ctx.animationId);
+                }
+                if (ctx.renderer?.setAnimationLoop) {
+                    ctx.renderer.setAnimationLoop(null);
+                }
+                ctx.isPaused = true;
+            }
+        });
+
+        // 5. Pixi：冻结 ticker，保留已启动实例配额直到被冷区淘汰或消息销毁
+        state.pixiContexts.forEach((ctx) => {
+            if (!ctx.isDestroyed) {
+                ctx.pause?.();
+                ctx.isPaused = true;
+            }
+        });
+
+        // 6. Canvas + rAF 动画
+        state.canvasContexts.forEach((ctx) => {
+            if (!ctx.isPaused) {
+                if (ctx.pauseCallback) {
+                    ctx.pauseCallback();
+                }
+                ctx.canvas.style.visibility = 'hidden';
+                ctx.canvas.dataset.renderPaused = 'true';
+                ctx.canvas.dataset.vcpPaused = 'true';
+                ctx.isPaused = true;
+            }
+        });
+
+        // 7. 视频 / 音频
+        state.mediaElements.forEach((media) => {
+            if (media.isConnected && !media.paused) {
+                media.dataset.wasPlayingBeforePause = 'true';
+                media.pause();
+            }
+        });
+
+        // 8. SVG SMIL 动画
+        state.svgElements.forEach((svg) => {
+            try {
+                if (svg.pauseAnimations) svg.pauseAnimations();
+            } catch (_error) { /* ignore */ }
+        });
+
+        // 9. GIF / WebP 动图
+        state.gifImages.forEach((img) => {
+            if (img.isConnected) {
+                img.style.visibility = 'hidden';
+            }
+        });
+    }
+
+    function resumeMessageAnimations(messageItem) {
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) return;
+
+        rememberMessageHeight(messageItem);
+
+        if (!state.isPaused) {
+            resumePixiIfEligible(messageItem, state);
+            return;
+        }
+
+        // 1. 移除 CSS 暂停屏障
+        messageItem.classList.remove('render-paused', 'vcp-paused');
+
+        // 2. Web Animations API
+        state.webAnimations.forEach((anim) => {
+            try {
+                if (anim.playState === 'paused') {
+                    anim.play();
+                }
+            } catch (_error) { /* ignore */ }
+        });
+
+        // 3. anime.js 实例
+        state.animeInstances.forEach((anim) => {
+            try {
+                if (anim?.paused) {
+                    anim.play();
+                }
+            } catch (_error) { /* ignore */ }
+        });
+
+        // 4. Three.js 渲染循环
+        state.threeContexts.forEach((ctx) => {
+            if (ctx.isPaused) {
+                ctx.isPaused = false;
+                if (ctx.renderLoop) {
+                    ctx.renderLoop();
                 }
             }
         });
-        state.mutationObserver.observe(messageItem, { childList: true, subtree: true });
-    }
 
-    visibilityObserver.observe(messageItem);
+        // 5. Pixi
+        resumePixiIfEligible(messageItem, state);
 
-    // 🔑 延迟扫描，确保脚本已执行完毕
-    setTimeout(() => {
-        scanAnimatedElements(messageItem);
-    }, CONFIG.scanDelay);
-}
-
-/**
- * 🔍 扫描并缓存消息内的所有动态元素
- */
-function scanAnimatedElements(messageItem) {
-    const state = messageAnimationStates.get(messageItem);
-    if (!state) return;
-
-    const contentDiv = messageItem.querySelector('.md-content');
-    if (!contentDiv) return;
-
-    // 1. 🔑 主动扫描所有 Web Animations（包括已经在运行的）
-    try {
-        const allWebAnims = messageItem.getAnimations({ subtree: true });
-        allWebAnims.forEach(anim => {
-            if (!state.webAnimations.includes(anim)) {
-                state.webAnimations.push(anim);
+        // 6. Canvas + rAF 动画
+        state.canvasContexts.forEach((ctx) => {
+            if (ctx.isPaused) {
+                if (ctx.resumeCallback) {
+                    ctx.resumeCallback();
+                }
+                ctx.canvas.style.visibility = 'visible';
+                delete ctx.canvas.dataset.renderPaused;
+                delete ctx.canvas.dataset.vcpPaused;
+                ctx.isPaused = false;
             }
         });
-    } catch (e) {
-        // getAnimations 可能在某些环境不可用
-        console.warn('[VisibilityOptimizer] getAnimations not supported:', e);
-    }
 
-    // 2. 扫描媒体元素
-    state.mediaElements = Array.from(
-        contentDiv.querySelectorAll('video, audio')
-    );
+        // 7. 视频 / 音频
+        state.mediaElements.forEach((media) => {
+            if (media.isConnected && media.dataset.wasPlayingBeforePause === 'true') {
+                media.play().catch(() => {});
+                delete media.dataset.wasPlayingBeforePause;
+            }
+        });
 
-    // 3. 扫描 SVG 元素 (SMIL 动画)
-    state.svgElements = Array.from(
-        contentDiv.querySelectorAll('svg')
-    );
-
-    // 4. 扫描 GIF/WebP 动图
-    state.gifImages = Array.from(
-        contentDiv.querySelectorAll('img[src$=".gif"], img[src$=".webp"]')
-    );
-
-    // 5. 扫描 canvas 元素（用于 rAF 动画识别）
-    const canvases = contentDiv.querySelectorAll('canvas');
-    canvases.forEach(canvas => {
-        // 检查是否已经有上下文（由 animation.js 注册）
-        const existingCtx = state.canvasContexts.find(c => c.canvas === canvas);
-        if (!existingCtx) {
-            // 标记为未注册的 canvas（可能有 rAF 动画）
-            state.canvasContexts.push({
-                canvas,
-                isRegistered: false,
-                isPaused: false
-            });
-        }
-    });
-
-    state.isInitialized = true;
-
-    const stats = {
-        webAnims: state.webAnimations.length,
-        anime: state.animeInstances.length,
-        three: state.threeContexts.length,
-        canvas: state.canvasContexts.length,
-        media: state.mediaElements.length,
-        svg: state.svgElements.length,
-        gifs: state.gifImages.length
-    };
-
-    // 只在有动画内容时输出日志
-    const total = Object.values(stats).reduce((a, b) => a + b, 0);
-    if (total > 0) {
-        console.debug(`[VisibilityOptimizer] Scanned ${messageItem.dataset.messageId}:`, stats);
-    }
-}
-
-/**
- * 🧹 清理已结束的动画，避免内存泄漏
- */
-function cleanupFinishedAnimations(state) {
-    // 1. 清理 Web Animations API 实例
-    if (state.webAnimations.length > 0) {
-        state.webAnimations = state.webAnimations.filter(anim => {
+        // 8. SVG SMIL 动画
+        state.svgElements.forEach((svg) => {
             try {
-                // 只保留正在运行、暂停或待处理的动画
-                return anim.playState !== 'finished' && anim.playState !== 'idle';
-            } catch (e) {
-                return false;
+                if (svg.unpauseAnimations) svg.unpauseAnimations();
+            } catch (_error) { /* ignore */ }
+        });
+
+        // 9. GIF / WebP 动图
+        state.gifImages.forEach((img) => {
+            if (img.isConnected) {
+                img.style.visibility = 'visible';
             }
         });
+
+        state.isPaused = false;
+        flushPausedRAFCallbacks(messageItem, state);
+        resumePausableTimers(state);
     }
 
-    // 2. 清理 anime.js 实例 (如果已完成则移除)
-    if (state.animeInstances.length > 0) {
-        state.animeInstances = state.animeInstances.filter(anim => {
-            try {
-                return !anim.completed;
-            } catch (e) {
-                return false;
-            }
-        });
-    }
-}
+    function registerAnimeInstance(messageItem, animeInstance) {
+        if (!messageItem || !animeInstance) return;
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) return;
 
-/**
- * ⏸️ 暂停消息内的所有动画
- */
-export function pauseMessageAnimations(messageItem) {
-    const state = messageAnimationStates.get(messageItem);
-    if (!state || state.isPaused) return;
-
-    // 首次暂停时确保已扫描
-    if (!state.isInitialized) {
-        scanAnimatedElements(messageItem);
-    }
-
-    // [新增] 清理已结束的动画，防止数组无限膨胀
-    cleanupFinishedAnimations(state);
-
-    // [新增] 固化高度，辅助 content-visibility 更好地工作
-    // [Pretext集成] 优先使用预算高度，避免 offsetHeight 触发 reflow
-    if (!messageItem.style.containIntrinsicSize || messageItem.style.containIntrinsicSize === 'auto 100px') {
-        var cachedHeight = (window.pretextBridge && window.pretextBridge.getCachedHeight)
-            ? window.pretextBridge.getCachedHeight(messageItem.dataset && messageItem.dataset.messageId || messageItem.id)
-            : null;
-        const height = cachedHeight != null ? cachedHeight : messageItem.offsetHeight;
-        if (height > 0) {
-            messageItem.style.containIntrinsicSize = `auto ${height}px`;
-        }
-    }
-
-    applyPauseToState(messageItem, state);
-    state.isPaused = true;
-}
-
-/**
- * 内部方法：执行具体的暂停逻辑
- */
-function applyPauseToState(messageItem, state) {
-    // 1. CSS 动画：添加暂停类
-    messageItem.classList.add('render-paused');
-
-    // 2. Web Animations API
-    // 重新扫描以捕获新创建的动画
-    try {
-        const currentAnims = messageItem.getAnimations({ subtree: true });
-        currentAnims.forEach(anim => {
-            if (!state.webAnimations.includes(anim)) {
-                state.webAnimations.push(anim);
-            }
-        });
-    } catch (e) { }
-
-    state.webAnimations.forEach(anim => {
-        try {
-            if (anim.playState === 'running') {
-                anim.pause();
-            }
-        } catch (e) { /* 动画可能已结束 */ }
-    });
-
-    // 3. anime.js 实例
-    state.animeInstances.forEach(anim => {
-        try {
-            if (anim && !anim.paused) {
-                anim.pause();
-            }
-        } catch (e) { }
-    });
-
-    // 4. Three.js 渲染循环
-    state.threeContexts.forEach(ctx => {
-        if (!ctx.isPaused) {
-            if (ctx.animationId) {
-                cancelAnimationFrame(ctx.animationId);
-            }
-            if (ctx.renderer?.setAnimationLoop) {
-                ctx.renderer.setAnimationLoop(null);
-            }
-            ctx.isPaused = true;
-        }
-    });
-
-    // 5. Canvas + rAF 动画
-    state.canvasContexts.forEach(ctx => {
-        if (!ctx.isPaused) {
-            if (ctx.pauseCallback) {
-                ctx.pauseCallback();
-            }
-            ctx.canvas.style.visibility = 'hidden';
-            ctx.canvas.dataset.renderPaused = 'true';
-            ctx.isPaused = true;
-        }
-    });
-
-    // 6. 视频/音频
-    state.mediaElements.forEach(media => {
-        if (media.isConnected && !media.paused) {
-            media.dataset.wasPlayingBeforePause = 'true';
-            media.pause();
-        }
-    });
-
-    // 7. [新增] SVG SMIL 动画
-    state.svgElements.forEach(svg => {
-        try {
-            if (svg.pauseAnimations) svg.pauseAnimations();
-        } catch (e) { }
-    });
-
-    // 8. [新增] GIF/WebP 动图
-    state.gifImages.forEach(img => {
-        if (img.isConnected) {
-            img.style.visibility = 'hidden';
-        }
-    });
-}
-
-/**
- * ▶️ 恢复消息内的所有动画
- */
-export function resumeMessageAnimations(messageItem) {
-    const state = messageAnimationStates.get(messageItem);
-    if (!state || !state.isPaused) return;
-
-    // 1. 恢复 CSS 动画：移除暂停类
-    messageItem.classList.remove('render-paused');
-
-    // 2. 恢复 Web Animations API
-    state.webAnimations.forEach(anim => {
-        try {
-            if (anim.playState === 'paused') {
-                anim.play();
-            }
-        } catch (e) { }
-    });
-
-    // 3. anime.js 实例
-    state.animeInstances.forEach(anim => {
-        try {
-            if (anim?.paused) {
-                anim.play();
-            }
-        } catch (e) { }
-    });
-
-    // 4. Three.js 渲染循环
-    state.threeContexts.forEach(ctx => {
-        if (ctx.isPaused) {
-            ctx.isPaused = false;
-            if (ctx.renderLoop) {
-                ctx.renderLoop();
-            }
-        }
-    });
-
-    // 5. Canvas + rAF 动画
-    state.canvasContexts.forEach(ctx => {
-        if (ctx.isPaused) {
-            if (ctx.resumeCallback) {
-                ctx.resumeCallback();
-            }
-            ctx.canvas.style.visibility = 'visible';
-            delete ctx.canvas.dataset.renderPaused;
-            ctx.isPaused = false;
-        }
-    });
-
-    // 6. 视频/音频
-    state.mediaElements.forEach(media => {
-        if (media.isConnected && media.dataset.wasPlayingBeforePause === 'true') {
-            media.play().catch(() => { });
-            delete media.dataset.wasPlayingBeforePause;
-        }
-    });
-
-    // 7. [新增] SVG SMIL 动画
-    state.svgElements.forEach(svg => {
-        try {
-            if (svg.unpauseAnimations) svg.unpauseAnimations();
-        } catch (e) { }
-    });
-
-    // 8. [新增] GIF/WebP 动图
-    state.gifImages.forEach(img => {
-        if (img.isConnected) {
-            img.style.visibility = 'visible';
-        }
-    });
-
-    state.isPaused = false;
-}
-
-/**
- * 📝 注册 anime.js 实例
- */
-export function registerAnimeInstance(messageItem, animeInstance) {
-    if (!messageItem || !animeInstance) return;
-
-    const state = messageAnimationStates.get(messageItem);
-    if (state) {
         if (!state.animeInstances.includes(animeInstance)) {
             state.animeInstances.push(animeInstance);
         }
-
         if (state.isPaused) {
-            try { animeInstance.pause(); } catch (e) { }
+            try { animeInstance.pause(); } catch (_error) { /* ignore */ }
         }
     }
-}
 
-/**
- * 📝 注册 Three.js 上下文
- */
-export function registerThreeContext(messageItem, context) {
-    if (!messageItem || !context) return;
+    function registerPixiContext(messageItem, context) {
+        if (!messageItem || !context) return;
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) {
+            destroyPixiContext(context);
+            return;
+        }
 
-    const state = messageAnimationStates.get(messageItem);
-    if (state) {
+        if (!state.pixiContexts.includes(context)) {
+            context.isPaused = true;
+            state.pixiContexts.push(context);
+        }
+
+        context.pause?.();
+        context.isPaused = true;
+        if (!state.isPaused) {
+            resumePixiIfEligible(messageItem, state);
+        }
+    }
+
+    function registerThreeContext(messageItem, context) {
+        if (!messageItem || !context) return;
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) return;
+
         if (!state.threeContexts.includes(context)) {
             context.isPaused = false;
             state.threeContexts.push(context);
         }
-
         if (state.isPaused) {
             if (context.animationId) {
                 cancelAnimationFrame(context.animationId);
@@ -527,30 +685,22 @@ export function registerThreeContext(messageItem, context) {
             context.isPaused = true;
         }
     }
-}
 
-/**
- * 📝 注册 Canvas rAF 动画上下文
- * @param {HTMLElement} messageItem 
- * @param {Object} context - { canvas, pauseCallback?, resumeCallback? }
- */
-export function registerCanvasAnimation(messageItem, context) {
-    if (!messageItem || !context?.canvas) return;
+    function registerCanvasAnimation(messageItem, context) {
+        if (!messageItem || !context?.canvas) return;
+        const state = messageAnimationStates.get(messageItem);
+        if (!state) return;
 
-    const state = messageAnimationStates.get(messageItem);
-    if (state) {
-        // 查找或创建 canvas 上下文
-        let canvasCtx = state.canvasContexts.find(c => c.canvas === context.canvas);
+        let canvasCtx = state.canvasContexts.find((c) => c.canvas === context.canvas);
         if (!canvasCtx) {
             canvasCtx = {
                 canvas: context.canvas,
                 isRegistered: true,
-                isPaused: false
+                isPaused: false,
             };
             state.canvasContexts.push(canvasCtx);
         }
 
-        // 更新控制回调
         canvasCtx.pauseCallback = context.pauseCallback;
         canvasCtx.resumeCallback = context.resumeCallback;
         canvasCtx.isRegistered = true;
@@ -560,177 +710,335 @@ export function registerCanvasAnimation(messageItem, context) {
                 canvasCtx.pauseCallback();
             }
             canvasCtx.canvas.style.visibility = 'hidden';
+            canvasCtx.canvas.dataset.renderPaused = 'true';
+            canvasCtx.canvas.dataset.vcpPaused = 'true';
             canvasCtx.isPaused = true;
         }
     }
-}
 
-/**
- * ❓ 检查消息是否处于暂停状态
- */
-export function isMessagePaused(messageItem) {
-    if (!messageItem) return false;
-    const state = messageAnimationStates.get(messageItem);
-    return state ? state.isPaused : false;
-}
+    function isMessagePaused(messageItem) {
+        if (!messageItem) return false;
+        const state = messageAnimationStates.get(messageItem);
+        return state ? state.isPaused : false;
+    }
 
-/**
- * 🔧 创建一个可暂停的 requestAnimationFrame 包装器
- * 供 animation.js 在执行用户脚本时使用
- */
-export function createPausableRAF(messageItem) {
-    let rafId = null;
-
-    const wrappedRAF = (callback) => {
-        return requestAnimationFrame((timestamp) => {
+    function createPausableRAF(messageItem) {
+        const wrappedRAF = (callback) => {
             const state = messageAnimationStates.get(messageItem);
-
-            // [Fix] 防止元素被移除后仍在运行动画导致 crash
-            if (!state || !messageItem.isConnected) {
-                return;
+            if (!state || !messageItem?.isConnected) {
+                return 0;
             }
 
             if (state.isPaused) {
-                // 暂停时轮询
-                rafId = requestAnimationFrame(() => wrappedRAF(callback));
-            } else {
+                // 事件驱动挂起：暂停态不空转轮询 rAF，等 resumeMessageAnimations 唤醒
+                state.pausedRAFCallbacks.push(callback);
+                return state.pausedRAFCallbacks.length;
+            }
+
+            return requestAnimationFrame((timestamp) => {
+                const latestState = messageAnimationStates.get(messageItem);
+                if (!latestState || !messageItem.isConnected) {
+                    return;
+                }
+                if (latestState.isPaused) {
+                    latestState.pausedRAFCallbacks.push(callback);
+                    return;
+                }
                 callback(timestamp);
+            });
+        };
+        return wrappedRAF;
+    }
+
+    function createPausableTimerAPI(messageItem) {
+        const getState = () => messageAnimationStates.get(messageItem);
+        const timerHost = messageItem?.ownerDocument?.defaultView || ownerWindow || globalThis;
+
+        const createTimerRecord = (type, callback, delay, args, repeat) => {
+            const state = getState();
+            const record = {
+                type,
+                callback,
+                delay: Math.max(0, Number(delay) || 0),
+                args,
+                repeat,
+                nativeId: null,
+                canceled: false,
+                pendingFire: false,
+                resume() {
+                    if (record.canceled) return;
+                    if (record.pendingFire) {
+                        record.pendingFire = false;
+                        record.fire();
+                    } else if (record.repeat && !record.nativeId) {
+                        record.schedule();
+                    }
+                },
+                schedule() {
+                    if (record.canceled) return;
+                    const latestState = getState();
+                    if (!latestState || !messageItem?.isConnected) {
+                        record.cancel();
+                        return;
+                    }
+                    if (latestState.isPaused) {
+                        record.pendingFire = true;
+                        return;
+                    }
+                    record.nativeId = timerHost.setTimeout(() => {
+                        record.nativeId = null;
+                        record.fire();
+                    }, record.delay);
+                },
+                fire() {
+                    if (record.canceled) return;
+                    const latestState = getState();
+                    if (!latestState || !messageItem?.isConnected) {
+                        record.cancel();
+                        return;
+                    }
+                    if (latestState.isPaused) {
+                        record.pendingFire = true;
+                        return;
+                    }
+                    try {
+                        record.callback(...record.args);
+                    } finally {
+                        if (record.repeat && !record.canceled) {
+                            record.schedule();
+                        } else if (!record.repeat) {
+                            latestState.activePausableTimers.delete(record);
+                        }
+                    }
+                },
+                cancel() {
+                    record.canceled = true;
+                    record.pendingFire = false;
+                    if (record.nativeId) {
+                        timerHost.clearTimeout(record.nativeId);
+                        record.nativeId = null;
+                    }
+                    const latestState = getState();
+                    latestState?.activePausableTimers?.delete(record);
+                },
+            };
+
+            state?.activePausableTimers?.add(record);
+            record.schedule();
+            return record;
+        };
+
+        return {
+            setTimeout(callback, delay, ...args) {
+                return createTimerRecord('timeout', callback, delay, args, false);
+            },
+            clearTimeout(record) {
+                if (record && typeof record.cancel === 'function') {
+                    record.cancel();
+                } else {
+                    timerHost.clearTimeout(record);
+                }
+            },
+            setInterval(callback, delay, ...args) {
+                return createTimerRecord('interval', callback, delay, args, true);
+            },
+            clearInterval(record) {
+                if (record && typeof record.cancel === 'function') {
+                    record.cancel();
+                } else {
+                    timerHost.clearInterval(record);
+                }
+            },
+        };
+    }
+
+    function unobserveMessage(messageItem) {
+        if (visibilityObserver && messageItem) {
+            visibilityObserver.unobserve(messageItem);
+        }
+
+        const scanTimer = scanTimers.get(messageItem);
+        if (scanTimer) {
+            scanTimer.window.clearTimeout(scanTimer.id);
+            scanTimers.delete(messageItem);
+        }
+
+        const state = messageAnimationStates.get(messageItem);
+        if (state) {
+            if (state.mutationObserver) {
+                state.mutationObserver.disconnect();
+                state.mutationObserver = null;
+            }
+            if (state.animationStartHandler) {
+                messageItem.removeEventListener('animationstart', state.animationStartHandler, true);
+                state.animationStartHandler = null;
+            }
+            if (state.pausedRAFCallbacks) {
+                state.pausedRAFCallbacks.length = 0;
+            }
+            if (state.activePausableTimers) {
+                state.activePausableTimers.forEach((timer) => {
+                    if (timer && typeof timer.cancel === 'function') {
+                        timer.cancel();
+                    }
+                });
+                state.activePausableTimers.clear();
+            }
+
+            state.threeContexts.forEach((ctx) => {
+                if (ctx.animationId) cancelAnimationFrame(ctx.animationId);
+                if (ctx.renderer?.dispose) ctx.renderer.dispose();
+            });
+
+            destroyPixiForMessage(messageItem, state);
+
+            state.webAnimations.forEach((anim) => {
+                try { anim.cancel(); } catch (_error) { /* ignore */ }
+            });
+
+            messageAnimationStates.delete(messageItem);
+        }
+
+        if (visibilityOwnerByMessage.get(messageItem) === publicApi) {
+            visibilityOwnerByMessage.delete(messageItem);
+        }
+        observedMessages.delete(messageItem);
+        pendingPause.delete(messageItem);
+        pendingResume.delete(messageItem);
+    }
+
+    function isMessageInHotZone(messageItem, margin = 200) {
+        if (!messageItem || !chatContainerRef || !messageItem.isConnected) return false;
+        try {
+            const containerRect = chatContainerRef.getBoundingClientRect();
+            const rect = messageItem.getBoundingClientRect();
+            return (
+                rect.bottom > containerRect.top - margin
+                && rect.top < containerRect.bottom + margin
+            );
+        } catch (_error) {
+            return false;
+        }
+    }
+
+    function recheckVisibility() {
+        if (!chatContainerRef) return;
+        const margin = 200;
+        chatContainerRef.querySelectorAll('.message-item').forEach((item) => {
+            if (isMessageInHotZone(item, margin)) {
+                resumeMessageAnimations(item);
+            } else {
+                pauseMessageAnimations(item);
             }
         });
-    };
-
-    return wrappedRAF;
-}
-
-/**
- * 🗑️ 停止观察并清理消息
- */
-export function unobserveMessage(messageItem) {
-    if (visibilityObserver) {
-        visibilityObserver.unobserve(messageItem);
     }
-    observedMessages.delete(messageItem);
 
-    const state = messageAnimationStates.get(messageItem);
-    if (state) {
-        // [新增] 断开 MutationObserver
-        if (state.mutationObserver) {
-            state.mutationObserver.disconnect();
-            state.mutationObserver = null;
-        }
+    function getVisibilityOptimizerDebugSnapshot() {
+        const totals = {
+            observedMessages: 0,
+            pausedMessages: 0,
+            webAnimations: 0,
+            animeInstances: 0,
+            threeContexts: 0,
+            pixiContexts: 0,
+            canvasContexts: 0,
+            mediaElements: 0,
+            svgElements: 0,
+            gifImages: 0,
+            pendingPause: pendingPause.size,
+            pendingResume: pendingResume.size,
+        };
 
-        // 清理 Three.js 资源
-        state.threeContexts.forEach(ctx => {
-            if (ctx.animationId) cancelAnimationFrame(ctx.animationId);
-            if (ctx.renderer?.dispose) ctx.renderer.dispose();
+        observedMessages.forEach((messageItem) => {
+            const state = messageAnimationStates.get(messageItem);
+            if (!state) return;
+
+            totals.observedMessages += 1;
+            if (state.isPaused) {
+                totals.pausedMessages += 1;
+            }
+            totals.webAnimations += state.webAnimations.length;
+            totals.animeInstances += state.animeInstances.length;
+            totals.threeContexts += state.threeContexts.length;
+            totals.pixiContexts += state.pixiContexts.length;
+            totals.canvasContexts += state.canvasContexts.length;
+            totals.mediaElements += state.mediaElements.length;
+            totals.svgElements += state.svgElements.length;
+            totals.gifImages += state.gifImages.length;
         });
 
-        // 取消所有 Web Animations
-        state.webAnimations.forEach(anim => {
-            try { anim.cancel(); } catch (e) { }
-        });
-
-        messageAnimationStates.delete(messageItem);
+        return totals;
     }
 
-    pendingPause.delete(messageItem);
-    pendingResume.delete(messageItem);
-}
-
-export function getVisibilityOptimizerDebugSnapshot() {
-    const totals = {
-        observedMessages: 0,
-        pausedMessages: 0,
-        webAnimations: 0,
-        animeInstances: 0,
-        threeContexts: 0,
-        canvasContexts: 0,
-        mediaElements: 0,
-        svgElements: 0,
-        gifImages: 0,
-        pendingPause: pendingPause.size,
-        pendingResume: pendingResume.size,
-    };
-
-    observedMessages.forEach((messageItem) => {
-        const state = messageAnimationStates.get(messageItem);
-        if (!state) {
-            return;
+    function destroyVisibilityOptimizer() {
+        if (visibilityObserver) {
+            [...observedMessages].forEach(unobserveMessage);
+            visibilityObserver.disconnect();
+            visibilityObserver = null;
         }
 
-        totals.observedMessages += 1;
-        if (state.isPaused) {
-            totals.pausedMessages += 1;
+        releaseElementAnimateInterceptor?.();
+        releaseElementAnimateInterceptor = null;
+
+        if (batchTimer) {
+            clearTimeout(batchTimer);
+            batchTimer = null;
         }
-        totals.webAnimations += state.webAnimations.length;
-        totals.animeInstances += state.animeInstances.length;
-        totals.threeContexts += state.threeContexts.length;
-        totals.canvasContexts += state.canvasContexts.length;
-        totals.mediaElements += state.mediaElements.length;
-        totals.svgElements += state.svgElements.length;
-        totals.gifImages += state.gifImages.length;
+
+        pendingPause.clear();
+        pendingResume.clear();
+        startedPixiMessages.clear();
+        pixiStartOrder.length = 0;
+        [...observedMessages].forEach(unobserveMessage);
+        scanTimers.forEach((timer) => timer.window.clearTimeout(timer.id));
+        scanTimers.clear();
+        chatContainerRef = null;
+        ownerWindow = null;
+
+        console.debug('[VisibilityOptimizer] Destroyed');
+    }
+
+    publicApi = Object.freeze({
+        initializeVisibilityOptimizer,
+        observeMessage,
+        pauseMessageAnimations,
+        resumeMessageAnimations,
+        registerAnimeInstance,
+        registerThreeContext,
+        registerPixiContext,
+        registerCanvasAnimation,
+        destroyPixiMessage,
+        isMessagePaused,
+        createPausableRAF,
+        createPausableTimerAPI,
+        unobserveMessage,
+        isMessageInHotZone,
+        recheckVisibility,
+        getVisibilityOptimizerDebugSnapshot,
+        destroyVisibilityOptimizer,
+        captureWebAnimation,
     });
 
-    return totals;
+    return publicApi;
 }
 
-/**
- * 🔄 手动触发可见性检查
- */
-export function recheckVisibility() {
-    if (!chatContainerRef) return;
+// Default module-level singleton preserving full backwards compatibility with UniStudy imports.
+const defaultOptimizer = createVisibilityOptimizer();
 
-    const containerRect = chatContainerRef.getBoundingClientRect();
-    const margin = 200;
-
-    chatContainerRef.querySelectorAll('.message-item').forEach(item => {
-        const rect = item.getBoundingClientRect();
-
-        const isVisible = (
-            rect.bottom > containerRect.top - margin &&
-            rect.top < containerRect.bottom + margin
-        );
-
-        if (isVisible) {
-            resumeMessageAnimations(item);
-        } else {
-            pauseMessageAnimations(item);
-        }
-    });
-}
-
-/**
- * 🛑 销毁优化器
- */
-export function destroyVisibilityOptimizer() {
-    if (visibilityObserver) {
-        visibilityObserver.disconnect();
-        visibilityObserver = null;
-    }
-
-    observedMessages.forEach((messageItem) => {
-        const state = messageAnimationStates.get(messageItem);
-        if (state?.mutationObserver) {
-            state.mutationObserver.disconnect();
-            state.mutationObserver = null;
-        }
-    });
-    observedMessages.clear();
-
-    // 恢复原始的 Element.animate
-    if (originalElementAnimate) {
-        Element.prototype.animate = originalElementAnimate;
-        originalElementAnimate = null;
-    }
-
-    if (batchTimer) {
-        clearTimeout(batchTimer);
-        batchTimer = null;
-    }
-
-    pendingPause.clear();
-    pendingResume.clear();
-    chatContainerRef = null;
-
-    console.debug('[VisibilityOptimizer] Destroyed');
-}
+export const initializeVisibilityOptimizer = defaultOptimizer.initializeVisibilityOptimizer;
+export const observeMessage = defaultOptimizer.observeMessage;
+export const pauseMessageAnimations = defaultOptimizer.pauseMessageAnimations;
+export const resumeMessageAnimations = defaultOptimizer.resumeMessageAnimations;
+export const registerAnimeInstance = defaultOptimizer.registerAnimeInstance;
+export const registerThreeContext = defaultOptimizer.registerThreeContext;
+export const registerPixiContext = defaultOptimizer.registerPixiContext;
+export const registerCanvasAnimation = defaultOptimizer.registerCanvasAnimation;
+export const destroyPixiMessage = defaultOptimizer.destroyPixiMessage;
+export const isMessagePaused = defaultOptimizer.isMessagePaused;
+export const createPausableRAF = defaultOptimizer.createPausableRAF;
+export const createPausableTimerAPI = defaultOptimizer.createPausableTimerAPI;
+export const unobserveMessage = defaultOptimizer.unobserveMessage;
+export const isMessageInHotZone = defaultOptimizer.isMessageInHotZone;
+export const recheckVisibility = defaultOptimizer.recheckVisibility;
+export const getVisibilityOptimizerDebugSnapshot = defaultOptimizer.getVisibilityOptimizerDebugSnapshot;
+export const destroyVisibilityOptimizer = defaultOptimizer.destroyVisibilityOptimizer;

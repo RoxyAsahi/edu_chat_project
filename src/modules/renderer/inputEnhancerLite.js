@@ -1,5 +1,19 @@
 const LONG_TEXT_THRESHOLD = 2000;
 
+function classifyPasteClipboard({ fileCount = 0, pastedText = '', longTextThreshold = LONG_TEXT_THRESHOLD } = {}) {
+    if (Number(fileCount) > 0) {
+        return { kind: 'files' };
+    }
+    const text = typeof pastedText === 'string' ? pastedText : '';
+    if (text.length > longTextThreshold) {
+        return { kind: 'long-text', text };
+    }
+    if (text.length > 0) {
+        return { kind: 'short-text', text };
+    }
+    return { kind: 'clipboard-image-fallback' };
+}
+
 function initializeInputEnhancer(refs) {
     const {
         messageInput,
@@ -209,15 +223,23 @@ function initializeInputEnhancer(refs) {
             return;
         }
 
+        // Read clipboard items and plain text SYNCHRONOUSLY before any await so
+        // event.preventDefault() and clipboardData.getData() work reliably (VCPChat parity).
         const items = Array.from(clipboardData.items || []);
         const fileItems = items
             .filter((item) => item.kind === 'file')
             .map((item) => item.getAsFile())
             .filter(Boolean);
+        const pastedText = clipboardData.getData('text/plain') || '';
+        const decision = classifyPasteClipboard({
+            fileCount: fileItems.length,
+            pastedText,
+            longTextThreshold: LONG_TEXT_THRESHOLD,
+        });
 
-        if (fileItems.length > 0) {
+        if (decision.kind === 'files') {
             event.preventDefault();
-            const context = ensureContext('请先选择一个 Agent 和话题，再粘贴文件。');
+            const context = ensureContext('请先选择一个学科和话题，再粘贴文件。');
             if (!context) return;
 
             try {
@@ -229,21 +251,24 @@ function initializeInputEnhancer(refs) {
             return;
         }
 
-        const imageData = await electronAPI.readImageFromClipboard?.().catch(() => null);
-        if (imageData?.data) {
+        if (decision.kind === 'long-text') {
             event.preventDefault();
-            const context = ensureContext('请先选择一个 Agent 和话题，再粘贴图片。');
+            const context = ensureContext('请先选择一个学科和话题，再粘贴长文本。');
             if (!context) return;
-            await handlePastedImage(imageData, context);
+            await handleLongTextPaste(decision.text, context);
             return;
         }
 
-        const pastedText = clipboardData.getData('text/plain');
-        if (pastedText && pastedText.length > LONG_TEXT_THRESHOLD) {
-            event.preventDefault();
-            const context = ensureContext('请先选择一个 Agent 和话题，再粘贴长文本。');
+        if (decision.kind === 'short-text') {
+            return;
+        }
+
+        // Only query native OS clipboard image when DOM clipboardData had neither files nor text.
+        const imageData = await electronAPI.readImageFromClipboard?.().catch(() => null);
+        if (imageData?.data) {
+            const context = ensureContext('请先选择一个学科和话题，再粘贴图片。');
             if (!context) return;
-            await handleLongTextPaste(pastedText, context);
+            await handlePastedImage(imageData, context);
         }
     });
 
@@ -360,6 +385,12 @@ function initializeInputEnhancer(refs) {
     messageInput.addEventListener('input', async () => {
         autoResizeTextarea?.(messageInput);
 
+        // Yield @-mention autocomplete to modern DeepSeek Harness #dshTriggerMenu when mounted.
+        if (document.getElementById('dshTriggerMenu')) {
+            hideNoteSuggestions();
+            return;
+        }
+
         const cursorPos = messageInput.selectionStart ?? messageInput.value.length;
         const atMatch = messageInput.value.substring(0, cursorPos).match(/@([\w\u4e00-\u9fa5-]*)$/);
         if (!atMatch || typeof electronAPI.searchNotes !== 'function') {
@@ -433,4 +464,4 @@ function initializeInputEnhancer(refs) {
     window.addEventListener('resize', hideNoteSuggestions);
 }
 
-export { initializeInputEnhancer };
+export { classifyPasteClipboard, initializeInputEnhancer, LONG_TEXT_THRESHOLD };

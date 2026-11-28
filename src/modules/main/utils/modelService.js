@@ -43,6 +43,7 @@ const AIP_TEST_PRESET_CONFIG = parseAipTestPresetConfig();
 const DEFAULT_AIP_TEST_DEFAULT_MODEL = 'glm-5.1';
 const DEFAULT_AIP_TEST_THINKING_DEFAULT_MODEL = 'Qwen/Qwen3.5-397B-A17B';
 const DEFAULT_AIP_TEST_CHAT_FALLBACK_DEFAULT_MODEL = 'Pro/moonshotai/Kimi-K2.6';
+const DEFAULT_AIP_TEST_STUDY_TOOL_DEFAULT_MODEL = 'Pro/moonshotai/Kimi-K2.6';
 const DEFAULT_AIP_TEST_AUXILIARY_DEFAULT_MODEL = 'Qwen/Qwen3.5-122B-A10B';
 const DEFAULT_AIP_TEST_SOURCE_DEFAULT_MODEL = 'Qwen/Qwen3.5-35B-A3B';
 const DEFAULT_AIP_TEST_BUILT_IN_MODELS = Object.freeze([
@@ -147,6 +148,12 @@ const AIP_TEST_CHAT_FALLBACK_DEFAULT_MODEL = resolveConfiguredDefaultModel(
     'chatFallback',
     ['chatFallbackDefaultModel', 'fallbackModel'],
     DEFAULT_AIP_TEST_CHAT_FALLBACK_DEFAULT_MODEL
+);
+const AIP_TEST_STUDY_TOOL_DEFAULT_MODEL = resolveConfiguredDefaultModel(
+    AIP_TEST_PRESET_CONFIG,
+    'studyTool',
+    ['studyToolDefaultModel', 'studyToolModel'],
+    DEFAULT_AIP_TEST_STUDY_TOOL_DEFAULT_MODEL
 );
 const AIP_TEST_AUXILIARY_DEFAULT_MODEL = resolveConfiguredDefaultModel(
     AIP_TEST_PRESET_CONFIG,
@@ -783,7 +790,7 @@ function createBuiltInTestProviderDefaults(provider = {}) {
         thinkingChat: refFor(AIP_TEST_THINKING_DEFAULT_MODEL),
         chatFallback: refFor(AIP_TEST_CHAT_FALLBACK_DEFAULT_MODEL),
         followUp: refFor(AIP_TEST_AUXILIARY_DEFAULT_MODEL),
-        studyTool: refFor(AIP_TEST_DEFAULT_MODEL),
+        studyTool: refFor(AIP_TEST_STUDY_TOOL_DEFAULT_MODEL),
         topicTitle: refFor(AIP_TEST_AUXILIARY_DEFAULT_MODEL),
         sourceGuide: refFor(AIP_TEST_SOURCE_DEFAULT_MODEL),
         imageTranscription: refFor(AIP_TEST_SOURCE_DEFAULT_MODEL),
@@ -1463,6 +1470,7 @@ module.exports = {
     AIP_TEST_PROVIDER_PRESET_ID,
     AIP_TEST_RERANK_DEFAULT_MODEL,
     AIP_TEST_SOURCE_DEFAULT_MODEL,
+    AIP_TEST_STUDY_TOOL_DEFAULT_MODEL,
     AIP_TEST_THINKING_DEFAULT_MODEL,
     DEFAULT_MODEL_SERVICE,
     MODEL_CAPABILITY_KEYS,

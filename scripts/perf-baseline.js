@@ -129,6 +129,11 @@ function cosineSimilarity(a, b) {
 }
 
 function benchmarkVectorScan() {
+    const {
+        createEmbeddingCache,
+        parseChunkEmbedding,
+    } = require('../src/modules/main/knowledge-base/retrievalService');
+    const { cosineSimilarity: kbCosineSimilarity } = require('../src/modules/main/knowledge-base/embeddings');
     const dimensions = Number(process.env.UNISTUDY_PERF_VECTOR_DIMS || 256);
     const query = makeVector(42, dimensions);
     return [100, 1000, 5000].map((chunkCount) => {
@@ -143,10 +148,21 @@ function benchmarkVectorScan() {
             }))
             .sort((left, right) => right.score - left.score)
             .slice(0, 6));
+        const cache = createEmbeddingCache(Math.max(8000, chunkCount));
+        // Warm cache on first pass, measure repeated query scan latency
+        rows.forEach((row) => parseChunkEmbedding(row, cache));
+        const cachedScan = timeSync(() => rows
+            .map((row) => ({
+                id: row.id,
+                score: kbCosineSimilarity(query, parseChunkEmbedding(row, cache)),
+            }))
+            .sort((left, right) => right.score - left.score)
+            .slice(0, 6));
         return {
             chunkCount,
             dimensions,
             scanAndSortMs: scan.elapsedMs,
+            warmCachedScanMs: cachedScan.elapsedMs,
         };
     });
 }

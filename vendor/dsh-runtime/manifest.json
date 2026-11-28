@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "engine": "DeepSeek Harness (dsh) · Bundled Cordis Runtime",
+  "bundledAt": "2026-11-27T19:03:12.083Z",
+  "upstreamCommit": "639ed01539",
+  "entryCount": 25,
+  "entries": [
+    "vendor/cordis/lib/index.js",
+    "vendor/timer/lib/index.js",
+    "packages/llm/llm/lib/index.js",
+    "packages/llm/llm-retry/lib/index.js",
+    "packages/llm/token-meter/lib/index.js",
+    "packages/core/session/lib/index.js",
+    "packages/session/session-persistence-jsonl/lib/index.js",
+    "packages/session/session-projection/lib/index.js",
+    "packages/core/system-prompt/lib/index.js",
+    "packages/core/tools/lib/index.js",
+    "packages/guard/timeout-policy/lib/index.js",
+    "packages/guard/repeat-tool-reminder/lib/index.js",
+    "packages/compaction/compaction-tool-result-pruner/lib/index.js",
+    "packages/compaction/compaction-basic/lib/index.js",
+    "packages/interaction/user-questions/lib/index.js",
+    "packages/interaction/tool-ask-user/lib/index.js",
+    "packages/goal/goal/lib/index.js",
+    "packages/plan/plan-mode/lib/index.js",
+    "packages/todo/tool-todo/lib/index.js",
+    "packages/subagent/subagent/lib/index.js",
+    "packages/subagent/subagent-spawn-in-process/lib/index.js",
+    "packages/subagent/tool-subagent/lib/index.js",
+    "packages/core/agent/lib/index.js",
+    "packages/core/agent-loop/lib/index.js",
+    "packages/session/session-projection/node_modules/zod/index.js"
+  ],
+  "inlinedPackageVersions": [
+    {
+      "name": "@deepseek-ai/dsh-llm",
+      "version": "0.2.0-rc.2"
+    },
+    {
+      "name": "@deepseek-ai/dsh-repeat-tool-reminder",
+      "version": "0.2.0-rc.2"
+    }
+  ],
+  "bundleFile": "index.mjs",
+  "bundleSizeBytes": 1332522,
+  "bundleSizeMB": 1.27
+}

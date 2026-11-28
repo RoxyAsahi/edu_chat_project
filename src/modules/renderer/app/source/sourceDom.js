@@ -4,6 +4,7 @@ import {
     escapeHtml,
     formatDocumentStatus,
     getKnowledgeBaseDocumentVisual,
+    isImageDocument,
 } from './sourceModel.js';
 
 function createSourceDom(deps = {}) {
@@ -235,6 +236,33 @@ function createSourceDom(deps = {}) {
         return button;
     }
 
+    function syncGroundingScopePill(documents = []) {
+        const pill = documentObj?.getElementById?.('v3GroundingScopePill');
+        const labelEl = documentObj?.getElementById?.('v3GroundingScopeLabel');
+        if (!pill || !labelEl) {
+            return;
+        }
+        const docs = Array.isArray(documents) ? documents.filter(Boolean) : [];
+        if (docs.length === 0) {
+            pill.classList.add('hidden');
+            pill.dataset.selectedCount = '0';
+            pill.dataset.totalCount = '0';
+            return;
+        }
+        const selectedSet = getSelectedTopicDocumentIdSet();
+        const allIds = docs.map((item) => item.id).filter(Boolean);
+        const selectedCount = selectedSet === null
+            ? allIds.length
+            : allIds.filter((id) => selectedSet.has(id)).length;
+        pill.classList.remove('hidden');
+        pill.classList.toggle('is-muted', selectedCount === 0);
+        pill.dataset.selectedCount = String(selectedCount);
+        pill.dataset.totalCount = String(allIds.length);
+        labelEl.textContent = selectedCount === 0
+            ? `未选来源 (0/${allIds.length})`
+            : (selectedCount === allIds.length ? `依据 ${allIds.length} 份资料` : `依据 ${selectedCount}/${allIds.length} 份资料`);
+    }
+
     function renderSelectAllTopicSourcesRow(documents = []) {
         const selectedSet = getSelectedTopicDocumentIdSet();
         const allIds = documents.map((item) => item.id).filter(Boolean);
@@ -247,7 +275,7 @@ function createSourceDom(deps = {}) {
         const row = documentObj.createElement('div');
         row.className = 'source-select-all-row';
         row.innerHTML = `
-            <span>选择所有来源</span>
+            <span>选择所有来源 <small class="source-select-all-row__scope">已选 ${selectedCount}/${allIds.length} 份</small></span>
         `;
         const checkbox = renderSourceCheckbox({
             checked,
@@ -262,15 +290,43 @@ function createSourceDom(deps = {}) {
         return row;
     }
 
+    function inferFileExtBadge(documentItem = {}) {
+        const name = String(documentItem?.name || '').trim().toLowerCase();
+        const extMatch = name.match(/\.([a-z0-9]{1,8})$/);
+        const ext = extMatch ? extMatch[1] : '';
+        if (ext === 'pdf') return { code: 'PDF', tone: 'pdf' };
+        if (ext === 'doc' || ext === 'docx') return { code: 'DOC', tone: 'doc' };
+        if (ext === 'md' || ext === 'markdown') return { code: 'MD', tone: 'md' };
+        if (ext === 'txt' || ext === 'rtf') return { code: 'TXT', tone: 'txt' };
+        if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return { code: 'ZIP', tone: 'zip' };
+        if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'].includes(ext)) return { code: 'IMG', tone: 'img' };
+        if (['csv', 'xls', 'xlsx'].includes(ext)) return { code: 'XLS', tone: 'sheet' };
+        if (['js', 'ts', 'py', 'java', 'cpp', 'c', 'json', 'html', 'css'].includes(ext)) return { code: ext.toUpperCase().slice(0, 3), tone: 'code' };
+        return { code: 'FILE', tone: 'default' };
+    }
+
+    function resolveDocumentTimeBucket(documentItem = {}, nowMs = Date.now()) {
+        const rawTs = Number(documentItem?.updatedAt || documentItem?.createdAt || 0);
+        if (!Number.isFinite(rawTs) || rawTs <= 0) {
+            return 'recent';
+        }
+        const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+        return (nowMs - rawTs) <= sevenDaysMs ? 'recent' : 'earlier';
+    }
+
     function renderKnowledgeBaseDocumentRow(documentItem, options = {}) {
         const row = documentObj.createElement('div');
         row.className = 'kb-document-row';
         const selectable = options.selectable === true;
         const selected = isTopicDocumentSelected(documentItem);
-        const readable = isReaderSupportedDocument(documentItem) && documentItem.status === 'done';
+        const readable = isReaderSupportedDocument(documentItem)
+            && (documentItem.status === 'done' || !isImageDocument(documentItem));
         const visual = getKnowledgeBaseDocumentVisual(documentItem);
+        const extBadge = inferFileExtBadge(documentItem);
         const menuOpen = state.activeSourceFileMenu?.documentId === documentItem.id;
         const processing = visual.spinning === true;
+        row.dataset.documentId = String(documentItem.id || '');
+        row.dataset.searchText = String(documentItem.name || '').toLowerCase();
         row.classList.toggle('kb-document-row--clickable', readable);
         row.classList.toggle('kb-document-row--active', isReaderDocumentActive(documentItem.id));
         row.classList.toggle('kb-document-row--menu-open', menuOpen);
@@ -286,7 +342,9 @@ function createSourceDom(deps = {}) {
                     title="更多操作"
                     aria-label="更多操作"
                 >
-                    <span class="material-symbols-outlined kb-document-row__file-icon kb-document-row__file-icon--${escapeHtml(visual.tone)} ${processing ? 'kb-document-row__file-icon--spinning' : ''}">${escapeHtml(visual.icon)}</span>
+                    <span class="kb-file-badge kb-file-badge--${escapeHtml(extBadge.tone)} kb-document-row__file-icon kb-document-row__file-icon--${escapeHtml(visual.tone)} ${processing ? 'kb-document-row__file-icon--spinning' : ''}" data-file-ext="${escapeHtml(extBadge.code)}">
+                        ${processing ? '<span class="material-symbols-outlined">progress_activity</span>' : `<span class="kb-file-badge__code">${escapeHtml(extBadge.code)}</span>`}
+                    </span>
                     <span class="material-symbols-outlined kb-document-row__menu-icon">more_vert</span>
                 </button>
             </div>
@@ -519,40 +577,65 @@ function createSourceDom(deps = {}) {
 
         if (!hasTopic) {
             el.topicKnowledgeBaseFiles.innerHTML = '';
+            syncGroundingScopePill([]);
             getFacade().syncKnowledgeBasePolling();
             return;
         }
 
         rememberSourceListScrollPosition();
         el.topicKnowledgeBaseFiles.innerHTML = '';
-        if (el.importTopicKnowledgeBaseFilesBtn) {
+        const uploadBtnInVaultHeader = Boolean(el.importTopicKnowledgeBaseFilesBtn?.closest?.('.v3-vault-source-actions'));
+        if (el.importTopicKnowledgeBaseFilesBtn && !uploadBtnInVaultHeader) {
             el.importTopicKnowledgeBaseFilesBtn.classList.add('workspace-card__cta--list-item');
             el.topicKnowledgeBaseFiles.appendChild(el.importTopicKnowledgeBaseFilesBtn);
         }
 
         if (!kbId) {
+            syncGroundingScopePill([]);
             getFacade().syncKnowledgeBasePolling();
             restoreSourceListScrollPosition();
             return;
         }
 
         if (state.topicKnowledgeBaseDocuments.length === 0) {
+            syncGroundingScopePill([]);
             const emptyState = documentObj.createElement('div');
-            emptyState.className = 'empty-list-state empty-list-state--compact';
-            emptyState.innerHTML = '<span style="font-size: 12px; color: var(--muted); text-align: center;">暂无资料文件，点击上方按钮添加。</span>';
+            emptyState.className = 'empty-list-state empty-list-state--compact v3-vault-empty';
+            emptyState.innerHTML = '<strong>暂无学科资料</strong><span>上传 PDF、Word、Markdown 或图片，点击即可在右侧边栏阅读并向 AI 提问。</span>';
             el.topicKnowledgeBaseFiles.appendChild(emptyState);
             getFacade().syncKnowledgeBasePolling();
             restoreSourceListScrollPosition();
             return;
         }
 
+        syncGroundingScopePill(state.topicKnowledgeBaseDocuments);
+        el.topicKnowledgeBaseFiles.appendChild(renderSelectAllTopicSourcesRow(state.topicKnowledgeBaseDocuments));
+
+        const nowMs = Date.now();
+        const recentDocs = [];
+        const earlierDocs = [];
         state.topicKnowledgeBaseDocuments.forEach((documentItem) => {
-            if (documentItem === state.topicKnowledgeBaseDocuments[0]) {
-                el.topicKnowledgeBaseFiles.appendChild(renderSelectAllTopicSourcesRow(state.topicKnowledgeBaseDocuments));
+            if (resolveDocumentTimeBucket(documentItem, nowMs) === 'recent') {
+                recentDocs.push(documentItem);
+            } else {
+                earlierDocs.push(documentItem);
             }
-            const row = renderKnowledgeBaseDocumentRow(documentItem, { selectable: true });
-            el.topicKnowledgeBaseFiles.appendChild(row);
         });
+
+        const appendTimeGroup = (label, docs) => {
+            if (!docs.length) return;
+            const heading = documentObj.createElement('div');
+            heading.className = 'kb-time-group__label';
+            heading.textContent = label;
+            el.topicKnowledgeBaseFiles.appendChild(heading);
+            docs.forEach((documentItem) => {
+                const row = renderKnowledgeBaseDocumentRow(documentItem, { selectable: true });
+                el.topicKnowledgeBaseFiles.appendChild(row);
+            });
+        };
+
+        appendTimeGroup('本周', recentDocs);
+        appendTimeGroup('更早', earlierDocs);
 
         if (state.activeSourceFileMenu && !state.topicKnowledgeBaseDocuments.some((item) => item.id === state.activeSourceFileMenu.documentId)) {
             closeSourceFileActionMenu();

@@ -1,21 +1,20 @@
 UniStudy 评委运行说明
 
 推荐方式：
-1. 打开 GitHub Releases 下载页面：
-   https://github.com/RoxyAsahi/edu_chat_project/releases/latest
-2. 在 Assets 中下载 UniStudy-v0.1.0-Setup.exe。
-3. 确认文件大小约 149 MB。若文件只有 1 KB 或 134 字节，说明下载到的是 Git LFS 指针文件，不是真安装包，请不要运行。
-4. 双击下载到本机的 UniStudy-v0.1.0-Setup.exe，按安装向导完成安装。
-5. 安装完成后，从桌面快捷方式或开始菜单启动 UniStudy。
+1. 优先运行提交材料中的 Windows 安装包：
+   UniStudy-v0.1.0-Setup.exe
+2. 双击安装包，按安装向导完成安装。
+3. 安装完成后，从桌面快捷方式或开始菜单启动 UniStudy。
+4. 项目内置默认种子数据，首次启动后即可看到学科、资料、对话、笔记和学习记录示例。
 
 说明：
 - 安装包已包含 Electron 运行环境。
 - 评测电脑不需要额外安装 Node.js、npm、Git、Git LFS 或 VS Code。
-- 不建议从 GitHub 的 Code -> Download ZIP 源码包中直接运行安装包；源码包用于查看代码，不作为安装包交付渠道。
-- 完整安装包 SHA256：
-  9162C089332FCC68D9C07CF03F30F13796165E18E98A65637F7FFE5F91A858D2
-- 首次使用 AI 对话、资料检索等联网能力时，需要在 Settings 中配置模型服务地址、API Key 和默认模型。
+- 安装包中已提供竞赛评审测试预设，普通功能体验不需要手动配置开发环境或模型服务。
+- 如测试中遇到模型请求报错、响应过慢、图片理解或资料检索异常，可在设置中的“模型服务 / 默认模型”里切换竞赛演示预设下的其他内置模型后继续测试。
+- 如评审环境网络不可用，仍可查看内置种子数据、资料书架、历史对话、笔记和学习记录等本地内容。
 
 源程序复现：
-- 如需从源代码运行，请安装 Node.js v22.17.1 或兼容版本。
+- 如需从源代码运行，请安装 Node.js，推荐 Node.js 20 LTS 或兼容版本。
 - 在项目根目录执行 npm install，然后执行 npm start。
+- 提交源程序时无需包含 node_modules 目录，依赖可通过 npm install 自动安装。

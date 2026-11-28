@@ -1,0 +1,49 @@
+# src/modules/main/utils 模块知识库（数据根、配置、模型服务与核心工具）
+
+## 概览
+
+`src/modules/main/utils/` 集中管理 UniStudy 的底层基础设施（11 个纯 Node / 低耦合模块）：运行时数据根解析、首启种子注入、全局设置 Schema 校验与自动备份、Agent 配置管理、多 Provider 模型服务路由、Prompt 变量解析、话题占位标题、上游能力推断以及主进程异步落盘日志器。
+
+## 快速定位
+
+| 文件 | 职责 | 关键导出 |
+|------|------|----------|
+| `src/modules/main/utils/dataRootResolver.js` | 解析独立运行时数据目录（环境变量 `UNISTUDY_DATA_ROOT` > 便携模式标记 > Electron `userData`） | `resolveDataRootPaths`, `canWriteDirectory`, `PORTABLE_MARKER_FILE`, `DEFAULT_INSTALLED_DATA_ROOT_NAME` |
+| `src/modules/main/utils/bootstrapSettings.js` | 判断是否启用首启默认种子数据注入（识别 `UNISTUDY_SKIP_DEFAULT_SEED`） | `isTruthyFlag`, `shouldSeedDefaultDataRoot` |
+| `src/modules/main/utils/defaultDataSeeder.js` | 首次启动将 `src/seed/default-data-root/` 复制到新数据根，并修复历史附件路径、导入种子历史与知识库 | `seedDefaultDataRoot`, `copyMissingTree`, `hydrateHistoryAttachmentPaths`, `importSeedChatHistories`, `importSeedKnowledgeBase` |
+| `src/modules/main/utils/settingsSchema.js` | 全局设置默认值、字段规范化与校验（含模型服务、学习画像、学习日志策略、`cognitiveMemory` 配置等） | `DEFAULT_SETTINGS`, `DEFAULT_STUDY_LOG_POLICY`, `DEFAULT_STUDY_PROFILE`, `DEFAULT_AGENT_BUBBLE_THEME_PROMPT` 等 |
+| `src/modules/main/utils/appSettingsManager.js` | `settings.json` 原子读写、Schema 补全、定期备份与损坏恢复 | `SettingsManager` |
+| `src/modules/main/utils/agentConfigManager.js` | `Agents/<id>/config.json` 读写缓存、Topic 原子更新与定时清理 | `AgentConfigManager` |
+| `src/modules/main/utils/modelService.js` | 多 Provider 预设（OpenAI/DeepSeek/OpenRouter/SiliconFlow/DashScope/Ollama/LM Studio/兼容服务）、按任务解析模型与端点规范化 | `AIP_TEST_CHAT_ENDPOINT`, `AIP_TEST_DEFAULT_MODEL` 等预设与路由解析函数 |
+| `src/modules/main/utils/promptVariableResolver.js` | 解析提示词中的 `{{CurrentDateTime}}`、学生画像、每日笔记及自定义占位符 | `buildPromptVariableMap`, `resolvePromptVariables`, `resolvePromptMessageSet`, `DEFAULT_DIV_RENDER_INSTRUCTION` |
+| `src/modules/main/utils/topicTitles.js` | 默认占位话题名称生成与判定（驱动首轮对话后自动命名） | `PLACEHOLDER_TOPIC_BASE_NAME`, `buildDefaultPlaceholderTopic`, `buildPlaceholderTopicName`, `isPlaceholderTopicName` |
+| `src/modules/main/utils/upstreamCapabilities.js` | 根据聊天端点推断中断地址与上游能力描述 | `normalizeChatEndpoint`, `buildInterruptEndpoint`, `describeUpstreamCapabilities` |
+| `src/modules/main/utils/mainProcessLogger.js` | 主进程带缓冲与按体积轮转的文件日志器（防同步 IO 阻塞） | `createMainProcessLogger`, `DEFAULT_FLUSH_INTERVAL_MS`, `DEFAULT_MAX_FILE_BYTES` |
+
+## 核心契约
+
+- **数据目录优先级（`dataRootResolver.js`）**：始终优先尊重 `UNISTUDY_DATA_ROOT`，确保自动化测试、`start-fresh.bat` 与 `start-empty.bat` 绝不污染用户日常数据。
+- **配置变更四处同步**：在 `settingsSchema.js` 新增或修改字段时，必须同步检查：
+  1. `DEFAULT_SETTINGS` 默认值与归一化校验；
+  2. `src/modules/renderer/app/store/appStore.js` 初始设置切片；
+  3. `src/modules/renderer/app/settings/settingsController.js` 读取与保存；
+  4. `tests/settings-manager.test.js` / `tests/settings-handlers.test.js`。
+- **服务任务模型分流（`modelService.js`）**：聊天、深度思考、学习工具、追问、标题、导读、图片转写、Embedding、Rerank 均支持独立任务默认模型，不可硬编码写死单一模型。
+
+## 约定与不变量
+
+- `SettingsManager` 与 `AgentConfigManager` 启动的清理/备份定时器必须在 `dispose()` 时全部清理，避免进程挂起。
+- `defaultDataSeeder.js` 仅在目标文件缺失时补齐（`copyMissingTree`），绝不覆盖用户已有数据。
+- `promptVariableResolver.js` 解析不到变量时应安全保留或使用受控默认值，避免把 `undefined` 串注入模型提示词。
+
+## 反模式
+
+- 不要在仓库源码目录（`src/` 或根目录）落盘运行期用户数据。
+- 不要在 `modelService.js` 中提交个人真实私钥；测试预设变更需与评委运行说明保持一致。
+- 不要绕过 `SettingsManager` 直接 `fs.writeFileSync('settings.json')`（会丢失原子写与自动备份保护）。
+
+## 验证
+
+```bash
+node --test tests/data-root-resolver.test.js tests/bootstrap-settings.test.js tests/default-data-seeder.test.js tests/settings-manager.test.js tests/model-service.test.js tests/prompt-variable-resolver.test.js tests/topic-title-main.test.js tests/upstream-capabilities.test.js tests/runtime-data-roots.test.js
+```

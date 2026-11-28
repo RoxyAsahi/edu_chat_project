@@ -1,0 +1,38 @@
+# src/modules/renderer/app/composer 模块知识库（输入区、斜杠/提及触发与学习模式）
+
+## 概览
+
+`src/modules/renderer/app/composer/` 负责聊天输入区的全部交互与发送编排（5 个文件）：文本输入与快捷键、附件粘贴/拖拽/上传、发送锁与流式中断、历史消息归一化、DSH 斜杠指令 `/` 与 `@` 资料/工具提及触发菜单状态机，以及苏格拉底/伴学等学习模式切换。本模块是 `appStore` 中 `composer` slice 的唯一写入归属者。
+
+## 快速定位
+
+| 文件 | 职责 | 关键导出 |
+|------|------|----------|
+| `src/modules/renderer/app/composer/composerController.js` | 输入区主控：消息发送、附件预览与落盘、流式事件接入 `streamManager`、中断恢复、重发与编辑发送 | `createComposerController` |
+| `src/modules/renderer/app/composer/composerUtils.js` | 历史消息结构归一化、附件格式转换与发送负载整理（纯逻辑） | `normalizeHistory` 等 |
+| `src/modules/renderer/app/composer/dshComposerController.js` | 增强输入区：斜杠命令面板、引用/工具提及补全、计划/目标快捷条与学习模式 UI 绑定 | `createDshComposerController` |
+| `src/modules/renderer/app/composer/dshTriggerCore.js` | `/` 与 `@` 触发词解析、候选分组与键盘导航菜单状态机（纯逻辑） | `activeAtToken`, `formatMentionToken`, `detectTrigger`, `MENU_CLOSED`, `seedGroups`, `menuReduce` |
+| `src/modules/renderer/app/composer/studyModeModel.js` | 学习模式档位归一化、按话题持久化读写与苏格拉底引导临时指令构造（纯逻辑） | `STUDY_MODE_LEVELS`, `normalizeStudyModeLevel`, `buildStudyModeTopicKey`, `readPersistedStudyMode`, `writePersistedStudyMode`, `buildSocraticStudyModeTemporaryMessages` |
+
+## 核心契约
+
+- 发送前通过 `composerController.js` 统一走 `chatAPI.sendChatRequest(...)`，并将流式事件分发到 `streamManager`（含 `memory_recall` 召回事件、`tool_*` 工具事件、`reasoning` 与正文 chunk）。
+- `dshTriggerCore.js` 与 `studyModeModel.js` 保持纯函数设计，供单测直接验证触发状态机与模式切换逻辑。
+- 发送态切换时同步更新 `window.updateSendButtonState` 并协调 `deskpetMainBridge` 的思考/空闲状态。
+
+## 约定与不变量
+
+- 仅允许 `composerController.js` 写入 `composer` store slice；其他控制器只读。
+- 输入法组合输入期间（`event.isComposing`）按回车不得误触发发送。
+- 粘贴图片或拖拽文件必须先经主进程 `handleFilePaste` / `handleFileDrop` 集中落盘，历史记录只存返回的受控附件对象。
+
+## 反模式
+
+- 不要在 `composerController.js` 直接修改 `session` 或 `settings` slice 的内部状态，应通过依赖回调委托给对应控制器。
+- 不要把复杂的 `@` / `/` 菜单按键状态机直接写死在 DOM `keydown` 监听器里，应保持在 `dshTriggerCore.js` 的 `menuReduce` 中演进。
+
+## 验证
+
+```bash
+node --test tests/renderer-composer.test.js tests/renderer-composer-send.test.js tests/renderer-dsh-trigger-core.test.js tests/renderer-study-mode.test.js
+```

@@ -112,6 +112,14 @@ test('renderer shell keeps the critical DOM anchors for controller wiring', asyn
         'noteDetailModal',
         'diaryWallModal',
         'diaryWallEditBtn',
+        'v3PinnedSubjectsGrid',
+        'v3SubjectCapsuleBtn',
+        'v3CapsulePopover',
+        'v3VaultTabs',
+        'v3VaultPaneLibrary',
+        'v3VaultPaneStudio',
+        'v3VaultPaneActivity',
+        'dshStatusPillBtn',
     ].forEach((id) => {
         assert.ok(document.getElementById(id), `expected #${id} to exist`);
     });
@@ -131,10 +139,11 @@ test('manual notes page controls stay compact and left aligned', async () => {
     const workspaceCss = await fs.readFile(workspaceCssPath, 'utf8');
     const sidepanelCss = await fs.readFile(sidepanelCssPath, 'utf8');
 
-    assert.match(workspaceCss, /\.manual-notes-library-page__header\s*\{[\s\S]*justify-content:\s*flex-start;/);
-    assert.match(workspaceCss, /\.manual-notes-library-page__filters\s*\{[\s\S]*order:\s*2;/);
-    assert.match(workspaceCss, /\.manual-notes-library-page__subject-tabs\s*\{[\s\S]*display:\s*inline-flex;/);
-    assert.match(workspaceCss, /\.manual-notes-library-page__new-note\s*\{[\s\S]*min-height:\s*32px;/);
+    assert.match(workspaceCss, /\.manual-notes-library-page__body\s*\{[\s\S]*grid-template-columns:\s*minmax\(220px,\s*284px\)\s*minmax\(0,\s*1fr\);/);
+    assert.match(workspaceCss, /\.manual-notes-library-page__filter-stack\s*\{[\s\S]*flex-direction:\s*column;/);
+    assert.match(workspaceCss, /\.manual-notes-library-page__subject-tabs\s*\{[\s\S]*display:\s*flex;[\s\S]*flex-direction:\s*column;/);
+    assert.match(workspaceCss, /\.manual-notes-library-page__subject-tab\s*\{[\s\S]*justify-content:\s*flex-start;/);
+    assert.match(workspaceCss, /\.manual-notes-library-page__new-note\s*\{[\s\S]*min-height:\s*38px;[\s\S]*justify-content:\s*flex-start;/);
     assert.match(sidepanelCss, /\.notes-studio-panel-switch\s*\{[\s\S]*justify-self:\s*flex-start;/);
     assert.match(sidepanelCss, /\.notes-studio-panel-switch__btn\s*\{[\s\S]*min-height:\s*32px;/);
 });

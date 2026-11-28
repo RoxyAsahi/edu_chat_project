@@ -59,6 +59,13 @@ if defined NEEDS_INSTALL (
   )
 )
 
+if not defined UNISTUDY_DSH_ROOT (
+  if exist "C:\VCP\vchat-develop\deepseek-harness" (
+    set "UNISTUDY_DSH_ROOT=C:\VCP\vchat-develop\deepseek-harness"
+  )
+)
+set "ELECTRON_RUN_AS_NODE="
+
 echo [UniStudy] Launching app...
 call npm start
 set ERR=%ERRORLEVEL%

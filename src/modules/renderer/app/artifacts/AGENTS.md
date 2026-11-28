@@ -1,0 +1,45 @@
+# src/modules/renderer/app/artifacts 模块知识库（学习产出物画布与多模态学习视图）
+
+## 概览
+
+`src/modules/renderer/app/artifacts/` 实现 UniStudy 的**学习产出物画布（Artifact Canvas）**与 5 类交互式学习视图（学习伴学、思维导图、音频播客脚本、考前速览简报、费曼讲解教练），以及对话内划词快捷操作条与 Anki/错题离线导出工具。模块严格遵循 **`*Model.js`（纯逻辑） + `*View.js`（DOM 渲染）** 分离模式，共 14 个文件。
+
+## 快速定位
+
+| 文件 | 层级 | 职责 | 关键导出 |
+|------|------|------|----------|
+| `src/modules/renderer/app/artifacts/artifactCanvasController.js` | Controller | 产出物画布抽屉/弹窗生命周期、标签切换、历史产出物管理与导出触发 | `createArtifactCanvasController` |
+| `src/modules/renderer/app/artifacts/artifactCanvasModel.js` | Model | 产出物类型元数据、HTML 标签剥离、标题与摘要提取 | `ARTIFACT_KIND_META`, `stripHtmlTags`, `cleanArtifactTitle`, `hasRichHtmlArtifact`, `extractTitleFromContent`, `extractSummaryFromContent` |
+| `src/modules/renderer/app/artifacts/studyCompanionModel.js` | Model | 伴学学习路径构建、内置预设与学习进度持久化模型 | `buildStudyCompanion`, `loadCompanionProgress`, `saveCompanionProgress`, `listBuiltinCompanionPresets` |
+| `src/modules/renderer/app/artifacts/studyCompanionView.js` | View | 伴学互动卡片界面渲染与步骤完成交互 | `createStudyCompanionArtifact` |
+| `src/modules/renderer/app/artifacts/mindMapModel.js` | Model | 知识树解析、分支配色、节点坐标自动布局与 Markdown 导出 | `MINDMAP_BRANCH_TONES`, `buildMindMapTree`, `computeMindMapLayout`, `mindMapTreeToMarkdown` |
+| `src/modules/renderer/app/artifacts/mindMapView.js` | View | 交互式 SVG 思维导图渲染、缩放平移与节点展开 | `createMindMapArtifact` |
+| `src/modules/renderer/app/artifacts/audioOverviewModel.js` | Model | 双人/单人学习音频播客脚本文本切分、时长估算与 Markdown 导出 | `buildAudioOverviewScript`, `formatAudioDuration`, `audioScriptToMarkdown` |
+| `src/modules/renderer/app/artifacts/audioOverviewView.js` | View | 音频概览播放器（Web Speech 合成朗读、倍速、段落跳转） | `createAudioOverviewArtifact` |
+| `src/modules/renderer/app/artifacts/examBriefingModel.js` | Model | 考前简报核心考点、术语表过滤与 Markdown 导出 | `buildExamBriefingData`, `filterGlossaryTerms`, `examBriefingToMarkdown` |
+| `src/modules/renderer/app/artifacts/examBriefingView.js` | View | 考前简报结构化视图与术语检索交互 | `createExamBriefingArtifact` |
+| `src/modules/renderer/app/artifacts/feynmanCoachModel.js` | Model | 费曼学习法会话构建、学生讲解自动评分、点评 Prompt 与导出 | `buildFeynmanSession`, `scoreFeynmanExplanation`, `buildFeynmanCritiquePrompt`, `feynmanSessionToMarkdown` |
+| `src/modules/renderer/app/artifacts/feynmanCoachView.js` | View | 费曼讲解输入、实时评分反馈与追问触发界面 | `createFeynmanCoachArtifact` |
+| `src/modules/renderer/app/artifacts/selectionActionBar.js` | Controller | 聊天气泡划词浮动工具条（解释、摘录笔记、生成闪卡/费曼练习） | `normalizeHighlightedExcerpt`, `isEligibleSelectionText`, `createSelectionActionBarController` |
+| `src/modules/renderer/app/artifacts/recallExportUtils.js` | Model | Anki CSV 转义导出、错题/未掌握闪卡筛选与 FSRS 掌握度分级统计 | `escapeCsvCell`, `flashcardsToAnkiCsv`, `getMissedQuizIndices`, `getMissedFlashcardIndices`, `getMasteryTier`, `countFsrsMasteryTiers` |
+
+## 核心契约
+
+- 所有 `*Model.js` 与 `recallExportUtils.js` 必须是纯 ESM 函数，**不依赖 DOM**，以便直接被对应的 `tests/renderer-*-model.test.js` 覆盖。
+- 每个 `*View.js` 返回的实例需提供清理钩子（如 `audioOverviewView.js` 关闭时停止语音朗读，防止切页继续发声）。
+
+## 约定与不变量
+
+- 导出 Markdown / Anki CSV 时必须正确处理引号与换行转义（使用 `escapeCsvCell`）。
+- 划词工具条定位须复用 `positionFloatingElement.js` 或视口边界裁剪，避免在窄屏边缘裁切不可点击。
+
+## 反模式
+
+- 不要把复杂的布局计算、评分算法或 CSV 序列化写进 `*View.js` 的事件回调中，应放回对应的 `*Model.js`。
+- 不要在 `selectionActionBar.js` 对输入框内部或过短空白选区弹出浮动操作条。
+
+## 验证
+
+```bash
+node --test tests/renderer-artifact-canvas-model.test.js tests/renderer-study-companion-model.test.js tests/renderer-mindmap-model.test.js tests/renderer-audio-overview-model.test.js tests/renderer-exam-briefing-model.test.js tests/renderer-feynman-coach-model.test.js tests/renderer-recall-export.test.js
+```

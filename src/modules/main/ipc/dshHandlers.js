@@ -1,0 +1,173 @@
+const { ipcMain, shell } = require('electron');
+const { ok, fail } = require('./ipcResult');
+
+let handlersRegistered = false;
+let bridgeRef = null;
+
+function initialize(context = {}) {
+    bridgeRef = context.dshBridge || null;
+
+    if (handlersRegistered) {
+        return;
+    }
+
+    const withRuntime = async (actionName, handler) => {
+        try {
+            if (!bridgeRef) {
+                return fail('DeepSeek Harness bridge is not configured.');
+            }
+            const rt = await bridgeRef.ensureReady();
+            if (!rt) {
+                return fail('DeepSeek Harness runtime is unavailable.');
+            }
+            const data = await handler(rt);
+            return ok(data);
+        } catch (error) {
+            console.error(`[Main - dshHandlers] ${actionName} failed:`, error);
+            return fail(error);
+        }
+    };
+
+    ipcMain.handle('dsh:get-status', async (_event, params = {}) => (
+        withRuntime('dsh:get-status', (rt) => rt.getRuntimeStatus(params))
+    ));
+
+    ipcMain.handle('dsh:get-topic-quest', async (_event, params = {}) => (
+        withRuntime('dsh:get-topic-quest', (rt) => rt.quest.getTopicQuest(params))
+    ));
+
+    ipcMain.handle('dsh:compile-topic-quest', async (_event, params = {}) => (
+        withRuntime('dsh:compile-topic-quest', (rt) => rt.quest.compileTopicQuest(params))
+    ));
+
+    ipcMain.handle('dsh:start-quest-node', async (_event, params = {}) => (
+        withRuntime('dsh:start-quest-node', (rt) => rt.quest.startQuestNode(params))
+    ));
+
+    ipcMain.handle('dsh:submit-quest-answer', async (_event, params = {}) => (
+        withRuntime('dsh:submit-quest-answer', (rt) => rt.quest.submitQuestAnswer(params))
+    ));
+
+    ipcMain.handle('dsh:record-lab-telemetry', async (_event, params = {}) => (
+        withRuntime('dsh:record-lab-telemetry', (rt) => rt.quest.recordLabTelemetry(params))
+    ));
+
+    ipcMain.handle('dsh:request-socratic-hint', async (_event, params = {}) => (
+        withRuntime('dsh:request-socratic-hint', (rt) => rt.quest.requestSocraticHint(params))
+    ));
+
+    ipcMain.handle('dsh:get-fsrs-dashboard', async (_event, params = {}) => (
+        withRuntime('dsh:get-fsrs-dashboard', (rt) => rt.memory.getFsrsDashboard(params))
+    ));
+
+    ipcMain.handle('dsh:review-fsrs-card', async (_event, params = {}) => (
+        withRuntime('dsh:review-fsrs-card', async (rt) => {
+            const card = await rt.memory.reviewCard(params.cardId, params.rating, {
+                usedVariant: Boolean(params.usedVariant),
+            });
+            const dashboard = await rt.memory.getFsrsDashboard();
+            return { card, dashboard };
+        })
+    ));
+
+    ipcMain.handle('dsh:rank-cognitive-memory', async (_event, params = {}) => (
+        withRuntime('dsh:rank-cognitive-memory', async (rt) => {
+            const items = await rt.memory.rankMemories(params.query || '', params.weights || {});
+            return { items };
+        })
+    ));
+
+    ipcMain.handle('dsh:fork-topic-session', async (_event, params = {}) => (
+        withRuntime('dsh:fork-topic-session', (rt) => rt.forkTopicSession(params))
+    ));
+
+    ipcMain.handle('dsh:export-experiment-jsonl', async (_event, params = {}) => (
+        withRuntime('dsh:export-experiment-jsonl', async (rt) => {
+            const exported = await rt.exportExperimentTelemetry();
+            if (params.revealInFolder !== false && exported?.path) {
+                try {
+                    shell.showItemInFolder(exported.path);
+                } catch (_err) {
+                    // Ignore in headless tests.
+                }
+            }
+            return exported;
+        })
+    ));
+
+    ipcMain.handle('dsh:list-plugins', async () => (
+        withRuntime('dsh:list-plugins', (rt) => rt.listPlugins())
+    ));
+
+    ipcMain.handle('dsh:toggle-plugin', async (_event, params = {}) => (
+        withRuntime('dsh:toggle-plugin', (rt) => (
+            rt.togglePlugin(params.pluginId, params.enabled, params.patch || null)
+        ))
+    ));
+
+    ipcMain.handle('dsh:probe-vcp-bridge', async (_event, params = {}) => (
+        withRuntime('dsh:probe-vcp-bridge', (rt) => rt.probeVcpBridge(params || {}))
+    ));
+
+    ipcMain.handle('dsh:wave-recall', async (_event, params = {}) => (
+        withRuntime('dsh:wave-recall', (rt) => rt.waveRecall(params.query || '', params.options || {}))
+    ));
+
+    ipcMain.handle('dsh:goal-get', async (_event, params = {}) => (
+        withRuntime('dsh:goal-get', (rt) => rt.getGoal(params || {}))
+    ));
+
+    ipcMain.handle('dsh:goal-set', async (_event, params = {}) => (
+        withRuntime('dsh:goal-set', (rt) => rt.setGoal(params || {}))
+    ));
+
+    ipcMain.handle('dsh:goal-edit', async (_event, params = {}) => (
+        withRuntime('dsh:goal-edit', (rt) => rt.editGoal(params || {}))
+    ));
+
+    ipcMain.handle('dsh:goal-pause', async (_event, params = {}) => (
+        withRuntime('dsh:goal-pause', (rt) => rt.pauseGoal(params || {}))
+    ));
+
+    ipcMain.handle('dsh:goal-resume', async (_event, params = {}) => (
+        withRuntime('dsh:goal-resume', (rt) => rt.resumeGoal(params || {}))
+    ));
+
+    ipcMain.handle('dsh:goal-clear', async (_event, params = {}) => (
+        withRuntime('dsh:goal-clear', (rt) => rt.clearGoal(params || {}))
+    ));
+
+    ipcMain.handle('dsh:get-context-metrics', async (_event, params = {}) => (
+        withRuntime('dsh:get-context-metrics', (rt) => rt.getContextMetrics(params || {}))
+    ));
+
+    ipcMain.handle('dsh:answer-user-question', async (_event, params = {}) => (
+        withRuntime('dsh:answer-user-question', (rt) => rt.answerUserQuestion(params || {}))
+    ));
+
+    ipcMain.handle('dsh:compact-session', async (_event, params = {}) => (
+        withRuntime('dsh:compact-session', (rt) => rt.compactSession(params || {}))
+    ));
+
+    ipcMain.handle('dsh:plan-mode-get', async (_event, params = {}) => (
+        withRuntime('dsh:plan-mode-get', (rt) => rt.getPlanMode(params || {}))
+    ));
+
+    ipcMain.handle('dsh:plan-mode-set', async (_event, params = {}) => (
+        withRuntime('dsh:plan-mode-set', (rt) => rt.setPlanMode(params || {}))
+    ));
+
+    ipcMain.handle('dsh:todos-get', async (_event, params = {}) => (
+        withRuntime('dsh:todos-get', (rt) => rt.getTodos(params || {}))
+    ));
+
+    ipcMain.handle('dsh:get-session-trajectory', async (_event, params = {}) => (
+        withRuntime('dsh:get-session-trajectory', (rt) => rt.getSessionTrajectory(params || {}))
+    ));
+
+    handlersRegistered = true;
+}
+
+module.exports = {
+    initialize,
+};

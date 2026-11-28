@@ -47,6 +47,7 @@ const { createChatHistoryStore } = require('../chat-history/store');
 let ipcHandlersRegistered = false;
 let studyServices = null;
 let chatHistoryStore = null;
+let dshBridge = null;
 const DEFAULT_CHAT_MODEL = 'gemini-3.1-flash-lite-preview';
 const FOLLOW_UP_HISTORY_LIMIT = 6;
 const FOLLOW_UP_RESULT_LIMIT = 5;
@@ -1332,6 +1333,7 @@ function initialize(mainWindow, context) {
         fileWatcher,
         settingsManager,
         agentConfigManager,
+        onChatStreamEvent = null,
         getSelectionListenerStatus = () => false,
         stopSelectionListener = () => false,
         startSelectionListener = () => false,
@@ -1341,13 +1343,17 @@ function initialize(mainWindow, context) {
         : (typeof mainWindow === 'function' ? mainWindow : () => mainWindow || null);
 
     chatClient.initialize({ settingsManager });
-    studyServices = createStudyServices({
-        dataRoot: DATA_ROOT,
-        settingsManager,
-        chatClient,
-    });
+    dshBridge = context.dshBridge || dshBridge;
     chatHistoryStore = context.chatHistoryStore || chatHistoryStore || createChatHistoryStore({
         dataRoot: DATA_ROOT || path.dirname(USER_DATA_DIR || ''),
+    });
+    studyServices = createStudyServices({
+        dataRoot: DATA_ROOT,
+        agentsDir: AGENT_DIR,
+        userDataDir: USER_DATA_DIR,
+        settingsManager,
+        chatClient,
+        chatHistoryStore,
     });
 
     const readChatHistory = async (agentId, topicId) => {
@@ -1539,6 +1545,8 @@ function initialize(mainWindow, context) {
                 }
                 const existingTopics = currentConfig.topics || [];
 
+                const branchMeta = isBranch && typeof isBranch === 'object' ? isBranch : null;
+                const isBranchFlag = Boolean(branchMeta ? (branchMeta.isBranch !== false) : isBranch);
                 const newTopic = {
                     id: newTopicId,
                     name: typeof topicName === 'string' && topicName.trim()
@@ -1550,6 +1558,10 @@ function initialize(mainWindow, context) {
                     creatorSource: "ui",
                     knowledgeBaseId: null,
                     selectedKnowledgeBaseDocumentIds: null,
+                    ...(isBranchFlag ? {
+                        isBranch: true,
+                        ...(branchMeta?.parentTopicId ? { parentTopicId: String(branchMeta.parentTopicId) } : {}),
+                    } : {}),
                 };
                 await agentConfigManager.updateAgentConfig(agentId, existingConfig => ({
                     ...existingConfig,
@@ -2013,23 +2025,68 @@ function initialize(mainWindow, context) {
             });
         };
 
-        const orchestrationResult = await studyServices.chatOrchestrator.runRequest({
-            requestId,
-            endpoint: executionConfig?.endpoint || endpoint,
-            apiKey: executionConfig?.apiKey || apiKey,
-            extraHeaders: executionConfig?.extraHeaders || {},
-            fallbackExecution,
-            messages: processedMessages,
-            modelConfig: finalModelConfig,
-            context: enrichedContext,
-            settings,
-            webContents: event.sender,
-            streamChannel: 'chat-stream-event',
-            executionMode: enrichedContext.executionMode,
-            onStreamEnd: (endResult = {}) => {
-                scheduleTopicTitleTask(endResult);
-            },
-        });
+        const streamWebContents = typeof onChatStreamEvent === 'function' && event?.sender
+            ? {
+                isDestroyed: () => (typeof event.sender.isDestroyed === 'function' ? event.sender.isDestroyed() : false),
+                send: (channel, payload) => {
+                    if (typeof event.sender.send === 'function' && !(typeof event.sender.isDestroyed === 'function' && event.sender.isDestroyed())) {
+                        event.sender.send(channel, payload);
+                    }
+                    if (channel === 'chat-stream-event') {
+                        try {
+                            onChatStreamEvent(payload, enrichedContext);
+                        } catch (_mirrorError) {
+                            // Never let DeskPet mirroring disrupt primary chat delivery.
+                        }
+                    }
+                },
+            }
+            : event.sender;
+
+        if (typeof onChatStreamEvent === 'function') {
+            try {
+                onChatStreamEvent({ type: 'start', requestId }, enrichedContext);
+            } catch (_mirrorError) {
+                // Non-fatal.
+            }
+        }
+
+        const useDshRuntime = Boolean(dshBridge && typeof dshBridge.isReady === 'function' && dshBridge.isReady());
+        const orchestrationResult = useDshRuntime
+            ? await dshBridge.runChatTurn({
+                requestId,
+                endpoint: executionConfig?.endpoint || endpoint,
+                apiKey: executionConfig?.apiKey || apiKey,
+                extraHeaders: executionConfig?.extraHeaders || {},
+                fallbackExecution,
+                messages: processedMessages,
+                modelConfig: finalModelConfig,
+                context: enrichedContext,
+                settings,
+                webContents: streamWebContents,
+                streamChannel: 'chat-stream-event',
+                executionMode: enrichedContext.executionMode,
+                onStreamEnd: (endResult = {}) => {
+                    scheduleTopicTitleTask(endResult);
+                },
+            })
+            : await studyServices.chatOrchestrator.runRequest({
+                requestId,
+                endpoint: executionConfig?.endpoint || endpoint,
+                apiKey: executionConfig?.apiKey || apiKey,
+                extraHeaders: executionConfig?.extraHeaders || {},
+                fallbackExecution,
+                messages: processedMessages,
+                modelConfig: finalModelConfig,
+                context: enrichedContext,
+                settings,
+                webContents: streamWebContents,
+                streamChannel: 'chat-stream-event',
+                executionMode: enrichedContext.executionMode,
+                onStreamEnd: (endResult = {}) => {
+                    scheduleTopicTitleTask(endResult);
+                },
+            });
 
         if (orchestrationResult?.error) {
             return {
@@ -2048,11 +2105,16 @@ function initialize(mainWindow, context) {
         if (!waitsForDirectStreamEnd) {
             scheduleTopicTitleTask(orchestrationResult || {});
         }
+        studyServices?.studyDreamConsolidator?.scheduleIdleConsolidation?.({
+            agentId: enrichedContext?.agentId || '',
+            settingsManager,
+        });
 
         return {
             ...(orchestrationResult || {}),
             toolEvents: orchestrationResult?.toolEvents || [],
             studyMemoryRefs: orchestrationResult?.studyMemoryRefs || [],
+            studyMemoryTrace: orchestrationResult?.studyMemoryTrace || null,
             fallbackMeta: orchestrationResult?.fallbackMeta || null,
             promptVariableResolution,
         };
@@ -2167,7 +2229,8 @@ function initialize(mainWindow, context) {
         }
 
         const requestId = request.requestId;
-        const localInterrupted = studyServices?.chatOrchestrator?.abortSyntheticRequest?.(requestId) === true;
+        const dshInterrupted = dshBridge?.abortTurn?.(requestId) === true;
+        const localInterrupted = dshInterrupted || studyServices?.chatOrchestrator?.abortSyntheticRequest?.(requestId) === true;
         const remoteResult = await chatClient.interrupt(request);
 
         if (localInterrupted && !remoteResult?.success) {
@@ -2433,4 +2496,5 @@ module.exports = {
     },
     initialize,
     shutdown,
+    getStudyServices: () => studyServices,
 };

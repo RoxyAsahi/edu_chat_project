@@ -430,63 +430,95 @@ body.light-theme .notification-item {
 
 #floating-toast-notifications-container {
     position: fixed;
-    top: 40px;
+    top: auto;
     right: 20px;
-    width: 320px;
-    z-index: 2000;
+    bottom: 20px;
+    left: auto;
+    transform: none;
+    width: auto;
+    max-width: min(400px, calc(100vw - 40px));
+    z-index: 2600;
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
 }
 
 .floating-toast-notification {
-    background-color: rgba(var(--rgb-secondary-bg-dark, 40, 40, 44), 0.85);
-    color: var(--primary-text);
-    padding: 12px 15px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-    font-size: 0.9em;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--dsw-radius-lg, 14px);
+    background: var(--dsw-alias-toast-bg, rgb(42, 44, 48));
+    color: var(--dsw-alias-toast-label, #ffffff);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    box-shadow: var(--dsw-elevation-prominent, 0 12px 32px rgba(15, 23, 42, 0.26));
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
     position: relative;
     opacity: 0;
-    transform: translateX(100%);
-    transition: opacity 0.4s ease-out, transform 0.4s ease-out, background-color 0.3s ease;
+    transform: translateY(8px) scale(0.98);
+    transition: opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
     cursor: pointer;
     overflow: hidden;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-
-    background-image: linear-gradient(
-        110deg,
-        transparent 0%,
-        transparent 35%,
-        var(--accent-bg) 50%,
-        transparent 65%,
-        transparent 100%
-    );
-    background-size: 300% 100%;
-    /* 移除悬浮通知的持续流光动画，减少空闲时的重绘 */
-    /* animation: chat-shimmer-bg 5s linear infinite; */
+    word-break: break-word;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
 }
 
-body.dark-theme .floating-toast-notification {
-    background-color: rgba(40, 40, 44, 0.85);
+.floating-toast-notification::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex: none;
+    background: var(--dsw-static-deepseek-400, #7aaaff);
 }
 
+.floating-toast-notification.success::before {
+    background: #4ade80;
+}
+
+.floating-toast-notification.warning::before {
+    background: #fbbf24;
+}
+
+.floating-toast-notification.error::before {
+    background: #f87171;
+}
+
+.floating-toast-notification.error {
+    border-color: rgba(248, 113, 113, 0.34);
+}
+
+.floating-toast-notification.warning {
+    border-color: rgba(251, 191, 36, 0.30);
+}
+
+.floating-toast-notification.success {
+    border-color: rgba(74, 222, 128, 0.28);
+}
+
+body.dark-theme .floating-toast-notification,
 body.light-theme .floating-toast-notification {
-    background-color: rgba(240, 244, 248, 0.85);
-    color: var(--primary-text-light);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    background: var(--dsw-alias-toast-bg, rgb(42, 44, 48));
+    color: var(--dsw-alias-toast-label, #ffffff);
 }
-
 
 .floating-toast-notification.visible {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0) scale(1);
 }
 
 .floating-toast-notification.exiting {
     opacity: 0;
-    transform: translateX(110%);
+    transform: translateY(6px) scale(0.98);
 }
 
 

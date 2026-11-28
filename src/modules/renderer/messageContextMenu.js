@@ -10,13 +10,78 @@ const CHAT_CONTEXT_MENU_ACTIONS = Object.freeze({
     interrupt: 'interrupt',
     edit: 'edit',
     copy: 'copy',
+    quote: 'quote',
     cut: 'cut',
     paste: 'paste',
     cancelEdit: 'cancel-edit',
     addToNotes: 'add-to-notes',
+    forkBranch: 'fork-branch',
+    speak: 'speak',
+    readMode: 'read-mode',
     regenerate: 'regenerate',
     delete: 'delete',
 });
+
+let activeSpeechMessageId = '';
+
+function detectSpeechLang(text = '') {
+    const clean = String(text || '');
+    const cjkCount = (clean.match(/[\u4e00-\u9fff]/g) || []).length;
+    const latinCount = (clean.match(/[A-Za-z]/g) || []).length;
+    if (latinCount > cjkCount * 2 && latinCount >= 12) {
+        return 'en-US';
+    }
+    return 'zh-CN';
+}
+
+function stopActiveSpeech() {
+    activeSpeechMessageId = '';
+    try {
+        window?.speechSynthesis?.cancel?.();
+    } catch (_err) {
+        // Non-blocking in environments without Web Speech API.
+    }
+}
+
+function speakMessageText(messageId, text, uiHelper) {
+    const synth = window?.speechSynthesis;
+    const UtteranceCtor = window?.SpeechSynthesisUtterance;
+    if (!synth || typeof UtteranceCtor !== 'function') {
+        uiHelper?.showToastNotification?.('当前环境不支持离线语音朗读。', 'warning');
+        return false;
+    }
+
+    if (activeSpeechMessageId && activeSpeechMessageId === messageId && synth.speaking) {
+        stopActiveSpeech();
+        uiHelper?.showToastNotification?.('已停止朗读。', 'info');
+        return false;
+    }
+
+    const cleanText = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!cleanText) {
+        uiHelper?.showToastNotification?.('此消息没有可朗读的正文内容。', 'info');
+        return false;
+    }
+
+    stopActiveSpeech();
+    const utterance = new UtteranceCtor(cleanText.slice(0, 4000));
+    utterance.lang = detectSpeechLang(cleanText);
+    utterance.rate = 1.02;
+    utterance.onend = () => {
+        if (activeSpeechMessageId === messageId) {
+            activeSpeechMessageId = '';
+        }
+    };
+    utterance.onerror = () => {
+        if (activeSpeechMessageId === messageId) {
+            activeSpeechMessageId = '';
+        }
+    };
+    activeSpeechMessageId = messageId;
+    synth.speak(utterance);
+    uiHelper?.showToastNotification?.('开始离线朗读消息，再次点击可停止。', 'info');
+    return true;
+}
 
 function initializeContextMenu(refs, dependencies) {
     mainRefs = refs;
@@ -91,6 +156,11 @@ export function buildChatContextMenuModel({
     isThinkingOrStreaming = false,
     canRegenerate = false,
     canCreateNote = false,
+    canQuote = false,
+    canForkBranch = false,
+    canSpeak = false,
+    isSpeaking = false,
+    canReadMode = false,
 }) {
     const model = {
         sections: [],
@@ -145,6 +215,15 @@ export function buildChatContextMenuModel({
                 icon: 'content_copy',
                 label: '复制内容',
             },
+            ...(canQuote
+                ? [
+                    {
+                        id: CHAT_CONTEXT_MENU_ACTIONS.quote,
+                        icon: 'format_quote',
+                        label: '引用追问',
+                    },
+                ]
+                : []),
         ],
     });
 
@@ -155,6 +234,33 @@ export function buildChatContextMenuModel({
                     id: CHAT_CONTEXT_MENU_ACTIONS.addToNotes,
                     icon: 'note_add',
                     label: '记入笔记',
+                },
+            ]
+            : []),
+        ...(canForkBranch
+            ? [
+                {
+                    id: CHAT_CONTEXT_MENU_ACTIONS.forkBranch,
+                    icon: 'git_branch',
+                    label: '从此处创建分支',
+                },
+            ]
+            : []),
+        ...(canSpeak
+            ? [
+                {
+                    id: CHAT_CONTEXT_MENU_ACTIONS.speak,
+                    icon: isSpeaking ? 'stop_circle' : 'volume_up',
+                    label: isSpeaking ? '停止朗读' : '朗读消息',
+                },
+            ]
+            : []),
+        ...(canReadMode
+            ? [
+                {
+                    id: CHAT_CONTEXT_MENU_ACTIONS.readMode,
+                    icon: 'open_in_new',
+                    label: '独立窗口阅读',
                 },
             ]
             : []),
@@ -252,11 +358,22 @@ function showContextMenu(event, messageItem, message) {
     const textarea = isEditing ? messageItem.querySelector('.message-edit-textarea') : null;
     const canRegenerate = message.role === 'assistant' && currentSelectedItemVal.type === 'agent';
     const canCreateNote = message.role === 'assistant' && currentSelectedItemVal.type === 'agent';
+    const canQuote = true;
+    const canForkBranch = Boolean(currentSelectedItemVal.id && currentTopicIdVal && message.id);
+    const readAloudEnabled = document.body?.dataset?.enableReadAloud === 'true';
+    const canSpeak = readAloudEnabled && message.role === 'assistant' && typeof window?.speechSynthesis !== 'undefined';
+    const isSpeaking = Boolean(activeSpeechMessageId && activeSpeechMessageId === message.id && window?.speechSynthesis?.speaking);
+    const canReadMode = typeof electronAPI?.openTextInNewWindow === 'function';
     const model = buildChatContextMenuModel({
         isEditing,
         isThinkingOrStreaming,
         canRegenerate,
         canCreateNote,
+        canQuote,
+        canForkBranch,
+        canSpeak,
+        isSpeaking,
+        canReadMode,
     });
 
     const actionHandlers = {
@@ -291,13 +408,71 @@ function showContextMenu(event, messageItem, message) {
             const contentDiv = messageItem.querySelector('.md-content');
             let textToCopy = normalizeTextContent(message.content);
             if (contentDiv) {
-                const contentClone = contentDiv.cloneNode(true);
-                contentClone.querySelectorAll('.tool-request-bubble, .unistudy-tool-result-bubble, style, script').forEach((el) => el.remove());
-                textToCopy = contentClone.innerText.replace(/\n{3,}/g, '\n\n').trim();
+                textToCopy = typeof contextMenuDependencies.extractSpeakableTextFromContentElement === 'function'
+                    ? contextMenuDependencies.extractSpeakableTextFromContentElement(contentDiv)
+                    : (() => {
+                        const contentClone = contentDiv.cloneNode(true);
+                        contentClone.querySelectorAll('.tool-request-bubble, .unistudy-tool-result-bubble, .reasoning-bubble, .dsh-tool-timeline, .dsh-code-block__banner, .dsh-chat-artifact-card, .dsh-message-actions, style, script').forEach((el) => el.remove());
+                        return (contentClone.innerText || contentClone.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+                    })();
             }
             await navigator.clipboard.writeText(textToCopy);
             uiHelper.showToastNotification('已复制消息内容。', 'success');
             closeContextMenu();
+        },
+        [CHAT_CONTEXT_MENU_ACTIONS.quote]: async () => {
+            closeContextMenu();
+            const selectionText = String(window?.getSelection?.()?.toString?.() || '').trim();
+            const contentDiv = messageItem.querySelector('.md-content');
+            const fallbackText = contentDiv && typeof contextMenuDependencies.extractSpeakableTextFromContentElement === 'function'
+                ? contextMenuDependencies.extractSpeakableTextFromContentElement(contentDiv)
+                : normalizeTextContent(message.content);
+            const rawExcerpt = (selectionText || fallbackText).replace(/\s+/g, ' ').trim();
+            if (!rawExcerpt) {
+                uiHelper.showToastNotification('当前消息没有可引用的正文。', 'info');
+                return;
+            }
+            const excerpt = rawExcerpt.length > 180 ? `${rawExcerpt.slice(0, 179)}…` : rawExcerpt;
+            const inputEl = document.getElementById('messageInput');
+            if (inputEl) {
+                const quotePrefix = `> ${excerpt}\n\n`;
+                const existing = inputEl.value || '';
+                inputEl.value = existing ? `${quotePrefix}${existing}` : quotePrefix;
+                inputEl.focus();
+                inputEl.selectionStart = inputEl.selectionEnd = inputEl.value.length;
+                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                uiHelper.showToastNotification('已引用到输入框，可继续追问。', 'success');
+            }
+        },
+        [CHAT_CONTEXT_MENU_ACTIONS.forkBranch]: async () => {
+            closeContextMenu();
+            document.dispatchEvent(new CustomEvent('unistudy:fork-session', {
+                cancelable: true,
+                detail: { messageId: message.id || '' },
+            }));
+        },
+        [CHAT_CONTEXT_MENU_ACTIONS.speak]: async () => {
+            closeContextMenu();
+            const contentDiv = messageItem.querySelector('.md-content');
+            const textToRead = contentDiv && typeof contextMenuDependencies.extractSpeakableTextFromContentElement === 'function'
+                ? contextMenuDependencies.extractSpeakableTextFromContentElement(contentDiv)
+                : normalizeTextContent(message.content);
+            speakMessageText(message.id || 'msg', textToRead, uiHelper);
+        },
+        [CHAT_CONTEXT_MENU_ACTIONS.readMode]: async () => {
+            closeContextMenu();
+            const rawText = normalizeTextContent(message.content);
+            if (!rawText.trim()) {
+                uiHelper.showToastNotification('此消息没有可在阅读窗口展示的内容。', 'info');
+                return;
+            }
+            const currentTheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
+            const title = `精读 · ${(message.name || currentSelectedItemVal.name || '消息')}`;
+            try {
+                await electronAPI.openTextInNewWindow(rawText, title, currentTheme);
+            } catch (err) {
+                uiHelper.showToastNotification(`打开独立阅读窗口失败：${err?.message || err}`, 'error');
+            }
         },
         [CHAT_CONTEXT_MENU_ACTIONS.cut]: async () => {
             if (!textarea) {
@@ -355,6 +530,7 @@ function showContextMenu(event, messageItem, message) {
     };
 
     appendMenuSections(menu, model, actionHandlers);
+    window?.unistudyLucideIcons?.render?.(menu);
 
     menu.style.visibility = 'hidden';
     document.body.appendChild(menu);

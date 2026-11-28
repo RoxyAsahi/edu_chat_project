@@ -1078,3 +1078,34 @@ test('syncCurrentTopicHistoryFromFile skips while a message is being edited', as
     assert.deepEqual(result, { applied: false, skipped: true, reason: 'editing' });
     assert.equal(getChatHistoryCalls, 0);
 });
+
+test('pinned subject ordering supports 0..N subjects without hardcoded 2/4 limits', async () => {
+    const {
+        normalizePinnedSubjectIds,
+        pinSubjectInOrder,
+        unpinSubjectFromOrder,
+    } = await loadWorkspaceModule();
+
+    const valid = ['s1', 's2', 's3', 's4', 's5'];
+    assert.deepEqual(normalizePinnedSubjectIds(null, valid), []);
+    assert.deepEqual(normalizePinnedSubjectIds([], valid), []);
+    assert.deepEqual(normalizePinnedSubjectIds(['s3', 's1', 'ghost', 's3', 's5', 's2', 's4'], valid), ['s3', 's1', 's5', 's2', 's4']);
+
+    let pinned = [];
+    pinned = pinSubjectInOrder(pinned, 's1');
+    pinned = pinSubjectInOrder(pinned, 's2');
+    pinned = pinSubjectInOrder(pinned, 's3');
+    pinned = pinSubjectInOrder(pinned, 's4');
+    pinned = pinSubjectInOrder(pinned, 's5');
+    assert.deepEqual(pinned, ['s1', 's2', 's3', 's4', 's5']);
+
+    // Drag reorder within pinned grid
+    pinned = pinSubjectInOrder(pinned, 's4', 1);
+    assert.deepEqual(pinned, ['s1', 's4', 's2', 's3', 's5']);
+
+    // Unpin back down to 0
+    for (const id of ['s4', 's1', 's5', 's2', 's3']) {
+        pinned = unpinSubjectFromOrder(pinned, id);
+    }
+    assert.deepEqual(pinned, []);
+});

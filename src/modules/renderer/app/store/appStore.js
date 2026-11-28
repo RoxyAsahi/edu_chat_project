@@ -20,6 +20,7 @@ function createDefaultModelService() {
 const AIP_TEST_CHAT_ENDPOINT = 'https://api.uniquest.top/v1/chat/completions';
 const AIP_TEST_DEFAULT_MODEL = 'glm-5.1';
 const AIP_TEST_THINKING_DEFAULT_MODEL = 'Qwen/Qwen3.5-397B-A17B';
+const AIP_TEST_STUDY_TOOL_DEFAULT_MODEL = 'Pro/moonshotai/Kimi-K2.6';
 const AIP_TEST_AUXILIARY_DEFAULT_MODEL = 'Qwen/Qwen3.5-122B-A10B';
 const AIP_TEST_SOURCE_DEFAULT_MODEL = 'Qwen/Qwen3.5-35B-A3B';
 
@@ -89,10 +90,11 @@ const DEFAULT_SETTINGS = Object.freeze({
     thinkingChatDefaultModel: AIP_TEST_THINKING_DEFAULT_MODEL,
     thinkingChatReasoningEffort: 'low',
     followUpDefaultModel: AIP_TEST_AUXILIARY_DEFAULT_MODEL,
-    studyToolDefaultModel: AIP_TEST_DEFAULT_MODEL,
+    studyToolDefaultModel: AIP_TEST_STUDY_TOOL_DEFAULT_MODEL,
     topicTitleDefaultModel: AIP_TEST_AUXILIARY_DEFAULT_MODEL,
     enableRenderingPrompt: true,
     enableEmoticonPrompt: true,
+    enableReadAloud: false,
     renderingPrompt: '',
     emoticonPrompt: '',
     dailyNoteGuide: '',
@@ -171,14 +173,17 @@ function createInitialAppState() {
             layoutRightWidth: DEFAULT_SETTINGS.layoutRightWidth,
             layoutLeftTopHeight: DEFAULT_SETTINGS.layoutLeftTopHeight,
             layoutInitialized: false,
-            workspaceViewMode: 'overview',
+            workspaceViewMode: 'subject',
+            leftPanelCollapsed: false,
+            rightPanelCollapsed: false,
+            rightVaultTab: 'library',
             activeResizeHandle: null,
             activeVerticalResizeHandle: null,
             leftSidebarMode: 'source-list',
             leftReaderActiveTab: 'guide',
             sourceListScrollTop: 0,
             sidePanelTab: 'notes',
-            mobileWorkspaceTab: 'source',
+            mobileWorkspaceTab: 'chat',
             rightPanelMode: 'notes',
             dynamicIslandExpanded: false,
             pomodoroStatus: 'idle',

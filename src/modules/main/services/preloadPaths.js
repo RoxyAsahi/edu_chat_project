@@ -4,6 +4,7 @@ const path = require('path');
 const PRELOAD_ROLES = Object.freeze({
     LITE: 'lite',
     VIEWER: 'viewer',
+    DESKPET: 'deskpet',
 });
 
 function assertKnownRole(role) {

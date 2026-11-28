@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src unistudy-deskpet:; connect-src unistudy-deskpet: data: blob:; img-src unistudy-deskpet: blob: data:; style-src unistudy-deskpet: 'unsafe-inline';">
+  <title>UniStudy 桌面桌宠</title>
+  <link rel="stylesheet" href="unistudy-deskpet://pet/app/dock.css">
+  <link rel="stylesheet" href="unistudy-deskpet://pet/app/deskpet.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="spriteCanvas" hidden></canvas>
+    <div id="lifeBody">
+      <div id="portrait" hidden>
+        <img id="portraitA" alt="" draggable="false">
+        <img id="portraitB" alt="" draggable="false">
+        <img id="portraitTalk" alt="" draggable="false">
+      </div>
+      <div id="avatar" hidden>
+        <img id="avatarImg" alt="" draggable="false">
+        <span id="avatarBadge"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="lifeFx" hidden aria-hidden="true"></div>
+
+  <div id="uiStack">
+    <div id="sessionPanel" class="pet-ui" hidden>
+      <button id="sessionCard" type="button" title="打开 UniStudy 主窗口">
+        <span id="sessionTitle">UniStudy 伴学中</span>
+        <span id="sessionStatus" role="status" aria-live="polite">待命中 · 双击桌宠快速提问</span>
+      </button>
+      <button id="sessionStop" type="button" hidden title="停止当前回复" aria-label="停止当前回复">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1"/></svg>
+      </button>
+    </div>
+
+    <div id="bubble" class="pet-ui" hidden title="点击打开 UniStudy 查看完整回复">
+      <div id="bubbleText"></div>
+      <div id="bubbleState"></div>
+      <button id="bubbleStop" type="button" hidden title="停止这条回复" aria-label="停止回复"></button>
+    </div>
+  </div>
+
+  <div id="dock" class="pet-ui pet-dock" data-mode="hidden" data-notifications="false">
+    <button id="dockReveal" type="button" title="展开桌宠操作" aria-label="展开桌宠操作"></button>
+    <div class="dock-layer dock-pill" id="dockPill">
+      <button id="dockEdit" class="dock-btn" type="button" title="打字和 TA 说（双击角色也行）" aria-label="打字提问">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3l-9 9a2 2 0 0 1-.9.5l-2.9.8.8-2.9a2 2 0 0 1 .5-.8Z"/></svg>
+      </button>
+      <i class="dock-sep"></i>
+      <button id="dockHome" class="dock-btn" type="button" title="回到 UniStudy 工作台" aria-label="回到主窗口">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.8"/></svg>
+      </button>
+      <i class="dock-sep"></i>
+      <button id="dockSession" class="dock-btn" type="button" title="查看学习会话动态" aria-label="查看学习会话动态" aria-expanded="false" aria-controls="sessionPanel">
+        <svg class="session-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        <svg class="session-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        <span id="sessionCount" hidden></span>
+      </button>
+    </div>
+
+    <form class="dock-layer dock-bar" id="composer">
+      <button id="composerNew" class="dock-btn dock-round" type="button" title="开启新话题再发" aria-label="开新话题" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </button>
+      <textarea id="composerInput" class="dock-input" rows="1" maxlength="4000" placeholder="问 Unico 一个问题…"></textarea>
+      <button id="composerSend" class="dock-send is-empty" type="submit" title="发送（Enter）" aria-label="发送">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <div id="emotionBadge" hidden></div>
+  <div id="dndBadge" hidden title="免打扰：不主动弹窗，点击仍可对话">🌙</div>
+  <div id="throughBadge" hidden title="只看不点：鼠标直接穿透桌宠">👻</div>
+
+  <script type="module" src="unistudy-deskpet://pet/app/deskpet.js"></script>
+</body>
+</html>

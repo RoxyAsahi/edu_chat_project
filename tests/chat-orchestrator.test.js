@@ -57,20 +57,23 @@ test('chatOrchestrator direct-stream mode forwards the real streaming request wi
 
     assert.equal(capturedRequest.modelConfig.stream, true);
     assert.equal(typeof capturedRequest.onStreamEnd, 'function');
-    assert.equal(capturedRequest.messages[0].role, 'system');
+    // Default mode anchors recalled memory context onto latest user message (strict role alternation + KV-Cache safe)
+    assert.equal(capturedRequest.messages.length, 1);
+    assert.equal(capturedRequest.messages[0].role, 'user');
     assert.match(capturedRequest.messages[0].content, /memory context/);
+    assert.match(capturedRequest.messages[0].content, /hello$/);
     assert.equal(result.streamingStarted, true);
     assert.deepEqual(result.studyMemoryRefs, [{ id: 'memory-1' }]);
     assert.deepEqual(result.toolEvents, []);
     assert.equal(senderEvents.length, 0);
 });
 
-test('chatOrchestrator merges study memory into the leading system message instead of appending another system entry', async () => {
-    let capturedRequest = null;
+test('chatOrchestrator supports both cache-friendly user-anchored injection (default) and legacy system merge mode', async () => {
+    const capturedRequests = [];
     const orchestrator = createChatOrchestrator({
         chatClient: {
             async send(request) {
-                capturedRequest = request;
+                capturedRequests.push(request);
                 return {
                     response: {
                         choices: [{ message: { content: 'ok' } }],
@@ -91,15 +94,17 @@ test('chatOrchestrator merges study memory into the leading system message inste
                 return {
                     refs: [{ id: 'memory-1' }],
                     contextText: 'memory context',
+                    trayText: 'tray memory context',
                     itemCount: 1,
                 };
             },
         },
     });
 
+    // 1. Default thinking-tray mode preserves leading system prompt byte-identically & keeps strict role alternation
     await orchestrator.runRequest({
         executionMode: 'direct-stream',
-        requestId: 'req_merge_system',
+        requestId: 'req_tray_default',
         endpoint: 'http://example.com/v1/chat/completions',
         apiKey: 'demo-key',
         messages: [
@@ -111,13 +116,37 @@ test('chatOrchestrator merges study memory into the leading system message inste
         settings: {},
     });
 
-    assert.ok(capturedRequest);
+    const trayReq = capturedRequests[0];
     assert.deepEqual(
-        capturedRequest.messages.map((message) => message.role),
+        trayReq.messages.map((message) => message.role),
         ['system', 'user']
     );
-    assert.match(capturedRequest.messages[0].content, /base system prompt/);
-    assert.match(capturedRequest.messages[0].content, /memory context/);
+    assert.equal(trayReq.messages[0].content, 'base system prompt');
+    assert.match(trayReq.messages[1].content, /tray memory context/);
+    assert.match(trayReq.messages[1].content, /hello$/);
+
+    // 2. Legacy opt-in system mode merges into leading system message without duplicating system entries
+    await orchestrator.runRequest({
+        executionMode: 'direct-stream',
+        requestId: 'req_merge_system',
+        endpoint: 'http://example.com/v1/chat/completions',
+        apiKey: 'demo-key',
+        messages: [
+            { role: 'system', content: 'base system prompt' },
+            { role: 'user', content: 'hello' },
+        ],
+        modelConfig: { stream: false, model: 'demo-model' },
+        context: { agentId: 'agent-1', topicId: 'topic-1' },
+        settings: { studyLogPolicy: { memoryInjectionMode: 'system' } },
+    });
+
+    const sysReq = capturedRequests[1];
+    assert.deepEqual(
+        sysReq.messages.map((message) => message.role),
+        ['system', 'user']
+    );
+    assert.match(sysReq.messages[0].content, /base system prompt/);
+    assert.match(sysReq.messages[0].content, /memory context/);
 });
 
 test('chatOrchestrator streams raw tool blocks across tool rounds and preserves final tool cards', async () => {

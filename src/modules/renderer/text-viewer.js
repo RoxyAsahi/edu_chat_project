@@ -1497,11 +1497,19 @@ ${codeContent}
                         });
                     } else {
                         console.error('viewerAPI.openImageViewer is not available.');
-                        alert('Screenshot preview is not available.');
+                        const toast = document.createElement('div');
+                        toast.textContent = '当前窗口暂不支持截图预览。';
+                        toast.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:9999;padding:8px 14px;border-radius:10px;background:#1e222b;color:#fff;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,0.28);';
+                        document.body.appendChild(toast);
+                        setTimeout(() => toast.remove(), 2600);
                     }
                 }).catch(err => {
                     console.error('Error generating screenshot:', err);
-                    alert('Failed to generate screenshot.');
+                    const toast = document.createElement('div');
+                    toast.textContent = '生成截图失败，请重试。';
+                    toast.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:9999;padding:8px 14px;border-radius:10px;background:#1e222b;color:#fff;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,0.28);';
+                    document.body.appendChild(toast);
+                    setTimeout(() => toast.remove(), 2600);
                 });
             }
         });

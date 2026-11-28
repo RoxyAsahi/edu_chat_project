@@ -133,7 +133,14 @@ function createStudyDiaryProjector(options = {}) {
 
         const sortedEntries = [...entries]
             .map((entry) => studyLogStore?.normalizeEntry ? studyLogStore.normalizeEntry(entry) : entry)
+            .filter((entry) => {
+                const st = entry?.lifecycle?.status || 'active';
+                return st !== 'superseded' && st !== 'archived';
+            })
             .sort((left, right) => Number(left.createdAt || 0) - Number(right.createdAt || 0));
+        if (sortedEntries.length === 0) {
+            return null;
+        }
         const firstEntry = sortedEntries[0];
         const lastEntry = sortedEntries[sortedEntries.length - 1];
         const notebookId = sanitizeText(scope.notebookId || firstEntry.notebookId);

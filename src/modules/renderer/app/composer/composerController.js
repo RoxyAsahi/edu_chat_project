@@ -161,6 +161,11 @@ function createComposerController(deps = {}) {
     const getCurrentTopicId = deps.getCurrentTopicId || (() => store.getState().session.currentTopicId);
     const getCurrentChatHistory = deps.getCurrentChatHistory || (() => store.getState().session.currentChatHistory);
     const getGlobalSettings = deps.getGlobalSettings || (() => store.getState().settings.settings);
+    const onUserQuestionRequest = deps.onUserQuestionRequest || null;
+    const onTodoUpdate = deps.onTodoUpdate || null;
+    const onPlanModeUpdate = deps.onPlanModeUpdate || null;
+    const onTurnComplete = deps.onTurnComplete || null;
+    const buildStudyModeTemporaryMessages = deps.buildStudyModeTemporaryMessages || (() => []);
     const defaultSendButtonHtml = deps.defaultSendButtonHtml ?? (el.sendMessageBtn?.innerHTML || '');
     const interruptSendButtonHtml = deps.interruptSendButtonHtml || `
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="none" aria-hidden="true">
@@ -216,6 +221,42 @@ function createComposerController(deps = {}) {
 
     const preparingRequestIds = new Set();
     const locallyCancelledBeforeSendRequestIds = new Set();
+    let selectedChatModelId = '';
+
+    function listAvailableChatModels() {
+        const providers = Array.isArray(state.settings?.modelService?.providers)
+            ? state.settings.modelService.providers
+            : [];
+        const seen = new Set();
+        const models = [];
+        for (const provider of providers) {
+            if (!provider || provider.enabled === false) continue;
+            const list = Array.isArray(provider.models) ? provider.models : [];
+            for (const item of list) {
+                const id = String(item?.id || '').trim();
+                if (!id || seen.has(id)) continue;
+                const isChat = item?.capabilities?.chat === true || item?.group === 'chat';
+                if (!isChat) continue;
+                seen.add(id);
+                const shortName = String(item?.name || id).split('/').pop() || id;
+                models.push({
+                    id,
+                    shortName,
+                    providerName: String(provider.name || '').trim(),
+                    reasoning: item?.capabilities?.reasoning === true,
+                    vision: item?.capabilities?.vision === true,
+                });
+            }
+        }
+        return models;
+    }
+
+    function formatShortModelLabel(modelId = '') {
+        const clean = String(modelId || '').trim();
+        if (!clean) return '';
+        const tail = clean.split('/').pop() || clean;
+        return tail.length > 22 ? `${tail.slice(0, 21)}…` : tail;
+    }
 
     function forceScrollToLatestMessage() {
         if (typeof ui?.scrollToBottom === 'function') {
@@ -262,24 +303,85 @@ function createComposerController(deps = {}) {
     function renderChatModelModeControl() {
         const mode = state.chatModelMode;
         const meta = CHAT_MODEL_MODE_META[mode] || CHAT_MODEL_MODE_META.fast;
+        const hasConcreteOverride = Boolean(selectedChatModelId);
         if (el.chatModelModeLabel) {
-            el.chatModelModeLabel.textContent = meta.label;
+            el.chatModelModeLabel.textContent = hasConcreteOverride
+                ? formatShortModelLabel(selectedChatModelId)
+                : meta.label;
         }
         const icon = el.chatModelModeBtn?.querySelector('.material-symbols-outlined');
         if (icon) {
             icon.textContent = meta.icon;
         }
-        el.chatModelModeBtn?.setAttribute('title', `当前：${meta.label}`);
+        el.chatModelModeBtn?.setAttribute(
+            'title',
+            hasConcreteOverride ? `当前指定模型：${selectedChatModelId}` : `当前：${meta.label}`
+        );
+
+        // Update mode radio items
         el.chatModelModeMenu?.querySelectorAll('[data-chat-model-mode]').forEach((item) => {
             const itemMode = normalizeChatModelMode(item.dataset.chatModelMode);
-            const active = itemMode === mode;
+            const active = !hasConcreteOverride && itemMode === mode;
             item.classList.toggle('chat-model-mode__item--active', active);
             item.setAttribute('aria-checked', active ? 'true' : 'false');
         });
+
+        // Dynamically populate configured concrete Chat models section if available
+        if (el.chatModelModeMenu) {
+            let modelSection = el.chatModelModeMenu.querySelector('.chat-model-mode__models-section');
+            const models = listAvailableChatModels();
+            if (models.length > 0) {
+                if (!modelSection) {
+                    modelSection = documentObj.createElement('div');
+                    modelSection.className = 'chat-model-mode__models-section';
+                    el.chatModelModeMenu.appendChild(modelSection);
+                }
+                modelSection.innerHTML = `
+                    <div class="chat-model-mode__divider"></div>
+                    <div class="chat-model-mode__group-label">直接切换模型</div>
+                    <div class="chat-model-mode__models-list">
+                        ${models.map((m) => {
+                            const active = selectedChatModelId === m.id;
+                            const tags = [
+                                m.reasoning ? '<em class="chat-model-mode__tag">思考</em>' : '',
+                                m.vision ? '<em class="chat-model-mode__tag">视觉</em>' : '',
+                            ].filter(Boolean).join('');
+                            return `
+                                <button class="chat-model-mode__item chat-model-mode__item--model ${active ? 'chat-model-mode__item--active' : ''}"
+                                    type="button" role="menuitemradio" aria-checked="${active ? 'true' : 'false'}"
+                                    data-chat-model-id="${escapeHtml(m.id)}"
+                                    data-chat-model-reasoning="${m.reasoning ? '1' : '0'}"
+                                    title="${escapeHtml(m.id)}">
+                                    <span class="chat-model-mode__model-copy">
+                                        <strong>${escapeHtml(m.shortName)}</strong>
+                                        ${tags ? `<span class="chat-model-mode__tags">${tags}</span>` : ''}
+                                    </span>
+                                    <span class="material-symbols-outlined chat-model-mode__check" aria-hidden="true">check</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                windowObj?.UniStudyIcons?.sync?.(modelSection);
+            } else if (modelSection) {
+                modelSection.remove();
+            }
+        }
     }
 
     function setChatModelMode(mode) {
+        selectedChatModelId = '';
         state.chatModelMode = mode;
+        renderChatModelModeControl();
+        closeChatModelModeMenu();
+        el.messageInput?.focus?.();
+    }
+
+    function setChatModelOverride(modelId, isReasoning = false) {
+        selectedChatModelId = String(modelId || '').trim();
+        if (selectedChatModelId && isReasoning) {
+            state.chatModelMode = 'thinking';
+        }
         renderChatModelModeControl();
         closeChatModelModeMenu();
         el.messageInput?.focus?.();
@@ -290,6 +392,9 @@ function createComposerController(deps = {}) {
             return;
         }
         const nextOpen = !isChatModelModeMenuOpen();
+        if (nextOpen) {
+            renderChatModelModeControl();
+        }
         el.chatModelModeMenu.classList.toggle('hidden', !nextOpen);
         el.chatModelModeBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
     }
@@ -807,6 +912,7 @@ function createComposerController(deps = {}) {
             ...entry,
             toolEvents: Array.isArray(payload?.toolEvents) ? payload.toolEvents : (entry.toolEvents || []),
             studyMemoryRefs: Array.isArray(payload?.studyMemoryRefs) ? payload.studyMemoryRefs : (entry.studyMemoryRefs || []),
+            ...(payload?.studyMemoryTrace ? { studyMemoryTrace: payload.studyMemoryTrace } : {}),
             ...(payload?.fallbackMeta ? { fallbackMeta: payload.fallbackMeta } : {}),
             ...(extractReasoningContentFromResponseMessage(payload?.response?.choices?.[0]?.message || payload?.response?.message || {})
                 ? {
@@ -887,19 +993,26 @@ function createComposerController(deps = {}) {
             requestContext.selectedItem.config?.model,
             requestContext.settings?.defaultModel
         );
+        const concreteModelOverride = selectedChatModelId ? String(selectedChatModelId).trim() : '';
         const modelConfig = {
             purpose: modeMeta.purpose,
+            ...(concreteModelOverride ? { model: concreteModelOverride } : {}),
             ...(agentModel ? { fallbackModel: agentModel } : {}),
             stream: requestContext.selectedItem.config?.streamOutput !== false,
         };
 
+        const studyModeState = {
+            enabled: getComposerSlice()?.studyModeEnabled === true,
+            level: getComposerSlice()?.studyModeLevel === 'strict' ? 'strict' : 'gentle',
+        };
         const requestPayloadContext = buildRequestContext(requestContext, {
             topicName: requestContext.topicName,
             lastUserMessageId: userMessage.id,
             assistantMessageId: assistantMessage.id,
-            model: agentModel,
+            model: concreteModelOverride || agentModel,
             chatModelMode: chatMode,
             modelPurpose: modelConfig.purpose,
+            ...(studyModeState.enabled ? { studyMode: studyModeState } : {}),
         });
         let retrieval = { refs: [], temporarySystemMessages: [] };
         let response = null;
@@ -943,6 +1056,7 @@ function createComposerController(deps = {}) {
                 temporarySystemMessages: [
                     ...buildSelectionContextTemporaryMessages(userMessage.selectionContextRefs, getReaderLocatorLabel),
                     ...retrieval.temporarySystemMessages,
+                    ...buildStudyModeTemporaryMessages(studyModeState),
                 ],
             });
             const backgroundTasks = buildBackgroundTasksForTurn(requestTopic, historyForRequest);
@@ -1017,6 +1131,7 @@ function createComposerController(deps = {}) {
             decorateChatMessages();
             state.activeRequestId = null;
             updateSendButtonState();
+            onTurnComplete?.({ contextMetrics: response?.contextMetrics || null });
             triggerPostReplyTasks({
                 agentId: requestContext.selectedItem.id,
                 topicId: requestContext.topicId,
@@ -1122,15 +1237,37 @@ function createComposerController(deps = {}) {
             chunk,
             error,
             partialResponse,
+            accumulatedResponse,
             fullResponse,
             finishReason,
             interrupted,
             reasoning_content,
+            dshToolEvents,
             timedOut,
             fallbackMeta,
         } = eventData || {};
 
         if (!requestId) {
+            return;
+        }
+
+        if (type === 'tool_status') {
+            messageRendererApi.appendToolStatusEvent?.(requestId, eventData, context);
+            return;
+        }
+
+        if (type === 'user_question_request') {
+            onUserQuestionRequest?.(eventData);
+            return;
+        }
+
+        if (type === 'todo_update') {
+            onTodoUpdate?.(eventData);
+            return;
+        }
+
+        if (type === 'plan_mode_update') {
+            onPlanModeUpdate?.(eventData);
             return;
         }
 
@@ -1144,6 +1281,7 @@ function createComposerController(deps = {}) {
             await messageRendererApi.finalizeStreamedMessage(requestId, resolvedFinishReason, context, {
                 fullResponse,
                 reasoningContent: typeof reasoning_content === 'string' ? reasoning_content : '',
+                dshToolEvents: Array.isArray(dshToolEvents) ? dshToolEvents : [],
                 error: error || (timedOut ? 'Request timed out.' : ''),
                 fallbackMeta: fallbackMeta || null,
             });
@@ -1151,6 +1289,7 @@ function createComposerController(deps = {}) {
             state.activeRequestId = null;
             updateSendButtonState();
             await persistHistory();
+            onTurnComplete?.(eventData);
             if (fallbackMeta?.used === true) {
                 const fallbackModelLabel = fallbackMeta?.fallback?.modelId || '备用模型';
                 ui.showToastNotification(`主模型请求失败，已自动切换到备用模型：${fallbackModelLabel}`, 'warning', 4200);
@@ -1170,9 +1309,17 @@ function createComposerController(deps = {}) {
         }
 
         if (type === 'error') {
+            const recoveredPartial = String(partialResponse || fullResponse || accumulatedResponse || '').trim();
+            const errorLabel = error || (timedOut ? '响应超时' : '网络连接意外断开');
+            const finalRecoveredText = recoveredPartial
+                ? (recoveredPartial.includes('流式响应中断')
+                    ? recoveredPartial
+                    : `${recoveredPartial}\n\n> **流式响应中断**：${errorLabel}。已保留已接收的部分内容。`)
+                : '';
             await messageRendererApi.finalizeStreamedMessage(requestId, 'error', context, {
-                fullResponse: partialResponse || fullResponse,
+                fullResponse: finalRecoveredText,
                 reasoningContent: typeof reasoning_content === 'string' ? reasoning_content : '',
+                dshToolEvents: Array.isArray(dshToolEvents) ? dshToolEvents : [],
                 error,
                 fallbackMeta: fallbackMeta || null,
             });
@@ -1180,7 +1327,11 @@ function createComposerController(deps = {}) {
             state.activeRequestId = null;
             updateSendButtonState();
             await persistHistory();
-            ui.showToastNotification(error || '流式输出错误', timedOut ? 'warning' : 'error');
+            onTurnComplete?.(eventData);
+            ui.showToastNotification(
+                recoveredPartial ? `${errorLabel}（已保留部分内容）` : (error || '流式输出错误'),
+                timedOut || recoveredPartial ? 'warning' : 'error',
+            );
         }
     }
 
@@ -1218,6 +1369,15 @@ function createComposerController(deps = {}) {
         });
 
         el.chatModelModeMenu?.addEventListener('click', (event) => {
+            const modelBtn = event.target.closest('[data-chat-model-id]');
+            if (modelBtn) {
+                event.stopPropagation();
+                setChatModelOverride(
+                    modelBtn.dataset.chatModelId,
+                    modelBtn.dataset.chatModelReasoning === '1'
+                );
+                return;
+            }
             const button = event.target.closest('[data-chat-model-mode]');
             if (!button) {
                 return;

@@ -1,10 +1,18 @@
 const test = require('node:test');
 const assert = require('assert/strict');
 
+const fs = require('fs-extra');
+const os = require('os');
+const path = require('path');
+
 const {
     buildContextText,
+    createEmbeddingCache,
     createRetrievalService,
+    parseChunkEmbedding,
 } = require('../src/modules/main/knowledge-base/retrievalService');
+const { cosineSimilarity } = require('../src/modules/main/knowledge-base/embeddings');
+const { createMainProcessLogger } = require('../src/modules/main/utils/mainProcessLogger');
 
 test('retrieval falls back to vector ranking when rerank fails', async () => {
     const service = createRetrievalService({
@@ -202,4 +210,67 @@ test('buildContextText formats retrieval context with available locators', () =>
     assert.match(contextText, /Paragraph: 3/);
     assert.match(contextText, /Section: Summary/);
     assert.match(contextText, /Important note/);
+});
+
+test('embedding cache reuses parsed Float64Array vectors, invalidates on update, and bounds size', () => {
+    const cache = createEmbeddingCache(16);
+    const row = { id: 'c-1', embedding: JSON.stringify([0.6, 0.8]) };
+    const first = parseChunkEmbedding(row, cache);
+    const second = parseChunkEmbedding(row, cache);
+
+    assert.equal(first, second);
+    assert.ok(first instanceof Float64Array);
+    assert.ok(Math.abs(cosineSimilarity([0.6, 0.8], first) - 1) < 1e-9);
+    assert.equal(cache.stats().hits, 1);
+    assert.equal(cache.stats().misses, 1);
+
+    // Updating the raw JSON invalidates cached vector transparently.
+    const updatedRow = { id: 'c-1', embedding: JSON.stringify([0, 1]) };
+    const updated = parseChunkEmbedding(updatedRow, cache);
+    assert.notEqual(updated, first);
+    assert.equal(updated[1], 1);
+
+    // Evicts oldest entries once capacity limit is reached.
+    for (let idx = 0; idx < 25; idx += 1) {
+        parseChunkEmbedding({ id: `evict-${idx}`, embedding: '[1,0]' }, cache);
+    }
+    assert.ok(cache.size() <= 16);
+});
+
+test('mainProcessLogger buffers async writes, rotates oversized files, and flushes synchronously on exit', async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'unistudy-logger-'));
+    try {
+        const logger = createMainProcessLogger({
+            resolveLogDir: () => tmpDir,
+            flushIntervalMs: 15,
+            maxBufferBytes: 1024,
+            maxFileBytes: 64 * 1024,
+        });
+
+        logger.appendLine('[info] line-1');
+        logger.appendLine('[info] line-2');
+        await logger.flushAsync();
+
+        const logPath = path.join(tmpDir, 'main-process.log');
+        const content = await fs.readFile(logPath, 'utf8');
+        assert.match(content, /line-1/);
+        assert.match(content, /line-2/);
+
+        // Sync flush path writes queued lines immediately before process exit.
+        logger.appendLine('[warn] final-line');
+        logger.flushSync();
+        const afterSync = await fs.readFile(logPath, 'utf8');
+        assert.match(afterSync, /final-line/);
+
+        // Oversized log file rotates cleanly to .prev.log.
+        await fs.writeFile(logPath, 'x'.repeat(70 * 1024), 'utf8');
+        logger.appendLine('[info] post-rotate');
+        logger.flushSync();
+        const rotatedPath = path.join(tmpDir, 'main-process.prev.log');
+        assert.equal(await fs.pathExists(rotatedPath), true);
+        const freshLog = await fs.readFile(logPath, 'utf8');
+        assert.match(freshLog, /post-rotate/);
+    } finally {
+        await fs.remove(tmpDir);
+    }
 });

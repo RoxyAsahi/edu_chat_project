@@ -1,0 +1,45 @@
+# src/main 模块知识库（Electron 主进程入口）
+
+## 概览
+
+`src/main/` 承载 Electron 主进程唯一启动入口 `src/main/main.js`，负责：自定义协议预注册、安全日志接管、独立数据目录初始化、窗口创建与沙箱配置、全部核心与领域 IPC 注册、历史文件防抖监听，以及退出时资源优雅释放。本模块**只做启动编排与生命周期装配**，具体业务逻辑全部下沉到 `src/modules/main/`。
+
+## 快速定位
+
+| 文件 | 职责 | 关键符号 / 区域 |
+|------|------|-----------------|
+| `src/main/main.js` | Electron 主进程入口、10 步启动序列、窗口管理、文件监听、退出清理 | `installSafeConsoleWrite()`, `ensureDataRootPaths()`, `createWindow()`, `initializeCoreServices()`, `registerCoreIpc()`, `registerDomainIpc()`, `startDeferredServices()`, `bootstrap()` |
+
+## 核心契约
+
+### 启动序列（严格顺序，不可颠倒）
+1. **顶层协议预注册**：在 `app.whenReady()` 之前调用 `protocol.registerSchemesAsPrivileged([{ scheme: DESKPET_SCHEME }])`（桌面宠物自定义协议 `deskpet://`）。
+2. **日志防崩溃接管**：`installSafeConsoleWrite()` 接管 `console.*` 并写入 `<DATA_ROOT>/.tmp/main-process.log`，屏蔽 `EPIPE` 断管异常。
+3. **窗口创建**：`createWindow()` 强制 `contextIsolation: true, nodeIntegration: false, sandbox: true`，加载 `PRELOAD_ROLES.LITE` bundle。
+4. **核心服务初始化**：`initializeCoreServices()` 解析 `DATA_ROOT`、按需执行默认种子数据拷贝、启动 `SettingsManager`（含自动备份）、`AgentConfigManager`、`fileManager`、`modelUsageTracker`。
+5. **核心 IPC 注册**：`registerCoreIpc()` 注册窗口控制、历史文件 watcher、Markdown 导出、`renderer:fatal-error` 与 `appUpdater` 通道（8 个 `ipcMain.handle` 通道）。
+6. **领域 IPC 注册**：`registerDomainIpc()` 依次初始化 `emoticonHandlers`、`settingsHandlers`、`modelServiceHandlers`、`fileDialogHandlers`、`agentHandlers`、`deskpetService`、`chatHandlers`、`dshHandlers`、`dshBridge`（非阻塞）、`knowledgeBaseHandlers`、`notesHandlers`、`studyHandlers`、`promptHandlers`、`themeHandlers`。
+7. **延迟服务预热**：`startDeferredServices()` 异步启动 `knowledgeBase.initializeKnowledgeBase()`，避免阻塞首屏加载。
+
+### 单例共享契约
+- `chatHandlers.initialize(...)` 内部创建唯一的 `studyServices` 实例；`registerDomainIpc()` 必须将 `chatHandlers.getStudyServices()` 同步注入 `dshBridge.initialize(...)` 与 `studyHandlers.initialize(...)`。
+
+## 约定与不变量
+
+- 主进程直接注册的 IPC 通道：`renderer:fatal-error`、`watcher:start`、`watcher:stop`、`export-topic-as-markdown`、`app:get-update-info`、`app:check-for-updates`、`app:download-update`、`app:quit-and-install`。
+- 历史文件监听器 `fileWatcher` 使用 2000ms `INTERNAL_SAVE_WINDOW_MS` 防抖与 `isEditingInProgress` 保护，防止自身保存触发渲染层重载。
+- `app.on('before-quit')` 必须对称释放 `deskpetService`、`fileWatcher`、`settingsManager`、`agentConfigManager`、`dshBridge`、`chatHandlers`、`knowledgeBase` 与 `mainProcessLogger`。
+
+## 反模式
+
+- 不要在 `app.whenReady()` 之后注册 `protocol.registerSchemesAsPrivileged`（Electron 会直接抛错导致桌宠图集失效）。
+- 不要把业务规则直接堆进 `src/main/main.js`；新能力应放入 `src/modules/main/` 对应子域并在 `registerDomainIpc()` 装配。
+- 不要在 `registerDomainIpc()` 中跳过 `chatHandlers.getStudyServices()` 而重新实例化 `studyServices`。
+- 不要关闭主窗口的 `contextIsolation` 或 `sandbox`，也不要开启 `nodeIntegration`。
+
+## 验证
+
+```bash
+npm run test:main
+node --test tests/preload-paths.test.js tests/data-root-resolver.test.js tests/default-data-seeder.test.js tests/chat-window-getter.test.js
+```

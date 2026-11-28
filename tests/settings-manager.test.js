@@ -30,6 +30,7 @@ test('validateSettings normalizes unknown keys, types, and bounds', () => {
     assert.deepEqual(validated.combinedItemOrder, []);
     assert.deepEqual(validated.agentOrder, []);
     assert.equal(validated.thinkingChatReasoningEffort, DEFAULT_SETTINGS.thinkingChatReasoningEffort);
+    assert.equal(validated.enableReadAloud, false);
     assert.equal('rogueField' in validated, false);
   });
 

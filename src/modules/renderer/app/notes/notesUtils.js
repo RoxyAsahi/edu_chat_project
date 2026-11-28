@@ -259,12 +259,123 @@ function buildMessageNoteContent(message = {}) {
     };
 }
 
+function sanitizeExportFilename(name = '', fallback = 'UniStudy_Note') {
+    const cleaned = String(name || '')
+        .replace(/[\\/:*?"<>|\r\n]+/g, '_')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 72);
+    return cleaned || fallback;
+}
+
+function filterAndSortManualNotes(notes = [], { query = '', sort = 'updated' } = {}) {
+    const list = Array.isArray(notes) ? [...notes] : [];
+    const tokens = String(query || '')
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    const filtered = tokens.length === 0
+        ? list
+        : list.filter((note) => {
+            const haystack = [
+                note?.title || '',
+                note?.contentMarkdown || '',
+                note?.renderSnapshot?.plainText || '',
+            ].join('\n').toLowerCase();
+            return tokens.every((token) => haystack.includes(token));
+        });
+
+    if (sort === 'title') {
+        filtered.sort((a, b) => String(a?.title || '').localeCompare(String(b?.title || ''), 'zh-CN'));
+    } else if (sort === 'oldest') {
+        filtered.sort((a, b) => Number(a?.updatedAt || a?.createdAt || 0) - Number(b?.updatedAt || b?.createdAt || 0));
+    } else {
+        filtered.sort((a, b) => Number(b?.updatedAt || b?.createdAt || 0) - Number(a?.updatedAt || a?.createdAt || 0));
+    }
+
+    return filtered;
+}
+
+function buildSingleNoteMarkdown(note = {}, { agentName = '', topicName = '' } = {}) {
+    const title = String(note?.title || '未命名笔记').trim() || '未命名笔记';
+    const meta = [];
+    if (agentName) meta.push(`学科：${agentName}`);
+    if (topicName) meta.push(`话题：${topicName}`);
+    const updatedTs = Number(note?.updatedAt || note?.createdAt || 0);
+    if (updatedTs > 0) {
+        meta.push(`更新：${new Date(updatedTs).toISOString().slice(0, 16).replace('T', ' ')}`);
+    }
+    const body = stripReasoningBlocksFromNoteContent(String(note?.contentMarkdown || '').trim());
+    return [
+        `# ${title}`,
+        meta.length > 0 ? `> ${meta.join(' · ')}` : '',
+        '',
+        body || '_（暂无正文内容）_',
+        '',
+    ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n');
+}
+
+function buildNotesCollectionMarkdown(
+    notes = [],
+    {
+        heading = 'UniStudy 学习笔记汇总',
+        resolveAgentName = () => '',
+        resolveTopicName = () => '',
+        exportedAt = Date.now(),
+    } = {},
+) {
+    const list = Array.isArray(notes) ? notes.filter(Boolean) : [];
+    const exportStamp = new Date(exportedAt).toISOString().slice(0, 16).replace('T', ' ');
+    const lines = [
+        `# ${heading}`,
+        `> 导出自 UniStudy · 共 ${list.length} 篇笔记 · ${exportStamp}`,
+        '',
+    ];
+
+    if (list.length > 1) {
+        lines.push('## 目录', '');
+        list.forEach((note, index) => {
+            lines.push(`${index + 1}. ${String(note?.title || '未命名笔记').trim() || '未命名笔记'}`);
+        });
+        lines.push('', '---', '');
+    }
+
+    list.forEach((note, index) => {
+        const agentName = resolveAgentName(note?.agentId) || '';
+        const topicName = resolveTopicName(note?.topicId) || '';
+        const title = String(note?.title || '未命名笔记').trim() || '未命名笔记';
+        const meta = [];
+        if (agentName) meta.push(`学科：${agentName}`);
+        if (topicName) meta.push(`话题：${topicName}`);
+        const updatedTs = Number(note?.updatedAt || note?.createdAt || 0);
+        if (updatedTs > 0) {
+            meta.push(`更新：${new Date(updatedTs).toISOString().slice(0, 16).replace('T', ' ')}`);
+        }
+        const body = stripReasoningBlocksFromNoteContent(String(note?.contentMarkdown || '').trim());
+        lines.push(`## ${index + 1}. ${title}`);
+        if (meta.length > 0) {
+            lines.push(`> ${meta.join(' · ')}`);
+        }
+        lines.push('', body || '_（暂无正文内容）_', '');
+        if (index < list.length - 1) {
+            lines.push('---', '');
+        }
+    });
+
+    return lines.join('\n').trimEnd() + '\n';
+}
+
 export {
     buildBlankNoteTitle,
     buildMessageNoteContent,
+    buildNotesCollectionMarkdown,
     buildNotesSelectionSummary,
     buildNoteSaveRequest,
+    buildSingleNoteMarkdown,
     deriveDeletedNoteState,
+    filterAndSortManualNotes,
     filterGeneratedNotes,
     filterManualNotes,
     formatRelativeTime,
@@ -274,5 +385,6 @@ export {
     normalizeNote,
     normalizeRenderSnapshot,
     removeDeletedNoteReferencesFromHistory,
+    sanitizeExportFilename,
     stripReasoningBlocksFromNoteContent,
 };

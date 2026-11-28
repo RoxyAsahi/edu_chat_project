@@ -208,7 +208,23 @@ function createNotesDom(deps = {}) {
         const refCount = Array.isArray(note.sourceDocumentRefs) ? note.sourceDocumentRefs.length : 0;
         const topicLabel = note.topicId ? ` · ${getTopicDisplayLabel(note.topicId)}` : '';
         if (el.noteMetaSummary) {
-            el.noteMetaSummary.textContent = `更新时间：${formatRelativeTime(note.updatedAt)}${topicLabel} · 来源消息 ${sourceCount} 条 · 来源资料 ${refCount} 条`;
+            const summaryText = `更新时间：${formatRelativeTime(note.updatedAt)}${topicLabel} · 来源消息 ${sourceCount} 条 · 来源资料 ${refCount} 条`;
+            if (sourceCount > 0) {
+                const firstMsgId = String(note.sourceMessageIds[0] || '').trim();
+                el.noteMetaSummary.innerHTML = `<span>${escapeHtml(summaryText)}</span><button type="button" class="note-meta-jump-btn" data-note-jump-msg="${escapeHtml(firstMsgId)}" data-note-jump-topic="${escapeHtml(note.topicId || '')}">回到原消息 ↗</button>`;
+                el.noteMetaSummary.querySelector('[data-note-jump-msg]')?.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    documentObj.dispatchEvent(new CustomEvent('unistudy:jump-to-message', {
+                        detail: {
+                            topicId: note.topicId || '',
+                            messageId: firstMsgId,
+                        },
+                    }));
+                });
+            } else {
+                el.noteMetaSummary.textContent = summaryText;
+            }
         }
         if (!state.noteDetailKind || state.noteDetailKind === 'note') {
             state.noteDetailKind = getNormalizedNoteKind(note);
@@ -631,13 +647,22 @@ function createNotesDom(deps = {}) {
     }
 
     function buildManualNoteMetaHtml(normalized, options = {}) {
-        const topicLabel = escapeHtml(getTopicDisplayLabel(normalized.topicId));
-        const agentLabel = escapeHtml(getManualLibraryAgentLabel(normalized.agentId));
+        const rawTopicLabel = String(getTopicDisplayLabel(normalized.topicId) || '').trim();
+        const agentLabelRaw = String(getManualLibraryAgentLabel(normalized.agentId) || '').trim();
+        const isRawInternalTopic = !rawTopicLabel
+            || rawTopicLabel === 'default'
+            || /^topic_\d+$/i.test(rawTopicLabel)
+            || rawTopicLabel === String(normalized.topicId || '').trim();
+        const cleanTopicLabel = isRawInternalTopic
+            ? (agentLabelRaw || '综合学习笔记')
+            : rawTopicLabel;
+        const topicLabel = escapeHtml(cleanTopicLabel);
+        const agentLabel = escapeHtml(agentLabelRaw);
         const isSelected = options.isSelected === true;
         const isAnalysisFilter = options.isAnalysisFilter === true;
 
         return [
-            isAnalysisFilter ? `<span>${agentLabel}</span>` : '',
+            isAnalysisFilter && agentLabel && agentLabel !== topicLabel ? `<span>${agentLabel}</span>` : '',
             `<span>${topicLabel}</span>`,
             isSelected ? '<span class="manual-note-card__selection">已选用于生成</span>' : '',
         ].filter(Boolean).join('');
@@ -909,6 +934,28 @@ function createNotesDom(deps = {}) {
         }
 
         const isDiaryPanel = state.manualNotesLibraryActivePanel === 'diary';
+        const isNotesPanel = (state.manualNotesLibraryActivePanel || 'notes') === 'notes';
+        const searchQuery = String(state.manualNotesLibrarySearchQuery || '').trim();
+        const sortMode = String(state.manualNotesLibrarySort || 'updated');
+        const sortLabels = {
+            updated: '最新更新',
+            title: '按标题',
+            oldest: '最早创建',
+        };
+        if (el.manualNotesLibraryTools) {
+            el.manualNotesLibraryTools.classList.toggle('hidden', !isNotesPanel);
+        }
+        if (el.manualNotesSortBtn) {
+            el.manualNotesSortBtn.dataset.sort = sortMode;
+        }
+        if (el.manualNotesSortLabel) {
+            el.manualNotesSortLabel.textContent = sortLabels[sortMode] || '最新更新';
+        }
+        if (el.manualNotesSearchInput && el.manualNotesSearchInput.value !== String(state.manualNotesLibrarySearchQuery || '')) {
+            if (documentObj.activeElement !== el.manualNotesSearchInput) {
+                el.manualNotesSearchInput.value = String(state.manualNotesLibrarySearchQuery || '');
+            }
+        }
         const agents = Array.isArray(state.agents) ? state.agents : [];
         let currentFilter = isDiaryPanel
             ? String(getDiaryWallActiveFilter() || 'all')
@@ -942,7 +989,6 @@ function createNotesDom(deps = {}) {
             el.manualNotesLibrarySubjectToggle.setAttribute('aria-expanded', String(!tabsCollapsed));
         }
         if (el.manualNotesLibrarySubjectTabs) {
-            const isDiaryPanel = state.manualNotesLibraryActivePanel === 'diary';
             let tabs;
             if (isDiaryPanel) {
                 const diaryTabs = getDiaryWallTabs();
@@ -976,7 +1022,9 @@ function createNotesDom(deps = {}) {
                 : `${titlePrefix} · 我的笔记`;
         }
         if (el.manualNotesLibrarySubtitle) {
-            if (isAnalysisFilter) {
+            if (searchQuery && isNotesPanel) {
+                el.manualNotesLibrarySubtitle.textContent = `关键词 “${searchQuery}” 共匹配 ${libraryNotes.length} 篇笔记（排序：${sortLabels[sortMode] || '最新更新'}）。`;
+            } else if (isAnalysisFilter) {
                 const pendingText = pendingAnalysisGenerations.length > 0
                     ? `，${pendingAnalysisGenerations.length} 份正在生成`
                     : '';
@@ -1007,6 +1055,15 @@ function createNotesDom(deps = {}) {
         if (!state.currentSelectedItem?.id && currentFilter !== 'all' && !isAnalysisFilter) {
             setGridEmptyState(true);
             replaceGridWithEmptyState('还没有选中学科', '请选择一个学科后，再查看当前学科下的手写笔记总览。');
+            return;
+        }
+
+        if (searchQuery && libraryNotes.length === 0) {
+            setGridEmptyState(true);
+            replaceGridWithEmptyState(
+                `未找到包含 “${searchQuery}” 的笔记`,
+                '尝试更换关键词、清空搜索框，或切换到“全部”学科筛选。'
+            );
             return;
         }
 

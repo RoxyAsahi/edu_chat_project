@@ -205,8 +205,14 @@ function createAppBootstrap(deps = {}) {
         initializeResizableLayout();
         await loadKnowledgeBases({ silent: true });
 
-        const theme = await chatAPI.getCurrentTheme().catch(() => 'light');
-        applyTheme(theme || 'light');
+        const savedThemeMode = getSettingsSlice(store).settings?.currentThemeMode;
+        if (savedThemeMode === 'light' || savedThemeMode === 'dark') {
+            applyTheme(savedThemeMode);
+            chatAPI.setThemeMode?.(savedThemeMode);
+        } else {
+            const theme = await chatAPI.getCurrentTheme().catch(() => 'light');
+            applyTheme(theme || 'light');
+        }
 
         registerBootstrapSubscriptions();
 
@@ -239,7 +245,7 @@ function createAppBootstrap(deps = {}) {
             await renderCurrentHistory();
         }
 
-        workspaceController.showWorkspaceOverview?.();
+        workspaceController.showSubjectWorkspace?.();
 
         finalizeBootstrap();
     }

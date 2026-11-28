@@ -1,49 +1,53 @@
 import { normalizeSubjectCardEmoji, resolveSubjectCardEmoji } from '../workspace/subjectEmoji.js';
 
 const SETTINGS_MODAL_META = Object.freeze({
+    profile: {
+        title: '通用设置',
+        subtitle: '管理外观主题、学习者档案与提示词基础变量。',
+    },
     services: {
         title: '模型服务',
-        subtitle: '管理全局 Provider、API 连接和模型清单。',
+        subtitle: '管理模型服务商、API 连接、模型清单与各学习场景的默认模型分配。',
     },
     'default-model': {
-        title: '默认模型',
-        subtitle: '统一设置通用默认模型，以及追问与话题命名任务各自优先使用的模型。',
+        title: '模型服务',
+        subtitle: '统一设置通用默认模型，以及追问、学习工具与话题命名各自优先使用的模型。',
     },
     retrieval: {
-        title: '检索调优',
-        subtitle: '单独维护知识库检索参数，不与模型服务主界面混放。',
-    },
-    profile: {
-        title: '学习档案',
-        subtitle: '管理学生姓名、城市、年级以及少量自定义提示词变量。',
+        title: '学习与记忆',
+        subtitle: '管理长期学习日志、资料库 RAG 检索调优与高级提示词模板。',
     },
     prompts: {
-        title: '气泡渲染',
-        subtitle: '集中管理气泡渲染提示词。',
+        title: '学习与记忆',
+        subtitle: '管理视觉通感气泡渲染、学习记忆与高级提示词模板。',
     },
     emoticons: {
-        title: '表情包设置',
-        subtitle: '单独管理表情包提示和可用表情资源的注入方式。',
+        title: '学习与记忆',
+        subtitle: '管理表情包辅助提示与高级提示词模板。',
     },
     'ai-memory': {
-        title: 'AI日记记忆',
-        subtitle: '集中管理 DailyNote 协议、AI 日记写入和长期记忆相关开关。',
+        title: '学习与记忆',
+        subtitle: '管理 AI 长期学习记忆、资料库检索（RAG）、视觉渲染与高级提示词模板。',
     },
     assist: {
-        title: '对话辅助',
-        subtitle: '集中管理追问生成和自动命名话题这两类对话后处理能力。',
+        title: '学习与记忆',
+        subtitle: '管理追问生成、自动命名话题与高级提示词模板。',
     },
     'prompt-advanced': {
-        title: '高级与调试',
-        subtitle: '查看提示词片段和最终 system prompt 的实际注入结果。',
+        title: '引擎与插件',
+        subtitle: '查看 DeepSeek Harness（29 插件 · 14 工具）运行状态、会话轨迹与 System Prompt 诊断。',
+    },
+    deskpet: {
+        title: '桌面桌宠',
+        subtitle: '管理 VCPChat 风格透明置顶桌宠、内置换装形象、互动偏好与全局快捷键。',
     },
     updates: {
-        title: '关于项目',
-        subtitle: '了解 UniStudy 的作品定位、开发信息与参赛用途。',
+        title: '关于 UniStudy',
+        subtitle: '查看应用版本、软件更新状态与核心技术架构致谢。',
     },
     global: {
-        title: '模型服务',
-        subtitle: '管理全局连接、检索模型和来源服务参数。',
+        title: '通用设置',
+        subtitle: '管理外观主题、学习者档案与工作台偏好。',
     },
     'knowledge-base': {
         title: '来源管理',
@@ -135,21 +139,22 @@ const DEFAULT_FOLLOW_UP_PROMPT_TEMPLATE = [
 ].join('\n');
 const DEFAULT_TOPIC_TITLE_PROMPT_TEMPLATE = [
     '### Task:',
-    'Generate a concise, 3-5 word title with an emoji summarizing the chat history.',
+    'Generate a concise Simplified Chinese title with an emoji summarizing the chat history.',
     '### Guidelines:',
     '- The title should clearly represent the main theme or subject of the conversation.',
     '- Use emojis that enhance understanding of the topic, but avoid quotation marks or special formatting.',
-    "- Write the title in the chat's primary language; default to English if multilingual.",
+    '- Always write the title in Simplified Chinese, even when the chat history is English or multilingual.',
+    '- Keep necessary proper nouns, product names, code identifiers, and technical terms as-is when translating would reduce clarity.',
     '- Prioritize accuracy over excessive creativity; keep it clear and simple.',
     '- Your entire response must consist solely of the JSON object, without any introductory or concluding text.',
     '- The output must be a single, raw JSON object, without any markdown code fences or other encapsulating text.',
     '- Ensure no conversational text, affirmations, or explanations precede or follow the raw JSON output.',
     '### Output:',
-    'JSON format: { "title": "your concise title here" }',
+    'JSON format: { "title": "你的中文短标题" }',
     '### Examples:',
-    '- { "title": "📉 Stock Market Trends" }',
-    '- { "title": "🍪 Perfect Chocolate Chip Recipe" }',
-    '- { "title": "🎮 Video Game Development Insights" }',
+    '- { "title": "📉 股市趋势分析" }',
+    '- { "title": "🍪 曲奇制作技巧" }',
+    '- { "title": "🎮 游戏开发思路" }',
     '### Chat History:',
     '<chat_history>',
     '{{MESSAGES:END:2}}',
@@ -199,6 +204,7 @@ const AIP_TEST_API_BASE_URL = 'https://api.uniquest.top';
 const AIP_TEST_DEFAULT_MODEL = 'glm-5.1';
 const AIP_TEST_THINKING_DEFAULT_MODEL = 'Qwen/Qwen3.5-397B-A17B';
 const AIP_TEST_CHAT_FALLBACK_DEFAULT_MODEL = 'Pro/moonshotai/Kimi-K2.6';
+const AIP_TEST_STUDY_TOOL_DEFAULT_MODEL = 'Pro/moonshotai/Kimi-K2.6';
 const AIP_TEST_AUXILIARY_DEFAULT_MODEL = 'Qwen/Qwen3.5-122B-A10B';
 const AIP_TEST_SOURCE_DEFAULT_MODEL = 'Qwen/Qwen3.5-35B-A3B';
 const AIP_TEST_BUILT_IN_MODELS = Object.freeze([
@@ -708,7 +714,7 @@ function createBuiltInTestProviderDefaults(provider = {}) {
         thinkingChat: refFor(AIP_TEST_THINKING_DEFAULT_MODEL),
         chatFallback: refFor(AIP_TEST_CHAT_FALLBACK_DEFAULT_MODEL),
         followUp: refFor(AIP_TEST_AUXILIARY_DEFAULT_MODEL),
-        studyTool: refFor(AIP_TEST_DEFAULT_MODEL),
+        studyTool: refFor(AIP_TEST_STUDY_TOOL_DEFAULT_MODEL),
         topicTitle: refFor(AIP_TEST_AUXILIARY_DEFAULT_MODEL),
         sourceGuide: refFor(AIP_TEST_SOURCE_DEFAULT_MODEL),
         imageTranscription: refFor(AIP_TEST_SOURCE_DEFAULT_MODEL),
@@ -2124,30 +2130,26 @@ function createSettingsController(deps = {}) {
         }
 
         if (popup.type === 'provider-editor') {
-            const avatarSeed = popup.name || MODEL_SERVICE_PRESETS.find((preset) => preset.presetId === popup.presetId)?.name || 'P';
             host.innerHTML = `
                 <div class="model-service-modal-overlay" data-model-service-popup-overlay>
                   <div class="model-service-modal model-service-modal--provider" role="dialog" aria-modal="true" data-model-service-popup="provider-editor">
                     <div class="model-service-modal__header">
                       <div class="model-service-modal__titleblock">
-                        <strong>${popup.mode === 'edit' ? '编辑提供商' : '添加提供商'}</strong>
+                        <strong>${popup.mode === 'edit' ? '编辑服务商' : '添加服务商'}</strong>
+                        <span>选择兼容预设或自定义服务商名称</span>
                       </div>
                       <button class="model-service-modal__close" type="button" data-model-service-popup-close aria-label="关闭">
                         <span class="material-symbols-outlined">close</span>
                       </button>
                     </div>
-                    <div class="model-service-divider"></div>
                     <div class="model-service-modal__body model-service-modal__body--provider">
-                      <div class="model-service-provider-avatar-shell">
-                        ${renderModelServiceAvatar(avatarSeed, 'P').replace('class="model-service-avatar"', 'class="model-service-avatar model-service-avatar--popup"')}
-                      </div>
                       <label class="model-service-stack-field">
-                        <span>提供商名称</span>
-                        <input class="model-service-control" type="text" data-model-service-popup-field="providerName" value="${escapeHtml(popup.name || '')}" maxlength="32" placeholder="My Provider" />
+                        <span>服务商名称</span>
+                        <input class="model-service-control" type="text" data-model-service-popup-field="providerName" value="${escapeHtml(popup.name || '')}" maxlength="32" placeholder="例如 DeepSeek / My Gateway" />
                       </label>
                       <label class="model-service-stack-field">
-                        <span>提供商类型</span>
-                        <select class="model-service-control" data-model-service-popup-field="providerPresetId" ${popup.mode === 'edit' ? 'disabled' : ''}>
+                        <span>服务商类型</span>
+                        <select class="model-service-control dsh-models-select" data-model-service-popup-field="providerPresetId" ${popup.mode === 'edit' ? 'disabled' : ''}>
                           ${MODEL_SERVICE_PRESETS.map((preset) => `
                             <option value="${escapeHtml(preset.presetId)}" ${preset.presetId === popup.presetId ? 'selected' : ''}>${escapeHtml(preset.name)}</option>
                           `).join('')}
@@ -2438,13 +2440,13 @@ function renderModelServicePresetActions(service = getNormalizedModelService()) 
             el.modelServiceAddProviderBtn.setAttribute('aria-expanded', 'false');
             el.modelServiceAddProviderBtn.innerHTML = `
                 <span class="material-symbols-outlined">add</span>
-                <span>添加</span>
+                <span>添加服务商</span>
             `;
         }
 
         if (el.modelServicePresetActions) {
             el.modelServicePresetActions.innerHTML = '';
-    }
+        }
 }
 
 function getModelServiceProviderCallout(provider = {}) {
@@ -2465,8 +2467,14 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         }
 
         ensureModelServiceUiSelections(service);
+        const allProviders = service.providers || [];
         const query = normalizeModelServiceText(modelServiceUiState.providerSearch).toLowerCase();
-        const providers = (service.providers || []).filter((provider) => {
+        const searchHost = el.modelServiceProviderSearchInput?.closest?.('.dsh-models-search');
+        if (searchHost) {
+            searchHost.classList.toggle('dsh-models-search--collapsed', allProviders.length <= 1 && !query);
+        }
+
+        const providers = allProviders.filter((provider) => {
             if (!query) {
                 return true;
             }
@@ -2479,42 +2487,83 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
 
         if (providers.length === 0) {
             el.modelServiceProviderList.innerHTML = `
-                <div class="empty-list-state">
-                  <strong>没有匹配的 Provider</strong>
-                  <span>试试调整搜索词，或者点击底部按钮新增一个 Provider。</span>
+                <div class="dsh-models-empty">
+                  <strong>没有匹配的服务商</strong>
+                  <span>试试调整搜索词，或点击下方「添加服务商」新建一条连接。</span>
                 </div>
             `;
             return;
         }
 
         el.modelServiceProviderList.innerHTML = providers.map((provider) => {
+            const isActive = provider.id === modelServiceUiState.selectedProviderId;
             const menuOpen = provider.id === modelServiceUiState.providerMenuId;
+            const isDisabled = provider.enabled === false;
+            const hasKey = Array.isArray(provider.apiKeys) && provider.apiKeys.some((key) => String(key || '').trim().length > 0);
+            const modelCount = Array.isArray(provider.models) ? provider.models.length : 0;
+            const tagLabel = provider.presetId === AIP_TEST_PROVIDER_PRESET_ID
+                ? '竞赛测试专用'
+                : (provider.presetId && provider.presetId !== 'custom-openai-compatible' ? provider.presetId : '自定义');
+            const dotClass = isDisabled
+                ? 'dsh-credential-dot--idle'
+                : (hasKey ? 'dsh-credential-dot--configured' : 'dsh-credential-dot--missing');
+            const dotTitle = isDisabled
+                ? '已停用'
+                : (hasKey ? '已配置 API 密钥' : '未配置 API 密钥');
+            const canDelete = allProviders.length > 1;
             return `
                 <article
-                  class="model-service-provider-row ${provider.id === modelServiceUiState.selectedProviderId ? 'model-service-provider-row--active' : ''} ${menuOpen ? 'model-service-provider-row--menu-open' : ''} ${provider.enabled === false ? 'model-service-provider-row--disabled' : ''}"
+                  class="model-service-provider-row dsh-provider-row-card ${isActive ? 'model-service-provider-row--active' : ''} ${menuOpen ? 'model-service-provider-row--menu-open' : ''} ${isDisabled ? 'model-service-provider-row--disabled' : ''}"
                   data-model-service-provider-menu-root="${escapeHtml(provider.id)}"
                 >
                   <button
-                    class="model-service-provider-row__main"
+                    class="model-service-provider-row__main dsh-provider-row-card__identity"
                     type="button"
                     data-model-service-provider-select="${escapeHtml(provider.id)}"
                   >
-                    <span class="material-symbols-outlined model-service-provider-row__drag" aria-hidden="true">drag_indicator</span>
-                    ${renderModelServiceAvatar(provider.name || provider.presetId, 'P')}
-                    <span class="model-service-provider-row__content">
+                    <span class="dsh-provider-row-card__name-line">
                       <strong class="model-service-provider-row__name">${escapeHtml(provider.name)}</strong>
-                      <span class="model-service-provider-row__subline">${escapeHtml(
+                      <span class="dsh-provider-row-card__tag">${escapeHtml(tagLabel)}</span>
+                      <span class="dsh-credential-dot ${dotClass}" role="img" aria-label="${escapeHtml(dotTitle)}" title="${escapeHtml(dotTitle)}"></span>
+                    </span>
+                    <span class="model-service-provider-row__subline dsh-provider-row-card__meta">
+                      ${escapeHtml(
                           provider.presetId === AIP_TEST_PROVIDER_PRESET_ID
-                              ? '竞赛测试专用 · 评委可直接使用'
-                              : (provider.apiBaseUrl || provider.presetId || '')
-                      )}</span>
+                              ? `${modelCount} 个模型 · 评委可直接使用`
+                              : `${modelCount} 个模型${provider.apiBaseUrl ? ` · ${getModelServiceProviderHostLabel(provider.apiBaseUrl)}` : ''}`
+                      )}
                     </span>
                   </button>
+                  <div class="dsh-provider-row-card__actions">
+                    <button
+                      class="dsh-models-btn dsh-models-btn--sm"
+                      type="button"
+                      data-model-service-provider-menu-action="edit"
+                      data-provider-id="${escapeHtml(provider.id)}"
+                      title="修改服务商名称"
+                    >重命名</button>
+                    <button
+                      class="dsh-models-btn dsh-models-btn--sm"
+                      type="button"
+                      data-model-service-provider-menu-action="fetch"
+                      data-provider-id="${escapeHtml(provider.id)}"
+                      title="从接口拉取可用模型列表"
+                    >拉取</button>
+                    ${canDelete ? `
+                      <button
+                        class="dsh-models-btn dsh-models-btn--sm dsh-models-btn--danger"
+                        type="button"
+                        data-model-service-provider-menu-action="delete"
+                        data-provider-id="${escapeHtml(provider.id)}"
+                        title="移除该服务商"
+                      >删除</button>
+                    ` : ''}
+                  </div>
                   ${menuOpen ? `
                     <div class="model-service-provider-menu" data-model-service-provider-menu="${escapeHtml(provider.id)}">
                       <button class="model-service-provider-menu__item" type="button" data-model-service-provider-menu-action="edit" data-provider-id="${escapeHtml(provider.id)}">
                         <span class="material-symbols-outlined">edit</span>
-                        <span>编辑</span>
+                        <span>重命名</span>
                       </button>
                       <button class="model-service-provider-menu__item" type="button" data-model-service-provider-menu-action="fetch" data-provider-id="${escapeHtml(provider.id)}">
                         <span class="material-symbols-outlined">download</span>
@@ -2539,9 +2588,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         const provider = getSelectedModelServiceProvider(service);
         if (!provider) {
             el.modelServiceProviderDetail.innerHTML = `
-                <div class="empty-list-state">
-                  <strong>先创建一个 Provider</strong>
-                  <span>左侧选择预置模板后，这里会展示 Base URL、API Key、检测和拉取模型工具。</span>
+                <div class="dsh-models-empty">
+                  <strong>尚未选择服务商</strong>
+                  <span>点击下方「添加服务商」创建连接后，可在此配置 API 密钥、接口地址与模型清单。</span>
                 </div>
             `;
             return;
@@ -2553,68 +2602,75 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         const hasChatModel = (provider.models || []).some((model) => model.enabled !== false && model.capabilities?.chat === true);
         const apiPreview = buildModelServiceEndpoint(provider.apiBaseUrl, '/v1/chat/completions');
         const apiKeysValue = (Array.isArray(provider.apiKeys) ? provider.apiKeys : []).join(', ');
+        const keyCount = Array.isArray(provider.apiKeys) ? provider.apiKeys.length : 0;
         const callout = getModelServiceProviderCallout(provider);
 
         el.modelServiceProviderDetail.innerHTML = `
-            <div class="model-service-detail">
-              <div class="model-service-setting-title">
+            <div class="model-service-detail dsh-provider-editor">
+              <div class="model-service-setting-title dsh-provider-editor__header">
                 <div class="model-service-setting-title__main">
                   <span class="model-service-setting-title__heading">
                     <strong>${escapeHtml(provider.name)}</strong>
                   </span>
-                  <span>${escapeHtml(presetLabel)} · OpenAI-compatible</span>
+                  <span class="dsh-provider-editor__route">OpenAI-compatible</span>
                 </div>
-                <label class="model-service-toggle" title="启用 Provider">
-                  <input type="checkbox" data-model-service-provider-field="enabled" aria-label="启用 Provider" ${provider.enabled !== false ? 'checked' : ''} />
-                </label>
+                <span class="dsh-provider-editor__toggle-wrap">
+                  <span>${provider.enabled !== false ? '已启用' : '已停用'}</span>
+                  <label class="model-service-toggle dsh-models-switch" title="${provider.enabled !== false ? '已启用服务商' : '已停用服务商'}">
+                    <input type="checkbox" data-model-service-provider-field="enabled" aria-label="启用 Provider" ${provider.enabled !== false ? 'checked' : ''} />
+                  </label>
+                </span>
               </div>
-              <div class="model-service-divider"></div>
 
               ${callout ? `
-                <div class="model-service-status model-service-status--${escapeHtml(callout.tone || 'info')}">
+                <p class="model-service-status model-service-status--${escapeHtml(callout.tone || 'info')} dsh-provider-editor__notice">
                   <strong>${escapeHtml(callout.title || '说明')}</strong>
                   <span>${escapeHtml(callout.message || '')}</span>
-                </div>
+                </p>
               ` : ''}
 
               ${status ? `
-                <div class="model-service-status model-service-status--${escapeHtml(status.tone || 'info')}">
+                <div class="model-service-status model-service-status--${escapeHtml(status.tone || 'info')} dsh-provider-editor__status">
                   <strong>${escapeHtml(status.title || '提示')}</strong>
                   <span>${escapeHtml(status.message || '')}</span>
                 </div>
               ` : ''}
 
-              <section class="model-service-setting-group">
-                <div class="model-service-setting-subtitle">API 密钥</div>
-                <div class="model-service-input-row model-service-input-row--key">
-                  <input class="model-service-control" type="${modelServiceUiState.showApiKeys === true ? 'text' : 'password'}" data-model-service-provider-field="apiKeys" value="${escapeHtml(apiKeysValue)}" placeholder="sk-xxx, sk-yyy" spellcheck="false" autocomplete="off" />
-                  <button class="model-service-icon-button" type="button" data-model-service-action="toggle-api-keys-visibility" title="${modelServiceUiState.showApiKeys === true ? '隐藏 API Key' : '显示 API Key'}">
-                    <span class="material-symbols-outlined">${modelServiceUiState.showApiKeys === true ? 'visibility_off' : 'visibility'}</span>
-                  </button>
-                  <button class="model-service-button ${provider.apiKeys?.length ? 'model-service-button--primary' : ''}" type="button" data-model-service-action="check-provider">
-                    检测
+              <section class="model-service-setting-group dsh-provider-editor__field">
+                <div class="model-service-setting-subtitle-row">
+                  <div class="model-service-setting-subtitle dsh-provider-editor__label">API 密钥</div>
+                  <span class="dsh-provider-editor__hint-meta">${keyCount > 0 ? `${keyCount} Keys` : '未填写'}</span>
+                </div>
+                <div class="model-service-input-row model-service-input-row--key dsh-provider-editor__key-row">
+                  <div class="dsh-provider-editor__key-wrap">
+                    <input class="model-service-control dsh-models-input" type="${modelServiceUiState.showApiKeys === true ? 'text' : 'password'}" data-model-service-provider-field="apiKeys" value="${escapeHtml(apiKeysValue)}" placeholder="sk-xxx, sk-yyy" spellcheck="false" autocomplete="off" />
+                    <button class="model-service-icon-button dsh-provider-editor__eye" type="button" data-model-service-action="toggle-api-keys-visibility" title="${modelServiceUiState.showApiKeys === true ? '隐藏 API Key' : '显示 API Key'}" aria-label="${modelServiceUiState.showApiKeys === true ? '隐藏 API Key' : '显示 API Key'}">
+                      <span class="material-symbols-outlined">${modelServiceUiState.showApiKeys === true ? 'visibility_off' : 'visibility'}</span>
+                    </button>
+                  </div>
+                  <button class="model-service-button dsh-models-btn ${keyCount > 0 ? 'model-service-button--primary' : ''}" type="button" data-model-service-action="check-provider">
+                    检测连接
                   </button>
                 </div>
-                <div class="model-service-help-row model-service-help-row--spread">
-                  <span>支持逗号或换行录入多个 Key。</span>
-                  <span>${Array.isArray(provider.apiKeys) && provider.apiKeys.length > 0 ? `${provider.apiKeys.length} Keys` : 'No API Key'}</span>
+                <div class="model-service-help-row dsh-provider-editor__hint">
+                  <span>支持逗号或换行录入多个 Key。${hasChatModel ? '' : ' 当前还没有可检测的聊天模型。'}</span>
                 </div>
-                ${hasChatModel ? '' : `<div class="model-service-help-row"><span>当前还没有可检测的聊天模型。</span></div>`}
               </section>
 
-              <section class="model-service-setting-group">
+              <section class="model-service-setting-group dsh-provider-editor__field dsh-provider-editor__divider-top">
                 <div class="model-service-setting-subtitle-row">
-                  <div class="model-service-setting-subtitle">API 地址</div>
+                  <div class="model-service-setting-subtitle dsh-provider-editor__label">API 地址</div>
                   <div class="model-service-setting-actions">
-                    <button class="model-service-icon-button ${headerCount > 0 ? 'model-service-icon-button--active' : ''}" type="button" data-model-service-action="edit-headers" title="高级请求头">
-                      <span class="material-symbols-outlined">settings</span>
+                    <button class="dsh-models-link-btn ${headerCount > 0 ? 'dsh-models-link-btn--active' : ''}" type="button" data-model-service-action="edit-headers" title="高级请求头">
+                      <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+                      <span>${headerCount > 0 ? `请求头 (${headerCount})` : '高级请求头'}</span>
                     </button>
                   </div>
                 </div>
                 <div class="model-service-input-row model-service-input-row--api">
-                  <input class="model-service-control" type="text" data-model-service-provider-field="apiBaseUrl" value="${escapeHtml(provider.apiBaseUrl)}" placeholder="https://api.example.com" />
+                  <input class="model-service-control dsh-models-input" type="text" data-model-service-provider-field="apiBaseUrl" value="${escapeHtml(provider.apiBaseUrl)}" placeholder="https://api.example.com" />
                 </div>
-                <div class="model-service-popup-help">
+                <div class="model-service-popup-help dsh-provider-editor__endpoint">
                   ${escapeHtml(apiPreview || '只填写 Base URL，具体接口路径会自动补全为 /v1/chat/completions。')}
                 </div>
               </section>
@@ -2630,9 +2686,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         const provider = getSelectedModelServiceProvider(service);
         if (!provider) {
             el.modelServiceModelsPanel.innerHTML = `
-                <div class="empty-list-state">
-                  <strong>这里会显示模型列表</strong>
-                  <span>先选择一个 Provider，然后拉取 /models 或手动新增模型。</span>
+                <div class="dsh-models-empty">
+                  <strong>暂无模型目录</strong>
+                  <span>选择或添加服务商后，可拉取远端模型或手动新增模型。</span>
                 </div>
             `;
             return;
@@ -2667,69 +2723,73 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         const showModelSearch = modelServiceUiState.showModelSearch === true || Boolean(modelServiceUiState.modelSearch);
 
         el.modelServiceModelsPanel.innerHTML = `
-            <div class="model-service-models">
-              <div class="model-service-setting-subtitle-row model-service-setting-subtitle-row--models">
-                <div class="model-service-models__headline">
-                  <div class="model-service-setting-subtitle model-service-setting-subtitle--models">Models</div>
-                  <span class="model-service-models__count">${escapeHtml(String(visibleModels.length))}</span>
+            <div class="model-service-models dsh-model-catalog">
+              <div class="model-service-setting-subtitle-row model-service-setting-subtitle-row--models dsh-model-catalog__head">
+                <div class="model-service-models__headline dsh-model-catalog__heading">
+                  <div class="model-service-setting-subtitle model-service-setting-subtitle--models dsh-provider-editor__label">模型列表</div>
+                  <span class="model-service-models__count dsh-model-catalog__meta">${escapeHtml(String(visibleModels.length))} 个模型</span>
                 </div>
-                <div class="model-service-setting-actions">
-                  <button class="model-service-icon-button ${showModelSearch ? 'model-service-icon-button--active' : ''}" type="button" data-model-service-action="toggle-model-search" title="搜索模型">
-                    <span class="material-symbols-outlined">search</span>
+                <div class="model-service-setting-actions dsh-model-catalog__tools">
+                  <button class="dsh-models-link-btn ${showModelSearch ? 'dsh-models-link-btn--active' : ''}" type="button" data-model-service-action="toggle-model-search" title="筛选模型">
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                    <span>筛选</span>
                   </button>
-                  <button class="model-service-icon-button" type="button" data-model-service-action="run-health-check" title="健康检查">
-                    <span class="material-symbols-outlined">monitor_heart</span>
+                  <button class="dsh-models-link-btn" type="button" data-model-service-action="run-health-check" title="批量健康检查">
+                    <span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span>
+                    <span>健康检查</span>
+                  </button>
+                  <button class="dsh-models-link-btn" type="button" data-model-service-action="manage-models" title="批量管理模型">
+                    <span>管理</span>
                   </button>
                 </div>
               </div>
 
               ${showModelSearch ? `
-                <label class="model-service-toolbar-search">
+                <label class="model-service-toolbar-search dsh-model-catalog__search">
                   <span class="material-symbols-outlined">search</span>
-                  <input type="search" data-model-service-model-search value="${escapeHtml(modelServiceUiState.modelSearch)}" placeholder="Search models" />
+                  <input type="search" data-model-service-model-search value="${escapeHtml(modelServiceUiState.modelSearch)}" placeholder="按模型名称或 ID 筛选" />
                 </label>
               ` : ''}
 
-              <div class="model-service-model-groups">
+              <div class="model-service-model-groups dsh-model-catalog__groups">
                 ${orderedGroups.length > 0
                     ? orderedGroups.map(({ groupName, models }) => {
                         const groupMeta = getModelServiceGroupMeta(groupName);
                         const isCollapsed = modelServiceUiState.collapsedGroups?.[groupName] === true;
                         return `
-                            <section class="model-service-group ${isCollapsed ? '' : 'model-service-group--open'}">
+                            <section class="model-service-group dsh-model-group ${isCollapsed ? '' : 'model-service-group--open'}">
                               <button
-                                class="model-service-group__header"
+                                class="model-service-group__header dsh-model-group__summary"
                                 type="button"
                                 data-model-service-group-toggle="${escapeHtml(groupName)}"
                                 aria-expanded="${isCollapsed ? 'false' : 'true'}"
                               >
-                                <span class="model-service-group__title">
-                                  <span class="material-symbols-outlined model-service-group__chevron">${isCollapsed ? 'chevron_right' : 'expand_more'}</span>
+                                <span class="model-service-group__title dsh-model-group__title">
+                                  <span class="dsh-model-group__chevron" aria-hidden="true"></span>
                                   <strong>${escapeHtml(groupMeta.label)}</strong>
                                 </span>
-                                <span class="model-service-badge">${escapeHtml(String(models.length))}</span>
+                                <span class="model-service-badge dsh-model-group__count">${escapeHtml(String(models.length))}</span>
                               </button>
                               ${isCollapsed ? '' : `
-                                <div class="model-service-group__list">
+                                <div class="model-service-group__list dsh-model-group__list">
                                   ${models.map((model) => `
                                       <article
-                                        class="model-service-model-row ${model.id === modelServiceUiState.selectedModelId ? 'model-service-model-row--active' : ''}"
+                                        class="model-service-model-row dsh-model-entry ${model.id === modelServiceUiState.selectedModelId ? 'model-service-model-row--active' : ''}"
                                         data-model-service-model-select="${escapeHtml(model.id)}"
                                       >
-                                        ${renderModelServiceModelLead(model)}
-                                        <span class="model-service-model-row__main">
-                                          <span class="model-service-model-row__title">
+                                        <span class="model-service-model-row__main dsh-model-entry__main">
+                                          <span class="model-service-model-row__title dsh-model-entry__title">
                                             <strong>${escapeHtml(model.name)}</strong>
-                                            <span class="model-service-badge ${model.source === 'remote' ? 'model-service-badge--soft' : 'model-service-badge--manual'}">${model.source === 'remote' ? 'REMOTE' : 'MANUAL'}</span>
-                                            ${model.enabled === false ? '<span class="model-service-badge model-service-badge--muted">OFF</span>' : ''}
+                                            <span class="dsh-provider-row-card__tag">${model.source === 'remote' ? '远端' : '手动'}</span>
+                                            ${model.enabled === false ? '<span class="dsh-provider-row-card__tag dsh-provider-row-card__tag--muted">已停用</span>' : ''}
                                           </span>
-                                          <span class="model-service-model-row__id">${escapeHtml(model.id)}</span>
+                                          <span class="model-service-model-row__id dsh-model-entry__id">${escapeHtml(model.id)}</span>
                                         </span>
-                                        <span class="model-service-model-row__actions">
-                                          <button class="model-service-model-tool" type="button" data-model-service-action="edit-model" data-model-id="${escapeHtml(model.id)}" title="编辑模型">
+                                        <span class="model-service-model-row__actions dsh-model-entry__actions">
+                                          <button class="model-service-model-tool dsh-models-icon-btn" type="button" data-model-service-action="edit-model" data-model-id="${escapeHtml(model.id)}" title="编辑模型" aria-label="编辑模型 ${escapeHtml(model.name)}">
                                             <span class="material-symbols-outlined">edit</span>
                                           </button>
-                                          <button class="model-service-model-tool" type="button" data-model-service-action="delete-model" data-model-id="${escapeHtml(model.id)}" title="删除模型">
+                                          <button class="model-service-model-tool dsh-models-icon-btn dsh-models-icon-btn--danger" type="button" data-model-service-action="delete-model" data-model-id="${escapeHtml(model.id)}" title="删除模型" aria-label="删除模型 ${escapeHtml(model.name)}">
                                             <span class="material-symbols-outlined">delete</span>
                                           </button>
                                         </span>
@@ -2740,12 +2800,14 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                             </section>
                         `;
                     }).join('')
-                    : `<div class="empty-list-state"><strong>没有匹配的模型</strong><span>可以拉取 /models，或者先手动新增一个模型。</span></div>`
+                    : `<p class="dsh-models-empty">没有匹配的模型，可以拉取远端模型或点击下方「添加模型」。</p>`
                 }
               </div>
-              <div class="model-service-model-actions">
-                <button class="model-service-button model-service-button--primary" type="button" data-model-service-action="manage-models">管理</button>
-                <button class="model-service-button" type="button" data-model-service-action="add-model">添加</button>
+              <div class="model-service-model-actions dsh-model-catalog__footer">
+                <button class="model-service-button dsh-models-add-model-btn" type="button" data-model-service-action="add-model">
+                  <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                  <span>添加模型</span>
+                </button>
               </div>
             </div>
         `;
@@ -2756,66 +2818,92 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             return;
         }
 
-        const optionsByTask = Object.entries(MODEL_SERVICE_TASK_META).map(([taskKey, meta]) => {
-            const currentRef = service.defaults?.[taskKey];
-            const chatDefaultRef = service.defaults?.chat || null;
-            const requiredCapabilities = getModelServiceTaskRequiredCapabilities(taskKey);
-            const availableModels = listModelServiceModels(service, {
-                requiredCapabilities,
-                onlyEnabled: true,
-            });
-            return {
-                taskKey,
-                meta,
-                currentRef,
-                chatDefaultRef,
-                requiredCapabilities,
-                availableModels,
-            };
-        });
+        const optionsByKey = Object.fromEntries(
+            Object.entries(MODEL_SERVICE_TASK_META).map(([taskKey, meta]) => {
+                const currentRef = service.defaults?.[taskKey];
+                const chatDefaultRef = service.defaults?.chat || null;
+                const requiredCapabilities = getModelServiceTaskRequiredCapabilities(taskKey);
+                const availableModels = listModelServiceModels(service, {
+                    requiredCapabilities,
+                    onlyEnabled: true,
+                });
+                return [taskKey, {
+                    taskKey,
+                    meta,
+                    currentRef,
+                    chatDefaultRef,
+                    requiredCapabilities,
+                    availableModels,
+                }];
+            })
+        );
 
-        el.modelServiceDefaultSelectors.innerHTML = `
-            <div class="settings-list model-service-default-list">
-              ${optionsByTask.map(({ taskKey, meta, currentRef, chatDefaultRef, requiredCapabilities, availableModels }) => {
-                    const sameAsPrimary = taskKey === 'chatFallback'
-                        && currentRef
-                        && chatDefaultRef
-                        && currentRef.providerId === chatDefaultRef.providerId
-                        && currentRef.modelId === chatDefaultRef.modelId;
-                    const capabilityLabel = requiredCapabilities.length > 0
-                        ? requiredCapabilities.join('+')
-                        : meta.capability;
-                    const helperText = availableModels.length > 0
-                        ? `${availableModels.length} 个可选模型 · ${capabilityLabel}${sameAsPrimary ? ' · 当前与默认聊天模型相同，运行时会视为未配置回退' : ''}`
-                        : `暂无可用 ${capabilityLabel} 模型`;
-                    const description = `${meta.description} ${helperText}`;
-                    return `
-                  <article class="settings-row model-service-default-row">
-                    <div class="settings-row__main model-service-default-row__meta">
-                      <strong>${escapeHtml(meta.label)}</strong>
-                      <span>${escapeHtml(description)}</span>
-                    </div>
-                    <label class="settings-row__control model-service-default-row__control">
-                      <select data-model-service-default="${escapeHtml(taskKey)}" aria-label="${escapeHtml(meta.label)}" ${availableModels.length === 0 ? 'disabled' : ''}>
-                        <option value="">未设置</option>
-                        ${availableModels.map((item) => {
-                            const optionValue = `${item.ref.providerId}::${item.ref.modelId}`;
-                            const isSelected = currentRef
-                                && currentRef.providerId === item.ref.providerId
-                                && currentRef.modelId === item.ref.modelId;
-                            return `
-                              <option value="${escapeHtml(optionValue)}" ${isSelected ? 'selected' : ''}>
-                                ${escapeHtml(item.provider.name)} · ${escapeHtml(item.model.name)}
-                              </option>
-                            `;
-                        }).join('')}
-                      </select>
-                    </label>
-                  </article>
-              `;
-                }).join('')}
-            </div>
-        `;
+        const taskGroups = [
+            {
+                title: '核心对话与推理',
+                keys: ['chat', 'thinkingChat', 'chatFallback'],
+            },
+            {
+                title: '学习工具与辅助',
+                keys: ['studyTool', 'followUp', 'topicTitle', 'sourceGuide'],
+            },
+            {
+                title: '视觉与资料库检索',
+                keys: ['imageTranscription', 'embedding', 'rerank'],
+            },
+        ];
+
+        const renderRow = (entry) => {
+            if (!entry) return '';
+            const { taskKey, meta, currentRef, chatDefaultRef, requiredCapabilities, availableModels } = entry;
+            const sameAsPrimary = taskKey === 'chatFallback'
+                && currentRef
+                && chatDefaultRef
+                && currentRef.providerId === chatDefaultRef.providerId
+                && currentRef.modelId === chatDefaultRef.modelId;
+            const capabilityLabel = requiredCapabilities.length > 0
+                ? requiredCapabilities.join('+')
+                : meta.capability;
+            const helperText = availableModels.length > 0
+                ? `${availableModels.length} 个可选 · ${capabilityLabel}${sameAsPrimary ? ' · 当前与默认聊天模型相同，运行时会视为未配置回退' : ''}`
+                : `暂无可用 ${capabilityLabel} 模型`;
+            const description = `${meta.description}（${helperText}）`;
+            return `
+              <article class="dsh-settings-row settings-row model-service-default-row">
+                <div class="dsh-settings-row__main settings-row__main model-service-default-row__meta">
+                  <strong>${escapeHtml(meta.label)}</strong>
+                  <span>${escapeHtml(description)}</span>
+                </div>
+                <label class="settings-row__control model-service-default-row__control">
+                  <select class="dsh-settings-select" data-model-service-default="${escapeHtml(taskKey)}" aria-label="${escapeHtml(meta.label)}" ${availableModels.length === 0 ? 'disabled' : ''}>
+                    <option value="">未设置</option>
+                    ${availableModels.map((item) => {
+                        const optionValue = `${item.ref.providerId}::${item.ref.modelId}`;
+                        const isSelected = currentRef
+                            && currentRef.providerId === item.ref.providerId
+                            && currentRef.modelId === item.ref.modelId;
+                        return `
+                          <option value="${escapeHtml(optionValue)}" ${isSelected ? 'selected' : ''}>
+                            ${escapeHtml(item.provider.name)} · ${escapeHtml(item.model.name)}
+                          </option>
+                        `;
+                    }).join('')}
+                  </select>
+                </label>
+              </article>
+            `;
+        };
+
+        el.modelServiceDefaultSelectors.innerHTML = taskGroups.map((group) => `
+            <section class="dsh-settings-block dsh-settings-block--compact">
+              <div class="dsh-settings-block__head">
+                <h4>${escapeHtml(group.title)}</h4>
+              </div>
+              <div class="dsh-settings-list settings-list model-service-default-list">
+                ${group.keys.map((key) => renderRow(optionsByKey[key])).join('')}
+              </div>
+            </section>
+        `).join('');
     }
 
     function renderModelServiceWorkbench() {
@@ -3007,9 +3095,32 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         });
     }
 
-    function applyTheme(_theme) {
-        documentObj.body.classList.remove('dark-theme');
-        documentObj.body.classList.add('light-theme');
+    function syncThemeToggleButton(isDark) {
+        if (!el.themeToggleBtn) return;
+        el.themeToggleBtn.title = isDark ? '切换为浅色主题' : '切换为深色主题';
+        el.themeToggleBtn.setAttribute('aria-label', isDark ? '切换为浅色主题' : '切换为深色主题');
+        el.themeToggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        const iconSpan = el.themeToggleBtn.querySelector('.material-symbols-outlined');
+        if (iconSpan) {
+            iconSpan.textContent = isDark ? 'light_mode' : 'dark_mode';
+            delete iconSpan.dataset.lucideRendered;
+            delete iconSpan.dataset.lucideOriginalIcon;
+        }
+        windowObj?.unistudyLucideIcons?.render?.(el.themeToggleBtn);
+    }
+
+    function applyTheme(theme) {
+        let resolvedDark = false;
+        if (theme === 'dark') {
+            resolvedDark = true;
+        } else if (theme === 'light') {
+            resolvedDark = false;
+        } else if (theme === 'system') {
+            resolvedDark = Boolean(windowObj?.matchMedia?.('(prefers-color-scheme: dark)')?.matches);
+        }
+        documentObj.body.classList.toggle('dark-theme', resolvedDark);
+        documentObj.body.classList.toggle('light-theme', !resolvedDark);
+        syncThemeToggleButton(resolvedDark);
     }
 
     function setGlobalSettingsSaveStatus(message, tone = '') {
@@ -3028,6 +3139,16 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
     }
 
     function applyRendererSettings() {
+        const settings = getGlobalSettings() || {};
+        const readAloudEnabled = settings.enableReadAloud === true;
+        documentObj.body.dataset.enableReadAloud = readAloudEnabled ? 'true' : 'false';
+        if (!readAloudEnabled) {
+            try {
+                windowObj?.speechSynthesis?.cancel?.();
+            } catch (_err) {
+                // Non-blocking TTS cleanup
+            }
+        }
         documentObj.documentElement.style.setProperty('--unistudy-chat-max-width', '92%');
         documentObj.documentElement.style.setProperty('--unistudy-chat-font', '"Segoe UI", "PingFang SC", sans-serif');
         documentObj.documentElement.style.setProperty('--unistudy-code-font', '"UniStudy Code", "Cascadia Code", "Consolas", "Courier New", monospace');
@@ -3587,6 +3708,21 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         if (el.studyCityInput) el.studyCityInput.value = settings.studyProfile?.city || '';
         if (el.studyGradeInput) el.studyGradeInput.value = settings.studyProfile?.grade || '';
         if (el.studyLogEnabledInput) el.studyLogEnabledInput.checked = settings.studyLogPolicy?.enabled !== false;
+        if (el.memoryInjectionModeSelect) {
+            el.memoryInjectionModeSelect.value = settings.studyLogPolicy?.memoryInjectionMode === 'system' ? 'system' : 'thinking-tray';
+        }
+        if (el.enableCoreLearnerProfileInput) {
+            el.enableCoreLearnerProfileInput.checked = settings.studyLogPolicy?.enableCoreLearnerProfile !== false;
+        }
+        if (el.dreamConsolidationModeSelect) {
+            el.dreamConsolidationModeSelect.value = settings.studyLogPolicy?.dreamConsolidationMode === 'idle-auto' ? 'idle-auto' : 'manual';
+        }
+        if (el.enableLlmDreamSynthesisInput) {
+            el.enableLlmDreamSynthesisInput.checked = settings.studyLogPolicy?.enableLlmDreamSynthesis === true;
+        }
+        if (el.enableOptionalSemanticBoostInput) {
+            el.enableOptionalSemanticBoostInput.checked = settings.studyLogPolicy?.enableOptionalSemanticBoost === true;
+        }
         if (el.promptVariablesInput) el.promptVariablesInput.value = JSON.stringify(settings.promptVariables || {}, null, 2);
         if (el.chatEndpoint) el.chatEndpoint.value = settings.chatEndpoint || '';
         if (el.chatApiKey) el.chatApiKey.value = settings.chatApiKey || '';
@@ -3603,6 +3739,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         }
         if (el.enableEmoticonPromptInput) {
             el.enableEmoticonPromptInput.checked = settings.enableEmoticonPrompt !== false;
+        }
+        if (el.enableReadAloudInput) {
+            el.enableReadAloudInput.checked = settings.enableReadAloud === true;
         }
         el.enableAgentBubbleTheme.checked = settings.enableAgentBubbleTheme === true;
         const storedBubbleThemePrompt = typeof settings.agentBubbleThemePrompt === 'string'
@@ -3699,7 +3838,8 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             setGlobalSettingsSaveStatus('自动保存暂停：自定义提示词变量需要是有效 JSON。', 'warning');
             return;
         }
-        const themeMode = documentObj.querySelector('input[name="themeMode"]:checked')?.value || 'system';
+        const checkedThemeMode = documentObj.querySelector('input[name="themeMode"]:checked')?.value;
+        const themeMode = checkedThemeMode || getGlobalSettings().currentThemeMode || 'system';
         const modelService = normalizeModelService(getGlobalSettings().modelService);
         const modelServiceMirror = buildModelServiceMirror(modelService, getGlobalSettings());
         const patch = {
@@ -3726,6 +3866,14 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                 maxToolRounds: 3,
                 memoryTopK: 4,
                 memoryFallbackTopK: 2,
+                memoryInjectionMode: el.memoryInjectionModeSelect?.value === 'system' ? 'system' : 'thinking-tray',
+                memoryTrayDepth: 1,
+                enableTrayCacheBreakpoint: false,
+                enableCoreLearnerProfile: el.enableCoreLearnerProfileInput?.checked !== false,
+                enableOptionalSemanticBoost: el.enableOptionalSemanticBoostInput?.checked === true,
+                enableOptionalRerank: false,
+                dreamConsolidationMode: el.dreamConsolidationModeSelect?.value === 'idle-auto' ? 'idle-auto' : 'manual',
+                enableLlmDreamSynthesis: el.enableLlmDreamSynthesisInput?.checked === true,
             },
             chatEndpoint: modelServiceMirror.chatEndpoint || '',
             chatApiKey: modelServiceMirror.chatApiKey || '',
@@ -3739,6 +3887,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             kbScoreThreshold: Number(el.kbScoreThreshold.value || 0.25),
             enableRenderingPrompt: el.enableRenderingPromptInput?.checked !== false,
             enableEmoticonPrompt: el.enableEmoticonPromptInput?.checked !== false,
+            enableReadAloud: el.enableReadAloudInput?.checked === true,
             enableAgentBubbleTheme: el.enableAgentBubbleTheme.checked,
             agentBubbleThemePrompt: getPromptTextareaRawValue(el.agentBubbleThemePrompt),
             renderingPrompt: getPromptTextareaRawValue(el.renderingPromptInput),
@@ -3824,11 +3973,52 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         }, delay);
     }
 
+    function switchModelsSubTab(tab = 'providers') {
+        const nextTab = tab === 'routing' ? 'routing' : 'providers';
+        const providersBtn = el.dshModelsTabProvidersBtn || documentObj.getElementById('dshModelsTabProvidersBtn');
+        const routingBtn = el.dshModelsTabRoutingBtn || documentObj.getElementById('dshModelsTabRoutingBtn');
+        const providersPane = el.dshModelsPaneProviders || documentObj.getElementById('dshModelsPaneProviders');
+        const routingPane = el.dshModelsPaneRouting || documentObj.getElementById('dshModelsPaneRouting');
+
+        if (providersBtn) {
+            const active = nextTab === 'providers';
+            providersBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+            providersBtn.dataset.active = active ? 'true' : 'false';
+        }
+        if (routingBtn) {
+            const active = nextTab === 'routing';
+            routingBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+            routingBtn.dataset.active = active ? 'true' : 'false';
+        }
+        providersPane?.classList.toggle('hidden', nextTab !== 'providers');
+        routingPane?.classList.toggle('hidden', nextTab !== 'routing');
+    }
+
     function switchSettingsModalSection(section) {
-        const normalizedSection = section === 'global' || section === 'agent' ? 'services' : section;
-        const nextSection = Object.prototype.hasOwnProperty.call(SETTINGS_MODAL_META, normalizedSection)
-            ? normalizedSection
-            : 'services';
+        let requestedSection = section === 'global' || section === 'agent' ? 'profile' : section;
+        let requestedModelsSubTab = null;
+        let disclosureToOpen = null;
+
+        // Route retired granular sections cleanly into the 5-tab DSH IA when unified DOM is active
+        if (requestedSection === 'default-model' && !el.settingsModalSectionDefaultModel) {
+            requestedSection = 'services';
+            requestedModelsSubTab = 'routing';
+        } else if (requestedSection === 'retrieval' && !el.settingsModalSectionRetrieval) {
+            requestedSection = 'ai-memory';
+        } else if (requestedSection === 'prompts' && !el.settingsModalSectionPrompts) {
+            requestedSection = 'ai-memory';
+            disclosureToOpen = 'dshPromptDisclosureBubble';
+        } else if (requestedSection === 'emoticons' && !el.settingsModalSectionEmoticons) {
+            requestedSection = 'ai-memory';
+            disclosureToOpen = 'dshPromptDisclosureEmoticon';
+        } else if (requestedSection === 'assist' && !el.settingsModalSectionAssist) {
+            requestedSection = 'ai-memory';
+            disclosureToOpen = 'dshPromptDisclosureAssist';
+        }
+
+        const nextSection = Object.prototype.hasOwnProperty.call(SETTINGS_MODAL_META, requestedSection)
+            ? requestedSection
+            : 'profile';
         patchSettingsSlice({
             settingsModalSection: nextSection,
         });
@@ -3849,6 +4039,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             ['ai-memory', el.settingsModalSectionAiMemory],
             ['assist', el.settingsModalSectionAssist],
             ['prompt-advanced', el.settingsModalSectionPromptAdvanced],
+            ['deskpet', el.settingsModalSectionDeskpet],
             ['updates', el.settingsModalSectionUpdates],
             ['knowledge-base', el.settingsModalSectionKnowledgeBase],
         ];
@@ -3857,6 +4048,16 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             node?.classList.toggle('hidden', !active);
             node?.classList.toggle('settings-modal__section--active', active);
         });
+
+        if (nextSection === 'services' && requestedModelsSubTab) {
+            switchModelsSubTab(requestedModelsSubTab);
+        }
+        if (disclosureToOpen) {
+            const disclosureEl = documentObj.getElementById(disclosureToOpen);
+            if (disclosureEl) {
+                disclosureEl.open = true;
+            }
+        }
 
         const meta = SETTINGS_MODAL_META[nextSection];
         if (el.settingsModalTitle) {
@@ -3867,12 +4068,15 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             el.settingsModalSubtitle.textContent = meta.subtitle;
         }
         const contentHero = el.settingsModalTitle?.closest('.settings-modal__content-hero');
-        contentHero?.classList.toggle('settings-modal__content-hero--hidden', nextSection === 'services');
+        contentHero?.classList.remove('settings-modal__content-hero--hidden');
         if (['services', 'default-model', 'profile', 'prompts', 'emoticons', 'ai-memory', 'prompt-advanced'].includes(nextSection)) {
             void refreshFinalSystemPromptPreview();
         }
         if (nextSection === 'updates') {
             void refreshAppUpdateInfo();
+        }
+        if (nextSection === 'deskpet') {
+            documentObj.dispatchEvent(new CustomEvent('unistudy:deskpet-settings-shown'));
         }
     }
 
@@ -3896,31 +4100,31 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             settingsModalTrigger = trigger;
         }
         settingsPageReturnView = detectCurrentWorkspaceView();
+
+        // Sync appearance radio state to the live theme preference before revealing modal
+        const currentThemeMode = getGlobalSettings().currentThemeMode
+            || (documentObj.body.classList.contains('dark-theme') ? 'dark' : 'light');
+        const activeThemeRadio = documentObj.querySelector(`input[name="themeMode"][value="${currentThemeMode}"]`);
+        if (activeThemeRadio) {
+            activeThemeRadio.checked = true;
+        }
+
         switchSettingsModalSection(section);
-        el.workspaceOverviewPage?.classList.add('hidden');
-        el.workspaceSubjectPage?.classList.add('hidden');
         el.settingsModal?.classList.remove('hidden');
         el.settingsModal?.classList.add('settings-page--open');
         el.settingsModal?.setAttribute('aria-hidden', 'false');
         documentObj.body.classList.add('settings-page-open');
-        documentObj.body.classList.add('workspace-view-settings');
-        documentObj.body.classList.remove('workspace-view-overview', 'workspace-view-subject');
     }
 
     function closeSettingsModal() {
+        if (el.settingsModal?.classList.contains('hidden')) {
+            return;
+        }
         el.settingsModal?.classList.add('hidden');
         el.settingsModal?.classList.remove('settings-page--open');
         el.settingsModal?.setAttribute('aria-hidden', 'true');
         documentObj.body.classList.remove('settings-page-open');
         documentObj.body.classList.remove('workspace-view-settings');
-        const returnToSubject = settingsPageReturnView === 'subject';
-        const returnToManualNotes = settingsPageReturnView === 'manual-notes';
-        el.workspaceOverviewPage?.classList.toggle('hidden', returnToSubject || returnToManualNotes);
-        el.workspaceSubjectPage?.classList.toggle('hidden', !returnToSubject);
-        el.manualNotesLibraryPage?.classList.toggle('hidden', !returnToManualNotes);
-        documentObj.body.classList.toggle('workspace-view-overview', !returnToSubject && !returnToManualNotes);
-        documentObj.body.classList.toggle('workspace-view-subject', returnToSubject);
-        documentObj.body.classList.toggle('workspace-view-manual-notes', returnToManualNotes);
         if (isElementNode(settingsModalTrigger) && documentObj.body.contains(settingsModalTrigger)) {
             settingsModalTrigger.focus();
         }
@@ -4253,6 +4457,11 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                 switchSettingsModalSection(button.dataset.settingsSectionButton || 'global');
             });
         });
+        documentObj.querySelectorAll('[data-models-subtab]').forEach((tabBtn) => {
+            tabBtn.addEventListener('click', () => {
+                switchModelsSubTab(tabBtn.dataset.modelsSubtab || 'providers');
+            });
+        });
         el.saveGlobalSettingsBtn?.addEventListener('click', () => {
             void saveGlobalSettings();
         });
@@ -4291,14 +4500,32 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                     closeAgentEmojiPicker();
                     return;
                 }
-                closeSubjectSettingsPanel();
+                if (modelServiceUiState.popup) {
+                    setModelServicePopup(null);
+                    return;
+                }
+                if (!el.subjectSettingsPanel?.classList.contains('hidden')) {
+                    closeSubjectSettingsPanel();
+                    return;
+                }
+                if (!el.settingsModal?.classList.contains('hidden')) {
+                    closeSettingsModal();
+                }
             }
         });
 
         documentObj.querySelectorAll('input[name="themeMode"]').forEach((input) => {
             input.addEventListener('change', () => {
                 if (input.checked) {
-                    chatAPI.setThemeMode(input.value);
+                    const nextMode = input.value;
+                    if (nextMode === 'light' || nextMode === 'dark') {
+                        applyTheme(nextMode);
+                    } else {
+                        const prefersDark = Boolean(windowObj?.matchMedia?.('(prefers-color-scheme: dark)')?.matches);
+                        applyTheme(prefersDark ? 'dark' : 'light');
+                    }
+                    patchGlobalSettings({ currentThemeMode: nextMode });
+                    chatAPI.setThemeMode?.(nextMode);
                     scheduleGlobalSettingsSave(0);
                 }
             });
@@ -4762,6 +4989,17 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             void refreshFinalSystemPromptPreview();
             scheduleGlobalSettingsSave();
         });
+        [
+            el.memoryInjectionModeSelect,
+            el.enableCoreLearnerProfileInput,
+            el.dreamConsolidationModeSelect,
+            el.enableLlmDreamSynthesisInput,
+            el.enableOptionalSemanticBoostInput,
+        ].forEach((control) => {
+            control?.addEventListener('change', () => {
+                scheduleGlobalSettingsSave();
+            });
+        });
         el.enableRenderingPromptInput?.addEventListener('change', () => {
             syncPromptInjectionState();
             void refreshFinalSystemPromptPreview();
@@ -4770,6 +5008,18 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         el.enableEmoticonPromptInput?.addEventListener('change', () => {
             syncPromptInjectionState();
             void refreshFinalSystemPromptPreview();
+            scheduleGlobalSettingsSave();
+        });
+        el.enableReadAloudInput?.addEventListener('change', () => {
+            const enabled = el.enableReadAloudInput.checked === true;
+            documentObj.body.dataset.enableReadAloud = enabled ? 'true' : 'false';
+            if (!enabled) {
+                try {
+                    windowObj?.speechSynthesis?.cancel?.();
+                } catch (_err) {
+                    // Non-blocking TTS cleanup
+                }
+            }
             scheduleGlobalSettingsSave();
         });
         el.enableTopicTitleGenerationInput?.addEventListener('change', () => {
@@ -4901,7 +5151,15 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         });
 
         el.themeToggleBtn?.addEventListener('click', () => {
-            applyTheme('light');
+            const nextTheme = documentObj.body.classList.contains('dark-theme') ? 'light' : 'dark';
+            applyTheme(nextTheme);
+            patchGlobalSettings({ currentThemeMode: nextTheme });
+            chatAPI.setThemeMode?.(nextTheme);
+            const themeRadio = documentObj.querySelector(`input[name="themeMode"][value="${nextTheme}"]`);
+            if (themeRadio) {
+                themeRadio.checked = true;
+            }
+            scheduleGlobalSettingsSave(0);
         });
     }
 

@@ -132,4 +132,41 @@ test('package scripts expose renderer logic and dom checks under renderer-specif
         packageJson.scripts['test:renderer:dom'],
         'vitest run --environment jsdom tests/renderer/safe-html.test.js',
     );
+    assert.equal(packageJson.scripts['verify:preloads'], 'node scripts/ensure-preloads.js');
+    assert.equal(packageJson.scripts['verify:ui'], 'node scripts/verify-ui.js');
+});
+
+test('P4/P5 modular decomposition, WebGL disposal, legacy CSS retirement, and DSH tokens guardrails hold', async () => {
+    const learningSource = await readRepoFile('src/modules/renderer/app/dshLearning/dshLearningController.js');
+    assert.match(learningSource, /from '\.\/dshLearningConstants\.js'/);
+    assert.match(learningSource, /from '\.\/labs\/coneThreeLab\.js'/);
+    assert.match(learningSource, /from '\.\/labs\/stemInteractiveLabs\.js'/);
+    assert.match(learningSource, /from '\.\/inspectorModalView\.js'/);
+
+    const coneLabSource = await readRepoFile('src/modules/renderer/app/dshLearning/labs/coneThreeLab.js');
+    assert.match(coneLabSource, /geometry\.dispose/);
+    assert.match(coneLabSource, /material\.dispose/);
+    assert.match(coneLabSource, /renderer\.forceContextLoss\?\.\(\)/);
+    assert.match(coneLabSource, /renderer\.dispose\(\)/);
+
+    const messageRendererSource = await readRepoFile('src/modules/renderer/messageRenderer.js');
+    const streamManagerSource = await readRepoFile('src/modules/renderer/streamManager.js');
+    assert.match(messageRendererSource, /from '\.\/dshMessageBlocks\.js'/);
+    assert.match(streamManagerSource, /from '\.\/dshMessageBlocks\.js'/);
+    assert.match(streamManagerSource, /dataset\.renderedSig/);
+
+    const textViewerHtml = await readRepoFile('src/modules/renderer/text-viewer.html');
+    assert.doesNotMatch(textViewerHtml, /renderer\/style\.css/);
+    assert.match(textViewerHtml, /renderer\/styles\/tokens\.css/);
+    await assert.rejects(
+        () => fs.access(path.resolve(__dirname, '../src/renderer/style.css')),
+        /ENOENT/,
+    );
+
+    const tokensCss = await readRepoFile('src/renderer/styles/tokens.css');
+    assert.match(tokensCss, /--dsh-bg-surface:/);
+    assert.match(tokensCss, /body\.dark-theme[\s\S]*--dsh-bg-surface:/);
+
+    await fs.access(path.resolve(__dirname, '../scripts/ensure-preloads.js'));
+    await fs.access(path.resolve(__dirname, '../scripts/verify-ui.js'));
 });

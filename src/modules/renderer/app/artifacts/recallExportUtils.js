@@ -1,0 +1,178 @@
+/**
+ * Active Recall Mastery Utilities (NotebookLM 2026 Parity).
+ * - Missed-Only Retest queue helpers for Quizzes & Flashcards
+ * - RFC-4180 UTF-8 BOM Anki / RemNote CSV flashcard exporter
+ */
+
+export function escapeCsvCell(value = '') {
+    const clean = String(value ?? '')
+        .replace(/\r?\n/g, ' ')
+        .trim();
+    if (/[",]/.test(clean)) {
+        return `"${clean.replace(/"/g, '""')}"`;
+    }
+    return clean;
+}
+
+export function flashcardsToAnkiCsv(cards = [], deckTitle = 'UniStudy') {
+    const tag = String(deckTitle || 'UniStudy')
+        .replace(/[^\w\u4e00-\u9fa5-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 32) || 'UniStudy';
+    const header = 'Front,Back,Tags';
+    const rows = (Array.isArray(cards) ? cards : [])
+        .filter((c) => c && (c.front || c.question))
+        .map((c) => [
+            escapeCsvCell(c.front || c.question || ''),
+            escapeCsvCell(c.back || c.answer || ''),
+            escapeCsvCell(tag),
+        ].join(','));
+    return `\uFEFF${[header, ...rows].join('\r\n')}`;
+}
+
+export function getMissedQuizIndices(quizItems = [], answersMap = {}) {
+    const items = Array.isArray(quizItems) ? quizItems : [];
+    const missed = [];
+    items.forEach((item, idx) => {
+        const picked = answersMap?.[idx];
+        if (picked && picked !== item?.correctOptionId) {
+            missed.push(idx);
+        }
+    });
+    return missed;
+}
+
+export function getMissedFlashcardIndices(cards = [], knownSet = new Set(), missedSet = new Set()) {
+    const list = Array.isArray(cards) ? cards : [];
+    const missed = [];
+    list.forEach((_card, idx) => {
+        if (missedSet?.has?.(idx) && !knownSet?.has?.(idx)) {
+            missed.push(idx);
+        }
+    });
+    return missed;
+}
+
+export function getMasteryTier(mastery = 0) {
+    const value = Number(mastery);
+    if (!Number.isFinite(value) || value < 0.5) return 'weak';
+    if (value < 0.75) return 'growing';
+    return 'mastered';
+}
+
+export function countFsrsMasteryTiers(concepts = []) {
+    const list = Array.isArray(concepts) ? concepts.filter(Boolean) : [];
+    const counts = {
+        all: list.length,
+        weak: 0,
+        growing: 0,
+        mastered: 0,
+    };
+    list.forEach((node) => {
+        counts[getMasteryTier(node.mastery)] += 1;
+    });
+    return counts;
+}
+
+export function filterFsrsMasteryNodes(concepts = [], { tier = 'all', query = '' } = {}) {
+    const list = Array.isArray(concepts) ? concepts.filter(Boolean) : [];
+    const normalizedTier = String(tier || 'all').trim().toLowerCase();
+    const tokens = String(query || '')
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    return list.filter((node) => {
+        if (normalizedTier !== 'all' && getMasteryTier(node.mastery) !== normalizedTier) {
+            return false;
+        }
+        if (tokens.length === 0) return true;
+        const haystack = [node.label || '', node.subject || '', node.id || ''].join(' ').toLowerCase();
+        return tokens.every((token) => haystack.includes(token));
+    });
+}
+
+export function buildFsrsMasteryReportMarkdown(dashboard = {}, { exportedAt = Date.now() } = {}) {
+    const summary = dashboard?.summary || {};
+    const concepts = Array.isArray(dashboard?.concepts) ? dashboard.concepts : [];
+    const dueCards = Array.isArray(dashboard?.dueCards) ? dashboard.dueCards : [];
+    const allCards = Array.isArray(dashboard?.allCards) && dashboard.allCards.length > 0
+        ? dashboard.allCards
+        : dueCards;
+    const stamp = new Date(exportedAt).toISOString().slice(0, 16).replace('T', ' ');
+    const avgPct = Math.round((Number(summary.avgRetrievability || 0)) * 100);
+    const counts = countFsrsMasteryTiers(concepts);
+
+    const lines = [
+        '# UniStudy FSRS-4.5 知识点掌握度报告',
+        `> 导出时间：${stamp} · 连续打卡 ${dashboard?.streakDays || 1} 天 · ${dashboard?.xp || 0} XP`,
+        '',
+        '## 核心学习指标',
+        '',
+        '| 指标 | 当前数值 |',
+        '| --- | --- |',
+        `| 待复习卡片 | ${summary.dueCount ?? dueCards.length} 张 |`,
+        `| 平均记住率 | ${avgPct}% |`,
+        `| 平均记忆稳定度 | ${summary.avgStability ?? 0} 天 |`,
+        `| 知识点分布 | 共 ${counts.all} 项（已稳固 ${counts.mastered} · 巩固中 ${counts.growing} · 薄弱预警 ${counts.weak}） |`,
+        '',
+    ];
+
+    const weakNodes = filterFsrsMasteryNodes(concepts, { tier: 'weak' })
+        .sort((a, b) => Number(a.mastery || 0) - Number(b.mastery || 0));
+    if (weakNodes.length > 0) {
+        lines.push('## 薄弱考点预警（掌握度 < 50%）', '');
+        weakNodes.forEach((node) => {
+            lines.push(`- **${node.label || node.id}**（${node.subject || '综合'}）：当前掌握度 **${Math.round(Number(node.mastery || 0) * 100)}%**`);
+        });
+        lines.push('');
+    }
+
+    if (concepts.length > 0) {
+        lines.push('## 知识点掌握明细', '', '| 知识点 | 学科 | 掌握度 | 状态 |', '| --- | --- | --- | --- |');
+        const tierLabel = { weak: '薄弱预警', growing: '巩固中', mastered: '已稳固' };
+        [...concepts]
+            .sort((a, b) => Number(a.mastery || 0) - Number(b.mastery || 0))
+            .forEach((node) => {
+                const pct = Math.round(Number(node.mastery || 0) * 100);
+                const tier = tierLabel[getMasteryTier(node.mastery)];
+                lines.push(`| ${String(node.label || node.id || '').replace(/\|/g, '\\|')} | ${String(node.subject || '综合').replace(/\|/g, '\\|')} | ${pct}% | ${tier} |`);
+            });
+        lines.push('');
+    }
+
+    if (allCards.length > 0) {
+        lines.push(`## FSRS 复习卡片清单（共 ${allCards.length} 张）`, '');
+        allCards.forEach((card, idx) => {
+            const pct = Math.round(Number(card.retrievability || 0) * 100);
+            lines.push(`### ${idx + 1}. [${card.subject || '综合'}] ${String(card.front || '').replace(/\r?\n/g, ' ')}`);
+            lines.push(`- **当前记住率**：${pct}% · 来源：${card.sourceCitation || '学习资料'}`);
+            if (card.back) {
+                lines.push(`- **解析**：${String(card.back).replace(/\r?\n/g, ' ')}`);
+            }
+            lines.push('');
+        });
+    }
+
+    return lines.join('\n').trimEnd() + '\n';
+}
+
+export function triggerTextFileDownload(filename, content, documentObj = document, windowObj = window, mimeType = 'text/csv;charset=utf-8;') {
+    try {
+        const blob = new Blob([content], { type: mimeType });
+        const url = windowObj?.URL?.createObjectURL?.(blob);
+        if (!url || !documentObj?.body) return false;
+        const link = documentObj.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.style.display = 'none';
+        documentObj.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => windowObj?.URL?.revokeObjectURL?.(url), 1500);
+        return true;
+    } catch (_err) {
+        return false;
+    }
+}

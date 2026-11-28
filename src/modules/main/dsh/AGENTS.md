@@ -1,0 +1,45 @@
+# src/modules/main/dsh 模块知识库（DeepSeek Harness 运行时与学习插件生态）
+
+## 概览
+
+`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、29 个内置插件与 14 个工具、FSRS-4.5 间隔重复遗忘曲线引擎、互动学习题卡（Quest）Schema 校验、TagMemo 标签关联波检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
+
+外部运行时包位于 `vendor/dsh-runtime/`（由 `npm run sync:dsh` 同步），本目录源码保持零 Electron 依赖。
+
+## 快速定位
+
+| 文件 | 职责 | 关键导出 |
+|------|------|----------|
+| `src/modules/main/dsh/bridge.js` | 主进程 CommonJS 门面：延迟 `import('./runtime.mjs')`、会话轮次调度、中断与优雅销毁 | `initialize`, `isReady`, `getRuntime`, `ensureReady`, `runChatTurn`, `abortTurn`, `dispose`, `resolveDefaultSessionsDir` |
+| `src/modules/main/dsh/runtime.mjs` | Cordis 运行时主控：加载插件、注册工具、会话状态/目标/计划模式、分叉与 JSONL 轨迹导出 | `createUnistudyDshRuntime`, `buildTopicSessionId` |
+| `src/modules/main/dsh/dshPackages.mjs` | 定位并按需动态加载 `vendor/dsh-runtime/` 中的捆绑包与缓存管理 | `resolveBundledDshRuntimePath`, `resolveDshRoot`, `isDshAvailable`, `loadDshPackages`, `clearDshPackageCache` |
+| `src/modules/main/dsh/unistudyLlmAdapter.mjs` | 把 DSH 的模型调用桥接到 UniStudy `modelService`/`chatClient`，并接入 `memoryThinkingTray` 记忆槽 | `createUnistudyLlmAdapter` |
+| `src/modules/main/dsh/fsrsEngine.mjs` | FSRS-4.5 记忆稳定性/难度/可提取率计算与复习卡片调度 | `RATINGS`, `RATING_LABELS`, `FSRS_FACTOR`, `FSRS_DECAY` 等 |
+| `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt` |
+| `src/modules/main/dsh/tagMemoWave.mjs` | 中文分词、BM25 与标签共现波扩散算法（供记忆与 FSRS 标签共振复用） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
+| `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
+| `src/modules/main/dsh/plugins/vcpEcosystemPlugins.mjs` | VCP 兼容生态插件（统一走 `cognitiveRecallEngine` 的 `vcp_memo_recall`、VCP 工具桥、视觉表现提示等） | `vcpTagMemoWavePlugin`, `vcpToolboxBridgePlugin`, `vcpVisualSynesthesiaPlugin`, `UPSTREAM_VCP_MARKETPLACE_CATALOG` |
+
+## 核心契约
+
+- **CJS / ESM 边界**：仅 `bridge.js` 为 CommonJS，供 `src/main/main.js`、`chatHandlers.js`、`dshHandlers.js` 同步 `require`；其余 8 个 `.mjs` 文件严格使用 ESM 语法。
+- **共享 `studyServices`**：`runtime.mjs` 接收 `main.js` 注入的 `studyServices`，并在初始化后把 FSRS 卡片读取器注入 `studyServices.setFsrsProvider(...)`，打通 FSRS 与主动记忆检索/课后整理的双向耦合。
+- **工具目录同步**：`studyDomainPlugins.mjs` 暴露的 `study_topic_memo`、`study_profile_patch` 等工具参数与返回值契约需与 `src/modules/main/study/` 保持一致。
+
+## 约定与不变量
+
+- 全目录严禁 `require('electron')` 或 `import 'electron'`。
+- `dshPackages.mjs` 必须支持打包后 `asarUnpack` 路径下的 `vendor/dsh-runtime/` 解析（参考 `package.json` `build.asarUnpack`）。
+- 外部 `vendor/dsh-runtime/` 如需升级，只能通过 `npm run sync:dsh` 同步，不要在业务代码中硬编码开发机绝对路径。
+
+## 反模式
+
+- 不要在主进程其他 CommonJS 文件里直接 `require('./runtime.mjs')` 或绕过 `bridge.js`。
+- 不要在 `vcpEcosystemPlugins.mjs` 中重新维护第二套独立记忆打分引擎，应复用 `study/cognitiveRecallEngine.js`。
+- 不要绕过 `questSchema.mjs` 的结构校验直接把模型原始 JSON 下发给渲染层题卡组件。
+
+## 验证
+
+```bash
+node --test tests/dsh-runtime.test.js tests/cognitive-memory-v2.test.js
+```

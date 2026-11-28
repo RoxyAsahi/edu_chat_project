@@ -1,0 +1,1669 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+    CARD_STATES,
+    createFSRSCard,
+    getCardRetrievability,
+    scheduleReview,
+    previewAllRatings,
+    rankCognitiveMemories,
+} from '../fsrsEngine.mjs';
+import {
+    CARD_TYPES,
+    parseAndValidateQuest,
+    buildQuestCompilerPrompt,
+    pickBuiltinQuestForTopic,
+    buildSeededFSRSCards,
+    BUILTIN_TOPIC_QUESTS,
+} from '../questSchema.mjs';
+import {
+    buildBm25Index,
+    evaluateIdfContentGate,
+    scoreBm25,
+    buildTagCooccurrenceGraph,
+    propagateTagMemoWave,
+    computeItemWaveEnergy,
+} from '../tagMemoWave.mjs';
+import { buildTagsForFsrsCard } from './vcpEcosystemPlugins.mjs';
+
+const UNICO_EMOTION_STICKERS = {
+    cheer: '你真棒.jpg',
+    celebrate: '眼睛一亮_懂了.jpg',
+    think: '我在想.jpg',
+    encourage: '差一点_可惜.jpg',
+    surprised: '这题有坑.jpg',
+    proud: '完成啦.jpg',
+    calm: '开始吧.jpg',
+};
+
+function makeTopicKey(agentId = 'default', topicId = 'default') {
+    return `${String(agentId || 'default').trim()}::${String(topicId || 'default').trim()}`;
+}
+
+function defaultConceptNodes() {
+    return [
+        { id: 'c_cone_ratio', label: '等底等高 1/3 关系', subject: '数学', mastery: 0.78, attempts: 3, correct: 3, edges: ['c_cone_radius_sq', 'c_cone_formula'] },
+        { id: 'c_cone_radius_sq', label: '半径平方缩放律 (r²)', subject: '数学', mastery: 0.54, attempts: 4, correct: 2, edges: ['c_cone_diameter_trap'] },
+        { id: 'c_cone_diameter_trap', label: '直径与半径转换防坑', subject: '数学', mastery: 0.42, attempts: 3, correct: 1, edges: [] },
+        { id: 'c_cone_formula', label: '圆锥体积公式逆推', subject: '数学', mastery: 0.66, attempts: 2, correct: 1, edges: [] },
+        { id: 'c_cn_luo', label: '“落”字化虚为实赏析', subject: '语文', mastery: 0.62, attempts: 2, correct: 1, edges: ['c_cn_redup'] },
+        { id: 'c_cn_redup', label: '《迢迢牵牛星》叠词炼字', subject: '语文', mastery: 0.76, attempts: 3, correct: 2, edges: [] },
+        { id: 'c_en_did_base', label: 'did + 动词原形规则', subject: '英语', mastery: 0.55, attempts: 3, correct: 2, edges: ['c_en_irreg'] },
+        { id: 'c_en_irreg', label: '不规则动词过去式', subject: '英语', mastery: 0.68, attempts: 3, correct: 2, edges: [] },
+        { id: 'c_phy_lens_real', label: '凸透镜实像缩放规律', subject: '物理', mastery: 0.61, attempts: 2, correct: 1, edges: ['c_phy_lens_virtual'] },
+        { id: 'c_phy_lens_virtual', label: '虚实像分界与光屏判据', subject: '物理', mastery: 0.48, attempts: 2, correct: 1, edges: [] },
+        { id: 'c_elem_chicken_rabbit', label: '鸡兔同笼假设法模型', subject: '小学数学', mastery: 0.64, attempts: 2, correct: 1, edges: [] },
+        { id: 'c_high_deriv_extremum', label: '导数变号与极值判定', subject: '高中数学', mastery: 0.45, attempts: 2, correct: 1, edges: [] },
+    ];
+}
+
+function buildDefaultLearningState() {
+    const now = Date.now();
+    return {
+        version: 2,
+        updatedAt: now,
+        streakDays: 4,
+        xp: 280,
+        combo: 0,
+        cards: buildSeededFSRSCards(now),
+        concepts: defaultConceptNodes(),
+        questProgress: {},
+        telemetryLog: [
+            {
+                id: 'evt-seed-1',
+                ts: now - 3600000,
+                type: 'runtime.boot',
+                summary: 'UniStudy 2.0 DeepSeek Harness (dsh) 认知引擎已启动',
+                payload: { runtime: 'dsh-cordis', fsrsVersion: '4.5' },
+            },
+        ],
+    };
+}
+
+function computeSemanticSimilarity(query = '', text = '') {
+    const q = String(query || '').toLowerCase().trim();
+    const target = String(text || '').toLowerCase();
+    if (!q || !target) return 0.25;
+    const tokens = q.split(/[\s,，。！？、;；]+/).filter(Boolean);
+    if (tokens.length === 0) return 0.25;
+    let hits = 0;
+    for (const tok of tokens) {
+        if (target.includes(tok)) {
+            hits += 1;
+        } else {
+            // Partial CJK bigram overlap for natural Chinese queries
+            const chars = [...tok].filter((ch) => /[\u4e00-\u9fa5a-z0-9]/i.test(ch));
+            if (chars.length >= 2) {
+                let charMatches = 0;
+                for (const ch of chars) {
+                    if (target.includes(ch)) charMatches += 1;
+                }
+                hits += (charMatches / chars.length) * 0.65;
+            }
+        }
+    }
+    return Math.min(1, Number((0.12 + (hits / tokens.length) * 0.88).toFixed(4)));
+}
+
+function summarizeDeck(cards = [], nowMs = Date.now()) {
+    const list = Array.isArray(cards) ? cards : [];
+    const totalCards = list.length;
+    if (totalCards === 0) {
+        return { totalCards: 0, dueCount: 0, avgRetrievability: 1, avgStability: 0, masteredCount: 0 };
+    }
+    let dueCount = 0;
+    let retSum = 0;
+    let stabSum = 0;
+    let masteredCount = 0;
+    for (const c of list) {
+        if (Number(c.dueAt || 0) <= nowMs) dueCount += 1;
+        const r = c.state === CARD_STATES.NEW ? 0.5 : getCardRetrievability(c, nowMs);
+        retSum += r;
+        stabSum += Number(c.stability || 0);
+        if (Number(c.stability || 0) >= 5 && r >= 0.85) masteredCount += 1;
+    }
+    return {
+        totalCards,
+        dueCount,
+        avgRetrievability: Number((retSum / totalCards).toFixed(3)),
+        avgStability: Number((stabSum / totalCards).toFixed(2)),
+        masteredCount,
+    };
+}
+
+async function readJsonSafe(filePath, fallback) {
+    try {
+        const raw = await fs.readFile(filePath, 'utf8');
+        return JSON.parse(raw);
+    } catch (_error) {
+        return typeof fallback === 'function' ? fallback() : fallback;
+    }
+}
+
+const atomicWriteChains = new Map();
+let atomicWriteNonce = 0;
+
+async function writeJsonAtomic(filePath, data) {
+    const prevChain = atomicWriteChains.get(filePath) || Promise.resolve();
+    const nextWrite = prevChain
+        .catch(() => {})
+        .then(async () => {
+            await fs.mkdir(path.dirname(filePath), { recursive: true });
+            const payload = JSON.stringify(data, null, 2);
+            atomicWriteNonce += 1;
+            const tempPath = `${filePath}.${process.pid}.${Date.now()}.${atomicWriteNonce}.tmp`;
+            await fs.writeFile(tempPath, payload, 'utf8');
+            for (let attempt = 0; attempt < 5; attempt++) {
+                try {
+                    await fs.rename(tempPath, filePath);
+                    return;
+                } catch (error) {
+                    if ((error?.code === 'EPERM' || error?.code === 'EBUSY') && attempt < 4) {
+                        await new Promise((resolve) => setTimeout(resolve, 15 * (attempt + 1)));
+                        continue;
+                    }
+                    try {
+                        await fs.writeFile(filePath, payload, 'utf8');
+                        await fs.unlink(tempPath).catch(() => {});
+                        return;
+                    } catch (_fallbackError) {
+                        await fs.unlink(tempPath).catch(() => {});
+                        throw error;
+                    }
+                }
+            }
+        });
+    atomicWriteChains.set(filePath, nextWrite);
+    try {
+        await nextWrite;
+    } finally {
+        if (atomicWriteChains.get(filePath) === nextWrite) {
+            atomicWriteChains.delete(filePath);
+        }
+    }
+}
+
+function formatSourceCitation(sourceRef) {
+    if (!sourceRef) return '当前学习资料';
+    if (typeof sourceRef === 'string') return sourceRef;
+    const name = sourceRef.docName || sourceRef.documentName || '学习资料';
+    const loc = sourceRef.location ? ` · ${sourceRef.location}` : '';
+    return `${name}${loc}`;
+}
+
+/**
+ * Cordis Plugin 1: UniStudy Knowledge Base Grounding Plugin (NotebookLM-style)
+ */
+export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
+    const { dsh, knowledgeBase, getActiveTopicContext } = config;
+    const { defineTool } = dsh;
+
+    ctx.tools.register(defineTool({
+        name: 'unistudy_kb_search',
+        description: '检索当前学习话题绑定的课本/PDF/笔记知识库，返回带页码与来源标题的原始片段用于循证讲解。',
+        parameters: {
+            query: { type: 'string', required: true, description: '要检索的知识点或问题关键词' },
+            topK: { type: 'integer', description: '返回片段数量，默认 4' },
+        },
+        output: {
+            schema: {
+                type: 'object',
+                properties: {
+                    hits: { type: 'array' },
+                    sourceCount: { type: 'integer', required: true },
+                },
+                additionalProperties: true,
+            },
+            render: (_args, value) => {
+                if (!value.hits || value.hits.length === 0) {
+                    return [{ type: 'text', text: '当前知识库未检索到直接匹配的原文片段。' }];
+                }
+                const lines = value.hits.map((hit, idx) => (
+                    `[来源${idx + 1}] 《${hit.documentName || '学习资料'}》${hit.page ? ` 第${hit.page}页` : ''}：${hit.snippet}`
+                ));
+                return [{ type: 'text', text: lines.join('\n') }];
+            },
+        },
+        isConcurrencySafe: () => true,
+        async execute(args) {
+            const topicCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            const kbId = topicCtx?.knowledgeBaseId || '';
+            const selectedDocumentIds = Array.isArray(topicCtx?.selectedKnowledgeBaseDocumentIds)
+                ? topicCtx.selectedKnowledgeBaseDocumentIds
+                : undefined;
+
+            if (!knowledgeBase || !kbId) {
+                return { hits: [], sourceCount: 0, note: '当前话题尚未绑定外部知识库资料。' };
+            }
+
+            try {
+                const result = await knowledgeBase.retrieveKnowledgeBaseContext({
+                    kbId,
+                    query: args.query,
+                    topK: Math.min(8, Math.max(1, Number(args.topK || 4))),
+                    selectedDocumentIds,
+                });
+                const rawChunks = Array.isArray(result?.chunks)
+                    ? result.chunks
+                    : (Array.isArray(result?.results) ? result.results : []);
+                const hits = rawChunks.slice(0, 6).map((item) => ({
+                    documentId: item.documentId || item.docId || '',
+                    documentName: item.documentName || item.sourceTitle || item.title || '学习资料',
+                    page: item.pageNumber || item.page || null,
+                    score: Number(item.score || 0),
+                    snippet: String(item.content || item.text || '').slice(0, 420),
+                }));
+                return { hits, sourceCount: hits.length };
+            } catch (error) {
+                return { hits: [], sourceCount: 0, error: error.message };
+            }
+        },
+    }));
+
+    ctx.systemPrompt.section({
+        name: 'unistudy:grounding-policy',
+        order: 2100,
+        interpolate: false,
+        text: [
+            '【UniStudy 循证伴学规则】',
+            '1. 当回答涉及教材定义、公式推导或诗词赏析时，可优先调用 unistudy_kb_search 获取原始资料并标注 [来源]。',
+            '2. 辅导处于闯关/练习模式的学生时，遵循三阶苏格拉底脚手架：先启发思路，再给结构提示，绝不直接替学生一键交卷。',
+            '3. 当学生暴露出典型错因或完成关键概念突破时，可调用 unistudy_daily_note 记录到 AI 主动记忆墙。',
+        ].join('\n'),
+    });
+}
+unistudyKnowledgeBasePlugin.inject = ['tools', 'systemPrompt'];
+
+/**
+ * Cordis Plugin 2: UniStudy Memory, FSRS-4.5 & Session Projection Plugin
+ */
+export function unistudyMemoryPlugin(ctx, config = {}) {
+    const { dsh, dataRoot, studyServices, getActiveTopicContext = null } = config;
+    const { defineTool, zod } = dsh;
+
+    const stateDir = path.join(dataRoot, 'DshLearningState');
+    const stateFile = path.join(stateDir, 'learning-state.json');
+
+    let state = null;
+    let loadPromise = null;
+
+    async function ensureLoaded() {
+        if (state) return state;
+        if (!loadPromise) {
+            loadPromise = (async () => {
+                const loaded = await readJsonSafe(stateFile, buildDefaultLearningState);
+                if (!loaded || !Array.isArray(loaded.cards)) {
+                    state = buildDefaultLearningState();
+                    await writeJsonAtomic(stateFile, state);
+                } else {
+                    state = loaded;
+                    // Seamlessly merge any newly introduced subject seed cards/concepts without resetting user progress
+                    let dirty = false;
+                    const seedCards = buildSeededFSRSCards(Date.now());
+                    for (const sc of seedCards) {
+                        if (!state.cards.some((c) => c.id === sc.id)) {
+                            state.cards.push(sc);
+                            dirty = true;
+                        }
+                    }
+                    if (!Array.isArray(state.concepts)) state.concepts = [];
+                    for (const node of defaultConceptNodes()) {
+                        if (!state.concepts.some((c) => c.id === node.id)) {
+                            state.concepts.push(node);
+                            dirty = true;
+                        }
+                    }
+                    if (dirty) {
+                        await writeJsonAtomic(stateFile, state);
+                    }
+                }
+                return state;
+            })();
+        }
+        return loadPromise;
+    }
+
+    async function saveState() {
+        if (!state) return;
+        state.updatedAt = Date.now();
+        await writeJsonAtomic(stateFile, state);
+    }
+
+    async function appendTelemetry(type, summary, payload = {}) {
+        const s = await ensureLoaded();
+        const entry = {
+            id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            ts: Date.now(),
+            type,
+            summary,
+            payload,
+        };
+        s.telemetryLog.push(entry);
+        if (s.telemetryLog.length > 500) {
+            s.telemetryLog = s.telemetryLog.slice(-500);
+        }
+        await saveState();
+        return entry;
+    }
+
+    async function recordConceptOutcome(conceptId, isCorrect, meta = {}) {
+        const s = await ensureLoaded();
+        let node = s.concepts.find((c) => c.id === conceptId);
+        if (!node) {
+            node = {
+                id: conceptId,
+                label: meta.label || conceptId,
+                subject: meta.subject || '综合',
+                mastery: 0.45,
+                attempts: 0,
+                correct: 0,
+                edges: [],
+            };
+            s.concepts.push(node);
+        }
+        node.attempts += 1;
+        if (isCorrect) {
+            node.correct += 1;
+            node.mastery = Number(Math.min(0.99, node.mastery + (1 - node.mastery) * 0.28).toFixed(3));
+        } else {
+            node.mastery = Number(Math.max(0.12, node.mastery * 0.76).toFixed(3));
+        }
+        node.lastPracticedAt = Date.now();
+        await saveState();
+        return node;
+    }
+
+    async function ensureCardForConcept(spec = {}) {
+        const s = await ensureLoaded();
+        const now = Date.now();
+        const existing = s.cards.find((c) => c.conceptId === spec.conceptId && c.front === spec.front)
+            || s.cards.find((c) => c.conceptId === spec.conceptId);
+        if (existing) {
+            if (spec.forceDue) {
+                existing.dueAt = now;
+                existing.lapses = Number(existing.lapses || 0) + 1;
+                existing.state = CARD_STATES.RELEARNING;
+                existing.stability = Math.max(0.6, Number(((existing.stability || 1.5) * 0.55).toFixed(2)));
+                if (spec.misconceptionTag && !existing.misconceptionTags?.includes(spec.misconceptionTag)) {
+                    existing.misconceptionTags = [...(existing.misconceptionTags || []), spec.misconceptionTag];
+                }
+                await saveState();
+            }
+            return existing;
+        }
+
+        const newCard = createFSRSCard({
+            id: `fsrs_${spec.conceptId || 'concept'}_${Date.now().toString(36)}`,
+            conceptId: spec.conceptId || 'general_concept',
+            conceptLabel: spec.conceptLabel || spec.front?.slice(0, 20) || '核心知识点',
+            subject: spec.subject || '综合',
+            front: spec.front || '概念回溯',
+            back: spec.back || '',
+            variant: spec.variant || (spec.variantPrompt ? {
+                front: spec.variantPrompt,
+                back: spec.variantAnswer || spec.back || '',
+                transferNote: '同考点动态变式检验',
+            } : null),
+            sourceRef: spec.sourceRef || (spec.sourceCitation ? { docName: spec.sourceCitation } : null),
+            misconceptionTags: spec.misconceptionTag ? [spec.misconceptionTag] : [],
+        }, now);
+
+        if (spec.forceDue) {
+            newCard.dueAt = now;
+        }
+        s.cards.unshift(newCard);
+        await saveState();
+        return newCard;
+    }
+
+    async function reviewCard(cardId, rating, meta = {}) {
+        const s = await ensureLoaded();
+        const idx = s.cards.findIndex((c) => c.id === cardId);
+        if (idx === -1) {
+            throw new Error(`FSRS card not found: ${cardId}`);
+        }
+        const now = Date.now();
+        const scheduled = scheduleReview(s.cards[idx], Number(rating), now);
+        s.cards[idx] = scheduled.card;
+        s.xp = (s.xp || 0) + (Number(rating) >= 3 ? 15 : 5);
+        await recordConceptOutcome(scheduled.card.conceptId, Number(rating) >= 3, {
+            label: scheduled.card.conceptLabel,
+            subject: scheduled.card.subject,
+        });
+        await appendTelemetry('fsrs.review', `FSRS 复习评分 ${rating} · ${scheduled.card.conceptLabel} (${scheduled.intervalLabel})`, {
+            cardId: scheduled.card.id,
+            conceptId: scheduled.card.conceptId,
+            rating: Number(rating),
+            nextIntervalDays: scheduled.nextIntervalDays,
+            intervalLabel: scheduled.intervalLabel,
+            stability: scheduled.card.stability,
+            difficulty: scheduled.card.difficulty,
+            usedVariant: Boolean(meta.usedVariant),
+        });
+        return {
+            ...scheduled.card,
+            nextIntervalDays: scheduled.nextIntervalDays,
+            intervalLabel: scheduled.intervalLabel,
+        };
+    }
+
+    async function getFsrsDashboard(options = {}) {
+        const s = await ensureLoaded();
+        const now = Date.now();
+        const subjectFilter = String(options.subject || '').trim();
+        const filteredCards = subjectFilter
+            ? s.cards.filter((c) => String(c.subject || '').includes(subjectFilter))
+            : s.cards;
+
+        const enrich = (card) => ({
+            ...card,
+            retrievability: card.state === CARD_STATES.NEW ? 0.5 : getCardRetrievability(card, now),
+            isDue: Number(card.dueAt || 0) <= now,
+            sourceCitation: formatSourceCitation(card.sourceRef),
+            ratingPreviews: previewAllRatings(card, now),
+        });
+
+        const allCards = filteredCards.map(enrich);
+        const dueCards = allCards.filter((c) => c.isDue).sort((a, b) => a.dueAt - b.dueAt);
+
+        return {
+            summary: summarizeDeck(filteredCards, now),
+            streakDays: s.streakDays || 1,
+            xp: s.xp || 0,
+            dueCards,
+            allCards,
+            concepts: s.concepts || [],
+            recentTelemetry: (s.telemetryLog || []).slice(-18).reverse(),
+        };
+    }
+
+    async function rankMemories(query = '', weights = {}) {
+        const s = await ensureLoaded();
+        const now = Date.now();
+        const conceptMap = new Map((s.concepts || []).map((c) => [c.id, c]));
+        const cards = s.cards || [];
+
+        // Build real TagMemo V9.1 co-occurrence graph + dsh-vcprag BM25 index over FSRS cards
+        const corpusDocs = cards.map((card) => ({
+            id: card.id,
+            title: card.conceptLabel || '',
+            front: card.front || '',
+            back: card.back || '',
+            content: `${card.subject || ''} ${card.variant?.front || ''} ${card.variant?.back || ''}`,
+            tags: buildTagsForFsrsCard(card),
+        }));
+        const bm25Index = buildBm25Index(corpusDocs);
+        const bm25Scores = scoreBm25(query, bm25Index);
+        const idfGate = evaluateIdfContentGate(query, bm25Index);
+        const tagGraph = buildTagCooccurrenceGraph(corpusDocs);
+        const wave = propagateTagMemoWave(query, tagGraph);
+        const emergentTags = wave.emergentTags.slice(0, 6);
+
+        const candidates = cards.map((card, idx) => {
+            const concept = conceptMap.get(card.conceptId);
+            const retrievability = card.state === CARD_STATES.NEW ? 0.45 : getCardRetrievability(card, now);
+            const fullText = `${card.front} ${card.back} ${card.conceptLabel || ''} ${card.subject || ''} ${card.variant?.front || ''}`;
+            const lexicalFallback = computeSemanticSimilarity(query, fullText);
+            const bm25Score = bm25Scores[idx] || 0;
+            const semanticSim = query.trim()
+                ? Math.min(1, Number((bm25Score * 0.65 + lexicalFallback * 0.35).toFixed(4)))
+                : lexicalFallback;
+
+            const staticGraphBase = concept
+                ? Math.min(1, Number((0.45 + (concept.edges?.length || 0) * 0.22).toFixed(3)))
+                : 0.4;
+            const { waveEnergy, activatedTags } = computeItemWaveEnergy(corpusDocs[idx].tags, wave.energyField);
+            const graphRel = waveEnergy > 0
+                ? Math.min(1, Number((waveEnergy * 0.78 + staticGraphBase * 0.22).toFixed(4)))
+                : Number((staticGraphBase * 0.45).toFixed(4));
+
+            return {
+                id: card.id,
+                conceptId: card.conceptId,
+                subject: card.subject,
+                title: card.front,
+                conceptLabel: card.conceptLabel,
+                sourceCitation: formatSourceCitation(card.sourceRef),
+                semanticSim,
+                bm25Score,
+                graphRel,
+                waveEnergy,
+                activatedTags: activatedTags.slice(0, 4),
+                idfGatePassed: idfGate.passed,
+                emergentTags,
+                retrievability,
+                errorWeight: Math.min(1, Number((((card.lapses || 0) * 0.3) + (1 - (concept?.mastery ?? 0.5)) * 0.65).toFixed(3))),
+            };
+        });
+        return rankCognitiveMemories(candidates, {
+            alpha: weights.alpha ?? 0.45,
+            beta: weights.beta ?? 0.20,
+            gamma: weights.gamma ?? 0.20,
+            delta: weights.delta ?? 0.15,
+            nowMs: now,
+        });
+    }
+
+    // 1) Register REAL DeepSeek Harness SessionProjectionDefinition!
+    const telemetryViewSchema = zod.object({
+        turnCount: zod.number().int().nonnegative(),
+        toolCallCount: zod.number().int().nonnegative(),
+        kbLookupCount: zod.number().int().nonnegative(),
+        dailyNoteWrites: zod.number().int().nonnegative(),
+        fsrsToolOps: zod.number().int().nonnegative(),
+        labTelemetryOps: zod.number().int().nonnegative(),
+        vcpMemoOps: zod.number().int().nonnegative(),
+        vcpBridgeOps: zod.number().int().nonnegative(),
+        lastEventType: zod.string(),
+    });
+
+    ctx.sessionProjections.register({
+        key: 'unistudyTelemetry',
+        stateVersion: 1,
+        schema: telemetryViewSchema,
+        stateSchema: telemetryViewSchema,
+        init: () => ({
+            turnCount: 0,
+            toolCallCount: 0,
+            kbLookupCount: 0,
+            dailyNoteWrites: 0,
+            fsrsToolOps: 0,
+            labTelemetryOps: 0,
+            vcpMemoOps: 0,
+            vcpBridgeOps: 0,
+            lastEventType: 'session/init',
+        }),
+        apply: (prev, event) => {
+            if (!event || !event.type) return prev;
+            if (event.type === 'turn/end') {
+                return { ...prev, turnCount: prev.turnCount + 1, lastEventType: event.type };
+            }
+            if (event.type === 'tool/call') {
+                const name = String(event.data?.name || event.data?.call?.name || '');
+                return {
+                    ...prev,
+                    toolCallCount: prev.toolCallCount + 1,
+                    kbLookupCount: prev.kbLookupCount + (name === 'unistudy_kb_search' ? 1 : 0),
+                    dailyNoteWrites: prev.dailyNoteWrites + (name === 'unistudy_daily_note' ? 1 : 0),
+                    fsrsToolOps: prev.fsrsToolOps + (name === 'unistudy_fsrs_schedule' ? 1 : 0),
+                    labTelemetryOps: prev.labTelemetryOps + (name === 'unistudy_record_lab_telemetry' ? 1 : 0),
+                    vcpMemoOps: (prev.vcpMemoOps || 0) + (name.startsWith('vcp_memo_') ? 1 : 0),
+                    vcpBridgeOps: (prev.vcpBridgeOps || 0) + (name.startsWith('vcp_toolbox_') ? 1 : 0),
+                    lastEventType: `${event.type}:${name || 'tool'}`,
+                };
+            }
+            return prev;
+        },
+        view: (s) => s,
+        wire: {
+            viewSchema: telemetryViewSchema,
+            view: (s) => s,
+        },
+    });
+
+    // 2) Native `unistudy_daily_note` tool wired to unified StudyLogs + Bi-Temporal lifecycle
+    ctx.tools.register(defineTool({
+        name: 'unistudy_daily_note',
+        description: '向 UniStudy 统一认知记忆底座写入、更新学习日记（支持 [@概念] / [@!核心概念] 锚点），或将已掌握的历史易错点标记为已攻克 (resolve) / 替代旧认知 (supersede)。',
+        parameters: {
+            operation: { type: 'string', enum: ['create', 'update', 'resolve', 'supersede'], description: 'create 新建、update 更新、resolve 标记易错点已攻克、supersede 替代旧认知，默认 create' },
+            subject: { type: 'string', required: true, description: '学科名称，例如 数学、语文、英语，跨学科可填 公共' },
+            title: { type: 'string', required: true, description: '简短笔记标题或易错点关键词' },
+            content: { type: 'string', required: true, description: '记录的学习进展、关键错因、[@!核心概念]锚点或掌握依据' },
+            kind: { type: 'string', enum: ['episode', 'misconception', 'concept', 'insight', 'preference'], description: '可选记忆类型（自动推断或显式指定）' },
+            tags: { type: 'array', items: { type: 'string' }, description: '可选语义标签链' },
+            entryId: { type: 'string', description: 'resolve / supersede 时可选目标记忆 ID' },
+        },
+        output: {
+            schema: {
+                type: 'object',
+                properties: {
+                    saved: { type: 'boolean', required: true },
+                    entryId: { type: 'string' },
+                    message: { type: 'string', required: true },
+                },
+                additionalProperties: true,
+            },
+            render: (_args, value) => [{ type: 'text', text: value.message }],
+        },
+        async execute(args) {
+            const validOps = new Set(['create', 'update', 'resolve', 'supersede']);
+            const op = validOps.has(args.operation) ? args.operation : 'create';
+            const now = new Date();
+            const dateKey = now.toISOString().slice(0, 10);
+            const timePrefix = `[${now.toTimeString().slice(0, 5)}]`;
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            const rawContent = String(args.content || '').trim();
+            const formattedContent = rawContent.startsWith('[')
+                ? rawContent
+                : `${timePrefix} ${args.title ? `${args.title}\n` : ''}${rawContent}`;
+            const tagStr = Array.isArray(args.tags) ? args.tags.join(', ') : '';
+
+            let entryId = '';
+            let runtimeMsg = '';
+            if (studyServices?.studyToolRuntime?.executeToolRequest) {
+                const res = await studyServices.studyToolRuntime.executeToolRequest({
+                    toolName: 'DailyNote',
+                    command: op,
+                    args: {
+                        subject: args.subject,
+                        Date: dateKey,
+                        Content: formattedContent,
+                        Tag: tagStr,
+                        kind: args.kind || '',
+                        entryId: args.entryId || '',
+                        target: args.title || rawContent,
+                        replace: rawContent,
+                        evidence: rawContent,
+                    },
+                    parameters: {
+                        tool_name: 'DailyNote',
+                        command: op,
+                        subject: args.subject,
+                        title: args.title,
+                        content: args.content,
+                        maidName: `UniStudy · ${args.subject}`,
+                    },
+                }, {
+                    agentId: activeCtx?.agentId || 'default',
+                    topicId: activeCtx?.topicId || 'default',
+                    topicName: args.title || '',
+                    agentName: args.subject,
+                    dateKey,
+                    currentDate: dateKey,
+                });
+                entryId = String(res?.entry?.id || res?.entryId || res?.id || '');
+                runtimeMsg = String(res?.message || '');
+            }
+            await appendTelemetry('memory.daily_note', `AI 主动记忆(${op})：${args.title}`, {
+                subject: args.subject,
+                title: args.title,
+                operation: op,
+                entryId,
+            });
+            return {
+                saved: true,
+                entryId,
+                message: runtimeMsg || `已执行 AI 主动记忆 (${op})：《${args.title}》（学科：${args.subject}）`,
+            };
+        },
+    }));
+
+    // 2b) Native `study_topic_memo` tool (VCPChat TopicMemo 4-stage progressive recall)
+    ctx.tools.register(defineTool({
+        name: 'study_topic_memo',
+        description: '无向量四阶渐进式翻阅历史学习话题对话：先 list 查看话题列表，再 outline 看轻量楼层大纲，search 精准搜索楼层，最后 slice 切片精读原对话，避免把无关历史塞爆上下文。',
+        parameters: {
+            action: { type: 'string', enum: ['list', 'outline', 'search', 'slice'], required: true, description: '渐进动作：list / outline / search / slice' },
+            agentId: { type: 'string', description: '可选学科/导师 ID，默认当前学科' },
+            topicId: { type: 'string', description: 'outline / search / slice 时必需的目标话题 ID' },
+            query: { type: 'string', description: 'list 过滤词或 search 关键词/正则' },
+            startSeq: { type: 'integer', description: '起始楼层号（从 1 开始）' },
+            endSeq: { type: 'integer', description: '结束楼层号' },
+            tail: { type: 'integer', description: 'slice 默认读取尾部楼层数（默认 12）' },
+        },
+        output: {
+            schema: { type: 'object', additionalProperties: true },
+            render: (_args, value) => [{ type: 'text', text: value.summaryText || JSON.stringify(value).slice(0, 1200) }],
+        },
+        isConcurrencySafe: () => true,
+        async execute(args) {
+            const reader = studyServices?.topicMemoReader;
+            if (!reader) {
+                return { ok: false, summaryText: '历史话题点读器尚未就绪。' };
+            }
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            const agentId = args.agentId || activeCtx?.agentId || '';
+            const topicId = args.topicId || activeCtx?.topicId || '';
+
+            if (args.action === 'list') {
+                const res = await reader.listTopics({ agentId, query: args.query, limit: 15 });
+                const lines = res.topics.map((t, idx) => `${idx + 1}. [${t.agentName}] ${t.topicName} (topicId=${t.topicId}, 共${t.messageCount}楼) — ${t.preview}`);
+                return { ...res, ok: true, summaryText: lines.length > 0 ? `共找到 ${res.total} 个话题：\n${lines.join('\n')}` : '暂无匹配的历史学习话题。' };
+            }
+            if (args.action === 'outline') {
+                const res = await reader.outlineTopic({ agentId, topicId, startSeq: args.startSeq, endSeq: args.endSeq, limit: 30 });
+                const lines = res.outline.map((f) => `#${f.seq} [${f.role}] (${f.chars}字): ${f.firstLine}`);
+                return { ...res, ok: true, summaryText: lines.length > 0 ? `话题 ${topicId} 楼层大纲（总 ${res.totalFloors} 楼）：\n${lines.join('\n')}` : '该话题暂无可见对话楼层。' };
+            }
+            if (args.action === 'search') {
+                const res = await reader.searchTopic({ agentId, topicId, query: args.query, maxResults: 10 });
+                const lines = res.matches.map((m) => `#${m.seq} [${m.role}]: ${m.snippet}`);
+                return { ...res, ok: true, summaryText: lines.length > 0 ? `在话题 ${topicId} 中找到 ${lines.length} 处匹配：\n${lines.join('\n')}` : '该话题中未检索到匹配内容。' };
+            }
+            const res = await reader.getTopicSlice({ agentId, topicId, startSeq: args.startSeq, endSeq: args.endSeq, tail: args.tail || 12 });
+            const lines = res.messages.map((m) => `#${m.seq} [${m.role}]: ${m.content}`);
+            return { ...res, ok: true, summaryText: lines.length > 0 ? `话题 ${topicId} 第 ${res.range[0]}-${res.range[1]} 楼切片：\n${lines.join('\n\n')}` : '未读取到对应楼层切片。' };
+        },
+    }));
+
+    // 2c) Native `study_profile_patch` tool (OneRingMemo + Letta CoreLearnerProfile incremental updater)
+    ctx.tools.register(defineTool({
+        name: 'study_profile_patch',
+        description: '增量更新常驻「学习者核心画像」（学习风格、学习目标、活跃易错点、或将已攻克易错点晋升为里程碑），自动遵守用户手动锁定的条目。',
+        parameters: {
+            scope: { type: 'string', enum: ['global', 'subject'], description: 'global 跨学科偏好 或 subject 当前学科画像，默认 subject' },
+            section: { type: 'string', enum: ['learningStyle', 'currentGoals', 'activeWeaknesses', 'conqueredMilestones'], description: '目标分区' },
+            op: { type: 'string', enum: ['add', 'promote_milestone', 'remove'], description: '操作类型：add 新增、promote_milestone 将薄弱点晋升为已攻克里程碑、remove 移除' },
+            text: { type: 'string', required: true, description: '简明画像条目正文' },
+            evidence: { type: 'string', description: '可选依据（晋升里程碑时填写掌握证据）' },
+        },
+        output: {
+            schema: { type: 'object', additionalProperties: true },
+            render: (_args, value) => [{ type: 'text', text: value.message }],
+        },
+        async execute(args) {
+            const store = studyServices?.learnerProfileStore;
+            if (!store) {
+                return { applied: false, message: '学习者核心画像存储尚未就绪。' };
+            }
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            const res = await store.patchProfile({
+                scope: args.scope || (activeCtx?.agentId ? 'subject' : 'global'),
+                agentId: activeCtx?.agentId || '',
+                agentName: activeCtx?.agentName || '',
+                section: args.section || 'activeWeaknesses',
+                op: args.op || 'add',
+                text: args.text,
+                evidence: args.evidence || '',
+                source: 'ai',
+            });
+            return {
+                ...res,
+                message: res.blockedByLock
+                    ? `无法修改：该画像条目已被学生手动锁定（${res.reason}）。`
+                    : (res.applied ? `已增量更新学习者核心画像（${args.op || 'add'}）：${args.text}` : `未应用更新：${res.reason || '参数不完整'}`),
+            };
+        },
+    }));
+
+    // 3) Native `unistudy_fsrs_schedule` tool
+    ctx.tools.register(defineTool({
+        name: 'unistudy_fsrs_schedule',
+        description: '查询当前 FSRS-4.5 待复习记忆卡片，或将学生刚暴露的薄弱知识点加入间隔重复复习队列。',
+        parameters: {
+            action: { type: 'string', enum: ['summary', 'enqueue'], required: true, description: 'summary 查询队列，enqueue 新增复习卡' },
+            conceptId: { type: 'string', description: 'enqueue 时的知识点 ID' },
+            subject: { type: 'string', description: '学科名' },
+            front: { type: 'string', description: '卡片正面提问' },
+            back: { type: 'string', description: '卡片背面核心解析' },
+        },
+        output: {
+            schema: {
+                type: 'object',
+                properties: {
+                    ok: { type: 'boolean', required: true },
+                    summaryText: { type: 'string', required: true },
+                },
+                additionalProperties: true,
+            },
+            render: (_args, value) => [{ type: 'text', text: value.summaryText }],
+        },
+        async execute(args) {
+            if (args.action === 'enqueue' && args.front) {
+                const card = await ensureCardForConcept({
+                    conceptId: args.conceptId || `concept_${Date.now().toString(36)}`,
+                    subject: args.subject || '综合',
+                    front: args.front,
+                    back: args.back || '请结合课本来源复习该核心概念。',
+                    forceDue: true,
+                });
+                return {
+                    ok: true,
+                    cardId: card.id,
+                    summaryText: `已将「${card.front}」加入 FSRS-4.5 复习队列（下次复习：立即）。`,
+                };
+            }
+            const dashboard = await getFsrsDashboard({ subject: args.subject });
+            return {
+                ok: true,
+                dueCount: dashboard.summary.dueCount,
+                avgRetrievability: dashboard.summary.avgRetrievability,
+                summaryText: `当前 FSRS-4.5 队列：共 ${dashboard.summary.totalCards} 张卡片，到期需复习 ${dashboard.summary.dueCount} 张，平均记忆保持率 ${Math.round(dashboard.summary.avgRetrievability * 100)}%。`,
+            };
+        },
+    }));
+
+    ctx.provide('unistudyMemory');
+    ctx.unistudyMemory = {
+        ensureLoaded,
+        getFsrsDashboard,
+        reviewCard,
+        ensureCardForConcept,
+        recordConceptOutcome,
+        rankMemories,
+        appendTelemetry,
+        async getRawState() {
+            return ensureLoaded();
+        },
+        async addXp(delta, comboUpdate = null) {
+            const s = await ensureLoaded();
+            s.xp = Math.max(0, (s.xp || 0) + Number(delta || 0));
+            if (comboUpdate !== null) {
+                s.combo = comboUpdate;
+            }
+            await saveState();
+            return { xp: s.xp, combo: s.combo, streakDays: s.streakDays };
+        },
+    };
+}
+unistudyMemoryPlugin.inject = ['tools', 'sessionProjections'];
+
+/**
+ * Cordis Plugin 3: UniStudy Quest, Interactive 3D Lab & Socratic Guardrail Plugin
+ */
+export function unistudyQuestPlugin(ctx, config = {}) {
+    const { dsh, dataRoot, studyServices, knowledgeBase, getActiveTopicContext, getTopicAgent, invokeCompilerLlm } = config;
+    const { defineTool, createUserMessage } = dsh;
+
+    const questsFile = path.join(dataRoot, 'DshLearningState', 'quests.json');
+    let customQuests = null;
+
+    async function ensureQuestsLoaded() {
+        if (customQuests) return customQuests;
+        customQuests = await readJsonSafe(questsFile, () => ({}));
+        return customQuests;
+    }
+
+    async function saveQuests() {
+        if (!customQuests) return;
+        await writeJsonAtomic(questsFile, customQuests);
+    }
+
+    function ensureProgressBucket(learningState, topicKey, quest) {
+        if (!learningState.questProgress) {
+            learningState.questProgress = {};
+        }
+        if (!learningState.questProgress[topicKey] || learningState.questProgress[topicKey].questId !== quest.id) {
+            learningState.questProgress[topicKey] = {
+                questId: quest.id,
+                unlockedNodeIds: quest.nodes.length > 0 ? [quest.nodes[0].id] : [],
+                completedNodeIds: [],
+                completedCardIds: [],
+                cardAttempts: {},
+                hintLevels: {},
+                labStates: {},
+                hearts: 5,
+                combo: 0,
+                activeNodeId: quest.nodes[0]?.id || null,
+                activeCardIndex: 0,
+            };
+        }
+        return learningState.questProgress[topicKey];
+    }
+
+    async function getTopicQuest(params = {}) {
+        const topicKey = makeTopicKey(params.agentId, params.topicId);
+        const stored = await ensureQuestsLoaded();
+        let quest = stored[topicKey];
+        if (!quest) {
+            quest = pickBuiltinQuestForTopic({
+                topicName: params.topicName || '',
+                agentName: params.agentName || '',
+            });
+        }
+
+        const learningState = await ctx.unistudyMemory.getRawState();
+        const progress = ensureProgressBucket(learningState, topicKey, quest);
+        return {
+            topicKey,
+            quest,
+            progress,
+            availableSeedQuests: Object.entries(BUILTIN_TOPIC_QUESTS).map(([key, q]) => ({
+                presetKey: key,
+                id: q.id,
+                subject: q.subject,
+                title: q.title,
+            })),
+        };
+    }
+
+    function buildDeterministicCompiledQuest({ topicName, agentName, sourceText, sourceChunks = [] }) {
+        const cleanTitle = String(topicName || agentName || '自主探索专题').trim();
+        const subject = String(agentName || '综合').replace(/导师|助手|老师/g, '').trim() || '综合';
+        const excerpt = String(sourceText || '').replace(/\s+/g, ' ').trim();
+        const normalizedSources = Array.isArray(sourceChunks) && sourceChunks.length > 0
+            ? sourceChunks.map((c, idx) => ({
+                docId: c.documentId || `src_kb_${idx + 1}`,
+                docName: c.documentName || c.docName || `${cleanTitle}学习资料`,
+                location: c.location || '资料切片',
+                excerpt: String(c.content || c.excerpt || '').slice(0, 180),
+            }))
+            : [{ docId: 'src_topic', docName: `${cleanTitle}学习资料`, location: '核心摘录', excerpt: excerpt ? excerpt.slice(0, 140) : `围绕「${cleanTitle}」建立概念理解、错因诊断与迁移应用闭环。` }];
+        const primarySourceRef = {
+            docName: normalizedSources[0].docName,
+            location: normalizedSources[0].location,
+            excerpt: normalizedSources[0].excerpt,
+        };
+        const snippet = primarySourceRef.excerpt;
+        const conceptBase = `compiled_${Date.now().toString(36)}`;
+
+        return {
+            id: `quest_${Date.now().toString(36)}`,
+            subject,
+            grade: '中学',
+            title: `${cleanTitle} · 循证闯关路径`,
+            description: sourceChunks.length > 0
+                ? `已绑定 ${normalizedSources.length} 份真实学习来源编译`
+                : (excerpt ? `基于当前话题资料编译（${excerpt.length} 字）` : `基于话题「${cleanTitle}」智能生成`),
+            sources: normalizedSources,
+            concepts: [{ id: `${conceptBase}_core`, label: `${cleanTitle}核心规律`, subject }],
+            nodes: [
+                {
+                    id: 'node_1',
+                    order: 1,
+                    title: '第 1 关：核心直觉诊断与思维拼装',
+                    subtitle: '先查直觉盲区，再组装规范解题闭环',
+                    kind: 'lesson',
+                    icon: '🧭',
+                    estimatedMinutes: 3,
+                    conceptIds: [`${conceptBase}_core`],
+                    cards: [
+                        {
+                            id: 'c_diag_1',
+                            type: CARD_TYPES.CHOICE_SCAFFOLD,
+                            stageLabel: '直觉诊断卡',
+                            title: `关于「${cleanTitle}」的循证理解辨析`,
+                            prompt: `针对「${cleanTitle}」，以下哪项最符合循证迁移学习而非机械背诵？`,
+                            conceptId: `${conceptBase}_core`,
+                            conceptLabel: `${cleanTitle}核心规律`,
+                            sourceRef: primarySourceRef,
+                            options: [
+                                { id: 'A', label: 'A', text: '只背诵最终结论，忽略推导条件与反例边界', misconceptionTag: '机械背诵陷阱', feedback: '一旦考试更换条件，只背结论极易踩坑哦！' },
+                                { id: 'B', label: 'B', text: '锚定来源依据，梳理前提条件、易错反例与同构变式' },
+                                { id: 'C', label: 'C', text: '遇到错题直接抄写答案，跳过错因定位', misconceptionTag: '回避错因分析', feedback: '不定位错因，下次碰到变式题还是会重复丢分。' },
+                            ],
+                            correctOptionId: 'B',
+                            socraticHints: [
+                                '想想看：为什么同类型题目换个数字或问法就容易丢分？',
+                                '对比三个选项，哪一项同时涵盖「依据 + 边界 + 变式」？',
+                                '选择强调锚定来源与同构变式的那一项！',
+                            ],
+                            explanation: `循证学习闭环：${snippet}`,
+                            xpReward: 25,
+                        },
+                        {
+                            id: 'c_asm_1',
+                            type: CARD_TYPES.ASSEMBLE,
+                            stageLabel: '思维脚手架拼装卡',
+                            title: `拼装攻克「${cleanTitle}」的四步闭环`,
+                            prompt: '按顺序点击下方模块完成拼装（小心排除干扰块）：',
+                            conceptId: `${conceptBase}_core`,
+                            conceptLabel: `${cleanTitle}核心规律`,
+                            assembleMode: 'sentence',
+                            sourceRef: { docName: `${cleanTitle}学习资料`, location: '方法闭环', excerpt: snippet },
+                            tokens: [
+                                { id: 's1', text: '① 锚定原文依据' },
+                                { id: 's2', text: '② 拆解前提边界' },
+                                { id: 's3', text: '③ 排雷典型错因' },
+                                { id: 's4', text: '④ 变式迁移复检' },
+                                { id: 's_trap', text: '跳过推导直接猜' },
+                            ],
+                            answerOrder: ['s1', 's2', 's3', 's4'],
+                            distractorDiagnostics: {
+                                s_trap: { misconceptionTag: '跳过验证直觉猜测', feedback: '排除干扰块「跳过推导直接猜」，先找依据再做验证！' },
+                            },
+                            socraticHints: ['从来源依据出发，最后落到变式迁移。', '注意剔除干扰项「跳过推导直接猜」。', '顺序：① → ② → ③ → ④。'],
+                            explanation: '完美闭环！NotebookLM 溯源 → 探究拆解 → 排雷诊断 → FSRS 变式巩固！',
+                            xpReward: 25,
+                        },
+                    ],
+                },
+                {
+                    id: 'node_boss',
+                    order: 2,
+                    title: 'Boss 关：主动回忆与变式迁移',
+                    subtitle: '写入 FSRS-4.5 长期遗忘曲线调度',
+                    kind: 'boss',
+                    icon: '🏆',
+                    estimatedMinutes: 2,
+                    conceptIds: [`${conceptBase}_core`],
+                    cards: [
+                        {
+                            id: 'c_recall_boss',
+                            type: CARD_TYPES.ACTIVE_RECALL,
+                            stageLabel: 'Anki FSRS 动态变式卡',
+                            title: `用自己的话讲透「${cleanTitle}」`,
+                            prompt: '合上笔记主动回忆核心结论与易错点，再按真实掌握程度打分：',
+                            conceptId: `${conceptBase}_core`,
+                            conceptLabel: `${cleanTitle}核心规律`,
+                            sourceRef: { docName: `${cleanTitle}学习资料`, location: '核心摘录', excerpt: snippet },
+                            front: `请复述「${cleanTitle}」的 1 个核心依据与 1 个高频易错点。`,
+                            back: `参考要点：${snippet}`,
+                            variant: {
+                                front: `【动态变式】如何用 30 秒举一个反例帮同桌避开「${cleanTitle}」的经典坑？`,
+                                back: '高质量反例结构：给出反常条件 → 指出直觉误区 → 用课本依据纠正。',
+                                transferNote: '用费曼输出法检验迁移理解！',
+                            },
+                            socraticHints: ['按「依据 → 陷阱 → 检验」三段回忆。', '翻开解析核对关键术语。', '诚实打分让 FSRS-4.5 为你排期。'],
+                            explanation: '已更新 FSRS-4.5 遗忘曲线！',
+                            xpReward: 30,
+                        },
+                    ],
+                },
+            ],
+        };
+    }
+
+    async function compileTopicQuest(params = {}) {
+        const topicKey = makeTopicKey(params.agentId, params.topicId);
+        const stored = await ensureQuestsLoaded();
+
+        const presetAlias = {
+            math_cone: 'math_cone',
+            chinese_poetry: 'chinese_poetry',
+            english_past: 'english_past',
+            english_tense: 'english_past',
+            physics_optics: 'physics_optics',
+            elem_chicken_rabbit: 'elem_chicken_rabbit',
+            high_calculus: 'high_calculus',
+            uni_paper_reading: 'uni_paper_reading',
+        };
+        const presetKey = presetAlias[params.seedPresetId];
+        if (presetKey && BUILTIN_TOPIC_QUESTS[presetKey]) {
+            const preset = structuredClone(BUILTIN_TOPIC_QUESTS[presetKey]);
+            stored[topicKey] = preset;
+            await saveQuests();
+            await ctx.unistudyMemory.appendTelemetry('quest.preset_loaded', `切换专题闯关包：${preset.title}`, {
+                topicKey,
+                questId: preset.id,
+            });
+            return getTopicQuest(params);
+        }
+
+        // NotebookLM Source-to-Quest Grounding: pull real KB slices from active topic + weak concepts from memory
+        let sourceChunks = [];
+        const topicCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+        const kbId = params.knowledgeBaseId || topicCtx?.knowledgeBaseId || '';
+        const retrieveFn = knowledgeBase && (
+            typeof knowledgeBase.retrieveKnowledgeBaseContext === 'function'
+                ? knowledgeBase.retrieveKnowledgeBaseContext.bind(knowledgeBase)
+                : (typeof knowledgeBase.retrieveContext === 'function' ? knowledgeBase.retrieveContext.bind(knowledgeBase) : null)
+        );
+        if (retrieveFn && kbId) {
+            try {
+                const kbRes = await retrieveFn({
+                    kbId,
+                    query: String(params.topicName || params.agentName || '核心知识点 总结 易错点'),
+                    topK: 4,
+                    selectedDocumentIds: params.selectedKnowledgeBaseDocumentIds || topicCtx?.selectedKnowledgeBaseDocumentIds,
+                });
+                const rawChunks = Array.isArray(kbRes?.chunks)
+                    ? kbRes.chunks
+                    : (Array.isArray(kbRes?.results) ? kbRes.results : []);
+                sourceChunks = rawChunks.slice(0, 4).map((item) => ({
+                    documentId: item.documentId || item.id || '',
+                    documentName: item.documentName || item.sourceTitle || item.title || '绑定资料',
+                    location: item.location || (item.pageNumber ? `P.${item.pageNumber}` : '资料切片'),
+                    content: String(item.content || item.text || '').slice(0, 500),
+                })).filter((c) => c.content);
+            } catch (_kbErr) {
+                // Non-fatal fallback to provided sourceText.
+            }
+        }
+        const effectiveSourceText = sourceChunks.length > 0
+            ? sourceChunks.map((c) => `《${c.documentName}》${c.location}：${c.content}`).join('\n')
+            : String(params.sourceText || '');
+
+        const memState = await ctx.unistudyMemory.getRawState();
+        const weakConcepts = (memState.concepts || [])
+            .filter((c) => Number(c.mastery ?? 1) < 0.65)
+            .slice(0, 3)
+            .map((c) => c.label);
+
+        let compiled = null;
+        if (typeof invokeCompilerLlm === 'function' && effectiveSourceText.trim().length > 20) {
+            try {
+                const prompt = buildQuestCompilerPrompt({
+                    subject: params.agentName || '综合',
+                    topicName: params.topicName || '当前专题',
+                    sourceChunks: sourceChunks.length > 0
+                        ? sourceChunks
+                        : [{ documentName: params.topicName || '当前话题资料', content: effectiveSourceText }],
+                    weakConcepts,
+                });
+                const rawJson = await invokeCompilerLlm([{ role: 'user', content: prompt }], params);
+                const check = parseAndValidateQuest(rawJson);
+                if (check.valid && check.quest) {
+                    compiled = check.quest;
+                }
+            } catch (_llmErr) {
+                // Fall back cleanly to deterministic compiler.
+            }
+        }
+
+        if (!compiled) {
+            compiled = buildDeterministicCompiledQuest({
+                topicName: params.topicName,
+                agentName: params.agentName,
+                sourceText: effectiveSourceText,
+                sourceChunks,
+            });
+        }
+
+        stored[topicKey] = compiled;
+        await saveQuests();
+
+        const learningState = await ctx.unistudyMemory.getRawState();
+        delete learningState.questProgress[topicKey];
+        ensureProgressBucket(learningState, topicKey, compiled);
+
+        await ctx.unistudyMemory.appendTelemetry('quest.compiled', `编译生成闯关地图：${compiled.title}`, {
+            topicKey,
+            questId: compiled.id,
+            nodeCount: compiled.nodes.length,
+        });
+        return getTopicQuest(params);
+    }
+
+    function findCardInQuest(quest, nodeId, cardId) {
+        const node = quest.nodes.find((n) => n.id === nodeId) || quest.nodes[0];
+        if (!node) return { node: null, card: null, cardIndex: -1 };
+        const cardIndex = node.cards.findIndex((c) => c.id === cardId);
+        return { node, card: cardIndex >= 0 ? node.cards[cardIndex] : null, cardIndex };
+    }
+
+    function evaluateCardAnswer(card, answer = {}, telemetry = {}) {
+        if (card.type === CARD_TYPES.CHOICE_SCAFFOLD) {
+            const chosen = String(answer.optionId || answer.value || '').trim();
+            const isCorrect = chosen === String(card.correctOptionId);
+            const chosenOpt = (card.options || []).find((o) => o.id === chosen);
+            return {
+                isCorrect,
+                misconceptionTag: isCorrect ? '' : (chosenOpt?.misconceptionTag || ''),
+                feedback: isCorrect
+                    ? `答对了！${card.explanation}`
+                    : (chosenOpt?.feedback || '再结合「来源依据」辨析一下，先点击苏格拉底提示启发思路吧！'),
+            };
+        }
+
+        if (card.type === CARD_TYPES.SPOT_BUG) {
+            const chosenStep = String(answer.stepId || '').trim();
+            const chosenFix = String(answer.fixId || '').trim();
+            const stepOk = chosenStep === String(card.bugStepId);
+            const fixRequired = Array.isArray(card.fixOptions) && card.fixOptions.length > 0 && card.correctFixId;
+            const fixOk = !fixRequired || chosenFix === String(card.correctFixId);
+            const isCorrect = stepOk && fixOk;
+
+            const clickedStepObj = (card.steps || []).find((s) => s.id === chosenStep);
+            const clickedFixObj = (card.fixOptions || []).find((f) => f.id === chosenFix);
+
+            let feedback = card.explanation;
+            if (!stepOk) {
+                feedback = clickedStepObj?.feedbackIfClicked || '这一步本身不是源头错误哦，再核对一下题干条件和代入数值！';
+            } else if (!fixOk) {
+                feedback = chosenFix
+                    ? `源头步骤找对啦！但修正方案还有小坑（${clickedFixObj?.misconceptionTag || '再核对公式'}），再挑一次正确修正！`
+                    : '精准定位到了出错步骤！现在请从下方选出正确的修正方案～';
+            }
+            return {
+                isCorrect,
+                stepOk,
+                misconceptionTag: isCorrect ? '' : (clickedFixObj?.misconceptionTag || card.bugMisconceptionTag || ''),
+                feedback,
+            };
+        }
+
+        if (card.type === CARD_TYPES.ASSEMBLE) {
+            const submitted = Array.isArray(answer.order) ? answer.order.map(String) : [];
+            const expected = Array.isArray(card.answerOrder) ? card.answerOrder.map(String) : [];
+            const isCorrect = submitted.length === expected.length
+                && submitted.every((val, i) => val === expected[i]);
+
+            let trapFeedback = '';
+            let trapTag = '';
+            if (!isCorrect && card.distractorDiagnostics) {
+                for (const id of submitted) {
+                    if (card.distractorDiagnostics[id]) {
+                        trapFeedback = card.distractorDiagnostics[id].feedback;
+                        trapTag = card.distractorDiagnostics[id].misconceptionTag || '';
+                        break;
+                    }
+                }
+            }
+            return {
+                isCorrect,
+                misconceptionTag: trapTag,
+                feedback: isCorrect
+                    ? `拼装满分！${card.explanation}`
+                    : (trapFeedback || `顺序或模块选择还有一点偏差（已放 ${submitted.length}/${expected.length} 块），检查是否混入干扰块！`),
+            };
+        }
+
+        if (card.type === CARD_TYPES.INTERACTIVE_LAB) {
+            const lab = { ...(telemetry || {}), ...(answer.labState || {}) };
+            const chosenOption = String(answer.optionId || '').trim();
+            const optionOk = chosenOption === String(card.checkQuestion?.correctOptionId);
+            const chosenOpt = (card.checkQuestion?.options || []).find((o) => o.id === chosenOption);
+
+            if (card.labKind === 'optics_lens') {
+                const visitedProjector = Boolean(lab.goalProjector) || (Number(lab.objectDist) > 10.5 && Number(lab.objectDist) < 19.5);
+                const visitedMagnifier = Boolean(lab.goalMagnifier) || (Number(lab.objectDist) > 0 && Number(lab.objectDist) < 9.6);
+                const explorationDone = !card.requireExplorationBeforeCheck || (visitedProjector && visitedMagnifier);
+                const isCorrect = explorationDone && optionOk;
+                let feedback = card.explanation;
+                if (!explorationDone) {
+                    feedback = !visitedProjector
+                        ? '先把蜡烛拖到 10~20 cm（一倍到二倍焦距之间），亲眼观察右侧倒立放大实像！'
+                        : '再把蜡烛拖到 10 cm 以内（一倍焦距以内），亲眼观察正立放大虚像后再提交！';
+                } else if (!optionOk) {
+                    feedback = chosenOpt?.feedback || '你已完成光具座探索，再核对一下 u = 15 cm 时的像距与倒正！';
+                }
+                return {
+                    isCorrect,
+                    misconceptionTag: isCorrect ? '' : (chosenOpt?.misconceptionTag || ''),
+                    feedback,
+                    labState: lab,
+                };
+            }
+
+            if (card.labKind === 'chicken_rabbit') {
+                const sawAllChicken = Boolean(lab.goalAllChicken) || Number(lab.rabbits) === 0;
+                const matchedTarget = Boolean(lab.goalMatched) || Number(lab.totalLegs) === Number(card.labConfig?.targetLegs ?? 28);
+                const explorationDone = !card.requireExplorationBeforeCheck || (sawAllChicken && matchedTarget);
+                const isCorrect = explorationDone && optionOk;
+                let feedback = card.explanation;
+                if (!explorationDone) {
+                    feedback = !matchedTarget
+                        ? '先拖动兔子数量滑块，凑出恰好 28 只脚的鸡兔组合，亲眼看看少了的那 8 只脚是怎么补上的！'
+                        : '先点一下「假设全是鸡（0只兔）」感受脚数差，再检验你的结论！';
+                } else if (!optionOk) {
+                    feedback = chosenOpt?.feedback || '你已找到 6 鸡 4 兔！再想想每换 1 只兔脚数多几只？';
+                }
+                return {
+                    isCorrect,
+                    misconceptionTag: isCorrect ? '' : (chosenOpt?.misconceptionTag || ''),
+                    feedback,
+                    labState: lab,
+                };
+            }
+
+            if (card.labKind === 'calculus_tangent') {
+                const sawStationary = Boolean(lab.goalStationary) || Math.abs(Math.abs(Number(lab.x0 ?? 99)) - 1) <= 0.12;
+                const sawDecreasing = Boolean(lab.goalDecreasing) || (Number(lab.x0 ?? 99) > -0.95 && Number(lab.x0 ?? 99) < 0.95);
+                const explorationDone = !card.requireExplorationBeforeCheck || (sawStationary && sawDecreasing);
+                const isCorrect = explorationDone && optionOk;
+                let feedback = card.explanation;
+                if (!explorationDone) {
+                    feedback = !sawStationary
+                        ? '先把切点 x₀ 拖到驻点 x₀ = -1 或 x₀ = 1（让金色切线变水平，f\'(x₀)=0）再提交！'
+                        : '再把切点拖进 (-1, 1) 区间观察红色负斜率切线（递减段）后再提交！';
+                } else if (!optionOk) {
+                    feedback = chosenOpt?.feedback || '你已完成切线斜率探索，再对照 x=1 左右两侧的斜率正负翻转！';
+                }
+                return {
+                    isCorrect,
+                    misconceptionTag: isCorrect ? '' : (chosenOpt?.misconceptionTag || ''),
+                    feedback,
+                    labState: lab,
+                };
+            }
+
+            const doubledRadius = Boolean(lab.goalDoubleRadius) || Number(lab.radius || 0) >= 2.95;
+            const comparedCylinder = Boolean(lab.goalCompareCylinder) || Boolean(lab.showCylinder);
+            const explorationDone = !card.requireExplorationBeforeCheck || (doubledRadius && comparedCylinder);
+            const isCorrect = explorationDone && optionOk;
+
+            let feedback = card.explanation;
+            if (!explorationDone) {
+                feedback = !doubledRadius
+                    ? '先拖动 3D 实验室的「半径 r」滑块到 3.0（翻倍），亲眼看看圆锥体积扩大了几倍再提交！'
+                    : '别忘了打开「同底等高圆柱幽灵框」，亲眼验证 1/3 体积比例后再检验结论！';
+            } else if (!optionOk) {
+                feedback = chosenOpt?.feedback || '你已完成 3D 实验，再对比一下实验面板显示的体积倍数！';
+            }
+            return {
+                isCorrect,
+                misconceptionTag: isCorrect ? '' : (chosenOpt?.misconceptionTag || ''),
+                feedback,
+                labState: lab,
+            };
+        }
+
+        if (card.type === CARD_TYPES.ACTIVE_RECALL) {
+            const rating = Number(answer.rating || 3);
+            const isCorrect = rating >= 3;
+            return {
+                isCorrect,
+                rating,
+                feedback: isCorrect
+                    ? `FSRS-4.5 已记录你对「${card.conceptLabel || card.title}」的记忆稳固度并计算最优间隔！`
+                    : `已将「${card.conceptLabel || card.title}」排入高优先级 FSRS 复习队列，稍后用动态变式复检。`,
+            };
+        }
+
+        return { isCorrect: false, feedback: '不支持的卡片类型。' };
+    }
+
+    async function injectAgentContext(agentId, topicId, text) {
+        if (typeof getTopicAgent !== 'function') return;
+        try {
+            const agent = getTopicAgent(agentId, topicId);
+            if (agent && typeof agent.inject === 'function') {
+                agent.inject(createUserMessage({
+                    source: { kind: 'user' },
+                    content: [{ type: 'text', text }],
+                }));
+            }
+        } catch (_err) {
+            // Non-fatal if no live agent is active yet.
+        }
+    }
+
+    async function syncDshGoal(agentId, topicId, objective, complete = false) {
+        if (typeof getTopicAgent !== 'function' || !ctx.goals) return null;
+        try {
+            const agent = getTopicAgent(agentId, topicId);
+            if (!agent) return null;
+            const existing = ctx.goals.get(agent);
+            if (complete && existing && existing.phase !== 'complete') {
+                return ctx.goals.complete(agent, { id: existing.id, revision: existing.revision });
+            }
+            if (!existing || existing.phase === 'complete') {
+                return ctx.goals.create(agent, { objective, maxGoalRounds: 24 });
+            }
+            if (existing.objective !== objective) {
+                return ctx.goals.edit(agent, { id: existing.id, revision: existing.revision }, { objective });
+            }
+            return existing;
+        } catch (_err) {
+            return null;
+        }
+    }
+
+    async function startQuestNode(params = {}) {
+        const bundle = await getTopicQuest(params);
+        const { quest, progress } = bundle;
+        const targetNode = quest.nodes.find((n) => n.id === params.nodeId) || quest.nodes[0];
+        if (!targetNode) throw new Error('Quest node not found.');
+
+        progress.activeNodeId = targetNode.id;
+        progress.activeCardIndex = 0;
+        if (!progress.unlockedNodeIds.includes(targetNode.id)) {
+            progress.unlockedNodeIds.push(targetNode.id);
+        }
+        await ctx.unistudyMemory.appendTelemetry('quest.node_start', `进入闯关节点：${targetNode.title}`, {
+            topicKey: bundle.topicKey,
+            nodeId: targetNode.id,
+        });
+        await syncDshGoal(params.agentId, params.topicId, `完成学习关卡：${quest.title} / ${targetNode.title}`, false);
+        await injectAgentContext(
+            params.agentId,
+            params.topicId,
+            `[UniStudy 闯关同步] 学生进入关卡「${targetNode.title}」（${targetNode.subtitle}）。请坚持三阶苏格拉底启发，禁止直接泄露答案。`,
+        );
+        return getTopicQuest(params);
+    }
+
+    async function recordLabTelemetry(params = {}) {
+        const bundle = await getTopicQuest(params);
+        const { progress, topicKey } = bundle;
+        const cardId = String(params.cardId || 'lab');
+        const labState = params.state && typeof params.state === 'object' ? params.state : {};
+        progress.labStates[cardId] = {
+            ...labState,
+            updatedAt: Date.now(),
+        };
+        const isOptics = labState.labKind === 'optics_lens' || labState.objectDist !== undefined;
+        const isChickenRabbit = labState.labKind === 'chicken_rabbit' || labState.rabbits !== undefined;
+        const isCalculus = labState.labKind === 'calculus_tangent' || labState.x0 !== undefined;
+        let summaryLine = `3D 实验室遥测：r=${labState.radius ?? '-'}, h=${labState.height ?? '-'}, V=${labState.coneVolume ?? '-'}, 圆柱对比=${labState.showCylinder ? '开' : '关'}`;
+        let injectLine = `[UniStudy 3D 实验台实时遥测] 学生正在操作圆锥 3D 沙盒：半径 r=${labState.radius}，高 h=${labState.height}，圆锥体积 V=${labState.coneVolume}，同底等高圆柱对比框=${labState.showCylinder ? '已开启' : '未开启'}，相对初始体积倍数=${labState.volumeRatio}x。请结合实时实验数据启发学生！`;
+        if (isOptics) {
+            summaryLine = `物理光路沙盒遥测：f=${labState.focalLength ?? 10}cm, u=${labState.objectDist ?? '-'}cm, v=${labState.imageDist ?? '-'}cm, 性质=${labState.imageNature || '-'}`;
+            injectLine = `[UniStudy 物理光具座实时遥测] 学生正在操作凸透镜光路沙盒：焦距 f=${labState.focalLength ?? 10}cm，物距 u=${labState.objectDist}cm，像距 v=${labState.imageDist ?? '∞'}cm，当前成像=${labState.imageNature || '待观察'}。请结合实时光路启发学生！`;
+        } else if (isChickenRabbit) {
+            summaryLine = `小学鸡兔同笼沙盒遥测：鸡=${labState.chickens}只, 兔=${labState.rabbits}只, 总脚=${labState.totalLegs}/${labState.targetLegs}`;
+            injectLine = `[UniStudy 小学假设法沙盒实时遥测] 学生正在摆弄鸡兔同笼：当前 ${labState.chickens} 只鸡、${labState.rabbits} 只兔，共 ${labState.totalLegs} 只脚（目标 ${labState.targetLegs} 只脚）。请用小学生能秒懂的趣味提问引导！`;
+        } else if (isCalculus) {
+            summaryLine = `高中导数切线沙盒遥测：x₀=${labState.x0}, f(x₀)=${labState.fx}, f'(x₀)=${labState.slope}, 单调性=${labState.trend}`;
+            injectLine = `[UniStudy 高中导数沙盒实时遥测] 学生正在拖动曲线 f(x)=⅓x³-x 的切点：x₀=${labState.x0}，切线斜率 f'(x₀)=${labState.slope}（${labState.trend}）。请结合高考极值变号判定启发学生！`;
+        }
+        await ctx.unistudyMemory.appendTelemetry('lab.telemetry', summaryLine, { topicKey, cardId, labState });
+        await injectAgentContext(params.agentId, params.topicId, injectLine);
+        return { ok: true, labState: progress.labStates[cardId] };
+    }
+
+    async function submitQuestAnswer(params = {}) {
+        const bundle = await getTopicQuest(params);
+        const { quest, progress, topicKey } = bundle;
+        const { node, card } = findCardInQuest(quest, params.nodeId, params.cardId);
+        if (!node || !card) throw new Error('Quest card not found.');
+
+        const attempts = (progress.cardAttempts[card.id] || 0) + 1;
+        progress.cardAttempts[card.id] = attempts;
+
+        const evaluation = evaluateCardAnswer(card, params.answer, params.telemetry || progress.labStates[card.id]);
+        let unicoEmotion = evaluation.isCorrect ? 'cheer' : 'think';
+        let xpDelta = 0;
+        let nodeJustCompleted = false;
+        let newlyUnlockedNodeId = null;
+
+        if (evaluation.isCorrect) {
+            progress.combo = (progress.combo || 0) + 1;
+            xpDelta = attempts === 1 ? (card.xpReward || 25) : Math.max(10, Math.round((card.xpReward || 25) * 0.6));
+            if (!progress.completedCardIds.includes(card.id)) {
+                progress.completedCardIds.push(card.id);
+            }
+            if (progress.combo >= 3) unicoEmotion = 'celebrate';
+
+            const allCardsDone = node.cards.every((c) => progress.completedCardIds.includes(c.id));
+            if (allCardsDone && !progress.completedNodeIds.includes(node.id)) {
+                progress.completedNodeIds.push(node.id);
+                nodeJustCompleted = true;
+                xpDelta += 40;
+                unicoEmotion = 'proud';
+                const nodeIdx = quest.nodes.findIndex((n) => n.id === node.id);
+                if (nodeIdx >= 0 && nodeIdx + 1 < quest.nodes.length) {
+                    const nextNodeId = quest.nodes[nodeIdx + 1].id;
+                    if (!progress.unlockedNodeIds.includes(nextNodeId)) {
+                        progress.unlockedNodeIds.push(nextNodeId);
+                        newlyUnlockedNodeId = nextNodeId;
+                    }
+                }
+                await syncDshGoal(params.agentId, params.topicId, `完成学习关卡：${quest.title} / ${node.title}`, true);
+                if (studyServices?.studyToolRuntime?.executeToolRequest) {
+                    try {
+                        await studyServices.studyToolRuntime.executeToolRequest({
+                            toolName: 'DailyNote',
+                            command: 'create',
+                            parameters: {
+                                tool_name: 'DailyNote',
+                                command: 'create',
+                                subject: quest.subject,
+                                title: `通关记录：${node.title}`,
+                                content: `完成了《${quest.title}》的「${node.title}」（共 ${node.cards.length} 张活卡片，连击 ${progress.combo}）。`,
+                                maidName: `UniStudy · ${quest.subject}`,
+                            },
+                        }, {
+                            agentName: quest.subject,
+                            currentDate: new Date().toISOString().slice(0, 10),
+                        });
+                    } catch (_noteErr) {
+                        // Ignore optional diary write error.
+                    }
+                }
+            }
+        } else {
+            progress.combo = 0;
+            progress.hearts = Math.max(1, (progress.hearts ?? 5) - 1);
+            unicoEmotion = attempts >= 2 ? 'encourage' : 'surprised';
+        }
+
+        await ctx.unistudyMemory.addXp(xpDelta, progress.combo);
+        await ctx.unistudyMemory.recordConceptOutcome(card.conceptId, evaluation.isCorrect, {
+            label: card.conceptLabel || card.title,
+            subject: quest.subject,
+        });
+
+        let fsrsCard = null;
+        if (card.type === CARD_TYPES.ACTIVE_RECALL) {
+            const ensured = await ctx.unistudyMemory.ensureCardForConcept({
+                conceptId: card.conceptId,
+                conceptLabel: card.conceptLabel || card.title,
+                subject: quest.subject,
+                front: card.front,
+                back: card.back,
+                variant: card.variant,
+                sourceRef: card.sourceRef,
+            });
+            fsrsCard = await ctx.unistudyMemory.reviewCard(ensured.id, evaluation.rating || 3, {
+                usedVariant: Boolean(params.answer?.usedVariant),
+            });
+        } else if (!evaluation.isCorrect) {
+            fsrsCard = await ctx.unistudyMemory.ensureCardForConcept({
+                conceptId: card.conceptId,
+                conceptLabel: card.conceptLabel || card.title,
+                subject: quest.subject,
+                front: card.prompt || card.title,
+                back: card.explanation,
+                variantPrompt: `【错因复检变式】请指出「${card.conceptLabel || card.title}」最容易踩的坑并举例验证：`,
+                variantAnswer: card.explanation,
+                sourceRef: card.sourceRef,
+                misconceptionTag: evaluation.misconceptionTag,
+                forceDue: true,
+            });
+            await injectAgentContext(
+                params.agentId,
+                params.topicId,
+                `[UniStudy 错因事件] 学生在「${card.title}」（知识点：${card.conceptLabel}）第 ${attempts} 次作答暴露错因「${evaluation.misconceptionTag || '待诊断'}」。请勿直接剧透标准答案，用苏格拉底提问引导。`,
+            );
+        }
+
+        await ctx.unistudyMemory.appendTelemetry('quest.answer', `${evaluation.isCorrect ? '通关' : '待纠错'} · ${card.title}`, {
+            topicKey,
+            nodeId: node.id,
+            cardId: card.id,
+            cardType: card.type,
+            conceptId: card.conceptId,
+            isCorrect: evaluation.isCorrect,
+            misconceptionTag: evaluation.misconceptionTag || '',
+            attempts,
+            combo: progress.combo,
+            xpDelta,
+        });
+
+        const updatedBundle = await getTopicQuest(params);
+        return {
+            ...updatedBundle,
+            evaluation: {
+                ...evaluation,
+                attempts,
+                xpDelta,
+                combo: progress.combo,
+                nodeJustCompleted,
+                newlyUnlockedNodeId,
+                fsrsCard,
+                unico: {
+                    emotion: unicoEmotion,
+                    sticker: UNICO_EMOTION_STICKERS[unicoEmotion] || UNICO_EMOTION_STICKERS.calm,
+                    message: evaluation.isCorrect
+                        ? (nodeJustCompleted ? '太棒啦！本关全部拿下，已经自动同步到你的 AI 主动记忆墙！' : '思路超清晰，继续挑战下一张活卡片！')
+                        : (evaluation.misconceptionTag
+                            ? `捕获到典型误区【${evaluation.misconceptionTag}】！已自动记入 FSRS 复习队列，点「苏格拉底提示」一起拆解吧～`
+                            : '差一点就想通了！试试点「苏格拉底提示」或观察来源依据再试一次～'),
+                },
+            },
+        };
+    }
+
+    async function requestSocraticHint(params = {}) {
+        const bundle = await getTopicQuest(params);
+        const { quest, progress, topicKey } = bundle;
+        const { node, card } = findCardInQuest(quest, params.nodeId, params.cardId);
+        if (!node || !card) throw new Error('Quest card not found.');
+
+        const currentLevel = Number(progress.hintLevels[card.id] || 0);
+        const requestedLevel = Math.min(3, Math.max(1, Number(params.hintLevel || (currentLevel + 1))));
+        progress.hintLevels[card.id] = requestedLevel;
+
+        const tierNames = {
+            1: '一阶启发 · 概念追问（不泄露答案）',
+            2: '二阶支架 · 来源定位（锁定关键条件）',
+            3: '三阶类比 · 关键步点拨（仍需亲自作答）',
+        };
+        const hints = Array.isArray(card.socraticHints) && card.socraticHints.length > 0
+            ? card.socraticHints
+            : [
+                '先圈出题干里的已知条件和关键限定词，看看它们和哪个公式或规则有关。',
+                '回看上方「来源依据」里的原文摘录，逐条对照条件。',
+                '先排除最明显违背概念定义的选项，再代入具体数值验证。',
+            ];
+        const hintText = hints[Math.min(hints.length - 1, requestedLevel - 1)];
+
+        await ctx.unistudyMemory.appendTelemetry('socratic.hint', `请求 ${tierNames[requestedLevel]} · ${card.title}`, {
+            topicKey,
+            cardId: card.id,
+            level: requestedLevel,
+            guardrailActive: true,
+        });
+        await injectAgentContext(
+            params.agentId,
+            params.topicId,
+            `[苏格拉底护栏 · 第 ${requestedLevel} 阶] 学生在卡片「${card.title}」请求提示。严禁直接给出答案，请顺着本阶启发继续追问：「${hintText}」`,
+        );
+
+        return {
+            level: requestedLevel,
+            maxLevel: 3,
+            tierName: tierNames[requestedLevel],
+            hintText,
+            sourceCitation: formatSourceCitation(card.sourceRef),
+            guardrailStatus: 'anti-answer-dumping-active',
+            unico: {
+                emotion: 'think',
+                sticker: UNICO_EMOTION_STICKERS.think,
+            },
+        };
+    }
+
+    ctx.tools.register(defineTool({
+        name: 'unistudy_record_lab_telemetry',
+        description: '读取或记录学生在 3D 圆锥体积交互沙盒中的实时几何参数，用于诊断空间直观理解。',
+        parameters: {
+            cardId: { type: 'string', description: '实验卡片 ID，默认 card_math_lab_1' },
+            radius: { type: 'number', description: '底面半径 r' },
+            height: { type: 'number', description: '圆锥高 h' },
+            showCylinder: { type: 'boolean', description: '是否开启同底等高圆柱幽灵对比框' },
+        },
+        output: {
+            schema: {
+                type: 'object',
+                properties: {
+                    recorded: { type: 'boolean', required: true },
+                    coneVolume: { type: 'number', required: true },
+                    cylinderVolume: { type: 'number', required: true },
+                    summary: { type: 'string', required: true },
+                },
+                additionalProperties: true,
+            },
+            render: (_args, value) => [{ type: 'text', text: value.summary }],
+        },
+        async execute(args) {
+            const r = Number(args.radius ?? 1.5);
+            const h = Number(args.height ?? 3.0);
+            const cylinderVolume = Number((Math.PI * r * r * h).toFixed(2));
+            const coneVolume = Number((cylinderVolume / 3).toFixed(2));
+            await ctx.unistudyMemory.appendTelemetry('lab.tool_telemetry', `Agent 记录实验参数 r=${r}, h=${h}, V=${coneVolume}`, {
+                r, h, coneVolume, cylinderVolume, showCylinder: Boolean(args.showCylinder),
+            });
+            return {
+                recorded: true,
+                coneVolume,
+                cylinderVolume,
+                summary: `3D 圆锥实验室参数已记录：r=${r}, h=${h}, 圆锥体积 V=${coneVolume}, 等底等高圆柱体积=${cylinderVolume}（精确 1/3 关系）。`,
+            };
+        },
+    }));
+
+    ctx.provide('unistudyQuest');
+    ctx.unistudyQuest = {
+        getTopicQuest,
+        compileTopicQuest,
+        startQuestNode,
+        submitQuestAnswer,
+        recordLabTelemetry,
+        requestSocraticHint,
+    };
+}
+unistudyQuestPlugin.inject = ['tools', 'sessionProjections', 'unistudyMemory', 'goals'];

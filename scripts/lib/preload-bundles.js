@@ -17,9 +17,11 @@ const {
     createShellCatalog,
     createSessionCatalog,
     createContentCatalog,
+    createDeskpetMainCatalog,
+    createDeskpetWindowCatalog,
 } = require('../../src/preloads/shared/catalog');
 const { bootstrapPreload } = require('../../src/preloads/shared/bootstrap');
-const { LITE_KEYS, ROLE_API_NAMES, VIEWER_KEYS } = require('../../src/preloads/shared/roles');
+const { DESKPET_KEYS, LITE_KEYS, ROLE_API_NAMES, VIEWER_KEYS } = require('../../src/preloads/shared/roles');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const RUNTIME_DIR = path.join(REPO_ROOT, 'src', 'preloads', 'runtime');
@@ -56,6 +58,10 @@ ${serializeFunction(createSessionCatalog)}
 
 ${serializeFunction(createContentCatalog)}
 
+${serializeFunction(createDeskpetMainCatalog)}
+
+${serializeFunction(createDeskpetWindowCatalog)}
+
 ${serializeFunction(createCatalog)}
 
 ${serializeFunction(bootstrapPreload)}
@@ -91,6 +97,12 @@ async function buildPreloadBundles() {
             apiName: ROLE_API_NAMES.viewer,
             allowedKeys: VIEWER_KEYS,
             filePath: path.join(RUNTIME_DIR, 'viewer.bundle.js'),
+        },
+        {
+            role: 'deskpet',
+            apiName: ROLE_API_NAMES.deskpet,
+            allowedKeys: DESKPET_KEYS,
+            filePath: path.join(RUNTIME_DIR, 'deskpet.bundle.js'),
         },
     ];
 

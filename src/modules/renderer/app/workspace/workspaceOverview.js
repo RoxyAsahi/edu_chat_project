@@ -53,7 +53,7 @@ function buildDiaryCardsMarkup({ diaryCards = [] } = {}) {
     if (cards.length === 0) {
         return `
             <div class="home-diary__empty">
-                <span class="home-diary__empty-icon" aria-hidden="true">✒️</span>
+                <span class="home-diary__empty-icon material-symbols-outlined" aria-hidden="true">feather</span>
                 <strong>还没有学习日记</strong>
                 <p>和 AI 助手对话学习时，系统会主动把关键收获整理成记忆日记。开始一段对话，这里就会展示你的学习足迹。</p>
             </div>
@@ -73,7 +73,7 @@ function buildDiaryCardsMarkup({ diaryCards = [] } = {}) {
 
         return `
             <article class="home-diary-card" data-home-action="open-diary">
-                <span class="home-diary-card__quill" aria-hidden="true">✒️</span>
+                <span class="home-diary-card__quill material-symbols-outlined" aria-hidden="true">feather</span>
                 <strong class="home-diary-card__title">${escapeHtml(topicLabel || agentLabel || '学习日记')}</strong>
                 <p class="home-diary-card__preview">${escapeHtml(preview || '这张日记还没有摘要内容。')}</p>
             </article>
@@ -452,7 +452,7 @@ function buildSubjectOverviewMarkup({
                 <div><span>学科</span><strong>${agents.length}</strong></div>
                 <div><span>话题</span><strong>${totalTopics}</strong></div>
                 <div><span>待整理</span><strong>${totalUnread}</strong></div>
-                <div><span>连续</span><strong>${streakDays}<small>天</small></strong></div>
+                <div><span>${streakDays > 0 ? '连续' : (totalLearningDays > 0 ? '累计' : '连续')}</span><strong>${streakDays > 0 ? streakDays : totalLearningDays}<small>天</small></strong></div>
             </div>
             ${trendMarkup}
         </section>

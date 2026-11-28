@@ -41,6 +41,46 @@ function shouldPersistTopicSelection(options = {}) {
     return options.fromWatcher !== true;
 }
 
+function normalizePinnedSubjectIds(storedIds, validAgentIds = []) {
+    if (!Array.isArray(storedIds) || storedIds.length === 0) {
+        return [];
+    }
+    const validSet = new Set(Array.isArray(validAgentIds) ? validAgentIds : []);
+    const seen = new Set();
+    const normalized = [];
+    for (const rawId of storedIds) {
+        const id = typeof rawId === 'string' ? rawId.trim() : '';
+        if (!id || seen.has(id) || (validSet.size > 0 && !validSet.has(id))) {
+            continue;
+        }
+        seen.add(id);
+        normalized.push(id);
+    }
+    return normalized;
+}
+
+function pinSubjectInOrder(currentIds = [], agentId = '', targetIndex = -1) {
+    const id = typeof agentId === 'string' ? agentId.trim() : '';
+    if (!id) {
+        return Array.isArray(currentIds) ? [...currentIds] : [];
+    }
+    const base = (Array.isArray(currentIds) ? currentIds : []).filter((item) => item && item !== id);
+    if (Number.isInteger(targetIndex) && targetIndex >= 0 && targetIndex <= base.length) {
+        const next = [...base];
+        next.splice(targetIndex, 0, id);
+        return next;
+    }
+    return [...base, id];
+}
+
+function unpinSubjectFromOrder(currentIds = [], agentId = '') {
+    const id = typeof agentId === 'string' ? agentId.trim() : '';
+    if (!id) {
+        return Array.isArray(currentIds) ? [...currentIds] : [];
+    }
+    return (Array.isArray(currentIds) ? currentIds : []).filter((item) => item && item !== id);
+}
+
 function formatOverviewClock(date = new Date()) {
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -104,6 +144,7 @@ function createWorkspaceController(deps = {}) {
     const getGlobalSettings = deps.getGlobalSettings || (() => store.getState().settings.settings);
     const syncMobileWorkspaceLayout = deps.syncMobileWorkspaceLayout || (() => {});
     const refreshWorkspaceLayout = deps.refreshWorkspaceLayout || (() => {});
+    const toggleLeftPanelCollapsed = deps.toggleLeftPanelCollapsed || (() => false);
 
     function getSessionSlice() {
         return store.getState().session;
@@ -183,11 +224,392 @@ function createWorkspaceController(deps = {}) {
     let overviewSubjectRevealResetTimerId = null;
     let subjectActionMenuElement = null;
     let activeSubjectActionMenu = null;
+    let lastUnreadCounts = {};
+    let subjectDragSession = null;
+    let suppressSubjectClickUntil = 0;
+    const PINNED_SUBJECTS_STORAGE_KEY = 'unistudy.v3.pinnedSubjects';
+    const SUBJECT_ORB_TONES = ['coral', 'emerald', 'deepseek', 'violet', 'amber', 'teal'];
     const overviewSubjectBrowserState = {
         search: '',
         sortMode: 'recent',
         filterMode: 'all',
     };
+
+    function hasCustomAgentAvatar(avatarUrl = '') {
+        const normalized = String(avatarUrl || '').trim();
+        if (!normalized) return false;
+        return !normalized.endsWith('/brand-logo.png') && !normalized.endsWith('\\brand-logo.png') && normalized !== defaultAgentAvatar;
+    }
+
+    function resolveSubjectOrbTone(agent = {}, index = 0) {
+        const seed = String(agent?.id || agent?.name || index);
+        let hash = 0;
+        for (let i = 0; i < seed.length; i += 1) {
+            hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+        }
+        return SUBJECT_ORB_TONES[Math.abs(hash) % SUBJECT_ORB_TONES.length];
+    }
+
+    function buildSubjectOrbInnerHtml(agent = {}, index = 0) {
+        const avatarUrl = agent?.avatarUrl || agent?.config?.avatarUrl || '';
+        if (hasCustomAgentAvatar(avatarUrl)) {
+            return `<img class="v3-subject-orb__img" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(agent?.name || agent?.id || '')}" />`;
+        }
+        const emoji = resolveSubjectCardEmoji({ agent, index });
+        return `<span class="v3-subject-orb__glyph" aria-hidden="true">${escapeHtml(emoji)}</span>`;
+    }
+
+    function readPinnedSubjectIds() {
+        try {
+            const raw = windowObj?.localStorage?.getItem?.(PINNED_SUBJECTS_STORAGE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string' && id.trim()) : null;
+        } catch (_err) {
+            return null;
+        }
+    }
+
+    function writePinnedSubjectIds(ids = []) {
+        try {
+            windowObj?.localStorage?.setItem?.(PINNED_SUBJECTS_STORAGE_KEY, JSON.stringify(ids));
+        } catch (_err) {
+            // Non-blocking storage persistence.
+        }
+    }
+
+    function getEffectivePinnedSubjectIds(agents = state.agents) {
+        const validIds = (Array.isArray(agents) ? agents : []).map((a) => a.id);
+        const stored = readPinnedSubjectIds();
+        return normalizePinnedSubjectIds(stored, validIds);
+    }
+
+    function pinSubjectAt(agentId, targetIndex = -1) {
+        if (!agentId) return;
+        const current = getEffectivePinnedSubjectIds();
+        const next = pinSubjectInOrder(current, agentId, targetIndex);
+        writePinnedSubjectIds(next);
+        renderAgentList(lastUnreadCounts);
+    }
+
+    function unpinSubject(agentId) {
+        if (!agentId) return;
+        const current = getEffectivePinnedSubjectIds();
+        const next = unpinSubjectFromOrder(current, agentId);
+        writePinnedSubjectIds(next);
+        renderAgentList(lastUnreadCounts);
+    }
+
+    function togglePinSubject(agentId) {
+        if (!agentId) return;
+        const current = getEffectivePinnedSubjectIds();
+        if (current.includes(agentId)) {
+            unpinSubject(agentId);
+        } else {
+            pinSubjectAt(agentId, -1);
+        }
+    }
+
+    function computePinnedInsertIndex(gridEl, clientX, clientY, draggedAgentId) {
+        if (!gridEl) return -1;
+        const cards = Array.from(gridEl.querySelectorAll('.v3-pinned-card'))
+            .filter((node) => node.dataset.agentId !== draggedAgentId);
+        if (cards.length === 0) return 0;
+
+        for (let i = 0; i < cards.length; i += 1) {
+            const rect = cards[i].getBoundingClientRect();
+            const rowMidY = rect.top + (rect.height / 2);
+            const colMidX = rect.left + (rect.width / 2);
+            if (clientY < rect.top + 8) {
+                return i;
+            }
+            if (clientY <= rect.bottom + 8 && clientX < colMidX) {
+                return i;
+            }
+            if (clientY < rowMidY - 12) {
+                return i;
+            }
+        }
+        return cards.length;
+    }
+
+    function cleanupSubjectDrag() {
+        const session = subjectDragSession;
+        subjectDragSession = null;
+        if (!session) return;
+
+        windowObj.removeEventListener('pointermove', session.onPointerMove);
+        windowObj.removeEventListener('pointerup', session.onPointerUp);
+        windowObj.removeEventListener('pointercancel', session.onPointerCancel);
+        windowObj.removeEventListener('blur', session.onPointerCancel);
+
+        session.ghostEl?.remove?.();
+        session.placeholderEl?.remove?.();
+        session.sourceEl?.classList.remove('is-drag-source');
+        documentObj.body?.classList.remove('v3-subject-dragging');
+
+        if (el.v3PinnedSubjectsGrid) {
+            el.v3PinnedSubjectsGrid.classList.remove('is-pin-dropzone', 'is-drag-container', 'is-drop-hover', 'is-empty-dropzone');
+            const isSearching = Boolean(el.agentSearchInput?.value.trim());
+            const hasCards = el.v3PinnedSubjectsGrid.querySelectorAll('.v3-pinned-card').length > 0;
+            el.v3PinnedSubjectsGrid.classList.toggle('hidden', isSearching || !hasCards);
+        }
+        if (el.agentList) {
+            el.agentList.classList.remove('is-unpin-dropzone', 'is-drop-hover', 'is-empty-dropzone');
+        }
+    }
+
+    function attachSubjectDragHandler(node, agent, idx, sourceZone) {
+        if (!node || !agent?.id) return;
+
+        node.addEventListener('pointerdown', (downEvent) => {
+            if (downEvent.button !== 0) return;
+            if (el.agentSearchInput?.value.trim()) return;
+            if (downEvent.target instanceof Element && downEvent.target.closest('button[data-subject-action]')) return;
+
+            cleanupSubjectDrag();
+
+            const startX = downEvent.clientX;
+            const startY = downEvent.clientY;
+            const orbTone = resolveSubjectOrbTone(agent, idx);
+            const hasCustomAvatar = hasCustomAgentAvatar(agent.avatarUrl);
+            const session = {
+                agentId: agent.id,
+                sourceZone,
+                sourceEl: node,
+                active: false,
+                dropZone: null,
+                insertIndex: -1,
+                ghostEl: null,
+                placeholderEl: null,
+                onPointerMove: null,
+                onPointerUp: null,
+                onPointerCancel: null,
+            };
+
+            const activateDrag = (moveEvent) => {
+                session.active = true;
+                closeSubjectActionMenu();
+                documentObj.body?.classList.add('v3-subject-dragging');
+                node.classList.add('is-drag-source');
+
+                const ghost = documentObj.createElement('div');
+                ghost.className = 'v3-subject-drag-ghost';
+                ghost.innerHTML = `
+                    <span class="v3-subject-orb v3-subject-orb--lg v3-subject-orb--${orbTone}${hasCustomAvatar ? ' v3-subject-orb--photo' : ''}">
+                        ${buildSubjectOrbInnerHtml(agent, idx)}
+                    </span>
+                    <span class="v3-subject-drag-ghost__name">${escapeHtml(agent.name || agent.id)}</span>
+                `;
+                documentObj.body.appendChild(ghost);
+                session.ghostEl = ghost;
+
+                const placeholder = documentObj.createElement('div');
+                placeholder.className = 'v3-pinned-slot-placeholder';
+                placeholder.setAttribute('aria-hidden', 'true');
+                session.placeholderEl = placeholder;
+
+                if (el.v3PinnedSubjectsGrid) {
+                    const existingCount = el.v3PinnedSubjectsGrid.querySelectorAll('.v3-pinned-card').length;
+                    if (sourceZone === 'list') {
+                        el.v3PinnedSubjectsGrid.classList.remove('hidden');
+                        el.v3PinnedSubjectsGrid.classList.add('is-pin-dropzone');
+                        el.v3PinnedSubjectsGrid.classList.toggle('is-empty-dropzone', existingCount === 0);
+                    } else {
+                        el.v3PinnedSubjectsGrid.classList.add('is-drag-container');
+                    }
+                }
+
+                if (el.agentList && sourceZone === 'pinned') {
+                    const visibleRows = Array.from(el.agentList.querySelectorAll('.v3-subject-row'))
+                        .filter((row) => !row.hidden);
+                    el.agentList.classList.add('is-unpin-dropzone');
+                    el.agentList.classList.toggle('is-empty-dropzone', visibleRows.length === 0);
+                }
+
+                updateGhostPosition(moveEvent.clientX, moveEvent.clientY);
+            };
+
+            const updateGhostPosition = (clientX, clientY) => {
+                if (!session.ghostEl) return;
+                session.ghostEl.style.transform = `translate3d(${Math.round(clientX - 48)}px, ${Math.round(clientY - 46)}px, 0)`;
+            };
+
+            const placeSlotPlaceholder = (insertIndex) => {
+                const gridEl = el.v3PinnedSubjectsGrid;
+                if (!gridEl || !session.placeholderEl) return;
+                const siblingCards = Array.from(gridEl.querySelectorAll('.v3-pinned-card'))
+                    .filter((card) => card.dataset.agentId !== session.agentId);
+                if (siblingCards.length === 0) {
+                    session.placeholderEl.remove();
+                    return;
+                }
+                const clamped = Math.max(0, Math.min(siblingCards.length, insertIndex));
+                const refNode = siblingCards[clamped] || null;
+                if (session.placeholderEl.parentElement !== gridEl || session.placeholderEl.nextSibling !== refNode) {
+                    gridEl.insertBefore(session.placeholderEl, refNode);
+                }
+            };
+
+            session.onPointerMove = (moveEvent) => {
+                const dx = moveEvent.clientX - startX;
+                const dy = moveEvent.clientY - startY;
+                if (!session.active) {
+                    if (Math.hypot(dx, dy) < 6) {
+                        return;
+                    }
+                    activateDrag(moveEvent);
+                }
+
+                moveEvent.preventDefault();
+                const cx = moveEvent.clientX;
+                const cy = moveEvent.clientY;
+                updateGhostPosition(cx, cy);
+
+                const sidebarEl = el.workspaceSidebar || el.v3PinnedSubjectsGrid?.closest('.workspace-sidebar');
+                const sidebarRect = sidebarEl?.getBoundingClientRect?.();
+                const gridRect = el.v3PinnedSubjectsGrid?.getBoundingClientRect?.();
+                const listRect = el.agentList?.getBoundingClientRect?.();
+
+                const insideSidebarX = !sidebarRect || (cx >= sidebarRect.left - 24 && cx <= sidebarRect.right + 24);
+                const overPinned = Boolean(
+                    insideSidebarX
+                    && gridRect
+                    && gridRect.height > 0
+                    && cy >= gridRect.top - 16
+                    && cy <= gridRect.bottom + (sourceZone === 'list' ? 12 : 6)
+                );
+                const overList = Boolean(
+                    sourceZone === 'pinned'
+                    && insideSidebarX
+                    && listRect
+                    && cy > (gridRect ? gridRect.bottom + 6 : listRect.top - 12)
+                    && cy <= Math.max(listRect.bottom + 48, sidebarRect ? sidebarRect.bottom : listRect.bottom + 48)
+                );
+
+                if (overPinned) {
+                    session.dropZone = 'pinned';
+                    session.insertIndex = computePinnedInsertIndex(el.v3PinnedSubjectsGrid, cx, cy, session.agentId);
+                    el.v3PinnedSubjectsGrid?.classList.add('is-drop-hover');
+                    el.agentList?.classList.remove('is-drop-hover');
+                    placeSlotPlaceholder(session.insertIndex);
+                } else if (overList) {
+                    session.dropZone = 'unpinned';
+                    session.insertIndex = -1;
+                    session.placeholderEl?.remove?.();
+                    el.v3PinnedSubjectsGrid?.classList.remove('is-drop-hover');
+                    el.agentList?.classList.add('is-drop-hover');
+                } else {
+                    session.dropZone = null;
+                    session.insertIndex = -1;
+                    session.placeholderEl?.remove?.();
+                    el.v3PinnedSubjectsGrid?.classList.remove('is-drop-hover');
+                    el.agentList?.classList.remove('is-drop-hover');
+                }
+            };
+
+            session.onPointerUp = () => {
+                const { active, dropZone, insertIndex, agentId, sourceZone: originZone } = session;
+                cleanupSubjectDrag();
+                if (!active) return;
+
+                suppressSubjectClickUntil = Date.now() + 260;
+                if (dropZone === 'pinned') {
+                    pinSubjectAt(agentId, insertIndex);
+                } else if (dropZone === 'unpinned' && originZone === 'pinned') {
+                    unpinSubject(agentId);
+                }
+            };
+
+            session.onPointerCancel = () => {
+                const wasActive = session.active;
+                cleanupSubjectDrag();
+                if (wasActive) {
+                    suppressSubjectClickUntil = Date.now() + 200;
+                }
+            };
+
+            subjectDragSession = session;
+            windowObj.addEventListener('pointermove', session.onPointerMove);
+            windowObj.addEventListener('pointerup', session.onPointerUp);
+            windowObj.addEventListener('pointercancel', session.onPointerCancel);
+            windowObj.addEventListener('blur', session.onPointerCancel);
+        });
+    }
+
+    function formatCompactRelativeTime(timestamp) {
+        const ts = Number(timestamp || 0);
+        if (!Number.isFinite(ts) || ts <= 0) return '';
+        const diffMs = Date.now() - ts;
+        if (diffMs < 60 * 1000) return '刚刚';
+        if (diffMs < 60 * 60 * 1000) return `${Math.max(1, Math.floor(diffMs / 60000))} 分钟前`;
+        const date = new Date(ts);
+        const now = new Date();
+        const sameDay = date.getFullYear() === now.getFullYear()
+            && date.getMonth() === now.getMonth()
+            && date.getDate() === now.getDate();
+        if (sameDay) {
+            return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+        }
+        const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+        const isYesterday = date.getFullYear() === yesterday.getFullYear()
+            && date.getMonth() === yesterday.getMonth()
+            && date.getDate() === yesterday.getDate();
+        if (isYesterday) return '昨天';
+        return `${date.getMonth() + 1}/${date.getDate()}`;
+    }
+
+    function closeCapsulePopover() {
+        if (!el.v3CapsulePopover) return;
+        el.v3CapsulePopover.classList.add('hidden');
+        if (el.v3SubjectCapsuleBtn) {
+            el.v3SubjectCapsuleBtn.dataset.popoverOpen = 'false';
+        }
+    }
+
+    function toggleCapsulePopover() {
+        if (!el.v3CapsulePopover) return;
+        const willOpen = el.v3CapsulePopover.classList.contains('hidden');
+        if (willOpen) {
+            renderCapsuleTopicsList();
+            el.v3CapsulePopover.classList.remove('hidden');
+            if (el.v3SubjectCapsuleBtn) {
+                el.v3SubjectCapsuleBtn.dataset.popoverOpen = 'true';
+            }
+        } else {
+            closeCapsulePopover();
+        }
+    }
+
+    function renderCapsuleTopicsList() {
+        if (!el.v3CapsuleTopicsList) return;
+        const topics = Array.isArray(state.topics) ? state.topics : [];
+        if (topics.length === 0) {
+            el.v3CapsuleTopicsList.innerHTML = '<div class="v3-capsule-popover__empty">暂无历史对话段</div>';
+            return;
+        }
+        el.v3CapsuleTopicsList.innerHTML = topics.slice(0, 12).map((topic) => {
+            const isActive = topic.id === state.currentTopicId;
+            const title = formatTopicDisplayTitle(topic.name || topic.id);
+            return `
+                <button type="button" class="v3-capsule-popover__topic ${isActive ? 'is-active' : ''}" data-capsule-topic-id="${escapeHtml(topic.id)}" role="menuitem">
+                    <span class="material-symbols-outlined" aria-hidden="true">${topic.isBranch ? 'git_branch' : 'chat_bubble'}</span>
+                    <span class="v3-capsule-popover__topic-title">${escapeHtml(title)}</span>
+                    ${isActive ? '<span class="material-symbols-outlined v3-capsule-popover__check" aria-hidden="true">check</span>' : ''}
+                </button>
+            `;
+        }).join('');
+        el.v3CapsuleTopicsList.querySelectorAll('[data-capsule-topic-id]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const topicId = btn.dataset.capsuleTopicId;
+                closeCapsulePopover();
+                if (topicId && topicId !== state.currentTopicId) {
+                    await selectTopic(topicId);
+                }
+            });
+        });
+        windowObj?.UniStudyIcons?.sync?.(el.v3CapsuleTopicsList);
+    }
 
     function normalizeDateToDayStart(value) {
         const date = new Date(Number(value || Date.now()));
@@ -275,7 +697,26 @@ function createWorkspaceController(deps = {}) {
 
         const sevenDaysAgo = normalizeDateToDayStart(Date.now()) - (6 * 24 * 60 * 60 * 1000);
         const activeDaysLast7 = [...uniqueDaySet].filter((value) => value >= sevenDaysAgo).length;
-        const trendDays = buildSevenDayTrend(dayValueMap);
+        let trendDays = buildSevenDayTrend(dayValueMap);
+        let trendMode = 'last-7-days';
+
+        if (activeDaysLast7 === 0 && uniqueDaySet.size > 0) {
+            const sortedDays = [...uniqueDaySet].sort((a, b) => a - b);
+            const latestRecordedDay = sortedDays[sortedDays.length - 1];
+            const oneDay = 24 * 60 * 60 * 1000;
+            const windowStart = latestRecordedDay - (6 * oneDay);
+            trendDays = Array.from({ length: 7 }, (_item, index) => {
+                const ts = windowStart + (index * oneDay);
+                const val = Math.max(0, Number(dayValueMap.get(ts) || 0));
+                return {
+                    dateKey: formatDateKeyFromTimestamp(ts),
+                    label: formatShortDateLabel(ts),
+                    value: val,
+                    active: val > 0,
+                };
+            });
+            trendMode = 'recent-records';
+        }
 
         const score = Math.min(
             980,
@@ -291,6 +732,7 @@ function createWorkspaceController(deps = {}) {
             activeDaysLast7,
             totalLearningDays,
             trendDays,
+            trendMode,
         };
     }
 
@@ -621,7 +1063,9 @@ function createWorkspaceController(deps = {}) {
 
         const agentId = activeSubjectActionMenu.agentId;
         const agentName = activeSubjectActionMenu.agentName || getAgentOverviewLabel(agentId);
+        const isPinned = getEffectivePinnedSubjectIds().includes(agentId);
         const actions = [
+            { key: 'toggle-pin', label: isPinned ? '取消置顶' : '置顶到顶部', icon: 'push_pin' },
             { key: 'manage', label: '学科管理', icon: 'tune' },
             { key: 'delete', label: '删除', icon: 'delete', danger: true },
         ];
@@ -647,7 +1091,10 @@ function createWorkspaceController(deps = {}) {
             button.addEventListener('click', async (event) => {
                 event.stopPropagation();
                 const action = button.dataset.subjectAction;
-                if (action === 'manage') {
+                if (action === 'toggle-pin') {
+                    closeSubjectActionMenu();
+                    togglePinSubject(agentId);
+                } else if (action === 'manage') {
                     await editAgentById(agentId, button);
                 } else if (action === 'delete') {
                     closeSubjectActionMenu();
@@ -751,6 +1198,14 @@ function createWorkspaceController(deps = {}) {
     function syncWorkspaceContext() {
         const agentName = getCurrentAgentDisplayName();
         const topicName = getCurrentTopicDisplayName();
+        const currentAgent = state.agents.find((item) => item.id === state.currentSelectedItem.id)
+            || state.currentSelectedItem
+            || {};
+        const currentAgentIndex = Math.max(0, state.agents.findIndex((item) => item.id === state.currentSelectedItem.id));
+        const currentTopic = getCurrentTopic();
+        const orbTone = resolveSubjectOrbTone(currentAgent, currentAgentIndex);
+        const orbHtml = buildSubjectOrbInnerHtml(currentAgent, currentAgentIndex);
+        const hasCustomAvatar = hasCustomAgentAvatar(currentAgent?.avatarUrl || currentAgent?.config?.avatarUrl || '');
 
         if (el.titlebarCurrentAgent) {
             el.titlebarCurrentAgent.textContent = agentName;
@@ -770,6 +1225,33 @@ function createWorkspaceController(deps = {}) {
         if (el.currentChatAgentName) {
             el.currentChatAgentName.textContent = `当前学科：${agentName}`;
         }
+        if (el.v3CapsuleSubjectName) {
+            el.v3CapsuleSubjectName.textContent = agentName;
+        }
+        if (el.v3CapsuleAvatar) {
+            el.v3CapsuleAvatar.className = `v3-subject-orb v3-subject-orb--xs v3-subject-orb--${orbTone}${hasCustomAvatar ? ' v3-subject-orb--photo' : ''}`;
+            el.v3CapsuleAvatar.innerHTML = orbHtml;
+        }
+        if (el.v3CapsuleBranchBadge) {
+            const isBranch = Boolean(currentTopic?.isBranch);
+            el.v3CapsuleBranchBadge.classList.toggle('hidden', !isBranch);
+            el.v3CapsuleBranchBadge.textContent = isBranch ? '分支' : '';
+        }
+        if (el.v3VaultHeroTitle) {
+            el.v3VaultHeroTitle.textContent = agentName;
+        }
+        if (el.v3VaultHeroAvatar) {
+            el.v3VaultHeroAvatar.className = `v3-subject-orb v3-subject-orb--hero v3-subject-orb--${orbTone}${hasCustomAvatar ? ' v3-subject-orb--photo' : ''}`;
+            el.v3VaultHeroAvatar.innerHTML = orbHtml;
+        }
+        if (el.messageInput && state.currentSelectedItem.id) {
+            el.messageInput.placeholder = `给 ${agentName} 发消息，输入 / 唤起学习指令或 @ 引用资料…`;
+        }
+        if (el.v3SidebarUserInitials) {
+            const settings = getGlobalSettings() || {};
+            const displayUser = String(settings.studyProfile?.studentName || settings.userName || 'US').trim();
+            el.v3SidebarUserInitials.textContent = displayUser.slice(0, 2).toUpperCase();
+        }
         if (el.currentAgentSettingsBtn) {
             const hasAgent = Boolean(state.currentSelectedItem.id);
             el.currentAgentSettingsBtn.disabled = !hasAgent;
@@ -780,8 +1262,16 @@ function createWorkspaceController(deps = {}) {
 
     function filterAgents() {
         const keyword = el.agentSearchInput?.value.trim().toLowerCase() || '';
+        const isSearching = Boolean(keyword);
+        if (el.v3PinnedSubjectsGrid && !subjectDragSession?.active) {
+            const pinnedCardCount = el.v3PinnedSubjectsGrid.querySelectorAll('.v3-pinned-card').length;
+            el.v3PinnedSubjectsGrid.classList.toggle('hidden', isSearching || pinnedCardCount === 0);
+        }
         Array.from(el.agentList?.children || []).forEach((item) => {
-            item.hidden = !item.dataset.searchText.includes(keyword);
+            if (!item.dataset || typeof item.dataset.searchText !== 'string') return;
+            const matches = item.dataset.searchText.includes(keyword);
+            const hideAsPinned = !isSearching && item.dataset.pinnedDuplicate === 'true';
+            item.hidden = !matches || hideAsPinned;
         });
     }
 
@@ -1084,47 +1574,113 @@ function createWorkspaceController(deps = {}) {
     }
 
     function renderAgentList(unreadCounts = {}) {
+        lastUnreadCounts = unreadCounts || {};
         if (!el.agentList) {
             return;
         }
 
         el.agentList.innerHTML = '';
+        if (el.v3PinnedSubjectsGrid) {
+            el.v3PinnedSubjectsGrid.innerHTML = '';
+        }
+
         if (state.agents.length === 0) {
+            if (el.v3PinnedSubjectsGrid) {
+                el.v3PinnedSubjectsGrid.classList.add('hidden');
+            }
             el.agentList.innerHTML = `
                 <li class="empty-list-state">
                     <strong>暂无学科入口</strong>
-                    <span>使用“新建学科”创建一个学习入口，或在首次启动时导入已有数据。</span>
+                    <span>点击右上角“+”创建一个新学科开始学习。</span>
                 </li>
             `;
             return;
         }
 
-        state.agents.forEach((agent) => {
+        const orderedPinnedIds = getEffectivePinnedSubjectIds(state.agents);
+        const pinnedIds = new Set(orderedPinnedIds);
+        const agentById = new Map(state.agents.map((agent) => [agent.id, agent]));
+        const agentIndexById = new Map(state.agents.map((agent, index) => [agent.id, index]));
+
+        // 1) Top Grokbot 2-column Pinned Subject Grid (0..N dynamic, user-ordered, drag-to-reorder/unpin)
+        if (el.v3PinnedSubjectsGrid) {
+            const pinnedAgents = orderedPinnedIds.map((id) => agentById.get(id)).filter(Boolean);
+            el.v3PinnedSubjectsGrid.classList.toggle('hidden', pinnedAgents.length === 0);
+            pinnedAgents.forEach((agent) => {
+                const idx = agentIndexById.get(agent.id) ?? 0;
+                const isActive = agent.id === state.currentSelectedItem.id;
+                const unreadCount = Number(unreadCounts[agent.id] || 0);
+                const orbTone = resolveSubjectOrbTone(agent, idx);
+                const hasCustomAvatar = hasCustomAgentAvatar(agent.avatarUrl);
+                const card = documentObj.createElement('button');
+                card.type = 'button';
+                card.className = `v3-pinned-card${isActive ? ' is-active' : ''}`;
+                card.dataset.agentId = agent.id || '';
+                card.dataset.subjectCard = 'true';
+                card.title = `${agent.name || agent.id}（拖动可排序或拖入下方列表取消置顶）`;
+                card.innerHTML = `
+                    <div class="v3-pinned-card__orb-wrap">
+                        <span class="v3-subject-orb v3-subject-orb--lg v3-subject-orb--${orbTone}${hasCustomAvatar ? ' v3-subject-orb--photo' : ''}">
+                            ${buildSubjectOrbInnerHtml(agent, idx)}
+                        </span>
+                        ${unreadCount > 0 ? '<span class="v3-pinned-card__badge" aria-hidden="true"></span>' : ''}
+                    </div>
+                    <span class="v3-pinned-card__name">${escapeHtml(agent.name || agent.id)}</span>
+                `;
+                attachSubjectDragHandler(card, agent, idx, 'pinned');
+                card.addEventListener('click', () => {
+                    if (Date.now() < suppressSubjectClickUntil) return;
+                    closeSubjectActionMenu();
+                    void selectAgent(agent.id);
+                });
+                card.addEventListener('contextmenu', (event) => {
+                    openSubjectActionMenu(event, card);
+                });
+                el.v3PinnedSubjectsGrid.appendChild(card);
+            });
+        }
+
+        // 2) Continuous Subject Stream List (Grokbot Inbox Style, drag upward to pin)
+        state.agents.forEach((agent, idx) => {
             const li = documentObj.createElement('li');
+            const stats = agentOverviewStats[agent.id] || {};
             const unreadCount = Number(unreadCounts[agent.id] || 0);
             const isActive = agent.id === state.currentSelectedItem.id;
-            const statusLabel = unreadCount > 0 ? `${unreadCount} 个待处理话题` : (isActive ? '当前学科入口' : '已整理完成');
-            li.className = 'list-item list-item--agent';
+            const isPinned = pinnedIds.has(agent.id);
+            const orbTone = resolveSubjectOrbTone(agent, idx);
+            const hasCustomAvatar = hasCustomAgentAvatar(agent.avatarUrl);
+            const lastTopicPreview = normalizeTopicName(stats.lastTopicName || '');
+            const previewText = lastTopicPreview
+                ? lastTopicPreview
+                : (Number(stats.topicCount || 0) > 0 ? `${stats.topicCount} 段学习记录` : '点击开始连续学习对话');
+            const timeLabel = formatCompactRelativeTime(stats.lastTopicCreatedAt);
+
+            li.className = `list-item list-item--agent v3-subject-row${isActive ? ' active' : ''}`;
             li.dataset.agentId = agent.id || '';
-            li.dataset.searchText = `${agent.name || ''} ${agent.id || ''}`.toLowerCase();
-            li.classList.toggle('active', isActive);
+            li.dataset.subjectCard = 'true';
+            li.dataset.pinnedDuplicate = isPinned && Boolean(el.v3PinnedSubjectsGrid) ? 'true' : 'false';
+            li.dataset.searchText = `${agent.name || ''} ${agent.id || ''} ${previewText}`.toLowerCase();
             li.innerHTML = `
-              <div class="list-item__media">
-                <img class="avatar" src="${agent.avatarUrl || defaultAgentAvatar}" alt="${agent.name || agent.id}" />
-                <span class="list-item__media-glow"></span>
-              </div>
-              <div class="list-item__body">
-                  <div class="list-item__title-row">
-                      <span class="list-item__title">${agent.name || agent.id}</span>
-                      ${isActive ? '<span class="list-pill list-pill--active">当前</span>' : ''}
-                  </div>
-                  <span class="list-item__meta">${statusLabel}</span>
-                  <span class="list-item__submeta">${agent.id}</span>
-              </div>
-              <span class="badge ${unreadCount > 0 ? 'badge--active' : ''}">${unreadCount > 0 ? unreadCount : ''}</span>
+                <span class="v3-subject-orb v3-subject-orb--md v3-subject-orb--${orbTone}${hasCustomAvatar ? ' v3-subject-orb--photo' : ''}">
+                    ${buildSubjectOrbInnerHtml(agent, idx)}
+                </span>
+                <div class="v3-subject-row__body">
+                    <div class="v3-subject-row__top">
+                        <span class="v3-subject-row__title">${escapeHtml(agent.name || agent.id)}</span>
+                        ${timeLabel ? `<span class="v3-subject-row__time">${escapeHtml(timeLabel)}</span>` : ''}
+                    </div>
+                    <span class="v3-subject-row__preview">${escapeHtml(previewText)}</span>
+                </div>
+                ${unreadCount > 0 ? `<span class="v3-subject-row__dot" title="${unreadCount} 条未读"></span>` : ''}
             `;
+            attachSubjectDragHandler(li, agent, idx, 'list');
             li.addEventListener('click', () => {
+                if (Date.now() < suppressSubjectClickUntil) return;
+                closeSubjectActionMenu();
                 void selectAgent(agent.id);
+            });
+            li.addEventListener('contextmenu', (event) => {
+                openSubjectActionMenu(event, li);
             });
             el.agentList.appendChild(li);
         });
@@ -1181,7 +1737,8 @@ function createWorkspaceController(deps = {}) {
             const isActive = topic.id === state.currentTopicId;
             const rawTopicTitle = topic.name || topic.id;
             const displayTopicTitle = formatTopicDisplayTitle(rawTopicTitle);
-            li.className = 'list-item topic-item topic-item--compact';
+            const isBranch = Boolean(topic.isBranch);
+            li.className = `list-item topic-item topic-item--compact${isBranch ? ' topic-item--branch' : ''}`;
             li.dataset.topicId = topic.id || '';
             li.dataset.agentId = state.currentSelectedItem.id || '';
             li.dataset.searchText = `${displayTopicTitle} ${rawTopicTitle || ''} ${new Date(topic.createdAt || Date.now()).toLocaleString()}`.toLowerCase();
@@ -1189,6 +1746,7 @@ function createWorkspaceController(deps = {}) {
 
             li.innerHTML = `
                 <div class="topic-item__body">
+                    ${isBranch ? '<span class="material-symbols-outlined topic-item__branch-icon" aria-hidden="true" title="探索分支">git_branch</span>' : ''}
                     <strong title="${escapeHtml(displayTopicTitle)}">${escapeHtml(displayTopicTitle || rawTopicTitle)}</strong>
                 </div>
                 <div class="topic-item__actions">
@@ -1221,6 +1779,8 @@ function createWorkspaceController(deps = {}) {
             });
             el.topicList.appendChild(li);
         });
+        windowObj?.UniStudyIcons?.sync?.(el.topicList);
+        renderCapsuleTopicsList();
 
         filterTopics();
     }
@@ -2213,6 +2773,68 @@ function createWorkspaceController(deps = {}) {
 
     function bindEvents() {
         el.agentSearchInput?.addEventListener('input', filterAgents);
+        el.agentSearchInput?.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                el.agentSearchInput.value = '';
+                filterAgents();
+                el.v3SidebarSearchWrap?.classList.add('hidden');
+                el.v3SubjectSearchToggleBtn?.setAttribute('aria-expanded', 'false');
+            } else if (event.key === 'Enter') {
+                const firstVisible = el.agentList?.querySelector?.('[data-agent-id]:not([hidden])')
+                    || el.v3PinnedSubjectsGrid?.querySelector?.('[data-agent-id]:not([hidden])');
+                const matchedId = firstVisible?.dataset?.agentId || '';
+                if (matchedId) {
+                    event.preventDefault();
+                    el.agentSearchInput.value = '';
+                    filterAgents();
+                    el.v3SidebarSearchWrap?.classList.add('hidden');
+                    el.v3SubjectSearchToggleBtn?.setAttribute('aria-expanded', 'false');
+                    void selectAgent(matchedId);
+                }
+            }
+        });
+        el.v3SubjectSearchToggleBtn?.addEventListener('click', () => {
+            if (!el.v3SidebarSearchWrap) return;
+            const willShow = el.v3SidebarSearchWrap.classList.contains('hidden');
+            el.v3SidebarSearchWrap.classList.toggle('hidden', !willShow);
+            el.v3SubjectSearchToggleBtn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+            if (willShow) {
+                el.agentSearchInput?.focus?.();
+            } else if (el.agentSearchInput) {
+                el.agentSearchInput.value = '';
+                filterAgents();
+            }
+        });
+        el.v3SubjectCapsuleBtn?.addEventListener('click', (event) => {
+            event.stopPropagation();
+            closeCapsulePopover();
+            toggleLeftPanelCollapsed();
+        });
+        el.v3SubjectCapsuleBtn?.addEventListener('contextmenu', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            toggleCapsulePopover();
+        });
+        el.v3CapsulePopover?.querySelectorAll('[data-capsule-action]').forEach((btn) => {
+            btn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const action = btn.dataset.capsuleAction;
+                closeCapsulePopover();
+                if (action === 'new-topic') {
+                    void createTopic();
+                } else if (action === 'fork-session') {
+                    documentObj.dispatchEvent(new CustomEvent('unistudy:fork-session', { cancelable: true, detail: { messageId: '' } }));
+                } else if (action === 'subject-settings') {
+                    if (state.currentSelectedItem.id) {
+                        openSubjectSettingsPanel(el.v3SubjectCapsuleBtn);
+                    }
+                } else if (action === 'export-topic') {
+                    void exportCurrentTopic();
+                } else if (action === 'theater-mode') {
+                    el.stageTheaterToggleBtn?.click?.();
+                }
+            });
+        });
         el.topicSearchInput?.addEventListener('input', filterTopics);
         el.createNewAgentBtn?.addEventListener('click', () => {
             void createAgent();
@@ -2248,6 +2870,11 @@ function createWorkspaceController(deps = {}) {
         });
         documentObj.addEventListener('click', (event) => {
             const target = event.target;
+            if (el.v3CapsulePopover && !el.v3CapsulePopover.classList.contains('hidden')) {
+                if (!(target instanceof Element && (target.closest('#v3CapsulePopover') || target.closest('#v3SubjectCapsuleBtn')))) {
+                    closeCapsulePopover();
+                }
+            }
             if (activeSubjectActionMenu) {
                 if (target instanceof Element && (target.closest('.subject-action-menu') || target.closest('[data-subject-card]'))) {
                     return;
@@ -2265,6 +2892,8 @@ function createWorkspaceController(deps = {}) {
         });
         documentObj.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
+                cleanupSubjectDrag();
+                closeCapsulePopover();
                 closeTopicActionMenu();
                 closeSubjectActionMenu();
             }
@@ -2308,5 +2937,8 @@ function createWorkspaceController(deps = {}) {
 export {
     DEFAULT_AGENT_AVATAR,
     shouldPersistTopicSelection,
+    normalizePinnedSubjectIds,
+    pinSubjectInOrder,
+    unpinSubjectFromOrder,
     createWorkspaceController,
 };

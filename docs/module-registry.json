@@ -1,0 +1,485 @@
+{
+  "schemaVersion": 1,
+  "project": "UniStudy",
+  "rootDoc": "AGENTS.md",
+  "compatEntrypoints": [
+    "CLAUDE.md"
+  ],
+  "indexDoc": "docs/DOCUMENTATION_INDEX.md",
+  "requiredModuleSections": [
+    "## 概览",
+    "## 快速定位",
+    "## 核心契约",
+    "## 约定与不变量",
+    "## 反模式",
+    "## 验证"
+  ],
+  "excludedGeneratedFiles": [
+    "src/preloads/runtime/lite.bundle.js",
+    "src/preloads/runtime/viewer.bundle.js",
+    "src/preloads/runtime/deskpet.bundle.js",
+    "src/modules/renderer/pretext.bundle.js",
+    "src/modules/renderer/pretext.esm.js"
+  ],
+  "retiredReferenceAllowlist": [
+    "src/renderer/style.css",
+    "src/modules/renderer/app/store/storeView.js"
+  ],
+  "boundaryRules": [
+    {
+      "id": "renderer-no-node-or-main",
+      "description": "Renderer code must stay sandboxed and never import electron, fs, child_process, or main-process modules.",
+      "includeDirs": [
+        "src/renderer",
+        "src/modules/renderer"
+      ],
+      "forbiddenImportPattern": "(?:require\\s*\\(\\s*['\"](?:electron|fs|fs-extra|child_process)['\"]\\s*\\)|from\\s*['\"](?:electron|fs|fs-extra|child_process)['\"]|modules/main/)"
+    },
+    {
+      "id": "preloads-no-renderer-or-main-domain",
+      "description": "Preload code must only wrap IPC channels and never import renderer or main business modules.",
+      "includeDirs": [
+        "src/preloads"
+      ],
+      "forbiddenImportPattern": "(?:modules/renderer|src/renderer|modules/main)"
+    },
+    {
+      "id": "pure-node-main-domains-no-electron",
+      "description": "Core headless main-process domains (study, dsh, knowledge-base, chat-history) must remain free of direct electron imports.",
+      "includeDirs": [
+        "src/modules/main/study",
+        "src/modules/main/dsh",
+        "src/modules/main/knowledge-base",
+        "src/modules/main/chat-history"
+      ],
+      "forbiddenImportPattern": "(?:require\\s*\\(\\s*['\"]electron['\"]\\s*\\)|from\\s*['\"]electron['\"])"
+    }
+  ],
+  "modules": [
+    {
+      "id": "main-entry",
+      "name": "Electron 主进程入口",
+      "layer": "main",
+      "path": "src/main",
+      "doc": "src/main/AGENTS.md",
+      "ownsDirs": [
+        "src/main"
+      ],
+      "entrypoints": [
+        "src/main/main.js"
+      ],
+      "tests": [
+        "tests/preload-paths.test.js",
+        "tests/data-root-resolver.test.js",
+        "tests/chat-window-getter.test.js"
+      ]
+    },
+    {
+      "id": "preloads",
+      "name": "Preload 三角色沙箱桥接层",
+      "layer": "preload",
+      "path": "src/preloads",
+      "doc": "src/preloads/AGENTS.md",
+      "ownsDirs": [
+        "src/preloads"
+      ],
+      "entrypoints": [
+        "src/preloads/lite.js",
+        "src/preloads/viewer.js",
+        "src/preloads/deskpet.js",
+        "src/preloads/shared/roles.js"
+      ],
+      "tests": [
+        "tests/preload-contract.test.js",
+        "tests/preload-paths.test.js"
+      ]
+    },
+    {
+      "id": "main-shared",
+      "name": "主进程共享基础层与轻量业务子域",
+      "layer": "main",
+      "path": "src/modules/main",
+      "doc": "src/modules/main/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/main"
+      ],
+      "entrypoints": [
+        "src/modules/main/chatClient.js",
+        "src/modules/main/contextSanitizer.js",
+        "src/modules/main/fileManager.js",
+        "src/modules/main/modelUsageTracker.js",
+        "src/modules/main/chat-history/store.js",
+        "src/modules/main/emoticons/bundledCatalog.js",
+        "src/modules/main/services/appUpdater.js",
+        "src/modules/main/services/preloadPaths.js"
+      ],
+      "tests": [
+        "tests/chat-client.test.js",
+        "tests/chat-history-store.test.js",
+        "tests/model-usage-tracker.test.js",
+        "tests/app-updater-service.test.js"
+      ]
+    },
+    {
+      "id": "main-ipc",
+      "name": "主进程 IPC 路由层",
+      "layer": "main",
+      "path": "src/modules/main/ipc",
+      "doc": "src/modules/main/ipc/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/main/ipc"
+      ],
+      "entrypoints": [
+        "src/modules/main/ipc/chatHandlers.js",
+        "src/modules/main/ipc/studyHandlers.js",
+        "src/modules/main/ipc/dshHandlers.js",
+        "src/modules/main/ipc/knowledgeBaseHandlers.js",
+        "src/modules/main/ipc/ipcResult.js"
+      ],
+      "tests": [
+        "tests/agent-handlers.test.js",
+        "tests/chat-history-ipc.test.js",
+        "tests/knowledge-base-handlers.test.js",
+        "tests/notes-handlers.test.js",
+        "tests/settings-handlers.test.js",
+        "tests/theme-handlers.test.js"
+      ]
+    },
+    {
+      "id": "main-study",
+      "name": "AI 主动记忆 v2 与对话编排",
+      "layer": "main",
+      "path": "src/modules/main/study",
+      "doc": "src/modules/main/study/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/main/study"
+      ],
+      "entrypoints": [
+        "src/modules/main/study/index.js",
+        "src/modules/main/study/cognitiveRecallEngine.js",
+        "src/modules/main/study/memoryThinkingTray.js",
+        "src/modules/main/study/studyDreamConsolidator.js",
+        "src/modules/main/study/learnerProfileStore.js"
+      ],
+      "tests": [
+        "tests/cognitive-memory-v2.test.js",
+        "tests/study-memory.test.js",
+        "tests/chat-orchestrator.test.js",
+        "tests/chat-prompt-resolution.test.js"
+      ]
+    },
+    {
+      "id": "main-dsh",
+      "name": "DeepSeek Harness 运行时与学习插件生态",
+      "layer": "main",
+      "path": "src/modules/main/dsh",
+      "doc": "src/modules/main/dsh/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/main/dsh"
+      ],
+      "entrypoints": [
+        "src/modules/main/dsh/bridge.js",
+        "src/modules/main/dsh/runtime.mjs",
+        "src/modules/main/dsh/fsrsEngine.mjs",
+        "src/modules/main/dsh/questSchema.mjs"
+      ],
+      "tests": [
+        "tests/dsh-runtime.test.js"
+      ]
+    },
+    {
+      "id": "main-kb",
+      "name": "资料书架与本地 RAG 引擎",
+      "layer": "main",
+      "path": "src/modules/main/knowledge-base",
+      "doc": "src/modules/main/knowledge-base/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/main/knowledge-base"
+      ],
+      "entrypoints": [
+        "src/modules/main/knowledge-base/index.js",
+        "src/modules/main/knowledge-base/retrievalService.js",
+        "src/modules/main/knowledge-base/repository.js"
+      ],
+      "tests": [
+        "tests/knowledge-base-facade.test.js",
+        "tests/knowledge-base-shelf.test.js",
+        "tests/kb-retrieval.test.js",
+        "tests/kb-guide.test.js",
+        "tests/kb-image-import.test.js",
+        "tests/kb-reader-view.test.js"
+      ]
+    },
+    {
+      "id": "main-deskpet",
+      "name": "桌面宠物主进程服务",
+      "layer": "main",
+      "path": "src/modules/main/deskpet",
+      "doc": "src/modules/main/deskpet/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/main/deskpet"
+      ],
+      "entrypoints": [
+        "src/modules/main/deskpet/petService.js",
+        "src/modules/main/deskpet/petAssets.js"
+      ],
+      "tests": [
+        "tests/deskpet-main.test.js"
+      ]
+    },
+    {
+      "id": "main-utils",
+      "name": "数据根、配置、模型服务与核心工具",
+      "layer": "main",
+      "path": "src/modules/main/utils",
+      "doc": "src/modules/main/utils/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/main/utils"
+      ],
+      "entrypoints": [
+        "src/modules/main/utils/dataRootResolver.js",
+        "src/modules/main/utils/settingsSchema.js",
+        "src/modules/main/utils/modelService.js",
+        "src/modules/main/utils/agentConfigManager.js"
+      ],
+      "tests": [
+        "tests/data-root-resolver.test.js",
+        "tests/settings-manager.test.js",
+        "tests/model-service.test.js",
+        "tests/prompt-variable-resolver.test.js"
+      ]
+    },
+    {
+      "id": "renderer-shell",
+      "name": "主窗口外壳与样式令牌体系",
+      "layer": "renderer",
+      "path": "src/renderer",
+      "doc": "src/renderer/AGENTS.md",
+      "ownsDirs": [
+        "src/renderer",
+        "src/Promptmodules",
+        "src/styles"
+      ],
+      "entrypoints": [
+        "src/renderer/index.html",
+        "src/renderer/renderer.js",
+        "src/renderer/styles/tokens.css"
+      ],
+      "tests": [
+        "tests/renderer-architecture-guardrails.test.js",
+        "tests/renderer-shell-contract.test.js"
+      ]
+    },
+    {
+      "id": "renderer-core",
+      "name": "核心消息渲染管线与 Viewer 窗口",
+      "layer": "renderer",
+      "path": "src/modules/renderer",
+      "doc": "src/modules/renderer/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/messageRenderer.js",
+        "src/modules/renderer/streamManager.js",
+        "src/modules/renderer/dshMessageBlocks.js",
+        "src/modules/renderer/safeHtml.js",
+        "src/modules/renderer/scopedCss.js"
+      ],
+      "tests": [
+        "tests/renderer/safe-html.test.js",
+        "tests/renderer-stream-manager.test.js",
+        "tests/renderer-html-preview.test.js",
+        "tests/renderer-visibility-optimizer.test.js"
+      ]
+    },
+    {
+      "id": "renderer-deskpet",
+      "name": "透明桌面宠物窗口前端",
+      "layer": "renderer",
+      "path": "src/modules/renderer/deskpet",
+      "doc": "src/modules/renderer/deskpet/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/deskpet"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/deskpet/deskpet.js",
+        "src/modules/renderer/deskpet/lifeModel.js"
+      ],
+      "tests": [
+        "tests/renderer-deskpet-model.test.js"
+      ]
+    },
+    {
+      "id": "renderer-app",
+      "name": "前端业务控制器总图与 7-Slice Store",
+      "layer": "renderer",
+      "path": "src/modules/renderer/app",
+      "doc": "src/modules/renderer/app/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/app"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/app/bootstrap.js",
+        "src/modules/renderer/app/store/appStore.js",
+        "src/modules/renderer/app/workspace/workspaceController.js",
+        "src/modules/renderer/app/settings/settingsController.js"
+      ],
+      "tests": [
+        "tests/renderer-store.test.js",
+        "tests/renderer-workspace-controller.test.js",
+        "tests/renderer-settings-controller.test.js",
+        "tests/renderer-layout.test.js"
+      ]
+    },
+    {
+      "id": "renderer-artifacts",
+      "name": "学习产出物画布与多模态学习视图",
+      "layer": "renderer",
+      "path": "src/modules/renderer/app/artifacts",
+      "doc": "src/modules/renderer/app/artifacts/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/app/artifacts"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/app/artifacts/artifactCanvasController.js",
+        "src/modules/renderer/app/artifacts/artifactCanvasModel.js"
+      ],
+      "tests": [
+        "tests/renderer-artifact-canvas-model.test.js",
+        "tests/renderer-mindmap-model.test.js",
+        "tests/renderer-recall-export.test.js"
+      ]
+    },
+    {
+      "id": "renderer-diary-wall",
+      "name": "AI 主动记忆中心前端",
+      "layer": "renderer",
+      "path": "src/modules/renderer/app/diaryWall",
+      "doc": "src/modules/renderer/app/diaryWall/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/app/diaryWall"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/app/diaryWall/diaryWallController.js",
+        "src/modules/renderer/app/diaryWall/cognitiveMemoryCenter.js",
+        "src/modules/renderer/app/diaryWall/neuralMemoryGraph.js"
+      ],
+      "tests": [
+        "tests/renderer-diary-wall-controller.test.js",
+        "tests/renderer-cognitive-memory-center.test.js"
+      ]
+    },
+    {
+      "id": "renderer-dsh-learning",
+      "name": "DSH 互动学习工作台与 STEM 实验室",
+      "layer": "renderer",
+      "path": "src/modules/renderer/app/dshLearning",
+      "doc": "src/modules/renderer/app/dshLearning/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/app/dshLearning"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/app/dshLearning/dshLearningController.js",
+        "src/modules/renderer/app/dshLearning/labs/coneThreeLab.js"
+      ],
+      "tests": [
+        "tests/renderer-architecture-guardrails.test.js",
+        "tests/renderer-p0-p3-enhancements.test.js"
+      ]
+    },
+    {
+      "id": "renderer-composer",
+      "name": "输入区、斜杠/提及触发与学习模式",
+      "layer": "renderer",
+      "path": "src/modules/renderer/app/composer",
+      "doc": "src/modules/renderer/app/composer/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/app/composer"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/app/composer/composerController.js",
+        "src/modules/renderer/app/composer/dshTriggerCore.js"
+      ],
+      "tests": [
+        "tests/renderer-composer.test.js",
+        "tests/renderer-composer-send.test.js",
+        "tests/renderer-dsh-trigger-core.test.js",
+        "tests/renderer-study-mode.test.js"
+      ]
+    },
+    {
+      "id": "renderer-source",
+      "name": "资料书架与当前话题资料面板",
+      "layer": "renderer",
+      "path": "src/modules/renderer/app/source",
+      "doc": "src/modules/renderer/app/source/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/app/source"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/app/source/sourceController.js",
+        "src/modules/renderer/app/source/sourceModel.js"
+      ],
+      "tests": [
+        "tests/renderer-source.test.js",
+        "tests/renderer-shelf.test.js"
+      ]
+    },
+    {
+      "id": "renderer-notes",
+      "name": "笔记库面板与复习生成",
+      "layer": "renderer",
+      "path": "src/modules/renderer/app/notes",
+      "doc": "src/modules/renderer/app/notes/AGENTS.md",
+      "ownsDirs": [
+        "src/modules/renderer/app/notes"
+      ],
+      "entrypoints": [
+        "src/modules/renderer/app/notes/notesController.js",
+        "src/modules/renderer/app/notes/notesOperations.js"
+      ],
+      "tests": [
+        "tests/renderer-notes.test.js",
+        "tests/renderer-flashcards.test.js"
+      ]
+    },
+    {
+      "id": "scripts",
+      "name": "构建、打包、UI 回归与治理自动化脚本",
+      "layer": "tooling",
+      "path": "scripts",
+      "doc": "scripts/AGENTS.md",
+      "ownsDirs": [
+        "scripts"
+      ],
+      "entrypoints": [
+        "scripts/build-preloads.js",
+        "scripts/ensure-preloads.js",
+        "scripts/verify-governance.js",
+        "scripts/verify-ui.js"
+      ],
+      "tests": [
+        "tests/repo-governance.test.js",
+        "tests/electron-binary-path.test.js",
+        "tests/runtime-data-roots.test.js"
+      ]
+    },
+    {
+      "id": "tests",
+      "name": "四层测试体系与架构护栏",
+      "layer": "tests",
+      "path": "tests",
+      "doc": "tests/AGENTS.md",
+      "ownsDirs": [],
+      "entrypoints": [
+        "tests/repo-governance.test.js",
+        "tests/renderer-architecture-guardrails.test.js",
+        "tests/preload-contract.test.js"
+      ],
+      "tests": [
+        "tests/repo-governance.test.js"
+      ]
+    }
+  ]
+}

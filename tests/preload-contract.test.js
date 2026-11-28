@@ -5,6 +5,7 @@ const path = require('path');
 
 const {
     CONTENT_KEYS,
+    DESKPET_KEYS,
     LITE_KEYS,
     ROLE_API_NAMES,
     SESSION_KEYS,
@@ -14,6 +15,7 @@ const {
 
 const LITE_PRELOAD_PATH = path.resolve(__dirname, '../src/preloads/lite.js');
 const VIEWER_PRELOAD_PATH = path.resolve(__dirname, '../src/preloads/viewer.js');
+const DESKPET_PRELOAD_PATH = path.resolve(__dirname, '../src/preloads/deskpet.js');
 
 function clearPreloadCaches() {
     Object.keys(require.cache)
@@ -99,5 +101,19 @@ test('viewer preload exposes only viewer keys and isolates blocked compat calls'
     await assert.rejects(
         exposed.electronAPI.getAgents(),
         /权限已隔离: getAgents/,
+    );
+});
+
+test('deskpet preload exposes only deskpetAPI keys and isolates privileged compat calls', async () => {
+    const { exposed, invokeCalls, sendCalls } = loadPreload(DESKPET_PRELOAD_PATH);
+
+    assert.deepEqual(Object.keys(exposed[ROLE_API_NAMES.deskpet]).sort(), [...DESKPET_KEYS].sort());
+    await exposed.deskpetAPI.init();
+    exposed.deskpetAPI.reportHit(true);
+    assert.deepEqual(invokeCalls[0], ['deskpet:window-init']);
+    assert.deepEqual(sendCalls[0], ['deskpet:hit', true]);
+    await assert.rejects(
+        exposed.electronAPI.saveSettings({}),
+        /权限已隔离: saveSettings/,
     );
 });

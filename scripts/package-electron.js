@@ -1,5 +1,16 @@
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
+
+function assertBundledDshRuntime(projectRoot) {
+    const bundlePath = path.join(projectRoot, 'vendor', 'dsh-runtime', 'index.mjs');
+    const manifestPath = path.join(projectRoot, 'vendor', 'dsh-runtime', 'manifest.json');
+    if (!fs.existsSync(bundlePath) || !fs.existsSync(manifestPath)) {
+        throw new Error(
+            'Missing bundled DeepSeek Harness runtime (vendor/dsh-runtime/index.mjs). Run `npm run sync:dsh` before packaging.',
+        );
+    }
+}
 
 function resolveBuilderCli(projectRoot) {
     return require.resolve('electron-builder/cli.js', {
@@ -34,6 +45,7 @@ function resolveModeArgs(mode, platform = process.platform) {
 async function main() {
     const mode = process.argv[2] === 'pack' ? 'pack' : 'dist';
     const projectRoot = path.resolve(__dirname, '..');
+    assertBundledDshRuntime(projectRoot);
     const builderCli = resolveBuilderCli(projectRoot);
     const args = [
         builderCli,

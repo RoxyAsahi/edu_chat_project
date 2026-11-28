@@ -1442,20 +1442,27 @@ test('settingsController lets the global settings navigation switch between moda
     controller.bindEvents();
 
     el.globalSettingsBtn.click();
-    assert.equal(store.getState().settings.settingsModalSection, 'services');
+    assert.equal(store.getState().settings.settingsModalSection, 'profile');
     assert.equal(el.settingsModal.classList.contains('hidden'), false);
+    assert.equal(el.settingsModalTitle.textContent, '通用设置');
+
+    const servicesNavButton = documentObj.getElementById('settingsNavServicesBtn');
+    servicesNavButton.click();
+
+    assert.equal(store.getState().settings.settingsModalSection, 'services');
+    assert.equal(el.settingsModalSectionServices.classList.contains('hidden'), false);
+    assert.equal(el.settingsModalSectionProfile.classList.contains('hidden'), true);
+    assert.equal(servicesNavButton.classList.contains('settings-modal__nav-button--active'), true);
+    assert.equal(servicesNavButton.getAttribute('aria-current'), 'page');
     assert.equal(el.settingsModalTitle.textContent, '模型服务');
 
-    const promptsNavButton = documentObj.getElementById('settingsNavPromptsBtn');
-    promptsNavButton.click();
+    const aiMemoryNavButton = documentObj.getElementById('settingsNavAiMemoryBtn');
+    aiMemoryNavButton.click();
 
-    assert.equal(store.getState().settings.settingsModalSection, 'prompts');
-    assert.equal(el.settingsModalSectionPrompts.classList.contains('hidden'), false);
+    assert.equal(store.getState().settings.settingsModalSection, 'ai-memory');
+    assert.equal(el.settingsModalSectionAiMemory.classList.contains('hidden'), false);
     assert.equal(el.settingsModalSectionServices.classList.contains('hidden'), true);
-    assert.equal(promptsNavButton.classList.contains('settings-modal__nav-button--active'), true);
-    assert.equal(promptsNavButton.getAttribute('aria-current'), 'page');
-    assert.equal(el.settingsModalTitle.textContent, '气泡渲染');
-    assert.equal(el.settingsModalSubtitle.textContent, '集中管理气泡渲染提示词。');
+    assert.equal(el.settingsModalTitle.textContent, '学习与记忆');
 });
 
 test('settingsController saves agent settings without retired compatibility fields', async (t) => {

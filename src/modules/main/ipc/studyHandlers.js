@@ -49,8 +49,10 @@ function initialize(context = {}) {
         return;
     }
 
-    studyServices = createStudyServices({
+    studyServices = context.studyServices || createStudyServices({
         dataRoot: context.DATA_ROOT,
+        agentsDir: context.AGENT_DIR,
+        userDataDir: context.USER_DATA_DIR,
         settingsManager: context.settingsManager,
         chatClient: context.chatClient,
     });
@@ -191,6 +193,137 @@ function initialize(context = {}) {
                 contextText: '',
                 itemCount: 0,
             };
+        }
+    });
+
+    // === Cognitive Active Memory v2: Learner Profile, Lifecycle, Neural Graph, StudyDream, TopicMemo ===
+    ipcMain.handle('study-memory:get-profile', async (_event, payload = {}) => {
+        try {
+            const profile = await studyServices.learnerProfileStore.getProfiles(payload);
+            return { success: true, ...profile };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('study-memory:save-profile', async (_event, payload = {}) => {
+        try {
+            const section = await studyServices.learnerProfileStore.saveProfileSection(payload);
+            return { success: true, section };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('study-memory:patch-profile', async (_event, payload = {}) => {
+        try {
+            const result = await studyServices.learnerProfileStore.patchProfile({
+                ...payload,
+                source: payload?.source || 'manual',
+            });
+            return { success: result.applied !== false, ...result };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('study-memory:set-lifecycle', async (_event, payload = {}) => {
+        try {
+            const item = await studyServices.studyLogStore.setEntryLifecycle(payload);
+            if (item && payload.promoteMilestone !== false && payload.status === 'resolved' && studyServices.learnerProfileStore) {
+                const text = String(payload.milestoneText || item.topicNameSnapshot || item.tags?.[0] || '').trim();
+                if (text) {
+                    await studyServices.learnerProfileStore.patchProfile({
+                        scope: item.agentId ? 'subject' : 'global',
+                        agentId: item.agentId,
+                        agentName: item.notebookName,
+                        op: 'promote_milestone',
+                        text,
+                        evidence: payload.resolutionEvidence || '学习者在记忆中心手动标记已攻克',
+                        source: 'manual',
+                    }).catch(() => {});
+                }
+            }
+            return { success: Boolean(item), item, error: item ? '' : '未找到目标记忆条目' };
+        } catch (error) {
+            return { success: false, error: error.message, item: null };
+        }
+    });
+
+    ipcMain.handle('study-memory:get-neural-graph', async (_event, payload = {}) => {
+        try {
+            await cleanupOrphanStudyData();
+            const graph = await studyServices.studyMemoryService.getNeuralGraphSnapshot(payload);
+            return { success: true, ...graph };
+        } catch (error) {
+            return { success: false, error: error.message, nodes: [], edges: [], stats: {} };
+        }
+    });
+
+    ipcMain.handle('study-memory:dream-run', async (_event, payload = {}) => {
+        try {
+            await cleanupOrphanStudyData();
+            const settings = context.settingsManager?.readSettings
+                ? await context.settingsManager.readSettings().catch(() => ({}))
+                : {};
+            const enableLlmDream = payload.enableLlmDream !== undefined
+                ? Boolean(payload.enableLlmDream)
+                : settings?.studyLogPolicy?.enableLlmDreamSynthesis === true;
+            const result = await studyServices.studyDreamConsolidator.runConsolidation({
+                agentId: payload.agentId,
+                enableLlmDream,
+            });
+            return { success: true, ...result };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('study-memory:dream-list', async (_event, payload = {}) => {
+        try {
+            const result = await studyServices.studyDreamConsolidator.listProposals(payload);
+            return { success: true, ...result };
+        } catch (error) {
+            return { success: false, error: error.message, proposals: [], pendingCount: 0 };
+        }
+    });
+
+    ipcMain.handle('study-memory:dream-approve', async (_event, payload = {}) => {
+        try {
+            const result = await studyServices.studyDreamConsolidator.approveProposal(payload.proposalId || payload.id);
+            return result;
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('study-memory:dream-reject', async (_event, payload = {}) => {
+        try {
+            const result = await studyServices.studyDreamConsolidator.rejectProposal(
+                payload.proposalId || payload.id,
+                payload.reason || ''
+            );
+            return result;
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('study-memory:topic-memo', async (_event, payload = {}) => {
+        try {
+            const action = String(payload.action || 'list').toLowerCase();
+            if (action === 'outline') {
+                return { success: true, ...(await studyServices.topicMemoReader.outlineTopic(payload)) };
+            }
+            if (action === 'search') {
+                return { success: true, ...(await studyServices.topicMemoReader.searchTopic(payload)) };
+            }
+            if (action === 'slice') {
+                return { success: true, ...(await studyServices.topicMemoReader.getTopicSlice(payload)) };
+            }
+            return { success: true, ...(await studyServices.topicMemoReader.listTopics(payload)) };
+        } catch (error) {
+            return { success: false, error: error.message };
         }
     });
 

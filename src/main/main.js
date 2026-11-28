@@ -1,8 +1,25 @@
-﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net } = require('electron');
 const fs = require('fs-extra');
 const path = require('path');
 const chokidar = require('chokidar');
 const util = require('util');
+const { createMainProcessLogger } = require('../modules/main/utils/mainProcessLogger');
+const { createDeskpetService, DESKPET_SCHEME } = require('../modules/main/deskpet/petService');
+
+if (protocol && typeof protocol.registerSchemesAsPrivileged === 'function') {
+    protocol.registerSchemesAsPrivileged([
+        {
+            scheme: DESKPET_SCHEME,
+            privileges: {
+                standard: true,
+                secure: true,
+                supportFetchAPI: true,
+                corsEnabled: true,
+                stream: true,
+            },
+        },
+    ]);
+}
 
 let mainProcessLogDir = null;
 const PACKAGED_DATA_SEED_DIR_NAME = 'UniStudySeedData';
@@ -38,18 +55,25 @@ function formatLogArg(arg) {
     return util.inspect(arg, { depth: 5, breakLength: 160 });
 }
 
+const mainProcessLogger = createMainProcessLogger({
+    resolveLogDir: resolveMainProcessLogDir,
+    filename: 'main-process.log',
+    rotatedFilename: 'main-process.prev.log',
+});
+
 function appendMainProcessLog(methodName, args) {
     try {
-        const logDir = resolveMainProcessLogDir();
-        fs.ensureDirSync(logDir);
-        fs.appendFileSync(
-            path.join(logDir, 'main-process.log'),
+        mainProcessLogger.appendLine(
             `[${new Date().toISOString()}][${methodName}] ${args.map(formatLogArg).join(' ')}\n`
         );
     } catch (_error) {
         // Logging must never be able to break app startup.
     }
 }
+
+process.once('exit', () => {
+    mainProcessLogger.flushSync();
+});
 
 function installSafeConsoleWrite() {
     const safeWrap = (methodName) => {
@@ -111,6 +135,8 @@ const promptHandlers = require('../modules/main/ipc/promptHandlers');
 const studyHandlers = require('../modules/main/ipc/studyHandlers');
 const themeHandlers = require('../modules/main/ipc/themeHandlers');
 const emoticonHandlers = require('../modules/main/ipc/emoticonHandlers');
+const dshHandlers = require('../modules/main/ipc/dshHandlers');
+const dshBridge = require('../modules/main/dsh/bridge');
 const { ok, fail } = require('../modules/main/ipc/ipcResult');
 const fileManager = require('../modules/main/fileManager');
 const knowledgeBase = require('../modules/main/knowledge-base');
@@ -178,6 +204,7 @@ function resolveDefaultDataSeedRoot() {
 }
 
 let mainWindow = null;
+let deskpetService = null;
 const openChildWindows = [];
 let settingsManager = null;
 let agentConfigManager = null;
@@ -477,11 +504,26 @@ function registerUpdaterHandlers() {
 }
 
 function createWindow() {
+    let initialWidth = 1480;
+    let initialHeight = 880;
+    try {
+        const workArea = screen?.getPrimaryDisplay?.()?.workAreaSize;
+        if (workArea && workArea.width > 0 && workArea.height > 0) {
+            initialWidth = Math.min(1480, Math.max(960, workArea.width - 48));
+            initialHeight = Math.min(880, Math.max(660, workArea.height - 32));
+        }
+    } catch (_error) {
+        // Fallback to safe defaults if display metrics are unavailable.
+    }
+
     mainWindow = new BrowserWindow({
-        width: 1540,
-        height: 960,
+        title: 'UniStudy 2.0',
+        width: initialWidth,
+        height: initialHeight,
         minWidth: 900,
-        minHeight: 720,
+        minHeight: 640,
+        center: true,
+        show: true,
         frame: false,
         backgroundColor: '#efe7db',
         titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
@@ -492,6 +534,15 @@ function createWindow() {
             nodeIntegration: false,
             sandbox: true,
         },
+    });
+
+    mainWindow.once('ready-to-show', () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+            if (!mainWindow.isVisible()) {
+                mainWindow.show();
+            }
+            mainWindow.focus();
+        }
     });
 
     mainWindow.removeMenu();
@@ -543,6 +594,7 @@ function createWindow() {
 
     mainWindow.on('closed', () => {
         mainWindow = null;
+        deskpetService?.dispose?.();
     });
 }
 
@@ -638,6 +690,25 @@ async function registerDomainIpc() {
         startSelectionListener,
     });
 
+    deskpetService = createDeskpetService({
+        electron: {
+            BrowserWindow,
+            Menu,
+            nativeImage,
+            screen,
+            globalShortcut,
+            protocol,
+            net,
+            dialog,
+        },
+        srcRoot: SRC_ROOT,
+        dataRoot: DATA_ROOT,
+        getMainWindow,
+        resolvePreload: () => resolveProjectPreload(SRC_ROOT, PRELOAD_ROLES.DESKPET),
+    });
+
+    await deskpetService.initialize({ ipcMain });
+
     chatHandlers.initialize(getMainWindow, {
         getMainWindow,
         AGENT_DIR,
@@ -647,9 +718,27 @@ async function registerDomainIpc() {
         fileWatcher,
         settingsManager,
         agentConfigManager,
+        dshBridge,
+        onChatStreamEvent: (payload, streamContext) => {
+            deskpetService?.handleChatStreamEvent?.(payload, streamContext);
+        },
         getSelectionListenerStatus,
         stopSelectionListener,
         startSelectionListener,
+    });
+
+    dshHandlers.initialize({
+        dshBridge,
+    });
+
+    void dshBridge.initialize({
+        dataRoot: DATA_ROOT,
+        settingsManager,
+        agentConfigManager,
+        knowledgeBase,
+        studyServices: chatHandlers.getStudyServices(),
+    }).catch((error) => {
+        console.warn('[UniStudyBootstrap] DeepSeek Harness runtime fallback active:', error?.message || error);
     });
 
     knowledgeBaseHandlers.initialize({
@@ -665,7 +754,9 @@ async function registerDomainIpc() {
     studyHandlers.initialize({
         DATA_ROOT,
         AGENT_DIR,
+        USER_DATA_DIR,
         settingsManager,
+        studyServices: chatHandlers.getStudyServices(),
     });
 
     promptHandlers.initialize({
@@ -779,13 +870,18 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+    deskpetService?.dispose?.();
     fileWatcher.stopWatching();
     settingsManager?.dispose?.();
     agentConfigManager?.dispose?.();
+    void dshBridge.dispose?.().catch((error) => {
+        console.warn('[UniStudyBootstrap] Failed to shutdown DeepSeek Harness runtime cleanly:', error?.message || error);
+    });
     void chatHandlers.shutdown?.().catch((error) => {
         console.warn('[UniStudyBootstrap] Failed to shutdown chat history cleanly:', error?.message || error);
     });
     void knowledgeBase.shutdownKnowledgeBase().catch((error) => {
         console.warn('[UniStudyBootstrap] Failed to shutdown knowledge base cleanly:', error?.message || error);
     });
+    mainProcessLogger.flushSync();
 });

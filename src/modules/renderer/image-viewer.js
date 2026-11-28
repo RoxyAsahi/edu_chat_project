@@ -423,10 +423,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    let clearArmTimer = null;
     clearBtn.addEventListener('click', () => {
-        if (!confirm('确定要清除所有绘图吗？')) {
+        if (clearBtn.dataset.clearArmed !== '1') {
+            clearBtn.dataset.clearArmed = '1';
+            clearBtn.dataset.prevTitle = clearBtn.title || '';
+            clearBtn.title = '再次点击以确认清除全部绘图';
+            clearBtn.classList.add('is-armed');
+            clearTimeout(clearArmTimer);
+            clearArmTimer = setTimeout(() => {
+                delete clearBtn.dataset.clearArmed;
+                clearBtn.title = clearBtn.dataset.prevTitle || '清除绘图';
+                clearBtn.classList.remove('is-armed');
+            }, 3000);
             return;
         }
+        clearTimeout(clearArmTimer);
+        delete clearBtn.dataset.clearArmed;
+        clearBtn.title = clearBtn.dataset.prevTitle || '清除绘图';
+        clearBtn.classList.remove('is-armed');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         saveToHistory();
     });

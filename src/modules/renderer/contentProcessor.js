@@ -49,8 +49,9 @@ function processStartEndMarkers(text) {
  */
 function ensureNewlineAfterCodeBlock(text) {
     if (typeof text !== 'string') return text;
-    // Keep valid info strings such as ```html intact; only split truly inline fences.
-    return text.replace(/^(\s*```)(?![A-Za-z0-9_-]*[\r\n])(?=\S)/gm, '$1\n');
+    // VCPChat 2026-09-25 (c31f6af9): only split inline code immediately after a fence + optional info string
+    // (e.g. ```html <div>), never insert a newline between ``` and the language tag itself.
+    return text.replace(/^([ \t]{0,3}(?:`{3,}|~{3,})[^\S\r\n]*\w*)[^\S\r\n]+(\S.*)$/gm, '$1\n$2');
 }
 
 /**
@@ -121,11 +122,58 @@ function removeSpeakerTags(text) {
 * @param {string} text The input string.
 * @returns {string} The processed string.
 */
+/**
+ * VCPChat 2026-09-25 (4d0d160e): Ensures a standalone raw HTML <img> line has a
+ * blank-line boundary before subsequent Markdown so CommonMark type-6 raw HTML
+ * blocks do not swallow following backticks, lists, or emphasis.
+ * Fenced code domains are left byte-for-byte unchanged.
+ */
+function ensureBlankLineAfterStandaloneImageTag(text) {
+    if (typeof text !== 'string' || !/<img\b/i.test(text)) return text;
+
+    const lines = text.split('\n');
+    const result = [];
+    let activeFence = null;
+
+    for (let index = 0; index < lines.length; index++) {
+        const line = lines[index];
+        const fenceMatch = line.match(/^[ \t]{0,3}(`{3,}|~{3,})(.*)$/);
+
+        if (fenceMatch) {
+            const marker = fenceMatch[1];
+            const trailingText = fenceMatch[2] || '';
+            if (!activeFence) {
+                activeFence = { char: marker[0], length: marker.length };
+            } else if (
+                marker[0] === activeFence.char
+                && marker.length >= activeFence.length
+                && trailingText.trim() === ''
+            ) {
+                activeFence = null;
+            }
+            result.push(line);
+            continue;
+        }
+
+        result.push(line);
+
+        if (
+            !activeFence
+            && /^[ \t]*<img\b(?:[^>"']|"[^"]*"|'[^']*')*\/?>[ \t]*\r?$/i.test(line)
+            && index + 1 < lines.length
+            && lines[index + 1].trim() !== ''
+        ) {
+            result.push('');
+        }
+    }
+
+    return result.join('\n');
+}
+
 function ensureSeparatorBetweenImgAndCode(text) {
     if (typeof text !== 'string') return text;
-    // Looks for an <img> tag, optional whitespace, and then a ```.
-    // Inserts a double newline and an HTML comment.
-    return text.replace(/(<img[^>]+>)\s*(```)/g, '$1\n\n<!-- UniStudy-Renderer-Separator -->\n\n$2');
+    const normalizedText = ensureBlankLineAfterStandaloneImageTag(text);
+    return normalizedText.replace(/(<img[^>]+>)\s*(```)/g, '$1\n\n<!-- UniStudy-Renderer-Separator -->\n\n$2');
 }
 
 
@@ -313,7 +361,11 @@ function highlightAllPatternsInMessage(messageElement) {
             while (parent && parent !== messageElement) {
                 if (['PRE', 'CODE', 'STYLE', 'SCRIPT', 'STRONG', 'B'].includes(parent.tagName) ||
                     parent.classList.contains('highlighted-tag') ||
-                    parent.classList.contains('highlighted-quote')) {
+                    parent.classList.contains('highlighted-quote') ||
+                    parent.classList.contains('reasoning-bubble') ||
+                    parent.classList.contains('dsh-tool-timeline') ||
+                    parent.classList.contains('dsh-code-block') ||
+                    parent.classList.contains('dsh-message-actions')) {
                     return NodeFilter.FILTER_REJECT;
                 }
                 parent = parent.parentElement;
@@ -910,7 +962,7 @@ function createIframePreview(preElement, options) {
         const initialHeight = preElement.offsetHeight || options.fallbackHeight || 220;
         container.style.minHeight = initialHeight + 'px';
         container.classList.add('preview-mode');
-        actionBtn.innerHTML = options.closeLabel || '<span>🔙 返回</span>';
+        actionBtn.innerHTML = options.closeLabel || '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>';
         setPreviewStatus('loading', options.loadingLabel || '正在加载预览...');
 
         if (!previewFrame) {
@@ -959,7 +1011,7 @@ function createIframePreview(preElement, options) {
         if (!container.classList.contains('preview-mode')) return;
 
         container.classList.remove('preview-mode');
-        actionBtn.innerHTML = options.openLabel || '<span>▶️ 播放</span>';
+        actionBtn.innerHTML = options.openLabel || '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>播放</span>';
         preElement.style.display = 'block';
         destroyPreview();
         container.style.minHeight = '';
@@ -984,8 +1036,8 @@ function setupThreeJsPreview(preElement, codeContent) {
         frameIdPrefix: 'unistudy-three',
         containerClassName: 'unistudy-html-preview-container unistudy-three-preview-container',
         frameClassName: 'unistudy-html-preview-frame unistudy-three-preview-frame',
-        openLabel: '<span>▶️ 预览</span>',
-        closeLabel: '<span>🔙 返回</span>',
+        openLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>预览</span>',
+        closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>',
         title: '切换 Three.js 预览 / 源码',
         fallbackHeight: 420,
         sandbox: 'allow-scripts allow-same-origin allow-modals',
@@ -1002,8 +1054,8 @@ function setupHtmlPreview(preElement, htmlContent) {
     createIframePreview(preElement, {
         content: htmlContent,
         frameIdPrefix: 'unistudy-frame',
-        openLabel: '<span>▶️ 播放</span>',
-        closeLabel: '<span>🔙 返回</span>',
+        openLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>播放</span>',
+        closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>',
         title: '切换 HTML 预览 / 源码',
         fallbackHeight: 220,
         buildSrcdoc: (frameId) => buildHtmlPreviewDocument(htmlContent, frameId),
@@ -1026,8 +1078,16 @@ function processInteractiveButtons(contentDiv, settings = {}) {
     const buttons = contentDiv.querySelectorAll('button');
 
     buttons.forEach(button => {
-        // Skip if already processed
-        if (button.dataset.interactivePreview === 'true') return;
+        // Skip internal UniStudy / DeepSeek Harness chrome buttons so clicks toggle UI instead of sending chat messages
+        if (button.dataset.interactivePreview === 'true'
+            || button.dataset.unistudyUiButton === 'true'
+            || button.classList.contains('dsh-tool-row__header')
+            || button.classList.contains('dsh-code-copy-btn')
+            || button.classList.contains('message-citation-chip')
+            || button.classList.contains('unistudy-html-preview-toggle')
+            || button.closest('.dsh-tool-timeline, .dsh-code-block, .reasoning-bubble, .unistudy-html-preview-container, .dsh-message-actions, .message-follow-ups, .study-message-actions')) {
+            return;
+        }
 
         // Mark as processed
         button.dataset.interactivePreview = 'true';
@@ -1220,17 +1280,157 @@ function showErrorNotification(message) {
  * that do not depend on a fully stable DOM tree from complex innerHTML.
  * @param {HTMLElement} contentDiv The message content element.
  */
+function enhanceStandardCodeBlocks(contentDiv) {
+    if (!contentDiv || typeof document === 'undefined') return;
+    const preBlocks = contentDiv.querySelectorAll('pre');
+    preBlocks.forEach((pre) => {
+        if (!pre || !pre.parentElement) return;
+        if (pre.dataset.dshCodeEnhanced === 'true') return;
+        if (pre.dataset.toolRequestPrettified === 'true' || pre.dataset.learningDiaryPrettified === 'true') return;
+        if (pre.closest('.tool-request-bubble, .unistudy-tool-result-bubble, .learning-diary-bubble, .dsh-tool-timeline, .unistudy-html-preview-container, .dsh-code-block, .unistudy-desktop-push-placeholder')) {
+            return;
+        }
+        const codeEl = pre.querySelector('code');
+        if (!codeEl) return;
+
+        pre.dataset.dshCodeEnhanced = 'true';
+        const langClass = Array.from(codeEl.classList || []).find((c) => c.startsWith('language-'));
+        const langLabel = langClass ? langClass.replace(/^language-/, '') : 'code';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'dsh-code-block';
+
+        const banner = document.createElement('div');
+        banner.className = 'dsh-code-block__banner';
+
+        const info = document.createElement('span');
+        info.className = 'dsh-code-block__lang';
+        info.textContent = langLabel;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'dsh-code-copy-btn';
+        copyBtn.setAttribute('aria-label', '复制代码');
+        const copyIconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+        const checkIconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+        copyBtn.innerHTML = `${copyIconSvg}<span>复制</span>`;
+        let resetTimer = null;
+        copyBtn.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const rawCode = pre.getAttribute('data-raw-content') || codeEl.textContent || '';
+            try {
+                await navigator.clipboard?.writeText?.(rawCode);
+                copyBtn.innerHTML = `${checkIconSvg}<span>已复制</span>`;
+                copyBtn.classList.add('is-copied');
+                clearTimeout(resetTimer);
+                resetTimer = setTimeout(() => {
+                    copyBtn.innerHTML = `${copyIconSvg}<span>复制</span>`;
+                    copyBtn.classList.remove('is-copied');
+                }, 1200);
+            } catch (_err) {
+                // Ignore clipboard errors in non-interactive test environments.
+            }
+        });
+
+        banner.appendChild(info);
+        banner.appendChild(copyBtn);
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(banner);
+        wrapper.appendChild(pre);
+    });
+}
+
+function enhanceMarkdownTables(contentDiv) {
+    if (!contentDiv || typeof document === 'undefined') return;
+    const ownerDoc = contentDiv.ownerDocument || document;
+    const tables = contentDiv.querySelectorAll('table');
+    tables.forEach((table) => {
+        if (!table || !table.parentElement) return;
+        if (table.parentElement.classList.contains('md-table-scroll')) return;
+        if (table.closest('.tool-request-bubble, .unistudy-tool-result-bubble, .learning-diary-bubble, .dsh-tool-timeline, .unistudy-html-preview-container, .unistudy-desktop-push-placeholder')) {
+            return;
+        }
+        const wrapper = ownerDoc.createElement('div');
+        wrapper.className = 'md-table-scroll';
+        table.parentElement.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+    });
+}
+
+function looksLikeSafeSingleDollarMath(content) {
+    const trimmedContent = (content || '').trim();
+    if (!trimmedContent) return false;
+
+    const hasExplicitMathSignal = /\\|[\^_=+\-*/<>]|[A-Za-z]\s*\(|\b(?:lim|sum|int|frac|sqrt|text|mathrm|mathbf|alpha|beta|gamma|theta|lambda|mu|sigma|pi|infty)\b/i.test(trimmedContent);
+    const isSimpleNumericMath = /^[+-]?(?:\d+(?:[.,]\d+)*|\.\d+)(?:\s*(?:%|\\%|‰|°))?$/.test(trimmedContent);
+    const isSimpleIdentifierMath = /^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmedContent);
+
+    if (/^\d/.test(trimmedContent) && !hasExplicitMathSignal && !isSimpleNumericMath) return false;
+    if (trimmedContent.startsWith('/')) return false;
+    if (trimmedContent.startsWith('{') && trimmedContent.endsWith('}')) return false;
+    if (trimmedContent.includes('|')) return false;
+
+    return hasExplicitMathSignal || isSimpleNumericMath || isSimpleIdentifierMath;
+}
+
+function normalizeSafeSingleDollarMathInTextNodes(root) {
+    if (!root) return;
+    const ownerDocument = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    const NodeFilterRef = ownerDocument?.defaultView?.NodeFilter || (typeof NodeFilter !== 'undefined' ? NodeFilter : null);
+    if (!ownerDocument || !NodeFilterRef) return;
+
+    const walker = ownerDocument.createTreeWalker(
+        root,
+        NodeFilterRef.SHOW_TEXT,
+        (node) => {
+            const parent = node.parentElement;
+            if (!parent) return NodeFilterRef.FILTER_REJECT;
+
+            if (parent.closest('pre, code, script, style, textarea, .katex, .dsh-tool-timeline, .dsh-tool-io-card, .dsh-code-block__banner')) {
+                return NodeFilterRef.FILTER_REJECT;
+            }
+
+            return node.nodeValue && node.nodeValue.includes('$')
+                ? NodeFilterRef.FILTER_ACCEPT
+                : NodeFilterRef.FILTER_REJECT;
+        },
+        false,
+    );
+
+    const nodes = [];
+    let node;
+    while ((node = walker.nextNode())) {
+        nodes.push(node);
+    }
+
+    nodes.forEach((textNode) => {
+        textNode.nodeValue = textNode.nodeValue.replace(/(^|[^\w\\$])\$([^\$\n]{1,1200}?)\$(?![\w])/g, (match, prefix, content) => {
+            if (!looksLikeSafeSingleDollarMath(content)) return match;
+            return `${prefix}\\(${content.trim()}\\)`;
+        });
+    });
+}
+
 function processRenderedContent(contentDiv, settings = {}) {
     if (!contentDiv) return;
+    const ownerWindow = contentDiv.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+
+    // VCPChat 2026-09-25: Convert validated single-dollar math to \(...\) so currency
+    // expressions like "$100 ... $200" are never mistakenly parsed by KaTeX.
+    normalizeSafeSingleDollarMathInTextNodes(contentDiv);
 
     // KaTeX rendering
-    if (window.renderMathInElement) {
-        window.renderMathInElement(contentDiv, {
+    if (ownerWindow?.renderMathInElement) {
+        ownerWindow.renderMathInElement(contentDiv, {
             delimiters: [
-                {left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false},
-                {left: "\\(", right: "\\)", display: false}, {left: "\\[", right: "\\]", display: true}
+                { left: '$$', right: '$$', display: true },
+                { left: '\\(', right: '\\)', display: false },
+                { left: '\\[', right: '\\]', display: true },
             ],
-            throwOnError: false
+            ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+            ignoredClasses: ['dsh-tool-timeline', 'dsh-tool-io-card', 'dsh-code-block__banner'],
+            throwOnError: false,
         });
     }
 
@@ -1241,18 +1441,21 @@ function processRenderedContent(contentDiv, settings = {}) {
     processInteractiveButtons(contentDiv, settings);
 
     // Apply syntax highlighting to code blocks
-    if (window.hljs) {
+    if (ownerWindow?.hljs) {
         contentDiv.querySelectorAll('pre code').forEach((block) => {
-            // 🟢 增加防御性检查：确保 block 及其父元素存在
-            // 在嵌套的 code block 场景下，外层 block 的高亮可能会导致内层 block 被移出 DOM
             if (block && block.parentElement) {
-                // Only highlight if the block hasn't been specially prettified (for example DailyNote or tool use)
                 if (!block.parentElement.dataset.toolRequestPrettified && !block.parentElement.dataset.learningDiaryPrettified) {
-                    window.hljs.highlightElement(block);
+                    ownerWindow.hljs.highlightElement(block);
                 }
             }
         });
     }
+
+    // Wrap standard code blocks with DeepSeek Harness sticky header & copy control
+    enhanceStandardCodeBlocks(contentDiv);
+
+    // Wrap Markdown tables in horizontal scroll containers so narrow bubbles never clip
+    enhanceMarkdownTables(contentDiv);
 }
 
 
@@ -1264,20 +1467,17 @@ function processRenderedContent(contentDiv, settings = {}) {
  */
 function applyContentProcessors(text) {
     if (typeof text !== 'string') return text;
-    
-    // Apply processors that need special handling first
+
     let processedText = text;
-    
-    // Use the proper function for code block markers (preserves content formatting)
     processedText = removeIndentationFromCodeBlockMarkers(processedText);
-    
-    // Then apply simple regex replacements
+    processedText = ensureBlankLineAfterStandaloneImageTag(processedText);
+
     return processedText
-        // ensureNewlineAfterCodeBlock
-        .replace(/^(\s*```)(?![A-Za-z0-9_-]*[\r\n])(?=\S)/gm, '$1\n')
+        // ensureNewlineAfterCodeBlock (VCPChat c31f6af9)
+        .replace(/^([ \t]{0,3}(?:`{3,}|~{3,})[^\S\r\n]*\w*)[^\S\r\n]+(\S.*)$/gm, '$1\n$2')
         // ensureSpaceAfterTilde
         .replace(/(^|[^\w/\\=])~(?![\s~])/g, '$1~ ')
-        // removeSpeakerTags - Simplified regex to remove all occurrences at the start
+        // removeSpeakerTags
         .replace(/^(\[(?:(?!\]:\s).)*的发言\]:\s*)+/g, '')
         // ensureSeparatorBetweenImgAndCode
         .replace(/(<img[^>]+>)\s*(```)/g, '$1\n\n<!-- UniStudy-Renderer-Separator -->\n\n$2');
@@ -1373,12 +1573,15 @@ function cleanupPreviewsInContent(contentDiv) {
 export {
     initializeContentProcessor,
     ensureNewlineAfterCodeBlock,
+    ensureBlankLineAfterStandaloneImageTag,
     ensureSpaceAfterTilde,
     removeIndentationFromCodeBlockMarkers,
     removeSpeakerTags,
     ensureSeparatorBetweenImgAndCode,
     deIndentToolRequestBlocks,
     deIndentMisinterpretedCodeBlocks,
+    looksLikeSafeSingleDollarMath,
+    normalizeSafeSingleDollarMathInTextNodes,
     processAllPreBlocksInContentDiv,
     processRenderedContent,
     processInteractiveButtons,

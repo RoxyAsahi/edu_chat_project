@@ -9,40 +9,40 @@
         "id": "attachment_cf1a116111a3d318828447f5f5ee6e3593a3350e79418d5f538f6b2253f2b35a",
         "name": "0497dce77002c58f8df7a43856bc4378.png",
         "internalFileName": "cf1a116111a3d318828447f5f5ee6e3593a3350e79418d5f538f6b2253f2b35a.png",
-        "internalPath": "file://C:\\Users\\CHENXI\\AppData\\Roaming\\unistudy\\UserData\\attachments\\cf1a116111a3d318828447f5f5ee6e3593a3350e79418d5f538f6b2253f2b35a.png",
+        "internalPath": "seed://UserData/attachments/cf1a116111a3d318828447f5f5ee6e3593a3350e79418d5f538f6b2253f2b35a.png",
         "type": "image/png",
         "size": 480208,
         "hash": "cf1a116111a3d318828447f5f5ee6e3593a3350e79418d5f538f6b2253f2b35a",
         "createdAt": 1777319350353,
         "extractedText": null,
         "imageFrames": null,
-        "src": "file://C:\\Users\\CHENXI\\AppData\\Roaming\\unistudy\\UserData\\attachments\\cf1a116111a3d318828447f5f5ee6e3593a3350e79418d5f538f6b2253f2b35a.png"
+        "src": "seed://UserData/attachments/cf1a116111a3d318828447f5f5ee6e3593a3350e79418d5f538f6b2253f2b35a.png"
       },
       {
         "id": "attachment_b2f0d6888b0969eff9e9ed24cc370d48ca0e2b0bfcc8cdbc861adf4e41e71fa5",
         "name": "f9afea8afa737b6544d20a8144dbe05d.png",
         "internalFileName": "b2f0d6888b0969eff9e9ed24cc370d48ca0e2b0bfcc8cdbc861adf4e41e71fa5.png",
-        "internalPath": "file://C:\\Users\\CHENXI\\AppData\\Roaming\\unistudy\\UserData\\attachments\\b2f0d6888b0969eff9e9ed24cc370d48ca0e2b0bfcc8cdbc861adf4e41e71fa5.png",
+        "internalPath": "seed://UserData/attachments/b2f0d6888b0969eff9e9ed24cc370d48ca0e2b0bfcc8cdbc861adf4e41e71fa5.png",
         "type": "image/png",
         "size": 418546,
         "hash": "b2f0d6888b0969eff9e9ed24cc370d48ca0e2b0bfcc8cdbc861adf4e41e71fa5",
         "createdAt": 1777319353426,
         "extractedText": null,
         "imageFrames": null,
-        "src": "file://C:\\Users\\CHENXI\\AppData\\Roaming\\unistudy\\UserData\\attachments\\b2f0d6888b0969eff9e9ed24cc370d48ca0e2b0bfcc8cdbc861adf4e41e71fa5.png"
+        "src": "seed://UserData/attachments/b2f0d6888b0969eff9e9ed24cc370d48ca0e2b0bfcc8cdbc861adf4e41e71fa5.png"
       },
       {
         "id": "attachment_e8f667f59e76f840f5f7e1dbb2e3370e9f995751e93886dac592aac677fe5594",
         "name": "82a37ab4bbd2c97d79cbf84170164e2e.png",
         "internalFileName": "e8f667f59e76f840f5f7e1dbb2e3370e9f995751e93886dac592aac677fe5594.png",
-        "internalPath": "file://C:\\Users\\CHENXI\\AppData\\Roaming\\unistudy\\UserData\\attachments\\e8f667f59e76f840f5f7e1dbb2e3370e9f995751e93886dac592aac677fe5594.png",
+        "internalPath": "seed://UserData/attachments/e8f667f59e76f840f5f7e1dbb2e3370e9f995751e93886dac592aac677fe5594.png",
         "type": "image/png",
         "size": 492289,
         "hash": "e8f667f59e76f840f5f7e1dbb2e3370e9f995751e93886dac592aac677fe5594",
         "createdAt": 1777319357086,
         "extractedText": null,
         "imageFrames": null,
-        "src": "file://C:\\Users\\CHENXI\\AppData\\Roaming\\unistudy\\UserData\\attachments\\e8f667f59e76f840f5f7e1dbb2e3370e9f995751e93886dac592aac677fe5594.png"
+        "src": "seed://UserData/attachments/e8f667f59e76f840f5f7e1dbb2e3370e9f995751e93886dac592aac677fe5594.png"
       }
     ],
     "selectionContextRefs": []

@@ -13,7 +13,7 @@ const LAYOUT_DEFAULTS = Object.freeze({
     leftBottomCompactMin: 180,
     dividerWidth: 12,
     leftVerticalDividerHeight: 12,
-    desktopBreakpoint: 1180,
+    desktopBreakpoint: 920,
 });
 
 function clamp(value, min, max) {
@@ -48,10 +48,11 @@ function consumeWidth(value, floor, requested) {
 function resolveAutoLayoutWidths({
     panelBudget = 0,
     collapsed = false,
+    leftCollapsed = false,
 } = {}) {
     const sideWidth = Math.max(0, panelBudget / 5);
     return {
-        left: sideWidth,
+        left: leftCollapsed ? 0 : sideWidth,
         right: collapsed ? 0 : sideWidth,
     };
 }
@@ -61,20 +62,25 @@ function resolveLayoutWidths({
     desiredRight = LAYOUT_DEFAULTS.rightWidth,
     contentWidth = 0,
     collapsed = false,
+    leftCollapsed = false,
     defaults = LAYOUT_DEFAULTS,
 } = {}) {
     const dividerWidth = defaults.dividerWidth;
+    const effectiveLeftDividerWidth = leftCollapsed ? 0 : dividerWidth;
     const effectiveRightDividerWidth = collapsed ? 0 : dividerWidth;
-    const panelBudget = Math.max(0, contentWidth - dividerWidth - effectiveRightDividerWidth);
+    const panelBudget = Math.max(0, contentWidth - effectiveLeftDividerWidth - effectiveRightDividerWidth);
     const autoWidths = resolveAutoLayoutWidths({
         panelBudget,
         collapsed,
+        leftCollapsed,
     });
 
-    let left = Math.min(
-        Math.max(normalizeStoredLayoutWidth(desiredLeft, autoWidths.left), defaults.leftCompactMin),
-        panelBudget,
-    );
+    let left = leftCollapsed
+        ? 0
+        : Math.min(
+            Math.max(normalizeStoredLayoutWidth(desiredLeft, autoWidths.left), defaults.leftCompactMin),
+            panelBudget,
+        );
     let right = 0;
 
     if (!collapsed) {
@@ -89,24 +95,26 @@ function resolveLayoutWidths({
 
     if (center < defaults.centerMin) {
         let shortage = defaults.centerMin - center;
-        let reduction = consumeWidth(left, defaults.leftMin, shortage);
-        left = reduction.value;
-        shortage -= reduction.used;
-
-        if (!collapsed && shortage > 0) {
-            reduction = consumeWidth(right, defaults.rightMin, shortage);
-            right = reduction.value;
-            shortage -= reduction.used;
-        }
-
-        if (shortage > 0) {
-            reduction = consumeWidth(left, defaults.leftCompactMin, shortage);
+        if (!leftCollapsed) {
+            const reduction = consumeWidth(left, defaults.leftMin, shortage);
             left = reduction.value;
             shortage -= reduction.used;
         }
 
         if (!collapsed && shortage > 0) {
-            reduction = consumeWidth(right, defaults.rightCompactMin, shortage);
+            const reduction = consumeWidth(right, defaults.rightMin, shortage);
+            right = reduction.value;
+            shortage -= reduction.used;
+        }
+
+        if (!leftCollapsed && shortage > 0) {
+            const reduction = consumeWidth(left, defaults.leftCompactMin, shortage);
+            left = reduction.value;
+            shortage -= reduction.used;
+        }
+
+        if (!collapsed && shortage > 0) {
+            const reduction = consumeWidth(right, defaults.rightCompactMin, shortage);
             right = reduction.value;
         }
 
@@ -118,7 +126,9 @@ function resolveLayoutWidths({
         right: Math.round(right),
         center: Math.round(center),
         collapsed,
+        leftCollapsed,
         dividerWidth,
+        effectiveLeftDividerWidth,
         effectiveRightDividerWidth,
     };
 }
@@ -181,8 +191,36 @@ function createLayoutController(deps = {}) {
         return windowObj.innerWidth > LAYOUT_DEFAULTS.desktopBreakpoint;
     }
 
+    function isLeftPanelCollapsed() {
+        return getLayoutSlice().leftPanelCollapsed === true;
+    }
+
+    function setLeftPanelCollapsed(collapsed) {
+        const nextCollapsed = Boolean(collapsed);
+        patchLayout({ leftPanelCollapsed: nextCollapsed });
+        el.layout?.classList.toggle('layout--left-collapsed', nextCollapsed);
+        applyLayoutWidths();
+        return nextCollapsed;
+    }
+
+    function toggleLeftPanelCollapsed() {
+        return setLeftPanelCollapsed(!isLeftPanelCollapsed());
+    }
+
     function isRightPanelCollapsed() {
-        return false;
+        return getLayoutSlice().rightPanelCollapsed === true;
+    }
+
+    function setRightPanelCollapsed(collapsed) {
+        const nextCollapsed = Boolean(collapsed);
+        patchLayout({ rightPanelCollapsed: nextCollapsed });
+        el.layout?.classList.toggle('layout--right-collapsed', nextCollapsed);
+        applyLayoutWidths();
+        return nextCollapsed;
+    }
+
+    function toggleRightPanelCollapsed() {
+        return setRightPanelCollapsed(!isRightPanelCollapsed());
     }
 
     function getLayoutContentWidth() {
@@ -208,9 +246,9 @@ function createLayoutController(deps = {}) {
 
     function syncLayoutHandleVisibility() {
         const desktopMode = isDesktopResizableLayout();
-        el.leftResizeHandle?.classList.toggle('layout-splitter--hidden', !desktopMode);
-        el.rightResizeHandle?.classList.toggle('layout-splitter--hidden', !desktopMode);
-        el.workspaceVerticalResizeHandle?.classList.toggle('layout-splitter--hidden', !desktopMode);
+        el.leftResizeHandle?.classList.toggle('layout-splitter--hidden', !desktopMode || isLeftPanelCollapsed());
+        el.rightResizeHandle?.classList.toggle('layout-splitter--hidden', !desktopMode || isRightPanelCollapsed());
+        el.workspaceVerticalResizeHandle?.classList.toggle('layout-splitter--hidden', !desktopMode || isLeftPanelCollapsed());
     }
 
     function clearLayoutWidthStyles() {
@@ -219,9 +257,11 @@ function createLayoutController(deps = {}) {
         }
 
         el.layout.style.removeProperty('--unistudy-left-width');
+        el.layout.style.removeProperty('--unistudy-effective-left-width');
         el.layout.style.removeProperty('--unistudy-right-width');
         el.layout.style.removeProperty('--unistudy-effective-right-width');
         el.layout.style.removeProperty('--unistudy-divider-width');
+        el.layout.style.removeProperty('--unistudy-effective-left-divider-width');
         el.layout.style.removeProperty('--unistudy-effective-right-divider-width');
     }
 
@@ -257,21 +297,35 @@ function createLayoutController(deps = {}) {
             desiredRight: layout.layoutRightWidth,
             contentWidth,
             collapsed: isRightPanelCollapsed(),
+            leftCollapsed: isLeftPanelCollapsed(),
         });
-        const nextPatch = {
-            layoutLeftWidth: resolved.left,
-        };
+        const nextPatch = {};
+        if (!resolved.leftCollapsed) {
+            nextPatch.layoutLeftWidth = resolved.left;
+        }
         if (!resolved.collapsed) {
             nextPatch.layoutRightWidth = resolved.right;
         }
-        patchLayout(nextPatch);
+        if (Object.keys(nextPatch).length > 0) {
+            patchLayout(nextPatch);
+        }
 
-        el.layout.style.setProperty('--unistudy-left-width', `${resolved.left}px`);
+        const storedLeftWidth = Number.isFinite(Number(layout.layoutLeftWidth)) && Number(layout.layoutLeftWidth) > 0
+            ? Math.round(Number(layout.layoutLeftWidth))
+            : LAYOUT_DEFAULTS.leftMin;
+        el.layout.style.setProperty('--unistudy-left-width', `${resolved.leftCollapsed ? storedLeftWidth : resolved.left}px`);
+        el.layout.style.setProperty('--unistudy-effective-left-width', `${resolved.leftCollapsed ? 0 : resolved.left}px`);
         el.layout.style.setProperty('--unistudy-right-width', `${resolved.collapsed ? layout.layoutRightWidth : resolved.right}px`);
         el.layout.style.setProperty('--unistudy-effective-right-width', `${resolved.collapsed ? 0 : resolved.right}px`);
         el.layout.style.setProperty('--unistudy-center-min', `${LAYOUT_DEFAULTS.centerMin}px`);
         el.layout.style.setProperty('--unistudy-divider-width', `${resolved.dividerWidth}px`);
+        el.layout.style.setProperty('--unistudy-effective-left-divider-width', `${resolved.effectiveLeftDividerWidth}px`);
         el.layout.style.setProperty('--unistudy-effective-right-divider-width', `${resolved.effectiveRightDividerWidth}px`);
+
+        if (el.layout) {
+            el.layout.classList.toggle('layout--left-collapsed', resolved.leftCollapsed);
+            el.layout.classList.toggle('layout--right-collapsed', resolved.collapsed);
+        }
 
         syncLayoutHandleVisibility();
     }
@@ -497,6 +551,12 @@ function createLayoutController(deps = {}) {
         resolveLeftSidebarHeights,
         applyLayoutWidths,
         applyLeftSidebarHeights,
+        isLeftPanelCollapsed,
+        setLeftPanelCollapsed,
+        toggleLeftPanelCollapsed,
+        isRightPanelCollapsed,
+        setRightPanelCollapsed,
+        toggleRightPanelCollapsed,
         scheduleLayoutRefresh,
         initializeResizableLayout,
         beginLayoutResize,

@@ -184,6 +184,49 @@ test('getReaderNavigationTarget advances paragraph readers by paragraph index an
     assert.equal(isReaderSupportedDocument({ mimeType: 'application/zip' }), false);
 });
 
+test('buildInstantSourceGuide synthesizes outline, key terms, reading minutes, and suggested questions locally', async () => {
+    const { buildInstantSourceGuide } = await loadReaderUtilsModule();
+
+    const guide = buildInstantSourceGuide({
+        documentName: 'Poisson分布精讲.md',
+        view: {
+            type: 'text',
+            paragraphs: [
+                { index: 1, sectionTitle: '核心定义', text: '## 核心定义\nPoisson 分布描述单位时间内独立随机事件发生的次数，期望和方差都等于参数 lambda。' },
+                { index: 2, sectionTitle: '常见易错点', text: '## 常见易错点\n注意时间区间缩放：若每小时平均发生 lambda 次，则两小时内参数变为 2*lambda。' },
+            ],
+        },
+    });
+
+    assert.equal(guide.documentName, 'Poisson分布精讲');
+    assert.ok(guide.totalChars > 30);
+    assert.ok(guide.readingMinutes >= 1);
+    assert.equal(guide.outline.length, 2);
+    assert.equal(guide.outline[0].label, '核心定义');
+    assert.ok(guide.keyTerms.length >= 2);
+    assert.equal(guide.suggestedQuestions.length, 3);
+    assert.match(guide.suggestedQuestions[0], /Poisson分布精讲/);
+});
+
+test('buildInstantSourceGuide filters speaker labels/clause glue and prioritizes bracketed/bold domain terms', async () => {
+    const { buildInstantSourceGuide } = await loadReaderUtilsModule();
+
+    const guide = buildInstantSourceGuide({
+        documentName: 'Past Simple · 双人听讲概览.md',
+        view: {
+            type: 'text',
+            paragraphs: [
+                { index: 1, sectionTitle: null, text: '**Unico（导师主讲）**：这里有一个超级好记的「时空车票」比喻，**一般过去时**里助动词 did 已经表达过去，动词就必须还原原形。' },
+                { index: 2, sectionTitle: null, text: '**小研（学习搭子）**：我最常踩的坑就是「动词原形」和「不规则动词」搞混。' },
+            ],
+        },
+    });
+
+    assert.ok(guide.keyTerms.includes('时空车票'));
+    assert.ok(guide.keyTerms.includes('一般过去时'));
+    assert.ok(!guide.keyTerms.some((t) => /unico|小研|导师主讲|学习搭子|动词就必须/i.test(t)));
+});
+
 function createReaderDom() {
     const dom = new JSDOM(`
         <body>

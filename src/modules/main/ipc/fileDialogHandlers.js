@@ -337,7 +337,8 @@ function initialize(mainWindow, context) {
         }
     });
 
-    async function openImageViewerWindow(imageUrl, imageTitle) {
+    async function openImageViewerWindow(imageUrl, imageTitle, theme = 'light') {
+        const resolvedTheme = theme === 'dark' ? 'dark' : 'light';
         const currentMainWindow = getMainWindow();
         const imageViewerWindow = new BrowserWindow({
             width: 800, height: 600, minWidth: 400, minHeight: 300,
@@ -346,7 +347,7 @@ function initialize(mainWindow, context) {
             modal: false,
             show: false,
             frame: false,
-            backgroundColor: '#f8fafd',
+            backgroundColor: resolvedTheme === 'dark' ? '#121316' : '#f8fafd',
             icon: iconPath,
             webPreferences: {
                 preload: resolveAppPreload(appRoot, PRELOAD_ROLES.VIEWER),
@@ -357,7 +358,7 @@ function initialize(mainWindow, context) {
             },
         });
 
-        const viewerUrl = `file://${imageViewerPath}?src=${encodeURIComponent(imageUrl)}&title=${encodeURIComponent(imageTitle || 'Image Viewer')}&theme=light`;
+        const viewerUrl = `file://${imageViewerPath}?src=${encodeURIComponent(imageUrl)}&title=${encodeURIComponent(imageTitle || 'Image Viewer')}&theme=${resolvedTheme}`;
         imageViewerWindow.loadURL(viewerUrl);
         const openChildWindows = getOpenChildWindows();
         if (Array.isArray(openChildWindows)) {
@@ -380,15 +381,15 @@ function initialize(mainWindow, context) {
             console.warn('[Main Process] Ignored invalid open-image-viewer payload.');
             return;
         }
-        await openImageViewerWindow(payload.src, payload.title);
+        await openImageViewerWindow(payload.src, payload.title, payload.theme);
     });
 
-    ipcMain.on('open-image-in-new-window', async (_event, imageUrl, imageTitle) => {
+    ipcMain.on('open-image-in-new-window', async (_event, imageUrl, imageTitle, theme) => {
         if (!isNonEmptyString(imageUrl)) {
             console.warn('[Main Process] Ignored invalid open-image-in-new-window request.');
             return;
         }
-        await openImageViewerWindow(imageUrl, imageTitle);
+        await openImageViewerWindow(imageUrl, imageTitle, theme);
     });
 
     ipcMain.handle('display-text-content-in-viewer', async (_event, textContent, windowTitle, theme) => {
@@ -396,6 +397,7 @@ function initialize(mainWindow, context) {
             return { success: false, error: 'display-text-content-in-viewer expects non-empty textContent.' };
         }
 
+        const resolvedTheme = theme === 'light' ? 'light' : 'dark';
         const currentMainWindow = getMainWindow();
         const textViewerWindow = new BrowserWindow({
             width: 800,
@@ -406,6 +408,7 @@ function initialize(mainWindow, context) {
             modal: false,
             show: false,
             frame: false,
+            backgroundColor: resolvedTheme === 'dark' ? '#16181d' : '#f8fafd',
             ...(process.platform === 'darwin' ? {} : { titleBarStyle: 'hidden' }),
             minimizable: true,
             parent: currentMainWindow && !currentMainWindow.isDestroyed() ? currentMainWindow : undefined,
@@ -420,7 +423,7 @@ function initialize(mainWindow, context) {
         });
 
         const base64Text = Buffer.from(textContent).toString('base64');
-        const viewerUrl = `file://${textViewerPath}?text=${encodeURIComponent(base64Text)}&title=${encodeURIComponent(windowTitle || 'Text Viewer')}&encoding=base64&theme=${encodeURIComponent(theme || 'dark')}`;
+        const viewerUrl = `file://${textViewerPath}?text=${encodeURIComponent(base64Text)}&title=${encodeURIComponent(windowTitle || 'Text Viewer')}&encoding=base64&theme=${encodeURIComponent(resolvedTheme)}`;
 
         textViewerWindow.loadURL(viewerUrl).catch((err) => console.error('[Main Process] textViewerWindow failed to initiate URL loading', err));
 

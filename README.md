@@ -1,12 +1,13 @@
 # UniStudy
 
-UniStudy 是一个基于 Electron 的桌面端个人 AI 学习终端。项目围绕“学科 / 主题 / 对话 / 资料 / 笔记”组织学习过程，提供多学科入口、多话题历史、流式 AI 对话、交互式内容渲染、Source 资料检索、Notes 学习笔记、附件集中存储与可打包分发能力。
+UniStudy 是一个基于 Electron 的桌面端个人 AI 学习终端。项目围绕“资料导入、主题学习、对话理解、笔记沉淀、复习训练、学习记录”组织学习过程，提供多学科入口、多话题历史、流式 AI 对话、特色气泡渲染、AI 主动记忆、资料书架检索、学习笔记、附件集中存储与可打包分发能力。
 
 当前代码处于面向个人学习工作台持续演进的阶段，适合本地开发、内部试用、教学演示与学习助手原型验证。
 
 ## 目录
 
 - [功能概览](#功能概览)
+- [界面截图](#界面截图)
 - [技术栈](#技术栈)
 - [快速开始](#快速开始)
 - [运行配置](#运行配置)
@@ -22,13 +23,13 @@ UniStudy 是一个基于 Electron 的桌面端个人 AI 学习终端。项目围
 
 ## 功能概览
 
-UniStudy 的功能围绕“建立学习空间 -> 对话探究 -> 接入资料 -> 生成可交互内容 -> 沉淀笔记与复习”展开。项目尤其强调特色气泡渲染：很多上游 AI 模型已经能生成网页、小游戏、可视化组件和 3D 场景代码，但普通聊天界面往往只把这些能力呈现为文字或代码块。UniStudy 希望让这些内容直接在学习对话中可见、可运行、可继续追问，真正成为学习过程的一部分。
+UniStudy 的功能围绕“建立学习空间 -> 接入资料 -> 对话探究 -> 重点整理 -> 笔记沉淀 -> 复习记录”展开。它不只是一个聊天工具，而是希望让 AI 参与到资料理解、知识整理和长期积累之中。项目最核心的两项能力是特色气泡渲染和 AI 主动记忆：前者让模型生成的网页、小游戏、可视化组件和 3D 场景直接在学习对话中可见、可运行、可继续追问；后者让 AI 把学习过程沉淀为长期学习记忆，并在后续问题中主动召回相关内容，延续用户跨话题、跨学科的学习经验。
 
 ### 围绕学科和主题组织学习
 
 - **Agents 学科入口**：按学科、课程、学习助手或具体学习场景组织入口。
 - **Topics 话题历史**：每个 Agent 下可维护多个学习话题，支持新建、切换、重命名、删除、锁定、未读标记与 Markdown 导出。
-- **连续学习上下文**：同一话题内保留对话历史、绑定资料、来源引用和学习笔记，方便围绕一个问题持续深入。
+- **连续学习上下文**：同一话题内保留对话历史、绑定资料、资料引用和学习笔记，方便围绕一个问题持续深入。
 - **Settings 设置区**：集中配置模型服务、Agent 信息、Prompt、渲染偏好、主题与学习相关选项。
 
 ### 与 AI 进行连续学习对话
@@ -44,29 +45,81 @@ UniStudy 的功能围绕“建立学习空间 -> 对话探究 -> 接入资料 ->
 - **HTML / SVG 原生渲染**：支持裸 HTML / SVG 片段随流式输出逐步形成可交互学习界面，用于实验演示、交互练习、结构图和小型网页组件。
 - **代码预览与 3D 学习场景**：支持 HTML 代码块 iframe 预览，以及 Three.js 代码块本地 vendor 预览和可见错误诊断，让模型生成的网页、游戏雏形和 3D 模型不只停留在代码文本里。
 - **稳定的流式体验**：流式渲染将原生思维链、稳定内容和活跃尾部内容分区管理，减少最终重绘闪烁，尽量保留正在运行的预览、表单、媒体和交互状态。
-- **学习气泡个性化**：支持用户头像、表情包、气泡主题、动态岛提示与多种聊天布局选项，让学习内容既可读，也更接近个人工作台。
+- **学习气泡个性化**：支持用户头像、内置表情包、表情库管理、气泡主题、动态岛提示与多种聊天布局选项，让学习内容既可读，也更接近个人工作台。
 
-### 将本地资料接入当前话题
+### 资料书架与当前话题资料
 
-- **Source 资料区**：管理当前话题绑定的资料，支持上传、解析、切片、向量检索与上下文注入。
-- 支持话题级 Source 检索增强生成：当前话题发送消息时优先检索并注入绑定资料。
+- **资料书架**：长期收纳课本、讲义、试卷、图片和文档等可复用学习资料，让资料先成为学习资产，而不是一次性附件。
+- **当前话题资料**：不同话题可以从资料书架中选择不同资料，发送消息时优先检索并注入当前话题相关内容，减少资料混杂和上下文断裂。
+- **资料书架检索**：支持上传、解析、切片、向量检索与上下文注入，让资料书架能够参与 AI 回答。
 - 支持 PDF、DOCX、文本、Markdown、CSV、HTML、JSON、XML、CSS 和常见图片 MIME 类型。
 - 支持文件选择、粘贴图片 / 文件、拖拽文件到输入区。
 - 附件由主进程集中落盘，历史记录保存中心化附件对象，避免依赖浏览器临时 URL。
 
 ### 沉淀笔记与复习材料
 
-- **Notes 笔记区**：支持从聊天气泡收藏 / 生成笔记，并提供按 Topic 或 Agent 聚合查看的能力。
+- **笔记区**：支持从聊天气泡收藏 / 生成笔记，并提供按话题或学科聚合查看的能力。
 - 支持基于对话或笔记内容生成深度分析、选择题和闪卡。
 - 支持文本 viewer 与图片 viewer 辅助窗口，方便从资料、对话和笔记之间切换阅读。
+
+### AI 主动记忆与跨学科学习
+
+- **AI 主动记忆**：AI 可以在学习过程中把值得保存的知识点、错题反思、复习策略和阶段性进展写入长期学习记忆，而不是只把它们留在聊天记录里。
+- **语义召回**：每次对话前，系统会根据当前问题检索相关学习日记，并把召回内容合并到本轮上下文中，让 AI 能够记得用户之前学过什么、哪里卡住过、哪些方法曾经有效。
+- **跨话题与跨学科迁移**：记忆会优先召回当前话题内容，也可以回退到同学科记忆或公共记忆。这样数学中的复习方法、语文中的阅读策略、编程中的调试经验，都可以在新的学习任务中被再次利用。
+- **日记墙可视化**：AI 主动记忆会以日记卡片方式展示，用户可以按学科查看、打开、管理和回顾，让长期记忆既能被 AI 使用，也能被用户直接检查。
+
+## 界面截图
+
+以下截图来自项目内置默认种子数据，重点展示 UniStudy 的特色渲染能力、AI 主动记忆以及从资料书架到笔记沉淀的完整学习流程。
+
+![UniStudy 首页总览：学科、最近学习、学习状态和 AI 主动记忆入口](docs/assets/screenshots/01-home-overview.png)
+
+*首页总览会把学科空间、最近学习、学习状态和 AI 主动记忆集中呈现，便于评审快速看到默认演示数据。*
+
+![对话工作台：在聊天流中直接呈现 Three.js 3D 魔方学习气泡](docs/assets/screenshots/02-chat-rendering-workspace.png)
+
+*对话工作台展示了 UniStudy 的特色气泡渲染能力：AI 回答可以直接成为可观察、可交互的学习界面。*
+
+![圆锥公式讲解：用 3D、参数滑条和代码片段呈现几何知识](docs/assets/screenshots/08-cone-rendering.png)
+
+*渲染能力不仅限于一种样式。圆锥示例把几何模型、参数控制和代码片段组合在同一个学习气泡中。*
+
+![网页式学习气泡：古诗复习被渲染成带表情和版式的学习页面](docs/assets/screenshots/09-literary-web-bubble.png)
+
+*语文复习示例展示了更接近网页页面的气泡形态，AI 可以按学科内容生成不同视觉风格的学习界面。*
+
+![表情包面板：内置 UniStudy 表情库可插入学习对话](docs/assets/screenshots/10-emoticon-panel.png)
+
+*表情包功能让对话不只是严肃问答，也能用本地表情库增强学习陪伴感和表达氛围。*
+
+![资料书架：按英语、数学、语文分组收纳可复用资料](docs/assets/screenshots/03-source-shelf.png)
+
+*资料书架把课文、试卷、图片和文档长期收纳为可复用学习资产，再按需加入不同学习话题。*
+
+![资料书架阅读指南：打开种子资料后展示资料概览、转写内容和阅读线索](docs/assets/screenshots/06-source-reader-guide.png)
+
+*资料不只是停留在卡片列表中，打开后可以查看资料概览、图片转写和原文内容，方便继续对话追问。*
+
+![我的笔记：跨学科汇总笔记、深度分析和复习材料](docs/assets/screenshots/04-notes-library.png)
+
+*我的笔记页面用于集中查看对话沉淀内容、深度分析结果和后续复习材料。*
+
+![笔记详情：把 AI 回答沉淀为可回看的学习笔记](docs/assets/screenshots/07-note-detail.png)
+
+*笔记详情保留了由对话生成的结构化学习内容，支持后续编辑、回看和复习。*
+
+![AI 主动记忆：以日记卡片记录学习过程](docs/assets/screenshots/05-diary-memory.png)
+
+*AI 主动记忆会把学习过程整理成记忆卡片，并在后续对话中按问题召回相关记忆，让 AI 能够跨话题、跨学科延续之前学过的内容。*
 
 ## 技术栈
 
 - **运行时**：Node.js + Electron
-- **主进程**：CommonJS 模块，负责窗口创建、IPC、数据目录、文件读写、模型请求、知识库和笔记服务
-- **渲染层**：原生 HTML / CSS / JavaScript，按控制器拆分工作区、输入框、设置、Source、Notes、Reader 等功能
+- **主进程**：CommonJS 模块，负责窗口创建、IPC、数据目录、文件读写、模型请求、资料书架和笔记服务
+- **渲染层**：原生 HTML / CSS / JavaScript，按控制器拆分工作区、输入框、设置、来源、笔记、阅读器等功能
 - **Preload**：通过受控 API 暴露主进程能力，运行时 bundle 由脚本生成
-- **知识库**：本地 libSQL 存储元数据和向量，文档解析后进行切片、embedding、可选 rerank 与检索
+- **资料书架**：本地 libSQL 存储资料元数据和向量，文档解析后进行切片、embedding、可选 rerank 与检索
 - **文档处理**：支持 PDF、DOCX、纯文本、Markdown、CSV、HTML、JSON、XML、CSS 以及常见图片 MIME 类型
 - **测试**：Node 原生 `node --test`、Vitest + jsdom、Electron smoke 脚本
 - **打包**：electron-builder，支持 Windows / macOS / Linux 的打包脚本，当前文档重点覆盖 Windows 内部试分发
@@ -90,7 +143,7 @@ Windows 用户优先到 Releases 页面下载安装包：
 https://github.com/RoxyAsahi/edu_chat_project/releases/latest
 ```
 
-在 Assets 中下载 `UniStudy-v0.1.0-Setup.exe`。正确文件约 149 MB，SHA256 为 `9162C089332FCC68D9C07CF03F30F13796165E18E98A65637F7FFE5F91A858D2`。如果看到文件只有 1 KB 或 134 字节，说明下载到的是 Git LFS 指针文件，不是真安装包，请不要运行。安装完成后，从桌面快捷方式或开始菜单启动 UniStudy。
+在 Assets 中下载 `UniStudy-v0.1.0-Setup.exe`。当前重新构建的安装包约 152 MB，SHA256 为 `4CAB4DB214BBA852E4DD4DBEF2A700602762C45F134F333DE8CC1710BB2990AB`。如果看到文件只有 1 KB 或 134 字节，说明下载到的是 Git LFS 指针文件，不是真安装包，请不要运行。安装完成后，从桌面快捷方式或开始菜单启动 UniStudy。
 
 不建议从 GitHub 的 `Code -> Download ZIP` 源码包中直接运行安装包；源码 ZIP 用于查看和复现代码，运行程序以 Releases 附件为准。开发者也可以在本地重新生成目录版产物：
 
@@ -104,7 +157,7 @@ dist/win-unpacked/UniStudy.exe
 dist/UniStudy Setup 0.1.0.exe
 ```
 
-首次进入应用后，在 Settings 中配置模型服务地址、API Key、默认模型以及 Source/KB 相关服务参数。
+竞赛评审安装包已内置测试预设，普通体验不需要手动配置开发环境。该预设内置多种模型，可用于普通聊天、思考回答、图片理解、资料检索、embedding 和 rerank 等任务。若测试时遇到模型请求报错、响应过慢或某类任务临时不可用，可以在设置中的“模型服务 / 默认模型”里切换竞赛演示预设下的其他模型后继续测试。若需要替换为自己的模型服务，也可在设置中配置模型服务地址、 API Key、默认模型以及资料书架相关服务参数。
 
 ### 源程序备用运行
 
@@ -194,15 +247,15 @@ npm start
 - 话题标题生成模型
 - embedding 模型
 - rerank 模型
-- Source / KB 相关地址与密钥
+- 资料书架相关地址与密钥
 
 项目内置模型服务管理模块，支持多个 Provider 与不同任务默认模型。请勿把个人真实 API Key 提交到仓库。
 
-### Source / 知识库配置
+### 资料书架配置
 
-Source 能力依赖 embedding 服务；如果启用 rerank，还需要配置 rerank 服务。
+资料书架检索能力依赖 embedding 服务；如果启用 rerank，还需要配置 rerank 服务。
 
-默认知识库参数包括：
+默认资料书架参数包括：
 
 - `kbEmbeddingModel`：默认 embedding 模型
 - `kbUseRerank`：是否启用 rerank
@@ -218,7 +271,7 @@ Source 能力依赖 embedding 服务；如果启用 rerank，还需要配置 rer
 ├── 0-评委运行说明.txt              # 比赛评审运行入口说明
 ├── build-resources/               # Windows 打包图标、安装器图片与源素材
 ├── docs/                         # 项目说明、测试报告、架构与打包文档
-├── scripts/                      # 启动、打包、smoke 与 KB 验证脚本
+├── scripts/                      # 启动、打包、smoke 与资料书架验证脚本
 ├── src/
 │   ├── assets/                   # 应用图标等静态资源
 │   ├── main/                     # Electron 主进程入口
@@ -249,8 +302,8 @@ flowchart LR
     IPC --> Main["Main Process"]
     Main --> Settings["Settings / Agents / Topics"]
     Main --> Files["附件与本地文件"]
-    Main --> KB["Knowledge Base"]
-    Main --> Notes["Notes"]
+    Main --> KB["资料书架"]
+    Main --> NoteStore["笔记"]
     Main --> Model["OpenAI-compatible\n模型服务"]
     KB --> DB["libSQL / 本地向量与元数据"]
 ```
@@ -258,7 +311,7 @@ flowchart LR
 ### 主进程入口
 
 - `src/main/main.js`：应用启动、窗口创建、preload 绑定、核心服务初始化、IPC handler 注册、历史文件监听、Markdown 导出和应用生命周期管理。
-- `src/modules/main/ipc/`：按领域拆分 IPC，包括聊天、Agent、设置、Source / KB、Notes、文件对话框、主题、模型服务、学习工具和表情包。
+- `src/modules/main/ipc/`：按领域拆分 IPC，包括聊天、Agent、设置、资料书架、笔记、文件对话框、主题、模型服务、学习工具和表情包。
 - `src/modules/main/utils/`：设置校验、Agent 配置管理、数据目录解析、模型服务、Prompt 变量和兼容迁移工具。
 
 ### Preload 桥接层
@@ -272,7 +325,7 @@ flowchart LR
 
 - `src/renderer/index.html`：主窗口页面结构。
 - `src/renderer/renderer.js`：渲染层壳层，负责组合 store、控制器、API 与 UI 初始化。
-- `src/modules/renderer/app/`：按功能拆分的控制器，包括 workspace、composer、settings、source、notes、reader、logs、flashcards、follow-ups、topic titles、layout 等。
+- `src/modules/renderer/app/`：按功能拆分的控制器，包括 workspace、composer、settings、资料书架、笔记、reader、logs、flashcards、follow-ups、topic titles、layout 等。
 - `src/modules/renderer/messageRenderer.js`：高保真消息渲染主模块。
 - `src/modules/renderer/streamManager.js`：流式消息管理，负责思维链 / stable / tail 分区、morphdom 增量更新和流式状态收口。
 - `src/modules/renderer/text-viewer.*` 与 `image-viewer.*`：文本 / 图片辅助查看器。
@@ -294,8 +347,8 @@ flowchart LR
 │       └── topics/
 │           └── <topicId>/
 │               └── history.json
-├── KnowledgeBase/                # Source / KB 文档与索引数据
-├── Notes/                        # 学习笔记
+├── KnowledgeBase/                # 资料书架文档与索引数据
+├── Notes/                        # 笔记数据
 ├── StudyDiary/                   # 学习日记投影
 ├── StudyLogs/                    # 学习日志
 ├── avatarimage/                  # 头像图片资源
@@ -306,23 +359,23 @@ flowchart LR
 
 - Agent 表示一个学科、课程、学习助手或学习场景。
 - Topic 表示 Agent 下的一段具体学习上下文。
-- Topic 记录可绑定独立的 Source / KnowledgeBase ID。
+- Topic 记录可绑定从资料书架加入的独立资料集合。
 - 对话历史以 `history.json` 持久化。
 
-### Source / KnowledgeBase
+### 资料书架
 
-Source 底层复用知识库模块：
+资料书架底层复用 `knowledge-base` 模块，代码目录仍沿用早期内部命名：
 
-1. 用户在 Source 面板上传资料。
+1. 用户在资料书架面板上传资料。
 2. 主进程接收文件并写入集中存储。
-3. 文档处理器解析 PDF / DOCX / 文本 / 图片等来源。
+3. 文档处理器解析 PDF / DOCX / 文本 / 图片等学习资料。
 4. 内容被切分为 chunk。
 5. embedding 服务生成向量。
 6. 检索时按当前 Topic 绑定的资料集合召回相关 chunk。
-7. 可选 rerank 后将来源上下文注入聊天请求。
-8. 助手回复中的来源引用会持久化到历史记录中。
+7. 可选 rerank 后将资料上下文注入聊天请求。
+8. 助手回复中的资料引用会持久化到历史记录中。
 
-### Notes
+### 笔记
 
 - 支持从用户消息或助手消息收藏并生成笔记。
 - 支持当前 Topic 笔记视图。
@@ -334,7 +387,7 @@ Source 底层复用知识库模块：
 ### 聊天链路
 
 - `src/modules/main/chatClient.js`：模型请求客户端，处理 OpenAI-compatible 请求、流式响应和错误归一化。
-- `src/modules/main/ipc/chatHandlers.js`：聊天 IPC 主链，处理消息发送、上下文构建、Source 检索、流式事件、追问和话题标题生成。
+- `src/modules/main/ipc/chatHandlers.js`：聊天 IPC 主链，处理消息发送、上下文构建、资料书架检索、流式事件、追问和话题标题生成。
 - `src/modules/main/study/chatOrchestrator.js`：学习工具协议、学习记忆、日志和模型调用的编排层。
 - `src/modules/renderer/app/composer/composerController.js`：输入区、附件、发送、中断和消息落盘相关交互。
 - `src/modules/renderer/streamManager.js`：渲染层流式输出管理，保留正在运行的预览、表单、媒体和交互状态。
@@ -352,21 +405,21 @@ Source 底层复用知识库模块：
 - `src/modules/main/utils/modelService.js`：Provider、模型、任务默认模型、端点规范化和兼容服务配置。
 - `src/modules/renderer/app/settings/settingsController.js`：设置 UI 控制器。
 
-### Source / KnowledgeBase
+### 资料书架
 
-- `src/modules/main/knowledge-base/index.js`：知识库服务组合入口。
+- `src/modules/main/knowledge-base/index.js`：资料书架服务组合入口。
 - `src/modules/main/knowledge-base/documentProcessor.js`：文档解析、切片和处理流程。
 - `src/modules/main/knowledge-base/parserAdapter.js`：PDF、DOCX、文本和图片 MIME 识别与解析适配。
 - `src/modules/main/knowledge-base/retrievalService.js`：embedding 检索和 rerank。
-- `src/modules/main/knowledge-base/repository.js`：知识库数据读写。
-- `src/modules/main/ipc/knowledgeBaseHandlers.js`：Source / KB IPC。
-- `src/modules/renderer/app/source/`：Source 面板 UI、模型和操作。
+- `src/modules/main/knowledge-base/repository.js`：资料书架数据读写。
+- `src/modules/main/ipc/knowledgeBaseHandlers.js`：资料书架 IPC。
+- `src/modules/renderer/app/source/`：资料书架面板 UI、模型和操作。
 
-### Notes 与学习工具
+### 笔记与学习工具
 
 - `src/modules/main/ipc/notesHandlers.js`：笔记持久化与分析类任务 IPC。
 - `src/modules/main/study/`：学习日志、学习记忆、学习工具协议和日记投影。
-- `src/modules/renderer/app/notes/`：Notes 面板 DOM、操作和工具函数。
+- `src/modules/renderer/app/notes/`：笔记面板 DOM、操作和工具函数。
 - `src/modules/renderer/app/flashcards/` 与 `quiz/`：闪卡和测验展示辅助。
 
 ### Viewer 与内容安全
@@ -408,7 +461,7 @@ npm run test:e2e:smoke
 npm run test:e2e:citation-smoke
 ```
 
-### KnowledgeBase / Source 验证
+### 资料书架验证
 
 ```bash
 npm run test:kb:endpoints
@@ -416,7 +469,7 @@ npm run test:kb:smoke
 npm run test:kb:real
 ```
 
-测试报告会写入 `docs/test-reports/`。真实服务验证需要可用的模型服务和知识库相关配置。
+测试报告会写入 `docs/test-reports/`。真实服务验证需要可用的模型服务和资料书架相关配置。
 
 ## 打包与分发
 
@@ -480,14 +533,14 @@ $env:ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-bu
 npm install
 ```
 
-### Source 检索不可用
+### 资料书架检索不可用
 
 请检查：
 
-- Settings 中是否配置 embedding 服务。
+- 设置中是否配置 embedding 服务。
 - `kbBaseUrl` / `kbApiKey` 或模型服务中的 embedding provider 是否可用。
 - 上传文档是否已处理完成。
-- 当前 Topic 是否绑定了对应 Source。
+- 当前 Topic 是否加入了对应资料。
 - 文档类型是否在支持范围内。
 
 ### 聊天请求失败
@@ -512,25 +565,32 @@ npm install
 - `src/preloads/runtime/*.bundle.js` 由构建脚本生成，通常不要手动修改。
 - 不要提交个人真实 API Key、测试数据中的隐私内容或大体积运行产物。
 - 修改设置 schema 时，同步更新默认值、校验逻辑、UI 和必要测试。
-- 新增 Source / Notes / Chat 行为时，优先补充相邻测试或 smoke 验证。
+- 新增资料书架、笔记或聊天行为时，优先补充相邻测试或 smoke 验证。
 
 ## 已知边界与后续方向
+
+### 项目阶段说明
+
+UniStudy 当前参赛版本是在不到一个月的开发时间内完成的，同时开发过程中还需要兼顾日常学习。因此，当前版本重点保证核心学习闭环、特色渲染能力、资料书架 RAG 和 AI 主动记忆能够完整展示；部分功能在异常处理、交互细节、性能优化和跨环境稳定性上仍有继续打磨空间。
 
 ### 当前边界
 
 - 当前版本主要面向单用户、单机、本地数据目录使用。
 - 当前 UI 以简体中文为主。
-- Notes 以 Markdown 文本方式存储，暂未引入完整富文本编辑器。
-- Source 底层仍复用 knowledge-base 命名和实现，部分内部字段尚未完全迁移为 Source 术语。
+- 笔记以 Markdown 文本方式存储，暂未引入完整富文本编辑器。
+- 资料书架底层仍复用 `knowledge-base` 命名和实现，部分内部字段尚未完全迁移为统一中文术语。
 - Viewer 仍存在外部资源依赖，当前版本不承诺完整离线模式。
 - Windows 内部试分发路径最完整；正式多平台发布仍需补齐签名、更新和回归流程。
 
 ### 后续方向
 
 - 完善首次运行配置向导和服务连通性诊断。
+- 完善安装版更新机制、版本说明和回归检查，让后续改进可以更稳定地送达用户。
+- 探索学习资料、笔记、AI 主动记忆和复习记录的云端备份与多设备同步。
+- 提供面向小学、初中、高中和大学等不同阶段的学科模板、讲解深度和复习配置预设。
 - 继续收敛 renderer 复杂度，增强模块边界与测试覆盖。
-- 强化 Source 引用展示、检索可解释性和资料管理体验。
-- 扩展 Notes 到复习计划、间隔重复、导出和第三方同步。
+- 强化资料书架引用展示、检索可解释性和资料管理体验。
+- 扩展笔记到复习计划、间隔重复、导出和第三方同步。
 - 本地化 viewer 外部依赖，提升离线可用性。
 - 完善打包后自动 smoke、代码签名和正式发布流程。
 

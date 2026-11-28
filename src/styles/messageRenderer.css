@@ -1,5 +1,24 @@
 /* Enhanced Rendering Styles for Message Renderer */
 
+/*
+ * 墓碑冻结的同步 CSS 屏障（VCPChat 2026-09-25）：
+ * 离开视界的消息统一暂停自身、子孙以及 ::before / ::after 的全部 @keyframes 动画。
+ */
+.message-item.render-paused,
+.message-item.render-paused *,
+.message-item.render-paused::before,
+.message-item.render-paused::after,
+.message-item.render-paused *::before,
+.message-item.render-paused *::after,
+.message-item.vcp-paused,
+.message-item.vcp-paused *,
+.message-item.vcp-paused::before,
+.message-item.vcp-paused::after,
+.message-item.vcp-paused *::before,
+.message-item.vcp-paused *::after {
+    animation-play-state: paused !important;
+}
+
 @font-face {
     font-family: 'UniStudy Code';
     font-style: normal;
@@ -315,71 +334,50 @@
     }
 }
 
-/* 主气泡样式 - Tool Use */
+/* Clean DSH-aligned Tool Request Card (replaces legacy neon spinning-gear bubble) */
 .tool-request-bubble {
-    background: linear-gradient(145deg, #3a7bd5 0%, #00d2ff 100%) !important;
-    background-size: 200% 200% !important;
-    animation: unistudy-bubble-background-flow-kf 20s ease-in-out infinite;
+    background: rgba(15, 23, 42, 0.03) !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
     border-radius: 10px !important;
-    padding: 8px 15px 8px 35px !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-    margin-top: 5px !important;
-    /* Add space above the tool bubble */
-    margin-bottom: 10px !important;
+    padding: 7px 12px !important;
+    color: var(--ink, #202124) !important;
+    box-shadow: none !important;
+    margin: 6px 0 8px 0 !important;
     position: relative;
     overflow: hidden;
-    line-height: 1.6;
+    line-height: 1.5;
     display: block !important;
-    width: -moz-fit-content;
     width: fit-content;
     max-width: 100%;
-    font-family: var(--chat-code-font-family, 'UniStudy Code', 'Cascadia Code', 'Consolas', 'Monaco', 'Courier New', monospace) !important;
-    font-size: 0.95em !important;
-    white-space: pre-wrap !important;
-    /* Restore: Allow wrapping but preserve whitespace */
-    word-break: break-all !important;
-    /* Restore: Break long strings */
-    transition: all 0.4s ease-in-out;
-    /* Add transition for smooth hover effect */
-    will-change: transform;
-    /* 优化：工具气泡通常包含动画，提升为独立层 */
+    font-family: var(--unistudy-chat-font, 'Segoe UI', 'PingFang SC', sans-serif) !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-/* Animated border for tool use */
+body.dark-theme .tool-request-bubble,
+body:not(.light-theme) .tool-request-bubble {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    color: #e3e3e3 !important;
+}
+
+.tool-request-bubble::before,
 .tool-request-bubble::after {
-    content: "";
-    position: absolute;
-    box-sizing: border-box;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    padding: 2px;
-    /* Border thickness */
-    background: linear-gradient(60deg, #76c4f7, #00d2ff, #3a7bd5, #ffffff, #3a7bd5, #00d2ff, #76c4f7);
-    background-size: 300% 300%;
-    animation: unistudy-bubble-border-flow-kf 7s linear infinite;
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    z-index: 0;
-    pointer-events: none;
+    display: none !important;
+    content: none !important;
 }
 
-/* On hover, we don't need to force a width. `fit-content` will adjust to the new content. */
-/* We can keep a max-width to prevent it from becoming too wide. */
 .tool-request-bubble:hover {
-    max-width: 90%;
-    /* Just constrain the max width on hover */
+    border-color: rgba(26, 115, 232, 0.28) !important;
+    max-width: 100%;
 }
 
-/* New styles for summary and details sections */
 .unistudy-tool-summary {
     display: flex;
     align-items: center;
+    gap: 6px;
     cursor: pointer;
 }
 
@@ -388,35 +386,36 @@
     opacity: 0;
     overflow: hidden;
     font-size: 0;
-    /* Use font-size to collapse content, preventing width issues */
-    transition: max-height 0.5s ease-in-out, opacity 0.5s ease-in-out, margin-top 0.5s ease-in-out;
-    background-color: rgba(0, 0, 0, 0.2);
-    border-radius: 6px;
+    transition: max-height 220ms ease, opacity 180ms ease, margin-top 180ms ease;
+    background-color: rgba(15, 23, 42, 0.04);
+    border-radius: 8px;
     margin-top: 0;
 }
 
-.tool-request-bubble:hover .unistudy-tool-details {
-    max-height: 500px;
-    /* Allow space for content to show */
+body.dark-theme .unistudy-tool-details,
+body:not(.light-theme) .unistudy-tool-details {
+    background-color: rgba(0, 0, 0, 0.28);
+}
+
+.tool-request-bubble.expanded .unistudy-tool-details {
+    max-height: 320px;
+    overflow-y: auto;
     opacity: 1;
-    margin-top: 10px;
-    /* Add space between summary and details */
-    font-size: initial;
-    /* Restore font-size on hover */
+    margin-top: 8px;
+    font-size: 12px;
 }
 
 .unistudy-tool-details pre {
     margin: 0;
-    padding: 10px;
-    color: #f0f0f0;
+    padding: 10px 12px;
+    color: var(--muted, #5f6368);
+    font-family: var(--chat-code-font-family, 'UniStudy Code', 'Cascadia Code', Consolas, monospace);
     white-space: pre-wrap;
-    word-break: break-all;
-    font-size: 0.85em;
+    word-break: break-word;
+    font-size: 12px;
     line-height: 1.5;
 }
 
-
-/* 内部 span 的重置 - Tool Use */
 .tool-request-bubble .unistudy-tool-label,
 .tool-request-bubble .unistudy-tool-name-highlight {
     background: none !important;
@@ -424,69 +423,34 @@
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
-    color: inherit !important;
     display: inline !important;
     font-family: inherit !important;
-    /* Inherit from parent bubble */
-    font-size: inherit !important;
-    /* Inherit from parent bubble */
+    font-size: 13px !important;
     vertical-align: baseline;
     position: relative;
     z-index: 1;
+    -webkit-text-fill-color: currentColor !important;
+    animation: none !important;
 }
 
-/* "Tool Use:" 标签 */
 .tool-request-bubble .unistudy-tool-label {
-    font-weight: bold;
-    color: #f1c40f;
-    margin-right: 6px;
+    font-weight: 500;
+    color: var(--muted, #5f6368) !important;
 }
 
-/* 工具名高亮 - Tool Use */
 .tool-request-bubble .unistudy-tool-name-highlight {
-    background: linear-gradient(90deg, #f1c40f, #ffffff, #00d2ff, #f1c40f) !important;
-    background-size: 300% 100% !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    text-fill-color: transparent !important;
-    font-style: normal !important;
-    font-weight: bold !important;
-    padding: 1px 3px !important;
-    border-radius: 4px !important;
-    animation: unistudy-toolname-color-flow-kf 4s linear infinite;
-    margin-left: 2px;
-}
-
-/* 左上角齿轮图标 - Tool Use */
-.tool-request-bubble::before {
-    content: "⚙️";
-    position: absolute;
-    top: 8px;
-    left: 10px;
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.75);
-    z-index: 2;
-    animation: unistudy-icon-rotate 4s linear infinite;
-    transform-origin: center center;
+    font-family: var(--chat-code-font-family, 'UniStudy Code', monospace) !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: var(--accent, #1a73e8) !important;
 }
 
 /* 隐藏工具气泡内的复制按钮 */
-.tool-request-bubble .code-copy {
-    /* This might target <code> inside <pre class="tool-request-bubble"> */
-    display: none !important;
-}
-
-/* Also hide if copy button is direct child of the bubble (if no inner code element) */
-.tool-request-bubble>.code-copy {
-    display: none !important;
-}
-
+.tool-request-bubble .code-copy,
+.tool-request-bubble>.code-copy,
 .tool-request-bubble>strong {
     display: none !important;
 }
-
-/* Hide "内建工具调用:" strong tag if it was ever added */
 
 /* --- Learning Diary Bubble --- */
 
@@ -535,17 +499,19 @@
     margin-bottom: 0;
 }
 
-/* The decorative icon on the top left, changed to a quill */
+/* Clean feather emblem via monochrome SVG instead of raw system emoji */
 .learning-diary-bubble::before {
-    content: "✒️";
+    content: "";
     position: absolute;
     top: 24px;
-    left: 25px;
-    font-size: 25px;
-    opacity: 0.68;
+    left: 22px;
+    width: 22px;
+    height: 22px;
+    opacity: 0.56;
     z-index: 2;
-    transform: rotate(-15deg);
-    animation: none !important;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z'/%3E%3Cpath d='M16 8 2 22'/%3E%3Cpath d='M17.5 15H9'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z'/%3E%3Cpath d='M16 8 2 22'/%3E%3Cpath d='M17.5 15H9'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
 .learning-diary-bubble::after {
@@ -1038,37 +1004,35 @@ body.light-theme {
     animation: unistudy-icon-rotate 1s linear infinite;
 }
 
-/* --- Tool Result Bubble --- */
+/* --- Tool Result Bubble (Refined DSH Disclosure Card) --- */
 .unistudy-tool-result-bubble {
     display: block !important;
-    background: var(--tool-result-bg) !important;
+    background: rgba(15, 23, 42, 0.025) !important;
     border-radius: 10px !important;
-    border: 1px solid var(--tool-result-border-color);
-    padding: 12px 18px !important;
-    color: var(--tool-result-text-color) !important;
-    box-shadow: var(--tool-result-shadow);
-    margin-top: 10px !important;
-    margin-bottom: 12px !important;
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    padding: 8px 12px !important;
+    color: var(--ink, #202124) !important;
+    box-shadow: none !important;
+    margin: 6px 0 8px 0 !important;
     position: relative;
-    font-family: var(--tool-card-font-family, var(--chat-font-family, 'Segoe UI', 'Roboto', sans-serif)) !important;
-    font-size: 0.95em !important;
-    line-height: 1.6;
-    width: -moz-fit-content;
-    width: fit-content;
-    max-width: 95%;
-    transition: background 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
-    /* Add transition for smooth theme change */
-    will-change: transform;
-    /* 优化：结果气泡提升为独立层 */
+    font-family: var(--unistudy-chat-font, 'Segoe UI', 'PingFang SC', sans-serif) !important;
+    font-size: 13px !important;
+    line-height: 1.55;
+    width: 100%;
+    max-width: 100%;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+body.dark-theme .unistudy-tool-result-bubble,
+body:not(.light-theme) .unistudy-tool-result-bubble {
+    background: rgba(255, 255, 255, 0.035) !important;
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #e3e3e3 !important;
 }
 
 .unistudy-tool-result-bubble::before {
-    content: "📊";
-    position: absolute;
-    top: 12px;
-    left: 15px;
-    font-size: 16px;
-    opacity: 0.7;
+    display: none !important;
+    content: none !important;
 }
 
 .unistudy-tool-result-header {
@@ -1076,11 +1040,16 @@ body.light-theme {
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding-left: 28px;
-    /* Space for the icon */
-    border-bottom: 1px solid var(--tool-result-header-border-color);
+    padding-left: 0;
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.unistudy-tool-result-bubble.expanded .unistudy-tool-result-header {
+    border-bottom: 1px solid var(--line, rgba(15, 23, 42, 0.08));
     padding-bottom: 8px;
-    margin-bottom: 10px;
 }
 
 .unistudy-tool-result-label {
@@ -1359,35 +1328,25 @@ body:not(.light-theme) .unistudy-tool-result-bubble th {
     /* Add space when expanded */
 }
 
-/* --- User Clicked Button Bubble --- */
+/* --- User Clicked Button Bubble (Clean Accent Pill) --- */
 .user-clicked-button-bubble {
-    display: inline-block;
-    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
-    background-size: 200% 200%;
-    animation: unistudy-bubble-background-flow-kf 10s ease-in-out infinite;
-    color: #ffffff;
-    padding: 5px 12px;
-    border-radius: 16px;
-    font-size: 0.9em;
-    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: color-mix(in srgb, var(--accent-soft, #e8f0fe) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent, #1a73e8) 24%, transparent);
+    color: var(--accent-strong, #174ea6);
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
     margin: 2px 4px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
     cursor: default;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    position: relative;
-    overflow: hidden;
 }
 
 .user-clicked-button-bubble::before {
-    content: '▶️';
-    margin-right: 6px;
-    font-size: 0.8em;
-    opacity: 0.8;
-}
-
-.user-clicked-button-bubble:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    display: none;
+    content: none;
 }
 
 /* --- UniStudy Chat Canvas Placeholder (Mini IDE Style) --- */
@@ -1495,44 +1454,35 @@ body:not(.light-theme) .mermaid-error {
 }
 
 
-/* --- Stream Fade-in Animation --- */
-/*
- * 统一 AI 内容块流式渐入动画
- * 使用 translateX(20px) 实现你记忆中的横向滑入感
- */
+/* --- Stream Fade-in Animation (Subtle Vertical Settle, Zero Horizontal Jitter) --- */
 @keyframes unistudy-stream-fade-in {
     from {
         opacity: 0;
-        transform: translateX(20px);
+        transform: translateY(4px);
     }
 
     to {
         opacity: 1;
-        transform: translateX(0);
+        transform: translateY(0);
     }
 }
 
 @keyframes unistudy-content-pulse {
-    0% {
+    0%, 100% {
         background-color: transparent;
     }
 
     50% {
-        background-color: rgba(59, 130, 246, 0.08);
-    }
-
-    100% {
-        background-color: transparent;
+        background-color: rgba(26, 115, 232, 0.04);
     }
 }
 
 .unistudy-stream-element-fade-in {
-    animation: unistudy-stream-fade-in 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards !important;
-    will-change: opacity, transform;
+    animation: unistudy-stream-fade-in 180ms cubic-bezier(0.2, 0, 0, 1) forwards !important;
 }
 
 .unistudy-stream-content-pulse {
-    animation: unistudy-content-pulse 0.3s ease-out;
+    animation: unistudy-content-pulse 240ms ease-out;
 }
 
 
@@ -1550,16 +1500,15 @@ body:not(.light-theme) .mermaid-error {
     /* Align nicely with text */
 }
 
-/* --- HTML Preview Container & Toggle --- */
+/* --- HTML Preview Container & Toggle (DSH-aligned 12px surface) --- */
 .unistudy-html-preview-container {
     position: relative;
-    margin: 10px 0;
-    border-radius: 8px;
+    margin: 12px 0;
+    border-radius: 12px;
     overflow: hidden;
-    border: 1px solid var(--border-color);
-    background: var(--bg-color);
-    transition: all 0.3s ease, min-height 0.3s ease;
-    /* 🟢 添加最小高度过渡，防止高度塌陷导致的滚动跳动 */
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    background: var(--bg-color, #ffffff);
+    transition: min-height 240ms ease, border-color 140ms ease;
 }
 
 .unistudy-html-preview-toggle {
@@ -1567,24 +1516,23 @@ body:not(.light-theme) .mermaid-error {
     top: 8px;
     right: 8px;
     z-index: 10;
-    padding: 4px 12px;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 6px;
+    height: 26px;
+    padding: 0 10px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 7px;
     cursor: pointer;
     font-size: 12px;
     font-weight: 500;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 4px;
-    transition: all 0.2s ease;
+    gap: 5px;
+    transition: background-color 140ms ease;
 }
 
 .unistudy-html-preview-toggle:hover {
-    background: rgba(0, 0, 0, 0.7);
-    transform: scale(1.05);
+    background: rgba(15, 23, 42, 0.92);
 }
 
 .unistudy-html-preview-toggle span {
@@ -1613,12 +1561,12 @@ body:not(.light-theme) .mermaid-error {
     padding: 4px 10px;
     border-radius: 6px;
     border: 1px solid rgba(148, 163, 184, 0.35);
-    background: rgba(15, 23, 42, 0.74);
+    background: rgba(15, 23, 42, 0.88);
     color: #e2e8f0;
     font-size: 12px;
     line-height: 1.35;
     pointer-events: none;
-    backdrop-filter: blur(5px);
+    backdrop-filter: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1666,238 +1614,110 @@ body:not(.light-theme) .unistudy-html-preview-container {
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-/* --- UniStudy Thought Chain Bubble --- */
-.reasoning-bubble {
-    display: block !important;
-    background: rgba(120, 120, 128, 0.05) !important;
-    border-radius: 12px !important;
-    border: 1px solid rgba(120, 120, 128, 0.2);
-    padding: 10px 15px !important;
-    margin: 10px 0 !important;
-    position: relative;
-    font-family: var(--tool-card-font-family, var(--chat-font-family, var(--font-family, sans-serif))) !important;
-    font-size: 0.92em !important;
-    line-height: 1.6;
-    width: fit-content;
-    max-width: 98%;
-    transition: all 0.3s ease;
+/* ============================================================================
+   DeepSeek Harness (dsh) Aligned ReasoningRow, ToolRow Timeline, CodeBlock &
+   MessageIconActions System (2026 Visual Standard · Light + Dark Parity)
+   ============================================================================ */
+
+@keyframes dsh-shimmer-sweep {
+    0% { background-position: 180% 50%; }
+    100% { background-position: -80% 50%; }
 }
 
-body.light-theme .reasoning-bubble {
-    background: rgba(0, 0, 0, 0.03) !important;
-    border-color: rgba(0, 0, 0, 0.1);
+.dsh-text-shimmer {
+    background: linear-gradient(
+        105deg,
+        currentColor 32%,
+        var(--accent, #1a73e8) 50%,
+        currentColor 68%
+    );
+    background-size: 240% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: dsh-shimmer-sweep 1.8s linear infinite;
 }
 
-.unistudy-thought-chain-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    user-select: none;
-    opacity: 0.8;
-    transition: opacity 0.2s;
-}
-
-.unistudy-thought-chain-header:hover {
-    opacity: 1;
-}
-
-.unistudy-thought-chain-icon {
-    font-size: 1.1em;
-    filter: grayscale(0.5);
-}
-
-.unistudy-thought-chain-label {
-    font-weight: 600;
-    color: var(--primary-text);
-    font-size: 0.95em;
-}
-
-.unistudy-thought-chain-collapsible-content {
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
-}
-
-.reasoning-bubble.expanded .unistudy-thought-chain-collapsible-content {
-    max-height: 2000px;
-    opacity: 1;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed rgba(120, 120, 128, 0.2);
-}
-
-.unistudy-thought-chain-body {
-    color: var(--primary-text);
-    font-style: italic;
-}
-
-.unistudy-thought-chain-body pre {
-    background: rgba(0, 0, 0, 0.05);
-    padding: 8px;
-    border-radius: 6px;
-    font-style: normal;
-    font-family: var(--chat-code-font-family, 'UniStudy Code', 'Cascadia Code', 'Consolas', 'Monaco', 'Courier New', monospace);
-}
-
-.unistudy-thought-chain-body code {
-    font-family: var(--chat-code-font-family, 'UniStudy Code', 'Cascadia Code', 'Consolas', 'Monaco', 'Courier New', monospace);
-}
-
-/* Reuse the toggle icon from tool results */
-.reasoning-bubble .unistudy-result-toggle-icon {
-    margin-left: 10px;
-}
-
+/* --- 1. ReasoningRow (Borderless 28px DisclosureRow + Left Guide Rail) --- */
+.reasoning-bubble,
 .unistudy-live-reasoning-bubble {
+    display: flex !important;
+    flex-direction: column;
     width: 100% !important;
     max-width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
-    overflow: hidden;
-    background: var(--panel-bg, rgba(255, 255, 255, 0.72)) !important;
-    border: 1px solid rgba(120, 120, 128, 0.22);
-    border-radius: 14px !important;
+    margin: 0 0 8px 0 !important;
+    box-shadow: none !important;
+    position: relative;
+    font-family: var(--unistudy-chat-font, 'Segoe UI', 'PingFang SC', sans-serif) !important;
     font-style: normal;
     box-sizing: border-box;
-    box-shadow: none;
+    overflow: visible;
 }
 
-body.light-theme .unistudy-live-reasoning-bubble {
-    background: rgba(255, 255, 255, 0.74) !important;
-    border-color: rgba(0, 0, 0, 0.1);
+body.light-theme .reasoning-bubble,
+body.light-theme .unistudy-live-reasoning-bubble,
+body.dark-theme .reasoning-bubble,
+body.dark-theme .unistudy-live-reasoning-bubble {
+    background: transparent !important;
+    border: none !important;
 }
 
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) {
-    border-radius: 14px !important;
-}
-
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) .unistudy-live-reasoning-header {
-    height: 58px;
-    min-height: 58px;
-    align-items: center;
-    padding-right: 12px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) .unistudy-live-reasoning-icon {
-    width: 58px;
-    height: 58px;
-    flex-basis: 58px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) .unistudy-live-reasoning-icon svg {
-    width: 24px;
-    height: 24px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) .unistudy-live-reasoning-text-wrap {
-    justify-content: center;
-    gap: 0;
-    padding: 0;
-}
-
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) .unistudy-live-reasoning-title-row,
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) .unistudy-live-reasoning-label {
-    min-height: 21px;
-    line-height: 21px;
-    font-size: 16px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete:not(.expanded) .unistudy-live-reasoning-toggle {
-    height: 58px;
-    flex-basis: 36px;
-    width: 36px;
-}
-
-.unistudy-live-reasoning-bubble.expanded {
-    border-radius: 14px !important;
-}
-
-.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-header {
-    height: 48px;
-    min-height: 48px;
-}
-
-.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-icon,
-.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-toggle {
-    height: 48px;
-}
-
-.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-text-wrap {
-    justify-content: center;
-    padding: 0;
-}
-
-.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-title-row,
-.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-label {
-    min-height: 18px;
-    line-height: 18px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-header {
-    height: 58px;
-    min-height: 58px;
-    padding-right: 12px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-icon,
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-toggle {
-    height: 58px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-icon {
-    width: 58px;
-    flex-basis: 58px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-icon svg {
-    width: 24px;
-    height: 24px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-toggle {
-    width: 36px;
-    flex-basis: 36px;
-}
-
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-title-row,
-.unistudy-live-reasoning-bubble.is-complete.expanded .unistudy-live-reasoning-label {
-    min-height: 21px;
-    line-height: 21px;
-    font-size: 16px;
-}
-
+.unistudy-thought-chain-header,
 .unistudy-live-reasoning-header {
-    height: 78px;
-    min-height: 78px;
-    padding: 0 10px 0 0;
-    gap: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 28px;
+    height: auto !important;
+    padding: 2px 8px 2px 4px !important;
+    margin-left: -4px;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--muted, #5f6368);
     opacity: 1;
     box-sizing: border-box;
-    align-items: stretch;
     position: relative;
     z-index: 2;
+    transition: background-color 120ms ease, color 120ms ease;
 }
 
+.unistudy-thought-chain-header:hover,
+.unistudy-live-reasoning-header:hover {
+    background: rgba(15, 23, 42, 0.045);
+    color: var(--ink, #202124);
+}
+
+body.dark-theme .unistudy-thought-chain-header:hover,
+body.dark-theme .unistudy-live-reasoning-header:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+}
+
+.unistudy-thought-chain-icon,
 .unistudy-live-reasoning-icon {
-    width: 56px;
-    height: 78px;
-    flex: 0 0 56px;
+    width: 16px !important;
+    height: 16px !important;
+    flex: 0 0 16px !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--color-text-3, var(--secondary-text));
-    font-size: 0.85em;
-    font-weight: 700;
+    color: inherit;
     filter: none;
 }
 
 .unistudy-live-reasoning-icon svg {
-    width: 28px;
-    height: 28px;
-    animation: unistudy-live-reasoning-pulse 1.6s ease-in-out infinite;
+    width: 14px !important;
+    height: 14px !important;
+    animation: unistudy-live-reasoning-pulse 1.8s ease-in-out infinite;
 }
 
+.unistudy-live-reasoning-bubble.is-complete .unistudy-live-reasoning-icon svg,
 .unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-icon svg,
 .message-item:not(.streaming) .unistudy-live-reasoning-icon svg {
     animation: none;
@@ -1905,58 +1725,98 @@ body.light-theme .unistudy-live-reasoning-bubble {
 
 .unistudy-live-reasoning-text-wrap {
     min-width: 0;
-    flex: 1;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    gap: 3px;
-    padding: 9px 0 8px 0;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 !important;
     overflow: hidden;
-    position: relative;
 }
 
 .unistudy-live-reasoning-title-row {
-    display: block;
-    min-height: 20px;
-    line-height: 20px;
-    position: relative;
-    z-index: 3;
-    background: inherit;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 22px !important;
+    line-height: 22px !important;
+    background: transparent;
 }
 
+.unistudy-thought-chain-label,
 .unistudy-live-reasoning-label {
-    line-height: 20px;
-    font-size: 17px;
-    font-weight: 650;
-    color: var(--primary-text);
-    letter-spacing: -0.02em;
+    flex: none;
+    font-size: 13px !important;
+    line-height: 22px !important;
+    min-height: 22px !important;
+    font-weight: 500 !important;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
 }
 
-.unistudy-live-reasoning-preview {
-    display: block;
-    max-width: 100%;
-    height: 45px;
-    min-height: 45px;
-    line-height: 15px;
-    color: var(--secondary-text);
-    font-size: 13px;
-    overflow: hidden;
-    opacity: 0.76;
-    position: relative;
-    mask: linear-gradient(
-        to bottom,
-        rgb(0 0 0 / 24%) 0%,
-        rgb(0 0 0 / 64%) 18%,
-        rgb(0 0 0 / 100%) 54%,
-        rgb(0 0 0 / 100%) 100%
-    );
+.unistudy-live-reasoning-bubble:not(.is-complete) .unistudy-live-reasoning-label {
+    background: linear-gradient(105deg, currentColor 32%, var(--accent, #1a73e8) 50%, currentColor 68%);
+    background-size: 240% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: dsh-shimmer-sweep 1.8s linear infinite;
 }
 
-.unistudy-live-reasoning-preview span {
-    display: block;
+.dsh-reasoning-sep {
+    flex: none;
+    width: 2.5px;
+    height: 2.5px;
+    border-radius: 50%;
+    margin: 0 8px;
+    background: currentColor;
+    opacity: 0.45;
+}
+
+.dsh-reasoning-summary {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 22px;
+    color: var(--muted, #5f6368);
+    opacity: 0.78;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+}
+
+.unistudy-live-reasoning-bubble.expanded .dsh-reasoning-sep,
+.unistudy-live-reasoning-bubble.expanded .dsh-reasoning-summary {
+    display: none;
+}
+
+/* Streaming live preview: compact single-line faded excerpt below title */
+.unistudy-live-reasoning-preview {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    max-height: 20px;
+    line-height: 18px;
+    color: var(--muted, #5f6368);
+    font-size: 12px;
+    overflow: hidden;
+    opacity: 0.72;
+    mask-image: linear-gradient(to right, black calc(100% - 36px), transparent);
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 36px), transparent);
+}
+
+.unistudy-live-reasoning-preview span {
+    display: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.unistudy-live-reasoning-preview span:last-child {
+    display: block;
 }
 
 .unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-preview {
@@ -1964,66 +1824,757 @@ body.light-theme .unistudy-live-reasoning-bubble {
 }
 
 .unistudy-live-reasoning-toggle {
-    flex: 0 0 36px;
-    width: 36px;
-    height: 78px;
-    margin-left: 6px !important;
-    transition: transform 150ms ease;
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    margin-left: 4px !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--secondary-text);
+    color: inherit;
+    opacity: 0.65;
+    transition: transform 150ms ease, opacity 120ms ease;
+}
+
+.unistudy-live-reasoning-header:hover .unistudy-live-reasoning-toggle {
+    opacity: 1;
 }
 
 .unistudy-live-reasoning-toggle svg {
-    width: 22px;
-    height: 22px;
+    width: 14px !important;
+    height: 14px !important;
 }
 
-.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-toggle {
+.unistudy-live-reasoning-bubble.expanded .unistudy-live-reasoning-toggle,
+.reasoning-bubble.expanded .unistudy-live-reasoning-toggle {
     transform: rotate(90deg);
 }
 
+/* Expanded reasoning body: DeepSeek Harness vertical guide rail */
+.unistudy-thought-chain-collapsible-content,
 .unistudy-live-reasoning-bubble .unistudy-thought-chain-collapsible-content {
-    padding: 0 16px;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    transition: max-height 240ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease;
 }
 
+.reasoning-bubble.expanded .unistudy-thought-chain-collapsible-content,
 .unistudy-live-reasoning-bubble.expanded .unistudy-thought-chain-collapsible-content {
-    max-height: min(45vh, 420px);
+    max-height: min(46vh, 420px);
+    opacity: 1;
     overflow-y: auto;
-    margin-top: 0;
-    padding: 4px 24px 6px 24px;
-    border-top: 0.5px solid rgba(120, 120, 128, 0.22);
+    margin: 4px 0 6px 7px !important;
+    padding: 2px 12px 4px 14px !important;
+    border-top: none !important;
+    border-left: 1.5px solid rgba(15, 23, 42, 0.14) !important;
 }
 
+body.dark-theme .reasoning-bubble.expanded .unistudy-thought-chain-collapsible-content,
+body.dark-theme .unistudy-live-reasoning-bubble.expanded .unistudy-thought-chain-collapsible-content {
+    border-left-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.unistudy-thought-chain-body,
 .unistudy-live-reasoning-body {
-    font-style: normal;
-    color: var(--secondary-text);
-    font-size: 15px;
-    line-height: 1.48;
+    font-style: normal !important;
+    color: var(--muted, #5f6368);
+    font-size: 13px !important;
+    line-height: 1.65 !important;
 }
 
-.unistudy-live-reasoning-body p {
-    margin: 0 0 0.45em 0;
+.unistudy-live-reasoning-body p,
+.unistudy-thought-chain-body p {
+    margin: 0 0 0.5em 0;
 }
 
-.unistudy-live-reasoning-body p:first-child {
-    margin-top: 0;
-}
-
-.unistudy-live-reasoning-body p:last-child {
+.unistudy-live-reasoning-body p:last-child,
+.unistudy-thought-chain-body p:last-child {
     margin-bottom: 0;
 }
 
+.unistudy-thought-chain-body pre,
+.unistudy-live-reasoning-body pre {
+    background: rgba(15, 23, 42, 0.04);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-style: normal;
+    font-family: var(--chat-code-font-family, 'UniStudy Code', monospace);
+}
+
+body.dark-theme .unistudy-thought-chain-body pre,
+body.dark-theme .unistudy-live-reasoning-body pre {
+    background: rgba(255, 255, 255, 0.05);
+}
+
 @keyframes unistudy-live-reasoning-pulse {
-    0%, 100% {
-        opacity: 0.62;
-        transform: scale(1);
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}
+
+/* --- 2. DeepSeek Harness Inline Tool Execution Timeline (.dsh-tool-timeline) --- */
+.dsh-tool-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 10px 0;
+    width: 100%;
+}
+
+.dsh-tool-row {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.dsh-tool-row__header {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    height: 26px;
+    padding: 0 8px 0 4px;
+    margin-left: -4px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted, #5f6368);
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    gap: 0;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dsh-tool-row__header[data-non-expandable="true"] {
+    cursor: default;
+}
+
+.dsh-tool-row__header:not([data-non-expandable="true"]):hover {
+    background: rgba(15, 23, 42, 0.045);
+    color: var(--ink, #202124);
+}
+
+body.dark-theme .dsh-tool-row__header:not([data-non-expandable="true"]):hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+}
+
+.dsh-tool-row__leading {
+    position: relative;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dsh-tool-row__icon,
+.dsh-tool-row__chevron {
+    width: 14px;
+    height: 14px;
+    transition: opacity 110ms ease, transform 140ms ease;
+}
+
+.dsh-tool-row__chevron {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    opacity: 0;
+}
+
+.dsh-tool-row__header:not([data-non-expandable="true"]):hover .dsh-tool-row__icon,
+.dsh-tool-row.is-expanded .dsh-tool-row__icon {
+    opacity: 0;
+}
+
+.dsh-tool-row__header:not([data-non-expandable="true"]):hover .dsh-tool-row__chevron,
+.dsh-tool-row.is-expanded .dsh-tool-row__chevron {
+    opacity: 1;
+}
+
+.dsh-tool-row.is-expanded .dsh-tool-row__chevron {
+    transform: rotate(90deg);
+}
+
+.dsh-tool-row__title {
+    flex: none;
+    font-weight: 500;
+    color: inherit;
+    line-height: 24px;
+}
+
+.dsh-tool-row__sep {
+    flex: none;
+    width: 2.5px;
+    height: 2.5px;
+    border-radius: 50%;
+    margin: 0 8px;
+    background: currentColor;
+    opacity: 0.42;
+}
+
+.dsh-tool-row__summary {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    opacity: 0.82;
+}
+
+.dsh-tool-row[data-state="error"] .dsh-tool-row__summary,
+.dsh-tool-row[data-state="error"] .dsh-tool-row__title {
+    color: #d93025;
+}
+
+body.dark-theme .dsh-tool-row[data-state="error"] .dsh-tool-row__summary,
+body.dark-theme .dsh-tool-row[data-state="error"] .dsh-tool-row__title {
+    color: #f28b82;
+}
+
+.dsh-tool-row__duration {
+    flex: none;
+    margin-left: 8px;
+    font-family: var(--chat-code-font-family, 'UniStudy Code', monospace);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.65;
+}
+
+.dsh-tool-row__state-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-left: 7px;
+    background: #34a853;
+    opacity: 0.72;
+}
+
+.dsh-tool-row[data-state="running"] .dsh-tool-row__state-dot {
+    background: var(--accent, #1a73e8);
+    opacity: 1;
+    animation: unistudy-live-reasoning-pulse 1.1s ease-in-out infinite;
+}
+
+.dsh-tool-row[data-state="error"] .dsh-tool-row__state-dot {
+    background: #d93025;
+    opacity: 1;
+}
+
+.dsh-tool-row[data-state="stopped"] .dsh-tool-row__state-dot {
+    background: #e37400;
+    opacity: 0.9;
+}
+
+.dsh-tool-row__body {
+    display: none;
+    padding: 4px 0 6px 18px;
+}
+
+.dsh-tool-row.is-expanded .dsh-tool-row__body {
+    display: block;
+}
+
+/* DeepSeek Harness IN / OUT Monospace Card */
+.dsh-tool-io-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    border-radius: 10px;
+    background: #f6f8fa;
+    overflow: hidden;
+    font-family: var(--chat-code-font-family, 'UniStudy Code', 'Cascadia Code', Consolas, monospace);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+body.dark-theme .dsh-tool-io-card {
+    border-color: rgba(255, 255, 255, 0.09);
+    background: #16181d;
+}
+
+.dsh-tool-io-section {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: baseline;
+    padding: 9px 12px;
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+.dsh-tool-io-label {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted, #5f6368);
+    opacity: 0.72;
+    user-select: none;
+}
+
+.dsh-tool-io-divider {
+    height: 1px;
+    background: rgba(15, 23, 42, 0.07);
+}
+
+body.dark-theme .dsh-tool-io-divider {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.dsh-tool-io-text {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ink, #202124);
+    font-family: inherit !important;
+    font-size: 12px !important;
+}
+
+body.dark-theme .dsh-tool-io-text {
+    color: #d6dae2;
+}
+
+.dsh-tool-io-text.is-error {
+    color: #d93025;
+}
+
+body.dark-theme .dsh-tool-io-text.is-error {
+    color: #f28b82;
+}
+
+/* --- 3. DeepSeek Harness Sticky-Header CodeBlock (.dsh-code-block) --- */
+.dsh-code-block {
+    position: relative;
+    margin: 12px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    background: #f6f8fa;
+    overflow: hidden;
+}
+
+body.dark-theme .dsh-code-block {
+    border-color: rgba(255, 255, 255, 0.10);
+    background: #16181d;
+}
+
+.dsh-code-block__banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 34px;
+    padding: 0 10px 0 14px;
+    background: rgba(15, 23, 42, 0.035);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body.dark-theme .dsh-code-block__banner {
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.dsh-code-block__lang {
+    font-family: var(--chat-code-font-family, 'UniStudy Code', monospace);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted, #5f6368);
+    text-transform: lowercase;
+    letter-spacing: 0.02em;
+}
+
+.dsh-code-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted, #5f6368);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dsh-code-copy-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.dsh-code-copy-btn:hover {
+    background: rgba(15, 23, 42, 0.07);
+    color: var(--ink, #202124);
+}
+
+body.dark-theme .dsh-code-copy-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #f1f5f9;
+}
+
+.dsh-code-copy-btn.is-copied {
+    color: #188038 !important;
+}
+
+body.dark-theme .dsh-code-copy-btn.is-copied {
+    color: #81c995 !important;
+}
+
+.dsh-code-block > pre {
+    margin: 0 !important;
+    padding: 13px 16px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow-x: auto;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+}
+
+.dsh-code-block > pre code {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    font-size: inherit !important;
+    color: #1f2328 !important;
+}
+
+.dsh-code-block > pre code .hljs-comment,
+.dsh-code-block > pre code .hljs-quote { color: #64748b !important; font-style: italic; }
+.dsh-code-block > pre code .hljs-keyword,
+.dsh-code-block > pre code .hljs-selector-tag { color: #cf222e !important; }
+.dsh-code-block > pre code .hljs-title,
+.dsh-code-block > pre code .hljs-section { color: #8250df !important; }
+.dsh-code-block > pre code .hljs-string,
+.dsh-code-block > pre code .hljs-attr { color: #0a3069 !important; }
+.dsh-code-block > pre code .hljs-number,
+.dsh-code-block > pre code .hljs-literal,
+.dsh-code-block > pre code .hljs-built_in { color: #0550ae !important; }
+
+body.dark-theme .dsh-code-block > pre code,
+body.dark-theme .md-content pre code.hljs,
+body.dark-theme .analysis-preview__content pre code.hljs,
+body.dark-theme .v3-artifact-canvas pre code.hljs {
+    background: transparent !important;
+    color: #e6edf3 !important;
+}
+
+body.dark-theme .dsh-code-block > pre code .hljs-comment,
+body.dark-theme .dsh-code-block > pre code .hljs-quote,
+body.dark-theme .hljs-comment,
+body.dark-theme .hljs-quote { color: #8b949e !important; font-style: italic; }
+body.dark-theme .dsh-code-block > pre code .hljs-keyword,
+body.dark-theme .dsh-code-block > pre code .hljs-selector-tag,
+body.dark-theme .hljs-keyword,
+body.dark-theme .hljs-selector-tag,
+body.dark-theme .hljs-doctag { color: #d2a8ff !important; }
+body.dark-theme .dsh-code-block > pre code .hljs-title,
+body.dark-theme .dsh-code-block > pre code .hljs-section,
+body.dark-theme .hljs-title,
+body.dark-theme .hljs-section,
+body.dark-theme .hljs-title\.function_ { color: #79c0ff !important; }
+body.dark-theme .dsh-code-block > pre code .hljs-string,
+body.dark-theme .dsh-code-block > pre code .hljs-attr,
+body.dark-theme .hljs-string,
+body.dark-theme .hljs-attr,
+body.dark-theme .hljs-attribute,
+body.dark-theme .hljs-regexp { color: #a5d6ff !important; }
+body.dark-theme .dsh-code-block > pre code .hljs-number,
+body.dark-theme .dsh-code-block > pre code .hljs-literal,
+body.dark-theme .dsh-code-block > pre code .hljs-built_in,
+body.dark-theme .hljs-number,
+body.dark-theme .hljs-literal,
+body.dark-theme .hljs-built_in,
+body.dark-theme .hljs-type,
+body.dark-theme .hljs-title\.class_ { color: #ffa657 !important; }
+body.dark-theme .dsh-code-block > pre code .hljs-params,
+body.dark-theme .dsh-code-block > pre code .hljs-variable,
+body.dark-theme .hljs-params,
+body.dark-theme .hljs-variable,
+body.dark-theme .hljs-template-variable,
+body.dark-theme .hljs-property { color: #e6edf3 !important; }
+body.dark-theme .hljs-meta,
+body.dark-theme .hljs-symbol,
+body.dark-theme .hljs-bullet { color: #7ee787 !important; }
+body.dark-theme .hljs-operator,
+body.dark-theme .hljs-punctuation { color: #c9d1d9 !important; }
+body.dark-theme .hljs-addition { color: #aff5b4 !important; background-color: rgba(46, 160, 67, 0.16); }
+body.dark-theme .hljs-deletion { color: #ffdcd7 !important; background-color: rgba(248, 81, 73, 0.16); }
+
+/* Non-wrapped <pre> fallback styling in dark theme (notes previews / bare code blocks) */
+body.dark-theme .md-content > pre:not(.vcp-stream-thought-chain-sealed),
+body.dark-theme .analysis-preview__content pre,
+body.dark-theme .v3-artifact-canvas pre {
+    background: #16181d;
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #e6edf3;
+}
+
+.reasoning-bubble .unistudy-thought-chain-body ol,
+.reasoning-bubble .unistudy-thought-chain-body ul {
+    padding-left: 1.35em;
+    margin: 4px 0;
+}
+
+.reasoning-bubble .unistudy-thought-chain-body li {
+    margin: 2px 0;
+}
+
+/* --- 4. DeepSeek Harness MessageIconActions Footer Bar --- */
+.dsh-message-actions {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 28px;
+    margin-top: 6px;
+    margin-left: -5px;
+    transition: opacity 120ms ease;
+}
+
+/* Show on latest assistant message; reveal smoothly on hover/focus for earlier messages */
+@media (hover: hover) {
+    .message-item.assistant:has(~ .message-item.assistant) .dsh-message-actions {
+        opacity: 0;
     }
-    50% {
+
+    .message-item.assistant:has(~ .message-item.assistant):hover .dsh-message-actions,
+    .message-item.assistant:has(~ .message-item.assistant):focus-within .dsh-message-actions {
         opacity: 1;
-        transform: scale(1.08);
     }
+}
+
+.dsh-message-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted, #5f6368);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dsh-message-action-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+.dsh-message-action-btn:hover {
+    background: rgba(15, 23, 42, 0.06);
+    color: var(--ink, #202124);
+}
+
+body.dark-theme .dsh-message-action-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
+}
+
+.dsh-message-action-btn.is-copied {
+    color: #188038 !important;
+}
+
+body.dark-theme .dsh-message-action-btn.is-copied {
+    color: #81c995 !important;
+}
+
+.dsh-message-actions__meta {
+    margin-left: 8px;
+    font-size: 11.5px;
+    color: var(--muted, #5f6368);
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* --- 5. Refined DeepSeek Harness Markdown Typography --- */
+.message-item.assistant .md-content {
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: var(--ink, #202124);
+}
+
+.message-item.assistant .md-content p {
+    margin: 0 0 11px 0;
+}
+
+.message-item.assistant .md-content p:last-child {
+    margin-bottom: 0;
+}
+
+.message-item.assistant .md-content :not(pre) > code {
+    font-size: 0.875em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(15, 23, 42, 0.055);
+    border: 0.5px solid rgba(15, 23, 42, 0.09);
+}
+
+body.dark-theme .message-item.assistant .md-content :not(pre) > code {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.message-item.assistant .md-content blockquote {
+    margin: 12px 0;
+    padding: 8px 14px;
+    border-left: 3px solid var(--accent, #4d6bfe);
+    border-radius: 0 10px 10px 0;
+    background: rgba(77, 107, 254, 0.048);
+    color: var(--ink, #202124);
+}
+
+.message-item.assistant .md-content blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+body.dark-theme .message-item.assistant .md-content blockquote {
+    border-left-color: #7da0ff;
+    background: rgba(77, 107, 254, 0.095);
+    color: #dbe4f5;
+}
+
+.message-item.assistant .md-content hr {
+    border: none;
+    height: 1px;
+    margin: 20px 0;
+    background: var(--line, rgba(15, 23, 42, 0.1));
+}
+
+.md-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin: 14px 0;
+    border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    background: rgba(255, 255, 255, 0.72);
+    scrollbar-width: thin;
+}
+
+body.dark-theme .md-table-scroll {
+    border-color: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.md-table-scroll > table {
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    min-width: 100%;
+    width: max-content;
+    max-width: none;
+}
+
+.message-item.assistant .md-content table {
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 14px 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+body.dark-theme .message-item.assistant .md-content table {
+    border-color: rgba(255, 255, 255, 0.10);
+}
+
+.message-item.assistant .md-content th,
+.message-item.assistant .md-content td {
+    border: none;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    padding: 9px 14px;
+    vertical-align: middle;
+}
+
+body.dark-theme .message-item.assistant .md-content th,
+body.dark-theme .message-item.assistant .md-content td {
+    border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+
+.message-item.assistant .md-content tr:last-child td {
+    border-bottom: none;
+}
+
+.message-item.assistant .md-content th {
+    background: rgba(15, 23, 42, 0.038);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--ink, #1f2328);
+}
+
+body.dark-theme .message-item.assistant .md-content th {
+    background: rgba(255, 255, 255, 0.055);
+    color: #f1f5f9;
+}
+
+.message-item.assistant .md-content td:first-child {
+    white-space: nowrap;
+    font-weight: 560;
+}
+
+.message-item.assistant .md-content tbody tr:nth-child(even) td {
+    background: rgba(15, 23, 42, 0.018);
+}
+
+body.dark-theme .message-item.assistant .md-content tbody tr:nth-child(even) td {
+    background: rgba(255, 255, 255, 0.022);
+}
+
+.message-item.assistant .md-content tbody tr:hover td {
+    background: rgba(77, 107, 254, 0.048);
+}
+
+body.dark-theme .message-item.assistant .md-content tbody tr:hover td {
+    background: rgba(77, 107, 254, 0.10);
+}
+
+/* Display KaTeX equations scroll gracefully inside narrow bubbles */
+.md-content .katex-display,
+.analysis-preview__content .katex-display,
+.v3-artifact-canvas .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    padding: 6px 2px;
+    margin: 10px 0;
+}
+
+/* Shimmer upgrade for Thinking indicator while preserving test DOM structure */
+.unistudy-thinking-text {
+    color: var(--muted, #5f6368);
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.unistudy-thinking-pulse-dot {
+    background: var(--accent, #1a73e8);
+}
+
+.unistudy-thinking-pulse-ring {
+    background: var(--accent, #1a73e8);
 }
 
 /* --- Role Divider --- */
@@ -2077,8 +2628,8 @@ body.light-theme .unistudy-live-reasoning-bubble {
     line-height: 1.5;
     width: fit-content;
     max-width: 95%;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(4px);
+    transition: border-color 0.25s ease, opacity 0.25s ease;
+    backdrop-filter: none;
 }
 
 .unistudy-desktop-push-placeholder.constructing {
@@ -2140,4 +2691,54 @@ body.light-theme .unistudy-desktop-push-label {
 body.light-theme .unistudy-desktop-push-preview pre {
     background: rgba(0, 0, 0, 0.05);
     color: rgba(0, 0, 0, 0.5);
+}
+
+/* --- VCPChat 2026-09-25 Streaming Append-Only Stable Blocks & Code Line Sweep --- */
+.unistudy-stream-stable-block {
+    display: contents;
+}
+
+.message-item.streaming .md-content pre.vcp-stream-code-block {
+    overflow-x: auto;
+}
+
+.message-item.streaming .md-content code.vcp-stream-code-lines {
+    display: block;
+    white-space: pre-wrap;
+}
+
+.message-item.streaming .md-content .vcp-stream-code-line {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    min-width: 1px;
+    min-height: 1.5em;
+    white-space: pre-wrap;
+    color: #abb2bf;
+}
+
+body.light-theme .message-item.streaming .md-content .vcp-stream-code-line {
+    color: #333333;
+}
+
+.message-item.streaming .md-content .vcp-stream-code-line--sweeping,
+.message-item.streaming .md-content .vcp-stream-code-line--sweeping * {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+}
+
+.message-item.streaming .md-content pre.vcp-stream-thought-chain-sealed {
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: rgba(15, 23, 42, 0.03);
+    font-size: 12.5px;
+    line-height: 1.55;
+    opacity: 0.85;
+}
+
+body.dark-theme .message-item.streaming .md-content pre.vcp-stream-thought-chain-sealed,
+body:not(.light-theme) .message-item.streaming .md-content pre.vcp-stream-thought-chain-sealed {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.035);
 }

@@ -144,3 +144,30 @@ test('buildSubjectOverviewMarkup renders the onboarding empty state when there a
     assert.match(result.gridMarkup, /例如：数学、英语、论文阅读、考研复习/);
     assert.match(result.gridMarkup, /subjectOverviewCreateCard/);
 });
+
+test('buildSubjectOverviewMarkup shows cumulative learning days when streak is 0 but historical study logs exist', async () => {
+    const { buildSubjectOverviewMarkup } = await loadOverviewModule();
+
+    const result = buildSubjectOverviewMarkup({
+        agents: [{ id: 'math', name: '数学' }],
+        statsByAgent: { math: { topicCount: 2, unreadCount: 0, lastTopicName: '圆锥体积' } },
+        selectedAgentId: 'math',
+        learningMetrics: {
+            streakDays: 0,
+            activeDaysLast7: 0,
+            totalLearningDays: 5,
+            trendDays: [
+                { dateKey: '2026-05-04', label: '5/4', value: 0, active: false },
+                { dateKey: '2026-05-05', label: '5/5', value: 2, active: true },
+                { dateKey: '2026-05-06', label: '5/6', value: 0, active: false },
+                { dateKey: '2026-05-07', label: '5/7', value: 1, active: true },
+                { dateKey: '2026-05-08', label: '5/8', value: 0, active: false },
+                { dateKey: '2026-05-09', label: '5/9', value: 0, active: false },
+                { dateKey: '2026-05-10', label: '5/10', value: 4, active: true },
+            ],
+        },
+    });
+
+    assert.match(result.gridMarkup, /<span>累计<\/span><strong>5<small>天<\/small><\/strong>/);
+    assert.match(result.gridMarkup, /活跃度 4/);
+});

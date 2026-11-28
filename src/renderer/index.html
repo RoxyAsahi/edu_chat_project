@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: file: http: https:; connect-src 'self' data: blob: http://127.0.0.1:*; frame-src 'self' http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self';"
+    content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: file: http: https: unistudy-deskpet:; connect-src 'self' data: blob: http://127.0.0.1:*; frame-src 'self' http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self';"
   />
   <title>UniStudy</title>
   <link rel="stylesheet" href="../../vendor/katex.min.css" />
@@ -42,60 +42,65 @@
     </div>
   </div>
   <div class="window-shell">
-    <header class="titlebar">
+    <header class="titlebar v3-topbar">
       <div class="titlebar__tabs" aria-label="主导航">
         <div class="titlebar__brand-main">
           <img class="brand-mark" src="../assets/brand-logo.png" alt="UniStudy logo" />
-          <div>
-            <div class="titlebar__title">UniStudy</div>
-            <div class="titlebar__subtitle">个人 AI 学习空间</div>
-          </div>
+          <div class="titlebar__title">UniStudy</div>
         </div>
-        <button id="workspaceBackToOverviewBtn" class="ghost-button icon-text-btn titlebar__home-btn titlebar__tab" type="button">
-          <span class="material-symbols-outlined">home</span>
-          <span class="titlebar__tab-text">首页</span>
-        </button>
         <div class="titlebar__workspace">
-          <button id="workspaceOpenSubjectBtn" class="ghost-button titlebar__context-card titlebar__context-card--topic titlebar__tab titlebar__tab--active" type="button">
+          <button id="workspaceOpenSubjectBtn" class="ghost-button titlebar__context-card titlebar__tab titlebar__tab--active" type="button">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">chat_bubble</span>
-            <div class="titlebar__tab-copy">
+            <span class="titlebar__tab-text">工作台</span>
+            <span class="hidden" aria-hidden="true">
               <strong id="titlebarCurrentAgent">未选择学科</strong>
-              <span class="titlebar__context-separator" aria-hidden="true">|</span>
+              <span class="titlebar__context-separator">|</span>
               <strong id="titlebarCurrentTopic">请选择一个话题</strong>
-            </div>
+            </span>
           </button>
-          <button id="manualNotesLibraryBtn" class="ghost-button titlebar__context-card titlebar__context-card--action titlebar__tab" type="button">
+          <button id="workspaceBackToOverviewBtn" class="ghost-button titlebar__home-btn titlebar__tab" type="button">
+            <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">home</span>
+            <span class="titlebar__tab-text">总览</span>
+          </button>
+          <button id="manualNotesLibraryBtn" class="ghost-button titlebar__context-card titlebar__tab" type="button">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">event_note</span>
-            <div class="titlebar__tab-copy">
-              <span class="titlebar__context-label">笔记</span>
-              <strong>我的笔记</strong>
-            </div>
+            <span class="titlebar__tab-text">笔记与复习</span>
           </button>
-          <button id="sourceShelfBtn" class="ghost-button titlebar__context-card titlebar__context-card--action titlebar__tab" type="button">
+          <button id="sourceShelfBtn" class="ghost-button titlebar__context-card titlebar__tab" type="button">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">shelves</span>
-            <div class="titlebar__tab-copy">
-              <span class="titlebar__context-label">来源</span>
-              <strong>资料书架</strong>
-            </div>
+            <span class="titlebar__tab-text">资料书架</span>
           </button>
         </div>
       </div>
       <div class="titlebar__meta">
         <button id="openDiaryWallBtn" class="ghost-button icon-btn hidden" title="AI 主动记忆" aria-hidden="true" tabindex="-1"><span class="material-symbols-outlined">auto_stories</span></button>
-        <button id="globalSettingsBtn" class="titlebar-settings-pill" title="设置">
-          <span class="material-symbols-outlined" aria-hidden="true">settings</span>
-          <span>设置</span>
+        <button id="globalCommandPaletteBtn" class="titlebar-cmd-pill" type="button" title="快捷命令面板 (Ctrl+K)" aria-label="打开快捷命令面板">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <span>快捷命令</span>
+          <kbd>Ctrl+K</kbd>
         </button>
-        <button id="themeToggleBtn" class="ghost-button icon-btn hidden" title="切换主题" aria-hidden="true" tabindex="-1"><span class="material-symbols-outlined">dark_mode</span></button>
-        <button id="minimize-btn" class="window-button"><span class="material-symbols-outlined" style="font-size: 16px;">remove</span></button>
-        <button id="maximize-btn" class="window-button"><span class="material-symbols-outlined" style="font-size: 14px;">crop_square</span></button>
-        <button id="close-btn" class="window-button window-button--danger"><span class="material-symbols-outlined" style="font-size: 18px;">close</span></button>
+        <button id="deskpetToggleBtn" class="ghost-button icon-btn titlebar-icon-pill titlebar-deskpet-pill" type="button" title="开启 VCPChat 桌面桌宠 (Ctrl+Alt+Shift+P)" aria-label="切换桌面桌宠" aria-pressed="false">
+          <span class="material-symbols-outlined" aria-hidden="true">pets</span>
+          <span class="titlebar-deskpet-pill__dot" aria-hidden="true"></span>
+        </button>
+        <button id="themeToggleBtn" class="ghost-button icon-btn titlebar-icon-pill" type="button" title="切换深色/浅色主题" aria-label="切换主题">
+          <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+        </button>
+        <button id="globalSettingsBtn" class="titlebar-settings-pill" type="button" title="设置" aria-label="打开设置">
+          <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+        </button>
+        <div class="titlebar__win-controls">
+          <button id="minimize-btn" class="window-button" type="button" aria-label="最小化"><span class="material-symbols-outlined" style="font-size: 16px;">remove</span></button>
+          <button id="maximize-btn" class="window-button" type="button" aria-label="最大化"><span class="material-symbols-outlined" style="font-size: 14px;">crop_square</span></button>
+          <button id="close-btn" class="window-button window-button--danger" type="button" aria-label="关闭"><span class="material-symbols-outlined" style="font-size: 18px;">close</span></button>
+        </div>
       </div>
     </header>
 
     <div class="workspace-pages">
-      <section id="workspaceOverviewPage" class="workspace-overview-page">
+      <section id="workspaceOverviewPage" class="workspace-overview-page hidden">
         <div class="workspace-overview-page__inner">
+          <section id="homeDshFsrsBanner" class="home-dsh-banner" aria-label="DeepSeek Harness 认知概览"></section>
           <section id="subjectOverviewGrid" class="subject-overview-grid" aria-label="学科总览"></section>
         </div>
       </section>
@@ -112,6 +117,7 @@
                 <div id="manualNotesLibraryPanelSwitch" class="notes-studio-panel-switch manual-notes-library-page__switch" role="tablist" aria-label="笔记页面面板">
                   <button id="manualNotesLibraryNotesTabBtn" class="notes-studio-panel-switch__btn notes-studio-panel-switch__btn--active" type="button" role="tab" aria-selected="true" aria-controls="manualNotesLibraryNotesPanel">笔记</button>
                   <button id="manualNotesLibraryDiaryTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="diaryWallModal">AI 主动记忆</button>
+                  <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="fsrsCognitivePanel">智能复习 · 掌握图</button>
                 </div>
                 <div id="manualNotesLibrarySubjectTabsWrapper" class="manual-notes-library-page__subject-tabs-wrapper">
                   <div id="manualNotesLibrarySubjectTabs" class="manual-notes-library-page__subject-tabs" aria-label="按学科筛选收藏笔记" role="tablist">
@@ -125,6 +131,20 @@
                 <div>
                   <h1 id="manualNotesLibraryTitle" class="chat-stage__title">我的笔记</h1>
                   <p id="manualNotesLibrarySubtitle" class="manual-notes-library-page__subtitle">这里会收纳当前学科下的所有手写笔记。</p>
+                </div>
+                <div id="manualNotesLibraryTools" class="manual-notes-toolbar" aria-label="笔记筛选与导出工具">
+                  <label class="manual-notes-toolbar__search-wrap">
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                    <input id="manualNotesSearchInput" class="manual-notes-toolbar__search" type="search" placeholder="搜索笔记标题或正文…" aria-label="搜索笔记" autocomplete="off" />
+                  </label>
+                  <button id="manualNotesSortBtn" class="ghost-button manual-notes-toolbar__btn" type="button" data-sort="updated" title="切换笔记排序方式">
+                    <span class="material-symbols-outlined" aria-hidden="true">sort</span>
+                    <span id="manualNotesSortLabel">最新更新</span>
+                  </button>
+                  <button id="manualNotesExportBtn" class="ghost-button manual-notes-toolbar__btn" type="button" title="将当前列表（或已选笔记）打包导出为离线 Markdown">
+                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                    <span>导出 .md</span>
+                  </button>
                 </div>
               </header>
               <div class="manual-notes-library-page__content-body">
@@ -140,6 +160,8 @@
                     </button>
                     <div class="diary-wall-modal__body">
                       <section class="diary-wall-canvas">
+                        <div id="cognitiveProfileBanner" class="cog-profile-banner" aria-label="学生学情档案"></div>
+                        <div id="cognitiveMemoryBar" class="cog-memory-bar" aria-label="记忆视图与课后整理控制条"></div>
                         <div class="diary-wall-canvas__toolbar">
                           <div id="diaryWallAgentNav" class="diary-wall-agent-nav" aria-label="AI 主动记忆学科导航">
                             <button id="diaryWallAgentToggle" type="button" class="diary-wall-agent-toggle" aria-label="展开/收起学科筛选" aria-expanded="true">
@@ -167,6 +189,17 @@
                             <span>首次触发 DailyNote.create 后，这里会按 Agent 展示不同日记本的聚合日记。</span>
                           </div>
                         </div>
+                        <div id="cognitiveEntryStream" class="cog-entry-stream hidden" aria-live="polite"></div>
+                        <div id="cognitiveNeuralGraphStage" class="cog-graph-stage hidden" aria-label="知识关联图谱">
+                          <div class="cog-graph-canvas-wrap">
+                            <canvas id="cognitiveNeuralCanvas" class="cog-graph-canvas"></canvas>
+                            <button id="cognitiveGraphResetBtn" type="button" class="cog-graph-reset-btn" title="重置视图">
+                              <span class="material-symbols-outlined">center_focus_strong</span>
+                              <span>重置视角</span>
+                            </button>
+                          </div>
+                          <aside id="cognitiveGraphInspector" class="cog-graph-inspector"></aside>
+                        </div>
                       </section>
                       <aside class="diary-wall-detail">
                         <div id="diaryWallDetail" class="diary-wall-detail__content">
@@ -176,6 +209,18 @@
                           </div>
                         </div>
                       </aside>
+                    </div>
+                    <div id="cognitiveDreamModal" class="diary-wall-note-modal cog-dream-modal hidden" aria-hidden="true">
+                      <div id="cognitiveDreamModalBackdrop" class="diary-wall-note-modal__backdrop"></div>
+                      <section class="diary-wall-note-modal__dialog cog-dream-modal__dialog" role="dialog" aria-modal="true" aria-label="课后记忆整理与确认">
+                        <header class="diary-wall-note-modal__header">
+                          <strong>课后记忆整理 · 待确认清单</strong>
+                          <button id="cognitiveDreamCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭课后记忆整理">
+                            <span class="material-symbols-outlined">close</span>
+                          </button>
+                        </header>
+                        <div id="cognitiveDreamContent" class="diary-wall-note-modal__content cog-dream-modal__content"></div>
+                      </section>
                     </div>
                     <div id="diaryWallNoteModal" class="diary-wall-note-modal hidden" aria-hidden="true">
                       <div id="diaryWallNoteModalBackdrop" class="diary-wall-note-modal__backdrop"></div>
@@ -191,6 +236,7 @@
                     </div>
                   </div>
                 </section>
+                <section id="fsrsCognitivePanel" class="manual-notes-library-page__panel hidden" aria-hidden="true" role="tabpanel" aria-labelledby="manualNotesLibraryFsrsTabBtn"></section>
               </div>
             </section>
           </div>
@@ -318,137 +364,57 @@
         </div>
       </section>
 
-      <main id="workspaceSubjectPage" class="layout hidden">
+      <main id="workspaceSubjectPage" class="layout">
       <nav class="mobile-workspace-tabs" aria-label="窄态工作区导航">
-        <button id="mobileWorkspaceSourceTabBtn" class="mobile-workspace-tab mobile-workspace-tab--active" type="button">来源</button>
+        <button id="mobileWorkspaceSourceTabBtn" class="mobile-workspace-tab mobile-workspace-tab--active" type="button">学科</button>
         <button id="mobileWorkspaceChatTabBtn" class="mobile-workspace-tab" type="button">对话</button>
-        <button id="mobileWorkspaceStudioTabBtn" class="mobile-workspace-tab" type="button">Studio</button>
+        <button id="mobileWorkspaceStudioTabBtn" class="mobile-workspace-tab" type="button">资料库</button>
       </nav>
-      <!-- Workspace Navigation / Files -->
-      <aside class="workspace-sidebar">
-        <section class="panel workspace-nav workspace-topic-card">
-          <div class="workspace-card__header">
-            <div class="workspace-card__titleblock">
-              <p class="workspace-card__title">学习主题</p>
-            </div>
-            <button id="quickNewTopicBtn" class="ghost-button workspace-card__cta workspace-card__cta--topic-create" type="button" aria-label="新建话题">
-              <span class="material-symbols-outlined" aria-hidden="true">post_add</span>
+
+      <!-- Left Column: Grokbot-Style Pure Subject Switcher -->
+      <aside id="workspaceSidebar" class="workspace-sidebar v3-subject-sidebar" aria-label="学科切换栏">
+        <div class="v3-sidebar-top">
+          <span class="v3-sidebar-top__title">学科</span>
+          <div class="v3-sidebar-top__actions">
+            <button id="v3SubjectSearchToggleBtn" class="v3-icon-btn" type="button" title="搜索学科" aria-label="搜索学科" aria-expanded="false">
+              <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            </button>
+            <button id="createNewAgentBtn" class="v3-icon-btn" type="button" title="新建学科" aria-label="新建学科">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
             </button>
           </div>
+        </div>
 
-          <div class="hidden">
-            <strong id="workspaceCurrentAgent">未选择学科</strong>
-            <strong id="workspaceCurrentTopic">请选择一个话题</strong>
-            <button id="createNewAgentBtn" class="accent-button icon-text-btn" type="button"><span class="material-symbols-outlined">add</span> 新建学科</button>
-            <input id="agentSearchInput" class="search-input" type="text" placeholder="搜索学科入口" />
-            <ul id="agentList" class="list list--agents"></ul>
-            <button id="exportTopicBtn" class="ghost-button icon-btn" title="导出" type="button"><span class="material-symbols-outlined">download</span></button>
-            <input id="topicSearchInput" class="search-input" type="text" placeholder="筛选学习主题" />
-          </div>
+        <div id="v3SidebarSearchWrap" class="v3-sidebar-search hidden">
+          <span class="material-symbols-outlined v3-sidebar-search__icon" aria-hidden="true">search</span>
+          <input id="agentSearchInput" class="v3-sidebar-search__input" type="text" placeholder="搜索学科…" />
+        </div>
 
-          <ul id="topicList" class="list list--topics workspace-card__list"></ul>
-        </section>
+        <div class="v3-sidebar-scroll">
+          <div id="v3PinnedSubjectsGrid" class="v3-pinned-grid" aria-label="置顶学科"></div>
+          <ul id="agentList" class="v3-subject-list" aria-label="全部学科"></ul>
+        </div>
 
-        <div
-          id="workspaceVerticalResizeHandle"
-          class="layout-splitter layout-splitter--vertical"
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label="调整话题和来源高度"
-        ></div>
+        <footer class="v3-sidebar-footer">
+          <button id="v3SidebarUserBtn" class="v3-sidebar-user-btn" type="button" title="个人学习档案与设置" aria-label="个人学习档案">
+            <span id="v3SidebarUserInitials">US</span>
+          </button>
+          <button id="dshStatusPillBtn" class="v3-sidebar-harness-pill" type="button" title="打开 DeepSeek Harness 运行时监控中心">
+            <span class="v3-sidebar-harness-pill__label">Harness 引擎</span>
+            <span class="v3-sidebar-harness-pill__dots" aria-hidden="true">
+              <i class="v3-dot v3-dot--blue"></i>
+              <i class="v3-dot v3-dot--green"></i>
+              <i class="v3-dot v3-dot--amber"></i>
+            </span>
+            <span id="v3HarnessPluginBadge" class="v3-sidebar-harness-pill__count">29</span>
+          </button>
+        </footer>
 
-        <section class="panel source-sidebar-card">
-          <div class="workspace-card__header">
-            <div>
-              <p class="workspace-card__title">学习来源</p>
-            </div>
-          </div>
-
-          <div class="source-sidebar-card__actions">
-            <button id="importTopicKnowledgeBaseFilesBtn" class="ghost-button workspace-card__cta" type="button">
-              <span class="material-symbols-outlined">upload_file</span>
-              <span>上传来源</span>
-            </button>
-          </div>
-
-          <div class="hidden">
-            <p id="sourcePanelBindingStatus" class="settings-caption">每个话题都会自动使用自己的 Source。</p>
-            <button id="openKnowledgeBaseManagerBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">database</span> 管理来源</button>
-            <div id="topicKnowledgeBaseFilesStatus" class="topic-files__status">选择话题后可查看资料</div>
-            <div id="topicKnowledgeBaseFilesHint" class="topic-files__hint">当前话题会自动拥有独立的 Source，上传的资料会直接进入这一组学习来源。</div>
-          </div>
-
-          <div id="topicKnowledgeBaseFiles" class="knowledge-base-documents topic-knowledge-base-documents workspace-card__list"></div>
-        </section>
-
-        <section id="workspaceReaderPanel" class="panel workspace-reader-panel hidden" aria-live="polite">
-          <div class="workspace-card__header workspace-reader-panel__header">
-            <div class="workspace-card__titleblock">
-              <p class="workspace-card__title">来源</p>
-            </div>
-            <button id="workspaceReaderBackBtn" class="ghost-button icon-btn workspace-reader-panel__close" type="button" aria-label="关闭来源视图">
-              <span class="material-symbols-outlined">close</span>
-            </button>
-          </div>
-
-          <div class="workspace-reader-panel__body">
-            <div class="workspace-reader-panel__title-block">
-              <h2 id="readerDocumentTitle">选择一份资料开始阅读</h2>
-              <p id="readerDocumentMeta" class="settings-caption hidden">打开资料后，系统会异步生成来源指南；你也可以随时切到原文进行阅读和选段注入。</p>
-            </div>
-
-            <div class="workspace-reader-panel__compat hidden" aria-hidden="true">
-              <div class="workspace-reader-panel__header-actions">
-                <button id="refreshReaderGuideBtn" class="ghost-button icon-text-btn" type="button">
-                  <span class="material-symbols-outlined">refresh</span> 刷新指南
-                </button>
-                <button id="readerPrevBtn" class="ghost-button icon-btn" type="button" title="上一页 / 上一段"><span class="material-symbols-outlined">navigate_before</span></button>
-                <button id="readerNextBtn" class="ghost-button icon-btn" type="button" title="下一页 / 下一段"><span class="material-symbols-outlined">navigate_next</span></button>
-              </div>
-              <div class="reader-toolbar workspace-reader-panel__badges">
-                <div id="readerLocationBadge" class="reader-badge">未打开文档</div>
-                <div id="readerIndexStatusBadge" class="reader-badge">尚未入库</div>
-                <div id="readerProcessingStatusBadge" class="reader-badge">等待中</div>
-                <div id="readerGuideStatusBadge" class="reader-badge">指南未生成</div>
-              </div>
-              <div class="workspace-reader-tabs">
-                <button id="leftReaderGuideTabBtn" class="workspace-reader-tab workspace-reader-tab--active" type="button">来源指南</button>
-                <button id="leftReaderContentTabBtn" class="workspace-reader-tab" type="button">原文</button>
-              </div>
-              <div id="readerSelectionBar" class="reader-selection-bar hidden">
-                <div>
-                  <strong>已选中片段</strong>
-                  <p id="readerSelectionSummary" class="settings-caption">当前没有选中内容。</p>
-                </div>
-                <div class="panel__actions">
-                  <button id="clearReaderSelectionBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">close</span> 清空</button>
-                  <button id="injectReaderSelectionBtn" class="accent-button icon-text-btn" type="button"><span class="material-symbols-outlined">arrow_circle_up</span> 注入当前对话</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="readerGuidePane" class="workspace-reader-pane workspace-reader-pane--stacked">
-              <div class="reader-guide-shell">
-                <div id="readerGuideContent" class="reader-guide-content">
-                  <div class="reader-guide-content__title">来源指南</div>
-                  <div class="empty-list-state">
-                    <strong>来源指南会显示在这里</strong>
-                    <span>从“学习来源”中打开任意 PDF、DOCX 或文本资料后，系统会先生成一份学习导向的阅读指南。</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="readerContentPane" class="workspace-reader-pane workspace-reader-pane--stacked">
-              <div id="readerContent" class="reader-content reader-content--plain">
-                <div class="empty-list-state">
-                  <strong>原文阅读区已就绪</strong>
-                  <span>你可以在这里查看 PDF 页级内容、DOCX 段落结构，并把选中的片段直接注入当前对话。</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <div class="hidden" aria-hidden="true">
+          <strong id="workspaceCurrentAgent">未选择学科</strong>
+          <strong id="workspaceCurrentTopic">请选择一个话题</strong>
+          <div id="workspaceVerticalResizeHandle" class="layout-splitter layout-splitter--vertical" role="separator" aria-orientation="horizontal" aria-label="调整高度"></div>
+        </div>
       </aside>
 
       <div
@@ -456,25 +422,80 @@
         class="layout-splitter layout-splitter--left"
         role="separator"
         aria-orientation="vertical"
-        aria-label="调整左侧导航宽度"
+        aria-label="调整左侧学科栏宽度"
       ></div>
 
-      <!-- Chat Stage -->
-      <section class="chat-stage">
-          <header class="chat-stage__header">
-            <div>
-              <h1 class="chat-stage__title">对话</h1>
-              <p class="eyebrow hidden">当前学习主题</p>
-              <h1 id="currentChatTopicName" class="hidden">请选择一个话题</h1>
-              <p id="currentChatAgentName" class="chat-stage__subtitle hidden">当前学科：未选择</p>
-              <p id="currentTopicKnowledgeBaseStatus" class="chat-stage__status hidden">每个话题会自动准备独立 Source</p>
-            </div>
-            <div class="chat-stage__header-actions">
-              <button id="currentAgentSettingsBtn" class="ghost-button icon-text-btn" type="button" title="请选择学科后管理" aria-label="学科管理" disabled>
-                <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+      <!-- Center Column: Floating Capsule Header + Continuous Stream + First-Principles DSH Composer -->
+      <section class="chat-stage v3-chat-stage">
+          <header class="chat-stage__header v3-floating-header">
+            <div class="v3-floating-header__left">
+              <button id="stageBackToChatBtn" class="v3-floating-pill v3-floating-pill--back hidden" type="button" title="返回对话" aria-label="返回对话">
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+                <span>返回对话</span>
               </button>
             </div>
+
+            <div class="v3-floating-header__center">
+              <div class="v3-capsule-anchor">
+                <button id="v3SubjectCapsuleBtn" class="v3-subject-capsule" type="button" aria-controls="workspaceSidebar" aria-expanded="true" title="收起左侧栏（右键打开快捷菜单）">
+                  <span id="v3CapsuleAvatar" class="v3-subject-orb v3-subject-orb--xs" aria-hidden="true">🎓</span>
+                  <span id="v3CapsuleSubjectName" class="v3-subject-capsule__name">未选择学科</span>
+                  <span id="v3CapsuleBranchBadge" class="v3-subject-capsule__branch hidden"></span>
+                  <span id="v3CapsuleSidebarIcon" class="material-symbols-outlined v3-subject-capsule__toggle-icon" aria-hidden="true">panel_left_close</span>
+                </button>
+                <div id="v3CapsulePopover" class="v3-capsule-popover hidden" role="menu" aria-label="学科会话与快捷操作">
+                  <div class="v3-capsule-popover__group">
+                    <button type="button" class="v3-capsule-popover__item" data-capsule-action="new-topic" role="menuitem">
+                      <span class="material-symbols-outlined" aria-hidden="true">add_comment</span>
+                      <span>开启新对话段</span>
+                    </button>
+                    <button type="button" class="v3-capsule-popover__item" data-capsule-action="fork-session" role="menuitem">
+                      <span class="material-symbols-outlined" aria-hidden="true">git_branch</span>
+                      <span>分叉探索分支 (DSH Fork)</span>
+                    </button>
+                    <button type="button" class="v3-capsule-popover__item" data-capsule-action="subject-settings" role="menuitem">
+                      <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+                      <span>学科提示词与设置</span>
+                    </button>
+                    <button type="button" class="v3-capsule-popover__item" data-capsule-action="export-topic" role="menuitem">
+                      <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                      <span>导出当前对话 (Markdown)</span>
+                    </button>
+                    <button type="button" class="v3-capsule-popover__item" data-capsule-action="theater-mode" role="menuitem">
+                      <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+                      <span>宽屏专注模式</span>
+                    </button>
+                  </div>
+                  <div class="v3-capsule-popover__divider"></div>
+                  <div class="v3-capsule-popover__section-label">当前学科对话流 / 分支</div>
+                  <div id="v3CapsuleTopicsList" class="v3-capsule-popover__topics"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-stage__header-actions v3-floating-header__right">
+              <div class="dsh-stage-switch v3-floating-stage-switch" role="tablist" aria-label="学习舞台模式">
+                <button id="stageModeChatBtn" class="dsh-stage-switch__btn dsh-stage-switch__btn--active" type="button" role="tab" aria-selected="true">对话</button>
+                <button id="stageModeQuestBtn" class="dsh-stage-switch__btn" type="button" role="tab" aria-selected="false">闯关</button>
+                <button id="stageModeSplitBtn" class="dsh-stage-switch__btn" type="button" role="tab" aria-selected="false" title="左半边做实验/闯关，右半边实时问 Unico">分屏</button>
+              </div>
+              <button id="v3RightPanelExpandBtn" class="v3-floating-icon-pill hidden" type="button" title="展开右侧资料库与学习台" aria-label="展开右侧栏">
+                <span class="material-symbols-outlined" aria-hidden="true">dock_to_left</span>
+              </button>
+            </div>
+
+            <div class="hidden" aria-hidden="true">
+              <h1 id="chatStagePrimaryTitle" class="chat-stage__title">对话</h1>
+              <h1 id="currentChatTopicName">请选择一个话题</h1>
+              <p id="currentChatAgentName" class="chat-stage__subtitle">当前学科：未选择</p>
+              <p id="currentTopicKnowledgeBaseStatus" class="chat-stage__status">每个话题会自动准备独立 Source</p>
+              <button id="stageTheaterToggleBtn" class="ghost-button icon-text-btn dsh-theater-btn" type="button"><span class="material-symbols-outlined">open_in_full</span></button>
+              <button id="currentAgentSettingsBtn" class="ghost-button icon-text-btn" type="button" disabled><span class="material-symbols-outlined">tune</span></button>
+              <button id="exportTopicBtn" class="ghost-button icon-btn" title="导出" type="button"><span class="material-symbols-outlined">download</span></button>
+            </div>
           </header>
+
+          <section id="questStagePane" class="quest-stage-pane hidden" aria-label="闯关活卡片工作台"></section>
 
           <div class="chat-messages-container">
             <div id="chatLoadingOverlay" class="chat-loading-overlay hidden" aria-live="polite" aria-hidden="true">
@@ -507,73 +528,105 @@
             </div>
             <div id="chatMessages" class="chat-messages"></div>
           </div>
+          <nav id="dshTurnNavigator" class="dsh-turn-nav hidden" aria-label="对话大纲导航"></nav>
 
-          <footer class="chat-input-area">
-            <div class="chat-input-card">
+          <footer class="chat-input-area v3-composer-area">
+            <button id="dshScrollBottomBtn" class="dsh-scroll-bottom-btn v3-scroll-bottom hidden" type="button" title="回到底部" aria-label="回到底部">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"></path>
+                <path d="m19 12-7 7-7-7"></path>
+              </svg>
+            </button>
+            <div id="dshGoalDock" class="dsh-goal-dock hidden" aria-live="polite"></div>
+            <div id="dshStudyModeBanner" class="dsh-study-mode-dock hidden" aria-live="polite"></div>
+            <div id="dshTodoDock" class="dsh-todo-dock hidden" aria-live="polite"></div>
+            <div id="dshQueueDock" class="dsh-queue-dock hidden" aria-live="polite"></div>
+            <div id="dshQuestionTakeover" class="dsh-question-takeover hidden" aria-live="polite"></div>
+            <div class="chat-input-card v3-composer-card">
+              <div id="dshTriggerMenu" class="dsh-trigger-menu hidden"></div>
               <div id="attachmentPreviewArea" class="attachment-preview-area"></div>
               <div id="selectionContextPreview" class="selection-context-preview hidden"></div>
-              <textarea id="messageInput" rows="1" placeholder="输入消息... (Shift+Enter 换行)" disabled></textarea>
-              <div class="chat-input-actions">
-                <div class="chat-model-mode" id="chatModelModeRoot">
-                  <button id="chatModelModeBtn" class="chat-model-mode__button" type="button" title="切换聊天模型模式" aria-haspopup="menu" aria-expanded="false" disabled>
-                    <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
-                    <span id="chatModelModeLabel">快速</span>
+              <textarea id="messageInput" rows="1" placeholder="发消息，输入 / 唤起学习指令或 @ 引用资料…" disabled></textarea>
+              <div class="chat-input-actions v3-composer-actions">
+                <div class="v3-composer-actions__left">
+                  <button id="dshCommandLauncherBtn" class="dsh-command-launcher-btn v3-composer-plus-btn" type="button" title="附件、指令与学习工具 (/)" aria-label="添加附件或唤起学习指令" aria-haspopup="listbox" aria-expanded="false" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12h14"></path>
+                      <path d="M12 5v14"></path>
+                    </svg>
                   </button>
-                  <div id="chatModelModeMenu" class="chat-model-mode__menu hidden" role="menu" aria-label="聊天模型模式">
-                    <button class="chat-model-mode__item chat-model-mode__item--active" type="button" role="menuitemradio" aria-checked="true" data-chat-model-mode="fast">
-                      <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
-                      <span><strong>快速</strong><small>适用于大部分情况</small></span>
-                      <span class="material-symbols-outlined chat-model-mode__check" aria-hidden="true">check</span>
-                    </button>
-                    <button class="chat-model-mode__item" type="button" role="menuitemradio" aria-checked="false" data-chat-model-mode="thinking">
-                      <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
-                      <span><strong>思考</strong><small>适合复杂问题</small></span>
-                      <span class="material-symbols-outlined chat-model-mode__check" aria-hidden="true">check</span>
-                    </button>
+                  <button id="dshPlanModeBtn" class="dsh-plan-mode-btn v3-composer-mode-chip" type="button" title="切换教学计划模式 (/plan)：先拆解步骤计划再执行" aria-pressed="false" disabled>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="6" height="6" rx="1"></rect>
+                      <path d="m3 17 2 2 4-4"></path>
+                      <path d="M13 6h8"></path>
+                      <path d="M13 12h8"></path>
+                      <path d="M13 18h8"></path>
+                    </svg>
+                    <span>计划</span>
+                  </button>
+                  <button id="dshStudyModeBtn" class="dsh-study-mode-btn v3-composer-mode-chip" type="button" title="切换苏格拉底引导学 (/study)：先提问诊断卡点、分步启发思考，不直接代写答案" aria-pressed="false" disabled>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                      <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                    </svg>
+                    <span>引导学</span>
+                  </button>
+                  <button id="v3GroundingScopePill" class="v3-grounding-scope-pill hidden" type="button" title="当前回答所依据的学习资料范围，点击管理来源勾选">
+                    <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
+                    <span id="v3GroundingScopeLabel">0 份来源</span>
+                  </button>
+                  <div class="v3-composer-compat hidden" aria-hidden="true">
+                    <button id="composerQuickNewTopicBtn" type="button" title="新建聊天话题" disabled></button>
+                    <button id="attachFileBtn" type="button" title="发送文件" disabled></button>
+                    <button id="emoticonTriggerBtn" type="button" title="打开表情" disabled></button>
                   </div>
                 </div>
-                <button id="composerQuickNewTopicBtn" title="新建聊天话题" disabled>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" aria-hidden="true">
-                    <path
-                      d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z">
-                    </path>
-                    <path d="M12 8v6"></path>
-                    <path d="M9 11h6"></path>
-                  </svg>
-                </button>
-                <button id="attachFileBtn" title="发送文件" disabled>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" aria-hidden="true">
-                    <path
-                      d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" />
-                  </svg>
-                </button>
-                <button id="emoticonTriggerBtn" title="打开表情" disabled>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" aria-hidden="true">
-                    <path
-                      d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" />
-                    <path d="M15 3v5a1 1 0 0 0 1 1h5" />
-                    <path d="M8 13h.01" />
-                    <path d="M16 13h.01" />
-                    <path d="M10 16s.8 1 2 1c1.3 0 2-1 2-1" />
-                  </svg>
-                </button>
-                <button id="sendMessageBtn" title="发送消息" disabled>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" aria-hidden="true">
-                    <path d="m5 12 7-7 7 7"></path>
-                    <path d="M12 19V5"></path>
-                  </svg>
-                </button>
+                <div class="v3-composer-actions__right">
+                  <div class="chat-model-mode" id="chatModelModeRoot">
+                    <button id="chatModelModeBtn" class="chat-model-mode__button v3-composer-model-btn" type="button" title="切换聊天模型模式" aria-haspopup="menu" aria-expanded="false" disabled>
+                      <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+                      <span id="chatModelModeLabel">快速</span>
+                    </button>
+                    <div id="chatModelModeMenu" class="chat-model-mode__menu hidden" role="menu" aria-label="聊天模型模式">
+                      <button class="chat-model-mode__item chat-model-mode__item--active" type="button" role="menuitemradio" aria-checked="true" data-chat-model-mode="fast">
+                        <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+                        <span><strong>快速</strong><small>适用于大部分情况</small></span>
+                        <span class="material-symbols-outlined chat-model-mode__check" aria-hidden="true">check</span>
+                      </button>
+                      <button class="chat-model-mode__item" type="button" role="menuitemradio" aria-checked="false" data-chat-model-mode="thinking">
+                        <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
+                        <span><strong>思考</strong><small>适合复杂问题</small></span>
+                        <span class="material-symbols-outlined chat-model-mode__check" aria-hidden="true">check</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="dshContextMeterDock" class="dsh-context-meter-dock v3-composer-meter"></div>
+                  <button id="sendMessageBtn" class="v3-composer-send-btn" title="发送消息" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 7-7 7 7"></path>
+                      <path d="M12 19V5"></path>
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
           </footer>
+          <div id="dshDropOverlay" class="dsh-drop-overlay hidden" aria-hidden="true">
+            <div class="dsh-drop-overlay__card">
+              <div class="dsh-drop-overlay__icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" x2="12" y1="3" y2="15"></line>
+                </svg>
+              </div>
+              <div class="dsh-drop-overlay__title">释放文件以添加到当前对话</div>
+              <div class="dsh-drop-overlay__desc">支持 PDF、DOCX、Markdown、代码与图片 · 自动注入本轮上下文</div>
+            </div>
+          </div>
           <input id="hiddenFileInput" type="file" multiple hidden />
       </section>
 
@@ -582,54 +635,194 @@
         class="layout-splitter layout-splitter--right"
         role="separator"
         aria-orientation="vertical"
-        aria-label="调整右侧面板宽度"
+        aria-label="调整右侧学科资料库宽度"
       ></div>
 
-      <aside id="settingsPanel" class="settings-panel settings-panel--notes-only">
-          <div id="notesPanelTab" class="side-panel-pane side-panel-pane--active">
-            <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel">
-              <header class="chat-stage__header notes-studio__header">
-                <div class="notes-studio__titleblock">
-                  <h1 class="chat-stage__title">功能区</h1>
-                </div>
-              </header>
+      <!-- Right Column: Grokbot-Style Subject Vault & Learning Studio -->
+      <aside id="settingsPanel" class="settings-panel settings-panel--notes-only v3-right-vault" aria-label="学科资料库与学习台">
+        <div id="notesPanelTab" class="side-panel-pane side-panel-pane--active v3-vault-shell">
+          <div class="v3-vault-top">
+            <button id="v3VaultSearchBtn" class="v3-icon-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
+              <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            </button>
+            <div class="v3-vault-top__right">
+              <button id="v3VaultExpandBtn" class="v3-icon-btn" type="button" title="切换宽幅视图" aria-label="切换宽幅视图">
+                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+              </button>
+              <button id="v3VaultCollapseBtn" class="v3-icon-btn" type="button" title="收起右侧栏" aria-label="收起右侧栏">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </div>
 
-              <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel" aria-labelledby="notesStudioNotesTabBtn">
-                <div class="notes-studio__section notes-studio__section--tools">
-                  <div class="notes-tool-grid">
-                    <button id="analyzeNotesBtn" class="notes-tool-tile notes-tool-tile--primary" type="button">
-                      <span class="notes-tool-tile__icon material-symbols-outlined">note_add</span>
-                      <span class="notes-tool-tile__body">
-                        <strong>新建笔记</strong>
-                      </span>
-                      <span class="notes-tool-tile__arrow material-symbols-outlined">chevron_right</span>
+          <div id="v3VaultSearchWrap" class="v3-vault-search hidden">
+            <span class="material-symbols-outlined v3-vault-search__icon" aria-hidden="true">search</span>
+            <input id="v3VaultSearchInput" class="v3-vault-search__input" type="text" placeholder="搜索资料、笔记或会话…" />
+          </div>
+
+          <header id="v3VaultHero" class="v3-vault-hero">
+            <div id="v3VaultHeroAvatar" class="v3-subject-orb v3-subject-orb--hero" aria-hidden="true">🎓</div>
+            <h2 id="v3VaultHeroTitle" class="v3-vault-hero__title">未选择学科</h2>
+            <p id="v3VaultHeroMeta" class="v3-vault-hero__meta">0 份资料 · 0 篇笔记</p>
+          </header>
+
+          <div id="v3VaultTabs" class="v3-vault-tabs" role="tablist" aria-label="右侧栏视图">
+            <button id="v3VaultTabLibraryBtn" class="v3-vault-tab v3-vault-tab--active" type="button" role="tab" aria-selected="true" data-vault-tab="library">资料库</button>
+            <button id="v3VaultTabStudioBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="studio">学习台</button>
+            <button id="v3VaultTabActivityBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="activity">动态</button>
+          </div>
+
+          <!-- Vault Pane 1: 资料库 (Uploaded Sources + Inline Reader) -->
+          <div id="v3VaultPaneLibrary" class="v3-vault-pane v3-vault-pane--active" role="tabpanel" aria-labelledby="v3VaultTabLibraryBtn">
+            <section class="panel source-sidebar-card v3-vault-sources">
+              <div class="v3-vault-source-actions">
+                <button id="importTopicKnowledgeBaseFilesBtn" class="v3-vault-upload-btn" type="button">
+                  <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+                  <span>上传资料</span>
+                </button>
+                <button id="v3VaultShelfImportBtn" class="v3-vault-secondary-btn" type="button" title="打开全局资料书架">
+                  <span class="material-symbols-outlined" aria-hidden="true">shelves</span>
+                  <span>书架</span>
+                </button>
+              </div>
+
+              <div class="hidden" aria-hidden="true">
+                <p id="sourcePanelBindingStatus" class="settings-caption">每个话题都会自动使用自己的 Source。</p>
+                <button id="openKnowledgeBaseManagerBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">database</span> 管理来源</button>
+                <div id="topicKnowledgeBaseFilesStatus" class="topic-files__status">选择话题后可查看资料</div>
+                <div id="topicKnowledgeBaseFilesHint" class="topic-files__hint">当前话题会自动拥有独立的 Source，上传的资料会直接进入这一组学习来源。</div>
+              </div>
+
+              <div id="topicKnowledgeBaseFiles" class="knowledge-base-documents topic-knowledge-base-documents v3-vault-file-list"></div>
+            </section>
+
+            <!-- Relocated Inline Source Reader (Opens right inside Right Vault!) -->
+            <section id="workspaceReaderPanel" class="panel workspace-reader-panel v3-vault-reader hidden" aria-live="polite">
+              <div class="workspace-card__header workspace-reader-panel__header v3-vault-reader__header">
+                <button id="workspaceReaderBackBtn" class="v3-vault-reader__back" type="button" aria-label="返回资料库">
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+                  <span>返回资料库</span>
+                </button>
+                <div class="v3-reader-search" id="workspaceReaderSearchWrap">
+                  <input id="workspaceReaderSearchInput" class="v3-reader-search__input" type="search" placeholder="搜原文…" aria-label="在当前资料中搜索" />
+                  <span id="workspaceReaderSearchCount" class="v3-reader-search__count hidden"></span>
+                  <button id="workspaceReaderSearchPrevBtn" class="v3-reader-search__nav hidden" type="button" title="上一处匹配" aria-label="上一处匹配">↑</button>
+                  <button id="workspaceReaderSearchNextBtn" class="v3-reader-search__nav hidden" type="button" title="下一处匹配" aria-label="下一处匹配">↓</button>
+                </div>
+              </div>
+
+              <div class="workspace-reader-panel__body">
+                <div class="workspace-reader-panel__title-block">
+                  <h2 id="readerDocumentTitle">选择一份资料开始阅读</h2>
+                  <p id="readerDocumentMeta" class="settings-caption hidden">打开资料后，系统会异步生成来源指南；你也可以随时切到原文进行阅读和选段注入。</p>
+                </div>
+
+                <div class="workspace-reader-panel__compat hidden" aria-hidden="true">
+                  <div class="workspace-reader-panel__header-actions">
+                    <button id="refreshReaderGuideBtn" class="ghost-button icon-text-btn" type="button">
+                      <span class="material-symbols-outlined">refresh</span> 刷新指南
                     </button>
-                    <button id="generateQuizBtn" class="notes-tool-tile notes-tool-tile--quiz" type="button">
-                      <span class="notes-tool-tile__icon material-symbols-outlined">quiz</span>
-                      <span class="notes-tool-tile__body">
-                        <strong>生成选择题</strong>
-                      </span>
-                      <span class="notes-tool-tile__arrow material-symbols-outlined">chevron_right</span>
-                    </button>
-                    <button id="generateFlashcardsBtn" class="notes-tool-tile notes-tool-tile--flashcards" type="button">
-                      <span class="notes-tool-tile__icon material-symbols-outlined">style</span>
-                      <span class="notes-tool-tile__body">
-                        <strong>生成闪卡</strong>
-                      </span>
-                      <span class="notes-tool-tile__arrow material-symbols-outlined">chevron_right</span>
-                    </button>
-                    <button id="openPomodoroBtn" class="notes-tool-tile notes-tool-tile--pomodoro" type="button">
-                      <span class="notes-tool-tile__icon material-symbols-outlined">timer</span>
-                      <span class="notes-tool-tile__body">
-                        <strong>番茄钟</strong>
-                      </span>
-                      <span class="notes-tool-tile__arrow material-symbols-outlined">chevron_right</span>
-                    </button>
+                    <button id="readerPrevBtn" class="ghost-button icon-btn" type="button" title="上一页 / 上一段"><span class="material-symbols-outlined">navigate_before</span></button>
+                    <button id="readerNextBtn" class="ghost-button icon-btn" type="button" title="下一页 / 下一段"><span class="material-symbols-outlined">navigate_next</span></button>
+                  </div>
+                  <div class="reader-toolbar workspace-reader-panel__badges">
+                    <div id="readerLocationBadge" class="reader-badge">未打开文档</div>
+                    <div id="readerIndexStatusBadge" class="reader-badge">尚未入库</div>
+                    <div id="readerProcessingStatusBadge" class="reader-badge">等待中</div>
+                    <div id="readerGuideStatusBadge" class="reader-badge">指南未生成</div>
+                  </div>
+                  <div class="workspace-reader-tabs">
+                    <button id="leftReaderGuideTabBtn" class="workspace-reader-tab workspace-reader-tab--active" type="button">来源指南</button>
+                    <button id="leftReaderContentTabBtn" class="workspace-reader-tab" type="button">原文</button>
+                  </div>
+                  <div id="readerSelectionBar" class="reader-selection-bar hidden">
+                    <div>
+                      <strong>已选中片段</strong>
+                      <p id="readerSelectionSummary" class="settings-caption">当前没有选中内容。</p>
+                    </div>
+                    <div class="panel__actions">
+                      <button id="clearReaderSelectionBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">close</span> 清空</button>
+                      <button id="injectReaderSelectionBtn" class="accent-button icon-text-btn" type="button"><span class="material-symbols-outlined">arrow_circle_up</span> 注入当前对话</button>
+                    </div>
                   </div>
                 </div>
 
-                <div class="notes-stream">
-                  <div class="notes-stream__divider" aria-hidden="true"></div>
+                <div id="readerGuidePane" class="workspace-reader-pane workspace-reader-pane--stacked">
+                  <div class="reader-guide-shell">
+                    <div id="readerGuideContent" class="reader-guide-content">
+                      <div class="reader-guide-content__title">来源指南</div>
+                      <div class="empty-list-state">
+                        <strong>来源指南会显示在这里</strong>
+                        <span>从右侧“资料库”中打开任意 PDF、DOCX 或文本资料后，系统会先生成一份学习导向的阅读指南。</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="readerContentPane" class="workspace-reader-pane workspace-reader-pane--stacked">
+                  <div id="readerContent" class="reader-content reader-content--plain">
+                    <div class="empty-list-state">
+                      <strong>原文阅读区已就绪</strong>
+                      <span>你可以在这里查看 PDF 页级内容、DOCX 段落结构，并把选中的片段直接注入当前对话。</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Vault Pane 2: 学习台 (Upgraded Clean Studio) -->
+          <div id="v3VaultPaneStudio" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabStudioBtn">
+            <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel v3-vault-studio">
+              <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel">
+                <div class="v3-studio-featured-grid" aria-label="NotebookLM 风格核心学习产物">
+                  <button id="openCompanionStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按“一节一节学”伴读当前主题，内置 KaTeX 公式与先试一题">
+                    <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                    <span>分节伴读</span>
+                  </button>
+                  <button id="openMindMapStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="生成 NotebookLM 风格交互式思维导图，点击节点即可追问">
+                    <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
+                    <span>思维导图</span>
+                  </button>
+                  <button id="openAudioOverviewStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="双人对话播客概览（离线语音朗读 + 逐句高亮）">
+                    <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
+                    <span>听讲概览</span>
+                  </button>
+                  <button id="openExamBriefingStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="生成考前速查指南（可搜术语表、易错避坑与主动回忆简答）">
+                    <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+                    <span>考前速查</span>
+                  </button>
+                </div>
+                <div class="v3-studio-action-bar" aria-label="快捷学习生成工具">
+                  <button id="analyzeNotesBtn" class="v3-studio-chip" type="button">
+                    <span class="material-symbols-outlined" aria-hidden="true">note_add</span>
+                    <span>新建笔记</span>
+                  </button>
+                  <button id="generateQuizBtn" class="v3-studio-chip" type="button">
+                    <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
+                    <span>出选择题</span>
+                  </button>
+                  <button id="generateFlashcardsBtn" class="v3-studio-chip" type="button">
+                    <span class="material-symbols-outlined" aria-hidden="true">style</span>
+                    <span>制闪卡</span>
+                  </button>
+                  <button id="openQuestStudioBtn" class="v3-studio-chip" type="button">
+                    <span class="material-symbols-outlined" aria-hidden="true">stadia_controller</span>
+                    <span>闯关实验</span>
+                  </button>
+                  <button id="openFsrsStudioBtn" class="v3-studio-chip" type="button">
+                    <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
+                    <span>复习 <em id="studioFsrsDueBadge" class="studio-due-badge hidden"></em></span>
+                  </button>
+                  <button id="openPomodoroBtn" class="v3-studio-chip" type="button">
+                    <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                    <span>专注</span>
+                  </button>
+                </div>
+
+                <div class="notes-stream v3-studio-stream">
+                  <div id="v3StudioArtifactsFeed" class="v3-studio-artifacts-feed hidden" aria-label="本课学习产物"></div>
+                  <div id="studioInteractiveDeck" class="studio-interactive-deck" aria-label="互动学习产物"></div>
                   <div id="notesList" class="notes-list notes-list--studio"></div>
                   <section id="studioPomodoroPanel" class="notes-pomodoro-panel hidden" aria-label="番茄钟面板">
                     <button id="studioPomodoroToggleBtn" class="notes-pomodoro-panel__summary" type="button" aria-expanded="true" aria-controls="studioPomodoroBody">
@@ -665,10 +858,81 @@
                   </section>
                 </div>
               </div>
-
             </section>
           </div>
-        </aside>
+
+          <!-- Vault Pane 3: 动态 (DeepSeek Harness Goal/Plan/Todo, Session Branches & AI Memory) -->
+          <div id="v3VaultPaneActivity" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabActivityBtn">
+            <div class="v3-activity-stack">
+              <section id="v3ActivityHarnessCard" class="v3-activity-card" aria-label="DeepSeek Harness 实时状态"></section>
+
+              <section class="panel workspace-nav workspace-topic-card v3-activity-section">
+                <div class="v3-activity-section__head">
+                  <span>会话与探索分支</span>
+                  <div class="v3-activity-section__actions">
+                    <button id="v3ActivityForkBtn" class="v3-micro-pill-btn" type="button" title="从当前对话分叉探索分支">
+                      <span class="material-symbols-outlined" aria-hidden="true">git_branch</span>
+                      <span>分叉</span>
+                    </button>
+                    <button id="quickNewTopicBtn" class="v3-icon-btn v3-icon-btn--sm" type="button" title="新建对话段" aria-label="新建话题">
+                      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                    </button>
+                  </div>
+                </div>
+                <input id="topicSearchInput" class="hidden" type="text" placeholder="筛选学习主题" />
+                <ul id="topicList" class="list list--topics v3-activity-topics"></ul>
+              </section>
+
+              <section class="v3-activity-section">
+                <div class="v3-activity-section__head">
+                  <span>AI 主动记忆</span>
+                  <button type="button" class="v3-micro-link-btn" data-activity-action="open-diary">全部记忆</button>
+                </div>
+                <div id="v3ActivityMemoryList" class="v3-activity-memory-list"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- Claude Artifacts × ZCode Side-Pane Live Deliverable Canvas -->
+        <section id="v3ArtifactCanvas" class="v3-artifact-canvas hidden" aria-label="活产物伴读画布">
+          <header class="v3-artifact-header">
+            <div class="v3-artifact-switcher-anchor">
+              <button id="v3ArtifactSwitcherBtn" class="v3-artifact-switcher-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换当前话题的所有学习产物">
+                <span id="v3ArtifactKindBadge" class="v3-artifact-kind-badge">Artifact</span>
+                <span id="v3ArtifactTitle" class="v3-artifact-title">学习产物</span>
+                <span class="material-symbols-outlined v3-artifact-switcher-chev" aria-hidden="true">expand_more</span>
+              </button>
+              <div id="v3ArtifactSwitcherMenu" class="v3-artifact-switcher-menu hidden" role="menu" aria-label="切换学习产物"></div>
+            </div>
+            <div class="v3-artifact-header-actions">
+              <button id="v3ArtifactAskBtn" class="v3-artifact-pill-btn" type="button" title="针对当前产物向左侧 Unico 提问">
+                <span class="material-symbols-outlined" aria-hidden="true">chat_bubble</span>
+                <span>追问</span>
+              </button>
+              <button id="v3ArtifactCopyBtn" class="v3-icon-btn" type="button" title="复制内容" aria-label="复制产物内容">
+                <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+              </button>
+              <button id="v3ArtifactDownloadBtn" class="v3-icon-btn" type="button" title="导出为 Markdown 学习包 (.md)" aria-label="导出为 Markdown 文件">
+                <span class="material-symbols-outlined" aria-hidden="true">download</span>
+              </button>
+              <button id="v3ArtifactToSourceBtn" class="v3-icon-btn" type="button" title="转为资料库来源（NotebookLM 闭环）" aria-label="转为资料库来源">
+                <span class="material-symbols-outlined" aria-hidden="true">library_add</span>
+              </button>
+              <button id="v3ArtifactPopoutBtn" class="v3-icon-btn hidden" type="button" title="全屏编辑详情" aria-label="全屏编辑详情">
+                <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
+              </button>
+              <button id="v3ArtifactExpandBtn" class="v3-icon-btn" type="button" title="展开 50/50 宽屏伴读" aria-label="切换宽屏伴读">
+                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+              </button>
+              <button id="v3ArtifactCloseBtn" class="v3-icon-btn" type="button" title="返回资料库与学习台" aria-label="关闭活产物伴读">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </header>
+          <div id="v3ArtifactCanvasBody" class="v3-artifact-canvas__body"></div>
+        </section>
+      </aside>
       </main>
     </div>
 
@@ -704,6 +968,9 @@
             </button>
             <button id="quizEditSourceBtn" class="ghost-button icon-text-btn hidden" type="button">
               <span class="material-symbols-outlined">edit_document</span> 编辑原文
+            </button>
+            <button id="exportNoteMarkdownBtn" class="ghost-button icon-text-btn" type="button" title="导出当前笔记为离线 Markdown 文件">
+              <span class="material-symbols-outlined">download</span> 导出 .md
             </button>
             <button id="saveNoteBtn" class="accent-button icon-text-btn" type="button">
               <span class="material-symbols-outlined">save</span> 保存
@@ -1030,433 +1297,724 @@
       </section>
     </div>
 
-    <div id="settingsModal" class="settings-modal hidden" aria-hidden="true">
-      <div id="settingsModalBackdrop" class="settings-modal__backdrop"></div>
-      <div class="settings-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-        <button id="settingsModalCloseBtn" class="ghost-button icon-btn settings-modal__close hidden" type="button" aria-label="关闭设置" tabindex="-1" aria-hidden="true">
-          <span class="material-symbols-outlined">close</span>
-        </button>
+    <div id="settingsModal" class="settings-modal dsh-settings-modal hidden" aria-hidden="true">
+      <div id="settingsModalBackdrop" class="settings-modal__backdrop" aria-hidden="true"></div>
+      <div class="settings-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="settingsDialogHeading">
         <div class="settings-modal__body">
           <nav class="settings-modal__nav" aria-label="设置分类">
             <div class="settings-modal__panel-header settings-modal__panel-header--nav">
-              <p class="settings-modal__panel-title">设置导航</p>
+              <p id="settingsDialogHeading" class="settings-modal__panel-title">设置</p>
             </div>
             <div class="settings-modal__nav-list">
               <div class="settings-modal__nav-group">
-                <button id="settingsNavServicesBtn" class="settings-modal__nav-button settings-modal__nav-button--active" type="button" data-settings-section-button="services">
-                  <span class="material-symbols-outlined">hub</span>
+                <button id="settingsNavProfileBtn" class="settings-modal__nav-button settings-modal__nav-button--active" type="button" data-settings-section-button="profile">
+                  <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+                  <span>通用设置</span>
+                </button>
+                <button id="settingsNavServicesBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="services">
+                  <span class="material-symbols-outlined" aria-hidden="true">hub</span>
                   <span>模型服务</span>
                 </button>
-                <button id="settingsNavDefaultModelBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="default-model">
-                  <span class="material-symbols-outlined">smart_toy</span>
-                  <span>默认模型</span>
-                </button>
-              </div>
-              <div class="settings-modal__nav-divider" aria-hidden="true"></div>
-              <div class="settings-modal__nav-group">
-                <button id="settingsNavRetrievalBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="retrieval">
-                  <span class="material-symbols-outlined">tune</span>
-                  <span>检索调优</span>
-                </button>
-                <button id="settingsNavProfileBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="profile">
-                  <span class="material-symbols-outlined">school</span>
-                  <span>学习档案</span>
-                </button>
-                <button id="settingsNavPromptsBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="prompts">
-                  <span class="material-symbols-outlined">text_snippet</span>
-                  <span>气泡渲染</span>
-                </button>
-                <button id="settingsNavEmoticonsBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="emoticons">
-                  <span class="material-symbols-outlined">mood</span>
-                  <span>表情包设置</span>
-                </button>
                 <button id="settingsNavAiMemoryBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="ai-memory">
-                  <span class="material-symbols-outlined">auto_stories</span>
-                  <span>AI日记记忆</span>
-                </button>
-                <button id="settingsNavAssistBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="assist">
-                  <span class="material-symbols-outlined">assistant</span>
-                  <span>对话辅助</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+                  <span>学习与记忆</span>
                 </button>
                 <button id="settingsNavPromptAdvancedBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="prompt-advanced">
-                  <span class="material-symbols-outlined">science</span>
-                  <span>高级与调试</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">extension</span>
+                  <span>引擎与插件</span>
+                </button>
+                <button id="settingsNavDeskpetBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="deskpet">
+                  <span class="material-symbols-outlined" aria-hidden="true">pets</span>
+                  <span>桌面桌宠</span>
                 </button>
                 <button id="settingsNavUpdatesBtn" class="settings-modal__nav-button" type="button" data-settings-section-button="updates">
-                  <span class="material-symbols-outlined">info</span>
-                  <span>关于项目</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">info</span>
+                  <span>关于</span>
                 </button>
               </div>
+            </div>
+            <div class="settings-modal__nav-footer">
+              <span class="settings-modal__autosave-dot" aria-hidden="true"></span>
+              <span id="settingsAutoSaveStatus" class="settings-modal__autosave-text">修改自动保存</span>
             </div>
           </nav>
 
           <div class="settings-modal__content">
-            <div class="settings-modal__content-hero">
-              <h2 id="settingsModalTitle" class="settings-modal__content-title settings-modal__content-title--page">设置</h2>
-              <p id="settingsModalSubtitle" class="settings-modal__content-subtitle">统一管理全局连接、智能体参数与 Source 配置。</p>
-            </div>
+            <header class="settings-modal__content-header">
+              <div class="settings-modal__content-hero">
+                <h2 id="settingsModalTitle" class="settings-modal__content-title settings-modal__content-title--page">通用设置</h2>
+                <p id="settingsModalSubtitle" class="settings-modal__content-subtitle">管理外观主题、学习者档案与工作台偏好。</p>
+              </div>
+              <button id="settingsModalCloseBtn" class="settings-modal__close" type="button" aria-label="关闭设置" title="关闭设置 (Esc)">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </header>
+
             <div class="settings-modal__content-scroll">
-            <section id="settingsModalSectionServices" class="settings-modal__section" data-settings-section="services">
-              <section class="settings-card settings-card--modal model-service-card">
-                <div id="modelServiceWorkbench" class="model-service-workbench">
-                  <aside class="model-service-provider-pane">
-                    <div class="model-service-provider-pane__search">
-                      <label class="model-service-searchbar">
-                        <span class="material-symbols-outlined">search</span>
-                        <input id="modelServiceProviderSearchInput" type="search" placeholder="搜索 Provider" />
+              <!-- 1. 通用设置 (DSH General: Appearance 3-Cube + Learner Profile) -->
+              <section id="settingsModalSectionProfile" class="settings-modal__section settings-modal__section--active" data-settings-section="profile">
+                <div class="dsh-settings-group">
+                  <div class="dsh-settings-row dsh-settings-row--stacked">
+                    <div class="dsh-settings-row__label">外观</div>
+                    <div class="settings-theme-segment dsh-theme-cubes" role="radiogroup" aria-label="界面主题模式">
+                      <label class="settings-theme-option dsh-theme-cube">
+                        <input type="radio" name="themeMode" value="light" />
+                        <span class="material-symbols-outlined dsh-theme-cube__icon" aria-hidden="true">light_mode</span>
+                        <span class="dsh-theme-cube__label">浅色</span>
+                      </label>
+                      <label class="settings-theme-option dsh-theme-cube">
+                        <input type="radio" name="themeMode" value="dark" />
+                        <span class="material-symbols-outlined dsh-theme-cube__icon" aria-hidden="true">dark_mode</span>
+                        <span class="dsh-theme-cube__label">深色</span>
+                      </label>
+                      <label class="settings-theme-option dsh-theme-cube">
+                        <input type="radio" name="themeMode" value="system" />
+                        <span class="material-symbols-outlined dsh-theme-cube__icon" aria-hidden="true">contrast</span>
+                        <span class="dsh-theme-cube__label">跟随系统</span>
                       </label>
                     </div>
-                    <div id="modelServiceProviderList" class="model-service-provider-list" aria-live="polite"></div>
-                    <div id="modelServicePresetActions" class="model-service-preset-host"></div>
-                    <div class="model-service-provider-pane__footer">
-                      <button id="modelServiceAddProviderBtn" class="model-service-add-button" type="button">
-                        <span class="material-symbols-outlined">add</span>
-                        <span>添加</span>
-                      </button>
+                  </div>
+                </div>
+
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>学习者档案</h3>
+                    <p>自动注入到对话提示词变量中，帮助 AI 按年级和背景因材施教。</p>
+                  </div>
+                  <div class="dsh-settings-list">
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>学生姓名</strong>
+                        <span>对应变量 <code>{{StudentName}}</code></span>
+                      </div>
+                      <input id="studentNameInput" class="dsh-settings-input" type="text" placeholder="未设置" />
                     </div>
-                  </aside>
-                  <section class="model-service-setting-pane">
-                    <div id="modelServiceProviderDetail" class="model-service-setting-pane__section" aria-live="polite"></div>
-                    <div id="modelServiceModelsPanel" class="model-service-setting-pane__section" aria-live="polite"></div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>所在城市</strong>
+                        <span>对应变量 <code>{{City}}</code></span>
+                      </div>
+                      <input id="studyCityInput" class="dsh-settings-input" type="text" placeholder="未设置" />
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>年级</strong>
+                        <span>对应变量 <code>{{Grade}}</code>，用于调节讲解深度与出题难度</span>
+                      </div>
+                      <input id="studyGradeInput" class="dsh-settings-input" type="text" placeholder="例如 六年级 / 初二 / 高三 / 大一" />
+                    </div>
+                  </div>
+                </section>
+              </section>
+
+              <!-- 2. 模型服务 (DSH Models: Underline Sub-tabs = Providers + Task Routing) -->
+              <section id="settingsModalSectionServices" class="settings-modal__section hidden" data-settings-section="services">
+                <div class="dsh-settings-subtabs" role="tablist" aria-label="模型设置视图">
+                  <button id="dshModelsTabProvidersBtn" class="dsh-settings-subtab" type="button" role="tab" aria-selected="true" data-active="true" data-models-subtab="providers">
+                    服务商与模型
+                  </button>
+                  <button id="dshModelsTabRoutingBtn" class="dsh-settings-subtab" type="button" role="tab" aria-selected="false" data-active="false" data-models-subtab="routing">
+                    场景模型分配
+                  </button>
+                </div>
+
+                <div id="dshModelsPaneProviders" class="dsh-models-pane">
+                  <section class="settings-card settings-card--modal model-service-card dsh-models-section">
+                    <div id="modelServiceWorkbench" class="model-service-workbench dsh-models-workbench">
+                      <aside class="model-service-provider-pane dsh-models-providers">
+                        <div class="model-service-provider-pane__search dsh-models-search">
+                          <label class="model-service-searchbar">
+                            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                            <input id="modelServiceProviderSearchInput" type="search" placeholder="搜索服务商" />
+                          </label>
+                        </div>
+                        <div id="modelServiceProviderList" class="model-service-provider-list dsh-models-rows" aria-live="polite"></div>
+                        <div id="modelServicePresetActions" class="model-service-preset-host"></div>
+                      </aside>
+                      <section class="model-service-setting-pane dsh-models-editor-shell">
+                        <div id="modelServiceProviderDetail" class="model-service-setting-pane__section" aria-live="polite"></div>
+                        <div id="modelServiceModelsPanel" class="model-service-setting-pane__section" aria-live="polite"></div>
+                      </section>
+                      <div class="model-service-provider-pane__footer dsh-models-add-actions">
+                        <button id="modelServiceAddProviderBtn" class="model-service-add-button dsh-models-add-button" type="button">
+                          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                          <span>添加服务商</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="hidden" aria-hidden="true">
+                      <input id="userNameInput" type="text" placeholder="User" />
+                      <input id="chatEndpoint" type="text" placeholder="http://host:port/v1/chat/completions" />
+                      <input id="chatApiKey" type="password" />
+                      <input id="kbBaseUrl" type="text" />
+                      <input id="kbApiKey" type="password" />
+                      <input id="kbEmbeddingModel" type="text" placeholder="BAAI/bge-m3" />
+                      <input id="kbRerankModel" type="text" placeholder="BAAI/bge-reranker-v2-m3" />
+                    </div>
                   </section>
                 </div>
-                <div class="hidden" aria-hidden="true">
-                  <input id="userNameInput" type="text" placeholder="User" />
-                  <input id="chatEndpoint" type="text" placeholder="http://host:port/v1/chat/completions" />
-                  <input id="chatApiKey" type="password" />
-                  <input id="kbBaseUrl" type="text" />
-                  <input id="kbApiKey" type="password" />
-                  <input id="kbEmbeddingModel" type="text" placeholder="BAAI/bge-m3" />
-                  <input id="kbRerankModel" type="text" placeholder="BAAI/bge-reranker-v2-m3" />
+
+                <div id="dshModelsPaneRouting" class="dsh-models-pane hidden">
+                  <div class="model-service-default-shell">
+                    <div class="dsh-settings-list dsh-settings-list--top">
+                      <div class="dsh-settings-row">
+                        <div class="dsh-settings-row__main">
+                          <strong>思考模式强度</strong>
+                          <span>控制“思考”聊天的推理预算；低强度更快开始输出，默认交给上游模型。</span>
+                        </div>
+                        <select id="thinkingChatReasoningEffortInput" class="dsh-settings-select" aria-label="思考模式强度">
+                          <option value="default">默认</option>
+                          <option value="none">关闭</option>
+                          <option value="low">低强度（更快）</option>
+                          <option value="medium">中强度</option>
+                          <option value="high">高强度</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div id="modelServiceDefaultSelectors" class="model-service-default-grid" aria-live="polite"></div>
+                    <div class="hidden" aria-hidden="true">
+                      <input id="defaultModelInput" type="text" placeholder="gemini-3.1-flash-lite-preview" />
+                      <input id="thinkingChatDefaultModelInput" type="text" placeholder="留空则跟随默认快速聊天模型" />
+                      <input id="followUpDefaultModelInput" type="text" placeholder="留空则跟随当前学科模型" />
+                      <input id="studyToolDefaultModelInput" type="text" placeholder="留空则跟随默认聊天模型" />
+                      <input id="topicTitleDefaultModelInput" type="text" placeholder="留空则跟随当前学科模型" />
+                    </div>
+                  </div>
                 </div>
               </section>
-            </section>
 
-            <section id="settingsModalSectionDefaultModel" class="settings-modal__section hidden" data-settings-section="default-model">
-              <section class="settings-list-card model-service-default-shell">
-                <h3>模型用途</h3>
-                <div class="settings-list-card__body">
-                  <div id="modelServiceDefaultSelectors" class="model-service-default-grid" aria-live="polite"></div>
-                  <div class="settings-list">
-                    <div class="settings-row">
-                      <div class="settings-row__main"><strong>思考模式强度</strong><span>控制“思考”聊天的推理预算。低强度会更快开始输出，默认则交给模型服务。</span></div>
-                      <select id="thinkingChatReasoningEffortInput" class="settings-row__control" aria-label="思考模式强度">
-                        <option value="default">默认</option>
-                        <option value="none">关闭</option>
-                        <option value="low">低强度（更快）</option>
-                        <option value="medium">中强度</option>
-                        <option value="high">高强度</option>
+              <!-- 3. 学习与记忆 (Consolidated: Memory + Visual Bubble + Emoticon + Assist + RAG + Collapsible Prompt Templates) -->
+              <section id="settingsModalSectionAiMemory" class="settings-modal__section hidden" data-settings-section="ai-memory">
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>对话与记忆开关</h3>
+                    <p>控制长期学习日志、自动话题命名与富媒体教学卡片渲染。</p>
+                  </div>
+                  <div class="dsh-settings-list">
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>AI 长期学习记忆（DailyNote）</strong>
+                        <span>允许 AI 在学习过程中沉淀每日学习日志，用于跨会话联想与复盘。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用 AI 长期学习记忆">
+                        <input id="studyLogEnabledInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>自动命名新话题</strong>
+                        <span>首轮助手回复完成后自动提炼简洁中文标题与学科图标。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="自动命名新话题">
+                        <input id="enableTopicTitleGenerationInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>视觉通感气泡渲染（HTML Artifact）</strong>
+                        <span>允许 AI 直接生成可交互、可排版的教学网页卡片嵌入对话流。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用气泡渲染提示词">
+                        <input id="enableAgentBubbleTheme" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>学习表情包辅助</strong>
+                        <span>向模型提供内置学习表情包目录，让讲解节奏更有亲和力。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用表情包提示">
+                        <input id="enableEmoticonPromptInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>消息离线朗读</strong>
+                        <span>默认关闭；开启后在回复操作栏与右键菜单显示语音朗读按钮，音频概览也将启用系统语音播报。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用消息离线朗读">
+                        <input id="enableReadAloudInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>主动记忆检索与整理</h3>
+                    <p>默认采用本地轻量关联检索（闲聊过滤 + 关键词 BM25 + 知识点共现图 + FSRS 遗忘曲线），无需外接向量接口即可毫秒级唤起相关记忆。</p>
+                  </div>
+                  <div class="dsh-settings-list">
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>相关记忆插入位置</strong>
+                        <span>按需附在当前提问前，避免每轮改写 System 提示词导致大模型前缀缓存（KV-Cache）失效。</span>
+                      </div>
+                      <select id="memoryInjectionModeSelect" class="dsh-settings-select" aria-label="相关记忆插入位置">
+                        <option value="thinking-tray">按需后置插入（推荐 · 保缓存）</option>
+                        <option value="system">传统 System 头部拼接</option>
                       </select>
                     </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>常驻学生学情档案</strong>
+                        <span>将讲解偏好、当前薄弱点与已掌握记录精简常驻上下文，支持手动锁定防改写。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用常驻学生学情档案">
+                        <input id="enableCoreLearnerProfileInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>课后记忆整理策略</strong>
+                        <span>扫描合并重复笔记、核对复习达标的旧错题，所有整理建议均须经你点击批准后才会生效。</span>
+                      </div>
+                      <select id="dreamConsolidationModeSelect" class="dsh-settings-select" aria-label="课后记忆整理策略">
+                        <option value="manual">仅手动触发（推荐）</option>
+                        <option value="idle-auto">空闲自动生成（仍需确认）</option>
+                      </select>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>启用模型深度规律总结</strong>
+                        <span>课后整理时额外调用辅助模型提炼跨话题学习规律（默认关闭，仅运行零费用本地规则）。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用模型深度规律总结">
+                        <input id="enableLlmDreamSynthesisInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>可选语义向量精排（带本地缓存）</strong>
+                        <span>默认关闭；仅对本地初筛 Top-20 候选叠加向量相似度精排（不影响独立资料库 PDF 检索）。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用可选语义向量精排">
+                        <input id="enableOptionalSemanticBoostInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>资料库检索调优（RAG）</h3>
+                    <p>调整上传课本与讲义召回至当前对话的精度与片段数量。</p>
+                  </div>
+                  <div class="dsh-settings-list">
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>Rerank 语义重排</strong>
+                        <span>使用重排模型对候选资料片段二次排序，显著提升复杂问题的命中率。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用 Rerank 重排">
+                        <input id="kbUseRerank" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>返回片段数（Top-K）</strong>
+                        <span>最终注入单轮对话的资料片段上限。</span>
+                      </div>
+                      <input id="kbTopK" class="dsh-settings-input dsh-settings-input--num" type="number" min="1" step="1" />
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>粗召回候选数</strong>
+                        <span>重排前拉取的候选片段数量，过大可能增加检索延迟。</span>
+                      </div>
+                      <input id="kbCandidateTopK" class="dsh-settings-input dsh-settings-input--num" type="number" min="1" step="1" />
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>最低相关度阈值</strong>
+                        <span>低于此分数的资料片段将被过滤（0 ~ 1）。</span>
+                      </div>
+                      <input id="kbScoreThreshold" class="dsh-settings-input dsh-settings-input--num" type="number" min="0" max="1" step="0.01" />
+                    </div>
+                  </div>
+                </section>
+
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>高级提示词与协议模板</h3>
+                    <p>日常学习已内置最佳实践默认值，仅在需要深度定制时展开编辑。</p>
+                  </div>
+                  <div class="dsh-disclosure-stack">
+                    <details id="dshPromptDisclosureBubble" class="dsh-disclosure">
+                      <summary class="dsh-disclosure__summary">
+                        <span class="dsh-disclosure__title">气泡渲染提示词（视觉通感）</span>
+                        <span class="dsh-disclosure__hint">约束 HTML/CSS 教学卡片输出规范</span>
+                      </summary>
+                      <div class="dsh-disclosure__body">
+                        <textarea id="agentBubbleThemePrompt" class="dsh-settings-textarea" rows="6" placeholder="启用后，这段提示词会额外追加到发送给上游的 system 消息中。"></textarea>
+                        <span id="agentBubbleThemePersistStatus" class="dsh-settings-caption">建议把主要的 HTML/CSS 渲染风格约束集中写在这里。</span>
+                      </div>
+                    </details>
+
+                    <details id="dshPromptDisclosureDailyNote" class="dsh-disclosure">
+                      <summary class="dsh-disclosure__summary">
+                        <span class="dsh-disclosure__title">DailyNote 学习日志协议</span>
+                        <span class="dsh-disclosure__hint">留空时使用内置默认记忆写入协议</span>
+                      </summary>
+                      <div class="dsh-disclosure__body">
+                        <textarea id="dailyNoteGuideInput" class="dsh-settings-textarea" rows="5" placeholder="这里定义全局 DailyNote 协议文本。"></textarea>
+                      </div>
+                    </details>
+
+                    <details id="dshPromptDisclosureAssist" class="dsh-disclosure">
+                      <summary class="dsh-disclosure__summary">
+                        <span class="dsh-disclosure__title">追问与自动命名模板</span>
+                        <span class="dsh-disclosure__hint">定制回复后的建议追问与标题提炼规则</span>
+                      </summary>
+                      <div class="dsh-disclosure__body">
+                        <label class="dsh-settings-field">
+                          <span class="dsh-settings-field__label">追问提示词模板</span>
+                          <textarea id="followUpPromptTemplateInput" class="dsh-settings-textarea" rows="4" placeholder="这里定义回复完成后自动生成追问时使用的全局模板。"></textarea>
+                        </label>
+                        <label class="dsh-settings-field">
+                          <span class="dsh-settings-field__label">自动命名话题模板</span>
+                          <textarea id="topicTitlePromptTemplateInput" class="dsh-settings-textarea" rows="4" placeholder="这里定义首轮回复完成后自动命名话题时使用的全局模板。"></textarea>
+                        </label>
+                      </div>
+                    </details>
+
+                    <details id="dshPromptDisclosureEmoticon" class="dsh-disclosure">
+                      <summary class="dsh-disclosure__summary">
+                        <span class="dsh-disclosure__title">表情包注入与自定义变量</span>
+                        <span class="dsh-disclosure__hint">内置表情路径说明与扩展 JSON 变量</span>
+                      </summary>
+                      <div class="dsh-disclosure__body">
+                        <label class="dsh-settings-field">
+                          <span class="dsh-settings-field__label">表情包提示模板</span>
+                          <textarea id="emoticonPromptInput" class="dsh-settings-textarea" rows="4" placeholder="用于控制内置表情包的文件列表和伪路径提示。"></textarea>
+                        </label>
+                        <label class="dsh-settings-field">
+                          <span class="dsh-settings-field__label">自定义提示词变量（JSON）</span>
+                          <textarea id="promptVariablesInput" class="dsh-settings-textarea dsh-settings-textarea--code" rows="3" placeholder='{"CourseName":"高数","Classroom":"A-301"}'></textarea>
+                        </label>
+                      </div>
+                    </details>
+                  </div>
+                </section>
+              </section>
+
+              <!-- 4. 引擎与插件 (DSH Plugins & Developer Diagnostics) -->
+              <section id="settingsModalSectionPromptAdvanced" class="settings-modal__section hidden" data-settings-section="prompt-advanced">
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>DeepSeek Harness 运行时</h3>
+                    <p>内置自包含 Cordis 微内核：29 个真实插件、12 个原生学习/子智能体工具与 JSONL 轨迹持久化。</p>
+                  </div>
+                  <div class="dsh-plugin-cards">
+                    <article class="dsh-plugin-card">
+                      <div class="dsh-plugin-card__head">
+                        <div class="dsh-plugin-card__identity">
+                          <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
+                          <strong>运行时监控与插件清单</strong>
+                          <span class="dsh-pill-tag">29 Plugins · 12 Tools</span>
+                        </div>
+                        <button id="dshOpenInspectorSettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">打开监控台</button>
+                      </div>
+                      <p class="dsh-plugin-card__desc">查看 Core DSH（23）、UniStudy 教育插件（3）与 VCP 生态插件（3）实时挂载状态，或按 Ctrl+Shift+D 随时唤起。</p>
+                    </article>
+
+                    <article class="dsh-plugin-card">
+                      <div class="dsh-plugin-card__head">
+                        <div class="dsh-plugin-card__identity">
+                          <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
+                          <strong>会话轨迹回放与快捷键盘</strong>
+                          <span class="dsh-pill-tag">JSONL · Fork</span>
+                        </div>
+                        <div class="dsh-plugin-card__actions">
+                          <button id="dshOpenTrajectorySettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">轨迹回放</button>
+                          <button id="dshOpenShortcutsSettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">快捷键</button>
+                        </div>
+                      </div>
+                      <p class="dsh-plugin-card__desc">逐条检查当前话题的 SessionProjection 折叠轨迹、子智能体委派与上下文压缩事件。</p>
+                    </article>
+
+                    <article class="dsh-plugin-card">
+                      <div class="dsh-plugin-card__head">
+                        <div class="dsh-plugin-card__identity">
+                          <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
+                          <strong>TagMemo V9.1 浪潮记忆与 VCP 桥接</strong>
+                          <span class="dsh-pill-tag">IDF Gate</span>
+                        </div>
+                        <button id="dshOpenVcpHubBtn" class="dsh-btn dsh-btn--secondary" type="button">记忆实测</button>
+                      </div>
+                      <p class="dsh-plugin-card__desc">实测多跳语义波召回、IDF 防打扰闸门与 VCPToolBox 本地扩展桥接状态。</p>
+                    </article>
+                  </div>
+                </section>
+
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>开发者诊断</h3>
+                    <p>检查当前选中学科实际发往模型服务的 System Prompt 拼接片段与完整内容。</p>
+                  </div>
+                  <details class="dsh-disclosure">
+                    <summary class="dsh-disclosure__summary">
+                      <span class="dsh-disclosure__title">System Prompt 实时注入预览</span>
+                      <span class="dsh-disclosure__hint">点击展开并刷新当前学科完整系统提示词</span>
+                    </summary>
+                    <div class="dsh-disclosure__body">
+                      <div class="dsh-diagnostics-bar">
+                        <div id="promptSegmentPreview" class="settings-token-grid" aria-label="当前提示词片段总览"></div>
+                        <button id="refreshFinalSystemPromptPreviewBtn" class="dsh-btn dsh-btn--secondary" type="button">刷新预览</button>
+                      </div>
+                      <textarea id="finalSystemPromptPreview" class="dsh-settings-textarea dsh-settings-textarea--code settings-textarea--preview" rows="10" readonly aria-readonly="true" placeholder="这里会显示完整 system prompt。"></textarea>
+                      <div id="finalSystemPromptPreviewMeta" class="settings-preview-meta"></div>
+                    </div>
+                  </details>
+                </section>
+              </section>
+
+              <!-- 5. 桌面桌宠 (DSH Style DeskPet Gallery & Preferences) -->
+              <section id="settingsModalSectionDeskpet" class="settings-modal__section hidden" data-settings-section="deskpet">
+                <div class="deskpet-settings-hero">
+                  <div class="deskpet-settings-hero__copy">
+                    <div class="deskpet-settings-hero__title-row">
+                      <h3>桌面伴学桌宠</h3>
+                      <span id="deskpetSettingsStatusBadge" class="deskpet-status-pill">已隐藏</span>
+                    </div>
+                    <p>透明置顶、按像素鼠标穿透、贴边藏边、抛掷物理、脚下胶囊直发对话与 AI 实时情绪同步。</p>
+                  </div>
+                  <div class="deskpet-settings-hero__actions">
+                    <button id="deskpetSettingsToggleBtn" class="dsh-btn dsh-btn--primary" type="button">开启桌宠</button>
+                    <button id="deskpetSettingsTalkBtn" class="dsh-btn dsh-btn--secondary" type="button">和桌宠说话</button>
                   </div>
                 </div>
-                <div class="hidden" aria-hidden="true">
-                  <input id="defaultModelInput" type="text" placeholder="gemini-3.1-flash-lite-preview" />
-                  <input id="thinkingChatDefaultModelInput" type="text" placeholder="留空则跟随默认快速聊天模型" />
-                  <input id="followUpDefaultModelInput" type="text" placeholder="留空则跟随当前学科模型" />
-                  <input id="studyToolDefaultModelInput" type="text" placeholder="留空则跟随默认聊天模型" />
-                  <input id="topicTitleDefaultModelInput" type="text" placeholder="留空则跟随当前学科模型" />
-                </div>
-              </section>
-            </section>
 
-            <section id="settingsModalSectionRetrieval" class="settings-modal__section hidden" data-settings-section="retrieval">
-              <section class="settings-list-card">
-                <h3>来源检索</h3>
-                <div class="settings-list">
-                  <div class="settings-row">
-                    <div class="settings-row__main"><strong>Rerank 重排</strong><span>用重排模型重新排序候选片段，提高命中质量。</span></div>
-                    <label class="toggle-switch settings-row__control" aria-label="启用 Rerank 重排"><input id="kbUseRerank" type="checkbox" /><span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span></label>
+                <div class="deskpet-settings-block">
+                  <div class="deskpet-settings-block__header">
+                    <div>
+                      <strong>我的桌宠形象（点击立即切换 / 开启）</strong>
+                      <span>内置 Nova Q 版 16 差分立绘、刻晴 / 乐奈 Codex 精灵动画与 UniStudy 原生 Unico</span>
+                    </div>
+                    <button id="deskpetImportOutfitBtn" class="dsh-btn dsh-btn--secondary" type="button">导入自定义形象</button>
                   </div>
-                  <div class="settings-row">
-                    <div class="settings-row__main"><strong>返回片段数</strong><span>最终注入对话的来源片段数量。</span></div>
-                    <input id="kbTopK" class="settings-row__number" type="number" min="1" step="1" />
+                  <div id="deskpetOutfitGrid" class="deskpet-outfit-grid" role="list"></div>
+                </div>
+
+                <div class="dsh-settings-list">
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>显示大小</strong>
+                      <span>支持鼠标悬停桌宠时按住 Ctrl + 滚轮微调（脚底锚定不漂移）</span>
+                    </div>
+                    <div class="deskpet-range-control">
+                      <input id="deskpetScaleRange" class="deskpet-range-input" type="range" min="50" max="250" step="5" value="100" aria-label="桌宠缩放大小" />
+                      <span id="deskpetScaleValue" class="deskpet-range-value">100%</span>
+                    </div>
                   </div>
-                  <div class="settings-row">
-                    <div class="settings-row__main"><strong>候选片段数</strong><span>重排前先取多少条候选，数字越大越慢。</span></div>
-                    <input id="kbCandidateTopK" class="settings-row__number" type="number" min="1" step="1" />
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>整体不透明度</strong>
+                      <span>调低透明度让桌宠更轻盈地悬浮在学习资料上方</span>
+                    </div>
+                    <div class="deskpet-range-control">
+                      <input id="deskpetOpacityRange" class="deskpet-range-input" type="range" min="30" max="100" step="5" value="100" aria-label="桌宠不透明度" />
+                      <span id="deskpetOpacityValue" class="deskpet-range-value">100%</span>
+                    </div>
                   </div>
-                  <div class="settings-row">
-                    <div class="settings-row__main"><strong>最低相关度</strong><span>低于这个分数的来源片段会被过滤。</span></div>
-                    <input id="kbScoreThreshold" class="settings-row__number" type="number" min="0" max="1" step="0.01" />
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>同步显示 AI 回复气泡</strong>
+                      <span>主窗口或桌宠提问时，AI 的思考与回复自动流式显示在桌宠头顶气泡中</span>
+                    </div>
+                    <label class="toggle-switch dsh-settings-row__control" aria-label="同步显示 AI 回复气泡">
+                      <input id="deskpetPrefMirrorChat" type="checkbox" checked />
+                      <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                    </label>
+                  </div>
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>沿任务栏自由溜达</strong>
+                      <span>闲置时沿着屏幕底边任务栏慢慢散步，鼠标靠近或说话时自动停步</span>
+                    </div>
+                    <label class="toggle-switch dsh-settings-row__control" aria-label="沿任务栏自由溜达">
+                      <input id="deskpetPrefWander" type="checkbox" />
+                      <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                    </label>
+                  </div>
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>视线跟随光标</strong>
+                      <span>精灵形象会在待机时看向屏幕光标方向</span>
+                    </div>
+                    <label class="toggle-switch dsh-settings-row__control" aria-label="视线跟随光标">
+                      <input id="deskpetPrefFollowCursor" type="checkbox" checked />
+                      <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                    </label>
+                  </div>
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>免打扰模式（🌙）</strong>
+                      <span>保持安静呼吸与打盹，不弹出主窗口回复气泡，直接双击提问仍照常回复</span>
+                    </div>
+                    <label class="toggle-switch dsh-settings-row__control" aria-label="免打扰模式">
+                      <input id="deskpetPrefDnd" type="checkbox" />
+                      <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                    </label>
+                  </div>
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>只看不点 / 鼠标穿透（👻）</strong>
+                      <span>整窗穿透点击，光标压到角色上自动淡化至 22% 方便阅读下方文字</span>
+                    </div>
+                    <label class="toggle-switch dsh-settings-row__control" aria-label="鼠标穿透">
+                      <input id="deskpetPrefClickThrough" type="checkbox" />
+                      <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                    </label>
+                  </div>
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>截图 / 录屏时自动隐藏</strong>
+                      <span>开启系统内容保护，录屏或演示共享桌面时不遮挡画面</span>
+                    </div>
+                    <label class="toggle-switch dsh-settings-row__control" aria-label="截图或录屏时自动隐藏">
+                      <input id="deskpetPrefHideFromCapture" type="checkbox" />
+                      <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                    </label>
+                  </div>
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>启动时自动恢复</strong>
+                      <span>退出 UniStudy 时开着的桌宠，下次启动自动回到上次的位置</span>
+                    </div>
+                    <label class="toggle-switch dsh-settings-row__control" aria-label="启动时自动恢复">
+                      <input id="deskpetPrefRestoreOnLaunch" type="checkbox" checked />
+                      <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                    </label>
                   </div>
                 </div>
-              </section>
-            </section>
 
-            <section id="settingsModalSectionProfile" class="settings-modal__section hidden" data-settings-section="profile">
-              <section class="settings-list-card settings-list-card--untitled">
-                <div class="settings-list">
-                  <div class="settings-row"><div class="settings-row__main"><strong>学生姓名</strong><span>用于 {{StudentName}}。</span></div><input id="studentNameInput" type="text" placeholder="未设置" /></div>
-                  <div class="settings-row"><div class="settings-row__main"><strong>所在城市</strong><span>用于 {{City}}。</span></div><input id="studyCityInput" type="text" placeholder="未设置" /></div>
-                  <div class="settings-row"><div class="settings-row__main"><strong>年级</strong><span>用于 {{Grade}}，帮助调整讲解难度和表达方式。</span></div><input id="studyGradeInput" type="text" placeholder="例如 六年级 / 初二 / 高三 / 大一" /></div>
-                </div>
-                <div class="field-grid hidden" style="grid-template-columns: 1fr;">
-                  <label><span>自定义提示词变量(JSON)</span><textarea id="promptVariablesInput" rows="5" placeholder='{"CourseName":"高数","Classroom":"A-301"}'></textarea></label>
-                </div>
-              </section>
-            </section>
-
-            <section id="settingsModalSectionPrompts" class="settings-modal__section hidden" data-settings-section="prompts">
-              <section class="settings-list-card settings-list-card--flat">
-                <h3>气泡提示词</h3>
-                <div class="settings-list">
-                  <div class="settings-row settings-row--editor"><div class="settings-row__main"><strong>气泡渲染提示词</strong><span>这是全局最重要的一段提示词，用来约束 AI 生成可直接渲染的网页式回答气泡。</span></div><label class="toggle-switch settings-row__control"><input id="enableAgentBubbleTheme" type="checkbox" /><span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span></label><textarea id="agentBubbleThemePrompt" rows="6" placeholder="启用后，这段提示词会额外追加到发送给上游的 system 消息中。"></textarea><span id="agentBubbleThemePersistStatus" class="settings-caption">建议把主要的 HTML/CSS 渲染风格约束集中写在这里。</span></div>
-                </div>
-              </section>
-            </section>
-
-            <section id="settingsModalSectionEmoticons" class="settings-modal__section hidden" data-settings-section="emoticons">
-              <section class="settings-list-card settings-list-card--flat settings-list-card--untitled">
-                <div class="settings-list">
-                  <div class="settings-row settings-row--editor"><div class="settings-row__main"><strong>表情包提示</strong><span>告诉模型可用表情包和图片伪路径，通常无需对外展示。</span></div><label class="toggle-switch settings-row__control"><input id="enableEmoticonPromptInput" type="checkbox" /><span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span></label><textarea id="emoticonPromptInput" rows="5" placeholder="用于控制内置表情包的文件列表和伪路径提示。"></textarea></div>
-                </div>
-              </section>
-            </section>
-
-            <section id="settingsModalSectionAiMemory" class="settings-modal__section settings-modal__section--airy hidden" data-settings-section="ai-memory">
-              <section class="settings-list-card settings-list-card--untitled settings-list-card--airy">
-                <div class="settings-list">
-                  <div class="settings-row"><div class="settings-row__main"><strong>启用学习日志</strong><span>允许 AI 在合适的时候写入 DailyNote，作为长期学习记忆。</span></div><label class="toggle-switch settings-row__control"><input id="studyLogEnabledInput" type="checkbox" /><span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span></label></div>
+                <div class="deskpet-shortcuts-card">
+                  <div class="deskpet-shortcuts-card__item"><kbd>Ctrl + Alt + Shift + P</kbd><span>全局显示 / 隐藏桌面桌宠</span></div>
+                  <div class="deskpet-shortcuts-card__item"><kbd>Ctrl + Alt + Shift + M</kbd><span>全局唤出桌宠并展开快速提问条</span></div>
+                  <div class="deskpet-shortcuts-card__item"><kbd>双击角色 / 右键</kbd><span>展开脚下胶囊输入条 · 右键快速换装与调节</span></div>
+                  <div class="deskpet-shortcuts-card__item"><kbd>摸头 / 连戳 / 拖至边缘</kbd><span>头顶来回滑动摸头💕 · 拖出屏幕外半身自动藏边</span></div>
                 </div>
               </section>
 
-              <section class="settings-list-card settings-list-card--flat settings-list-card--airy">
-                <h3>协议文本</h3>
-                <div class="settings-list">
-                  <div class="settings-row settings-row--editor"><div class="settings-row__main"><strong>DailyNote 协议文本</strong><span>定义写入学习日志时使用的协议格式，留空时使用内置默认协议。</span></div><textarea id="dailyNoteGuideInput" rows="6" placeholder="这里定义全局 DailyNote 协议文本。"></textarea></div>
-                </div>
-              </section>
-            </section>
-
-            <section id="settingsModalSectionAssist" class="settings-modal__section hidden" data-settings-section="assist">
-              <section class="settings-list-card settings-list-card--flat settings-list-card--untitled">
-                <div class="settings-list">
-                  <div class="settings-row settings-row--editor"><div class="settings-row__main"><strong>追问提示词模板</strong><span>用于回复完成后生成后续追问。</span></div><textarea id="followUpPromptTemplateInput" rows="5" placeholder="这里定义回复完成后自动生成追问时使用的全局模板。"></textarea></div>
-                  <div class="settings-row settings-row--editor"><div class="settings-row__main"><strong>自动命名话题</strong><span>首轮助手回复成功后尝试自动生成话题标题。</span></div><label class="toggle-switch settings-row__control"><input id="enableTopicTitleGenerationInput" type="checkbox" /><span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span></label><textarea id="topicTitlePromptTemplateInput" rows="5" placeholder="这里定义首轮回复完成后自动命名话题时使用的全局模板。"></textarea></div>
-                </div>
-              </section>
-            </section>
-
-            <section id="settingsModalSectionPromptAdvanced" class="settings-modal__section hidden" data-settings-section="prompt-advanced">
-              <section class="settings-list-card settings-list-card--flat">
-                <h3>协议预览</h3>
-                <div class="settings-list">
-                  <div class="settings-row settings-row--editor"><div class="settings-row__main"><strong>当前提示词片段</strong><span>查看哪些片段会被加入最终 system prompt。</span></div><button id="refreshFinalSystemPromptPreviewBtn" class="ghost-button icon-text-btn settings-row__button" type="button"><span class="material-symbols-outlined">preview</span> 刷新</button><div id="promptSegmentPreview" class="settings-token-grid" aria-label="当前提示词片段总览"></div></div>
-                  <div class="settings-row settings-row--editor"><div class="settings-row__main"><strong>最终完整 system prompt</strong><span>当前选中学科实际发送给上游的完整 system prompt。</span></div><textarea id="finalSystemPromptPreview" class="settings-textarea--preview" rows="10" readonly aria-readonly="true" placeholder="这里会显示完整 system prompt。"></textarea><div id="finalSystemPromptPreviewMeta" class="settings-preview-meta"></div></div>
-                </div>
-              </section>
-            </section>
-
-            <section id="settingsModalSectionUpdates" class="settings-modal__section hidden" data-settings-section="updates">
-              <section class="settings-list-card settings-list-card--flat about-project-card" aria-labelledby="aboutProjectTitle">
-                <div class="about-project-hero">
-                  <div class="about-project-hero__brand" aria-label="UniStudy">
-                    <div class="about-project-hero__mark" aria-hidden="true">
+              <!-- 6. 关于 (DSH Clean About + Version/Update Row) -->
+              <section id="settingsModalSectionUpdates" class="settings-modal__section hidden" data-settings-section="updates">
+                <div class="dsh-about-card" aria-labelledby="aboutProjectTitle">
+                  <div class="dsh-about-brand">
+                    <div class="dsh-about-brand__mark" aria-hidden="true">
                       <img src="../assets/logo.png" alt="" />
                     </div>
-                    <img class="about-project-hero__wordmark" src="../assets/UniStudy.png" alt="UniStudy" />
-                  </div>
-                  <div class="about-project-hero__copy">
-                    <span class="about-project-kicker">UniStudy</span>
-                    <h3 id="aboutProjectTitle">个人 AI 学习空间</h3>
-                    <p>UniStudy 面向多学科学习场景，将资料导入、主题对话、笔记沉淀、复习训练和学习记录连接成一个连续流程，让 AI 真正参与学习过程。</p>
-                  </div>
-                </div>
-
-                <div class="about-project-grid" aria-label="项目概览">
-                  <div class="about-project-panel about-project-panel--wide">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">flag</span>
-                      <strong>项目用途</strong>
-                    </div>
-                    <p>用于日常学习、专题整理、考前复习和资料管理，也作为参加第五届上海市青少年人工智能与编程实践活动的作品，展示 AI 在真实学习场景中的辅助价值。</p>
-                  </div>
-                  <div class="about-project-panel">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">person</span>
-                      <strong>开发者</strong>
-                    </div>
-                    <p>杨晨晢独立开发。</p>
-                  </div>
-                  <div class="about-project-panel">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
-                      <strong>开发协作</strong>
-                    </div>
-                    <p>开发过程中借助 Codex 与 Claude Code 进行实现、调试和整理。</p>
-                  </div>
-                </div>
-
-                <div class="about-project-grid" aria-label="项目细节">
-                  <div class="about-project-panel">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
-                      <strong>核心能力</strong>
-                    </div>
-                    <p>资料书架、话题来源、聊天收藏、Notes、选择题、闪卡、学习日志和可渲染的 HTML 回答气泡。</p>
-                  </div>
-                  <div class="about-project-panel">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
-                      <strong>具体模型</strong>
-                    </div>
-                    <p>GPT-5.5、Claude Sonnet 4.6、gemini-3.1-pro、kimi k2.6。</p>
-                  </div>
-                  <div class="about-project-panel about-project-panel--wide">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">hub</span>
-                      <strong>作品定位</strong>
-                    </div>
-                    <p>不是单次问答工具，而是把看资料、提问题、记重点、做练习、再复习串起来的桌面端学习工作台。</p>
-                  </div>
-                </div>
-
-                <div class="about-project-grid" aria-label="参考与致谢">
-                  <div class="about-project-panel about-project-panel--wide about-project-reference-panel">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
-                      <strong>参考与致谢</strong>
-                    </div>
-                    <p>开发前期参考和调研了一些成熟的 AI 学习类产品与 AI 前端项目，并在此基础上结合学习场景重新设计与扩展。</p>
-                    <div class="about-project-reference-list" aria-label="参考列表">
-                      <div class="about-project-reference-item">
-                        <span class="material-symbols-outlined" aria-hidden="true">article</span>
-                        <div><strong>Google NotebookLM</strong><p>参考其围绕资料阅读、重点整理和主题学习展开的产品方向。</p></div>
+                    <div class="dsh-about-brand__copy">
+                      <div class="dsh-about-brand__title-row">
+                        <h3 id="aboutProjectTitle">UniStudy</h3>
+                        <span id="appUpdateCurrentVersion" class="dsh-pill-tag app-update-value">--</span>
                       </div>
-                      <div class="about-project-reference-item">
-                        <span class="material-symbols-outlined" aria-hidden="true">history_edu</span>
-                        <div><strong>OpenClaw</strong><p>参考其长期记忆思路，启发学习痕迹与持续记忆的设计。</p></div>
-                      </div>
-                      <div class="about-project-reference-item">
-                        <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-                        <div><strong>Cherry Studio</strong><p>参考其多模型配置与桌面端 AI 工具的组织方式。</p></div>
-                      </div>
-                      <div class="about-project-reference-item">
-                        <span class="material-symbols-outlined" aria-hidden="true">dashboard</span>
-                        <div><strong>Open WebUI</strong><p>参考其会话、模型和工具入口的前端信息组织。</p></div>
-                      </div>
-                      <div class="about-project-reference-item">
-                        <span class="material-symbols-outlined" aria-hidden="true">chat</span>
-                        <div><strong>Chatbox</strong><p>参考其轻量聊天客户端体验与对话管理方式。</p></div>
-                      </div>
-                      <div class="about-project-reference-item">
-                        <span class="material-symbols-outlined" aria-hidden="true">hub</span>
-                        <div><strong>RikkaHub</strong><p>参考其聚合式模型使用体验与移动端信息密度处理。</p></div>
-                      </div>
-                      <div class="about-project-reference-item about-project-reference-item--wide">
-                        <span class="material-symbols-outlined" aria-hidden="true">code_blocks</span>
-                        <div><strong>HTML Artifact 输出形态</strong><p>受到 AI 直接生成 HTML 界面片段这一思路启发，将回答扩展为可以嵌入聊天流的可视化学习界面。</p></div>
-                      </div>
+                      <p>基于 DeepSeek Harness 运行时构建的个人 AI 学习工作台，将学科资料、连续对话、互动实验、笔记与 FSRS 复习连成闭环。</p>
                     </div>
                   </div>
                 </div>
 
-                <div class="about-project-grid" aria-label="版本与更新">
-                  <div class="about-project-panel">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">tag</span>
-                      <strong>当前版本</strong>
+                <div class="dsh-settings-list">
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>软件更新</strong>
+                      <span id="appUpdateStatus">正在读取更新状态...</span>
+                      <span id="appUpdateActionHint" class="dsh-settings-subhint">NSIS 安装版会从配置的更新源获取新版。</span>
                     </div>
-                    <p>当前正在运行的 UniStudy 版本。</p>
-                    <span id="appUpdateCurrentVersion" class="app-update-value about-project-version-value">--</span>
-                  </div>
-                  <div class="about-project-panel">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">system_update_alt</span>
-                      <strong>更新状态</strong>
-                    </div>
-                    <p id="appUpdateStatus">正在读取更新状态...</p>
-                    <span id="appUpdateBadge" class="app-update-badge about-project-update-badge">检查中</span>
-                  </div>
-                  <div class="about-project-panel about-project-panel--wide app-update-action-row">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">download</span>
-                      <strong>更新操作</strong>
-                    </div>
-                    <p id="appUpdateActionHint">NSIS 安装版会从配置的更新源获取新版。</p>
-                    <div class="app-update-actions about-project-update-actions">
-                      <button id="appUpdateCheckBtn" class="ghost-button icon-text-btn settings-row__button" type="button">
-                        <span class="material-symbols-outlined">refresh</span> 检查
-                      </button>
-                      <button id="appUpdateDownloadBtn" class="accent-button icon-text-btn settings-row__button hidden" type="button">
-                        <span class="material-symbols-outlined">download</span> 下载
-                      </button>
-                      <button id="appUpdateInstallBtn" class="accent-button icon-text-btn settings-row__button hidden" type="button">
-                        <span class="material-symbols-outlined">restart_alt</span> 安装
-                      </button>
+                    <div class="dsh-update-controls">
+                      <span id="appUpdateBadge" class="dsh-pill-tag app-update-badge">检查中</span>
+                      <button id="appUpdateCheckBtn" class="dsh-btn dsh-btn--secondary" type="button">检查更新</button>
+                      <button id="appUpdateDownloadBtn" class="dsh-btn dsh-btn--primary hidden" type="button">下载</button>
+                      <button id="appUpdateInstallBtn" class="dsh-btn dsh-btn--primary hidden" type="button">安装重启</button>
                     </div>
                   </div>
-                  <div id="appUpdateProgressRow" class="about-project-panel about-project-panel--wide app-update-progress-row hidden">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>
+
+                  <div id="appUpdateProgressRow" class="dsh-settings-row dsh-settings-row--stacked hidden">
+                    <div class="dsh-settings-row__main">
                       <strong>下载进度</strong>
+                      <span id="appUpdateProgressText">0%</span>
                     </div>
-                    <p id="appUpdateProgressText">0%</p>
                     <div class="app-update-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                       <div id="appUpdateProgressBar" class="app-update-progress__bar"></div>
                     </div>
                   </div>
-                  <div id="appUpdateReleaseRow" class="about-project-panel about-project-panel--wide app-update-release-row hidden">
-                    <div class="about-project-panel__title">
-                      <span class="material-symbols-outlined" aria-hidden="true">new_releases</span>
-                      <strong>新版本</strong>
+
+                  <div id="appUpdateReleaseRow" class="dsh-settings-row dsh-settings-row--stacked hidden">
+                    <div class="dsh-settings-row__main">
+                      <strong>新版本说明</strong>
+                      <span id="appUpdateReleaseTitle">--</span>
                     </div>
-                    <p id="appUpdateReleaseTitle">--</p>
                     <div id="appUpdateReleaseNotes" class="app-update-release-notes"></div>
                   </div>
-                </div>
-              </section>
-            </section>
 
-            <section id="settingsModalSectionKnowledgeBase" class="settings-modal__section hidden" data-settings-section="knowledge-base">
-              <section class="settings-card settings-card--modal">
-                <h3><span class="material-symbols-outlined bento-icon">database</span> 来源管理</h3>
-                <p class="settings-caption">这里专注管理来源库本身。连接与检索模型已经复用全局连接中的配置。</p>
-                <div class="field-grid">
-                  <label style="grid-column: span 2;">
-                    <span>Source 名称</span>
-                    <input id="knowledgeBaseNameInput" type="text" placeholder="输入来源名称" />
-                  </label>
-                </div>
-                <div class="checkbox-row">
-                  <button id="createKnowledgeBaseBtn" class="ghost-button" type="button">创建</button>
-                  <button id="renameKnowledgeBaseBtn" class="ghost-button" type="button">重命名</button>
-                  <button id="deleteKnowledgeBaseBtn" class="ghost-button ghost-button--danger" type="button">删除</button>
-                  <button id="importKnowledgeBaseFilesBtn" class="ghost-button" type="button">导入文件</button>
-                </div>
-                <p id="knowledgeBaseSelectionSummary" class="settings-caption">每个话题会自动拥有自己的 Source；这里可统一查看和维护来源库。</p>
-                <div id="knowledgeBaseList" class="knowledge-base-list"></div>
-                <div id="knowledgeBaseDocuments" class="knowledge-base-documents"></div>
-                <div class="kb-debug-panel">
-                  <div class="kb-debug-panel__header">
-                    <div>
-                      <h4>Source 检索调试</h4>
-                      <p class="settings-caption">对当前选中的来源运行搜索或完整调试，查看命中和最终注入上下文。</p>
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>开发者与参赛用途</strong>
+                      <span>杨晨晢独立开发 · 第五届上海市青少年人工智能与编程实践活动作品。</span>
                     </div>
                   </div>
-                  <div class="field-grid">
-                    <label style="grid-column: span 2;">
-                      <span>Debug Query</span>
-                      <input id="knowledgeBaseDebugQueryInput" type="text" placeholder="输入一个问题，查看来源命中与最终注入内容" />
-                    </label>
-                  </div>
-                  <div class="checkbox-row">
-                    <button id="runKnowledgeBaseSearchBtn" class="ghost-button" type="button">搜索</button>
-                    <button id="runKnowledgeBaseDebugBtn" class="ghost-button" type="button">调试</button>
-                  </div>
-                  <div id="knowledgeBaseDebugResults" class="kb-debug-results">
-                    <div class="empty-list-state"><strong>还没有调试结果</strong><span>选择一个 Source 并输入 query 后，这里会显示搜索或调试信息。</span></div>
+
+                  <div class="dsh-settings-row">
+                    <div class="dsh-settings-row__main">
+                      <strong>核心引擎底座</strong>
+                      <span>DeepSeek Harness (Cordis 29 Plugins) · VCP TagMemo V9.1 · FSRS-4.5 · Three.js 互动实验台。</span>
+                    </div>
                   </div>
                 </div>
+
+                <details class="dsh-disclosure">
+                  <summary class="dsh-disclosure__summary">
+                    <span class="dsh-disclosure__title">技术参考与致谢</span>
+                    <span class="dsh-disclosure__hint">查看设计灵感来源与开源社区致谢</span>
+                  </summary>
+                  <div class="dsh-disclosure__body">
+                    <div class="dsh-about-refs">
+                      <div class="dsh-about-ref"><strong>DeepSeek Harness</strong><span>Cordis 插件微内核、JSONL 会话轨迹、Plan/Todo/Subagent 编排与桌面设计语言。</span></div>
+                      <div class="dsh-about-ref"><strong>VCPChat / TagMemo</strong><span>视觉通感 HTML 流式渲染、胶囊浮顶交互与多跳语义波长期记忆思路。</span></div>
+                      <div class="dsh-about-ref"><strong>Google NotebookLM</strong><span>以学科来源资料为核心的沉浸式阅读、追问与笔记沉淀流程。</span></div>
+                      <div class="dsh-about-ref"><strong>Cherry Studio &amp; OpenClaw</strong><span>多服务商模型管理模型与跨会话学习记忆持久化启发。</span></div>
+                    </div>
+                  </div>
+                </details>
               </section>
-            </section>
+
+              <!-- Hidden legacy compat container for sourceController knowledge base debug APIs -->
+              <section id="settingsModalSectionKnowledgeBase" class="settings-modal__section hidden" data-settings-section="knowledge-base" aria-hidden="true">
+                <input id="knowledgeBaseNameInput" type="text" />
+                <button id="createKnowledgeBaseBtn" type="button"></button>
+                <button id="renameKnowledgeBaseBtn" type="button"></button>
+                <button id="deleteKnowledgeBaseBtn" type="button"></button>
+                <button id="importKnowledgeBaseFilesBtn" type="button"></button>
+                <p id="knowledgeBaseSelectionSummary"></p>
+                <div id="knowledgeBaseList"></div>
+                <div id="knowledgeBaseDocuments"></div>
+                <input id="knowledgeBaseDebugQueryInput" type="text" />
+                <button id="runKnowledgeBaseSearchBtn" type="button"></button>
+                <button id="runKnowledgeBaseDebugBtn" type="button"></button>
+                <div id="knowledgeBaseDebugResults"></div>
+              </section>
             </div>
           </div>
         </div>
 
         <div id="settingsModalFooter" class="settings-modal__footer hidden">
-          <p id="settingsAutoSaveStatus" class="settings-caption hidden">修改后会自动保存。</p>
           <button id="saveGlobalSettingsBtn" class="accent-button hidden" type="button" aria-hidden="true" tabindex="-1">保存全局与来源设置</button>
         </div>
       </div>
@@ -1548,6 +2106,21 @@
   </div>
 
   <div id="floating-toast-notifications-container"></div>
+  <div id="dshInspectorModal" class="dsh-inspector-modal hidden" aria-hidden="true">
+    <div id="dshInspectorBackdrop" class="dsh-inspector-modal__backdrop"></div>
+    <section class="dsh-inspector-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="dshInspectorTitle">
+      <header class="dsh-inspector-modal__header">
+        <div>
+          <h2 id="dshInspectorTitle" class="ui-inline-heading"><span class="material-symbols-outlined ui-title-icon" aria-hidden="true">bolt</span><span>AI 学习引擎与插件中心</span></h2>
+          <p class="settings-caption">查看 DeepSeek Harness 底层运行状态与记忆/工具插件（日常学习开箱即用，无需手动配置）</p>
+        </div>
+        <button id="dshInspectorCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭监控台">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+      <div id="dshInspectorBody" class="dsh-inspector-modal__body"></div>
+    </section>
+  </div>
   <div id="modal-container"></div>
   <div id="topicActionMenu" class="topic-action-menu hidden"></div>
   <div id="noteActionMenu" class="topic-action-menu hidden"></div>

@@ -495,12 +495,19 @@
 }
 
 @media (max-width: 1180px) {
-  .titlebar {
+  .titlebar:not(.v3-topbar) {
     flex-wrap: nowrap;
     align-items: center;
     min-height: 56px;
     padding: 10px 12px 8px;
     gap: 10px;
+  }
+
+  .v3-topbar {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 10px;
+    gap: 8px;
   }
 
   .titlebar__tabs {
@@ -576,9 +583,12 @@
   .subject-overview-empty {
     grid-column: span 1;
   }
+}
 
-  .layout {
-    grid-template-columns: 1fr;
+@media (max-width: 920px) {
+  .layout,
+  body.v3-artifact-wide .layout {
+    grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: auto minmax(0, 1fr);
     padding: 0;
     gap: 0;
@@ -611,9 +621,9 @@
     letter-spacing: -0.01em;
   }
   .mobile-workspace-tab--active {
-    color: var(--ink);
-    border-bottom-color: var(--accent);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(240, 244, 252, 0.92));
+    color: var(--dsw-alias-label-primary, var(--ink));
+    border-bottom-color: var(--dsw-alias-state-business-primary, var(--accent));
+    background: var(--dsw-alias-interactive-bg-hover, rgba(77, 107, 254, 0.08));
   }
   .workspace-sidebar,
   .chat-stage,
@@ -708,27 +718,27 @@
   .mobile-workspace-pane--hidden {
     display: none !important;
   }
-  .settings-modal {
+  .settings-modal:not(.dsh-settings-modal) {
     width: 100%;
     min-width: 0;
     max-width: 100vw;
     padding: 10px 10px 12px;
   }
 
-  .settings-modal__dialog {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__dialog {
     width: 100%;
     min-width: 0;
     max-height: calc(100vh - 22px);
     border-radius: 0;
   }
 
-  .settings-modal__body {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__body {
     min-width: 0;
     grid-template-columns: 1fr;
     gap: 10px;
   }
 
-  .settings-modal__nav {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__nav {
     flex-direction: row;
     overflow: auto;
     padding: 10px;
@@ -736,38 +746,43 @@
     border-bottom: 0.5px solid var(--color-border);
   }
 
-  .settings-modal__panel-header--nav {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__panel-header--nav {
     display: none;
   }
 
-  .settings-modal__nav-list {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__nav-list {
     flex-direction: row;
     gap: 6px;
   }
 
-  .settings-modal__nav-group {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__nav-group {
     flex-direction: row;
     gap: 6px;
   }
 
-  .settings-modal__nav-divider {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__nav-divider {
     width: 1px;
     height: auto;
     margin: 6px 2px;
   }
 
-  .settings-modal__nav-button {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__nav-button {
     flex: 0 0 auto;
     min-width: 132px;
   }
 
-  .settings-modal__content {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__content {
     min-width: 0;
     padding: 12px 14px;
   }
 
-  .settings-modal__content-scroll {
+  .settings-modal:not(.dsh-settings-modal) .settings-modal__content-scroll {
     padding-top: 12px;
+  }
+
+  .dsh-settings-modal .settings-modal__dialog {
+    width: min(860px, calc(100vw - 32px));
+    height: min(720px, calc(100vh - 48px));
   }
 
   .model-service-workbench {
@@ -827,7 +842,7 @@
     padding: 16px;
   }
 
-  .workspace-sidebar {
+  .workspace-sidebar:not(.v3-subject-sidebar) {
     grid-template-rows: auto 0 auto;
   }
 
@@ -942,7 +957,7 @@
 }
 
 @media (max-width: 900px) {
-  .workspace-sidebar {
+  .workspace-sidebar:not(.v3-subject-sidebar) {
     grid-template-rows: auto 0 auto;
   }
 
@@ -1309,23 +1324,23 @@
   }
 }
 
-body .titlebar__tab {
-  border: 0.5px solid rgba(95, 99, 104, 0.18);
+body .v3-topbar .titlebar__tab {
+  border: 0;
   box-shadow: none;
 }
 
-body .titlebar__tab:hover,
-body .titlebar__tab:focus-visible {
-  border-color: rgba(95, 99, 104, 0.28);
+body .v3-topbar .titlebar__tab:hover,
+body .v3-topbar .titlebar__tab:focus-visible {
+  border: 0;
   box-shadow: none;
 }
 
-body .titlebar__context-card.titlebar__tab--active,
-body .titlebar__tab--active,
-body.workspace-view-overview .titlebar__home-btn,
-body.workspace-view-subject #workspaceOpenSubjectBtn,
-body.workspace-view-manual-notes #manualNotesLibraryBtn,
-body.workspace-view-source-shelf #sourceShelfBtn {
-  border-color: #ffffff;
+body .v3-topbar .titlebar__context-card.titlebar__tab--active,
+body .v3-topbar .titlebar__tab--active,
+body.workspace-view-overview .v3-topbar .titlebar__home-btn,
+body.workspace-view-subject .v3-topbar #workspaceOpenSubjectBtn,
+body.workspace-view-manual-notes .v3-topbar #manualNotesLibraryBtn,
+body.workspace-view-source-shelf .v3-topbar #sourceShelfBtn {
+  border: 0;
   box-shadow: none;
 }
