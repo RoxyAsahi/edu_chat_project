@@ -440,7 +440,7 @@ async function main() {
 
         // 2e. Round 6: NotebookLM "考前速查" Exam Briefing Cheat Sheet (glossary filter + trap check + Q&A reveal)
         await win.click('#openExamBriefingStudioBtn');
-        await win.waitForTimeout(400);
+        await win.waitForSelector('#v3ArtifactCanvasBody .dsh-brief-shell', { timeout: 150000 });
         await win.click('[data-brief-trap-id] >> nth=0');
         await win.waitForTimeout(200);
         await win.click('[data-brief-qa-toggle] >> nth=0');
@@ -703,7 +703,7 @@ async function main() {
         await win.click('#v3VaultTabStudioBtn');
         await win.waitForTimeout(250);
         await win.click('#openMindMapStudioBtn');
-        await win.waitForTimeout(450);
+        await win.waitForSelector('#v3ArtifactCanvasBody .dsh-mindmap-shell', { timeout: 150000 });
         const mindMapBefore = await win.evaluate(() => ({
             shellVisible: Boolean(document.querySelector('.dsh-mindmap-shell')),
             svgVisible: Boolean(document.querySelector('.dsh-mm-svg')),

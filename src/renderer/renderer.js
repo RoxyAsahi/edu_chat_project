@@ -33,6 +33,12 @@ import { createStudyCompanionArtifact } from '../modules/renderer/app/artifacts/
 import { createMindMapArtifact } from '../modules/renderer/app/artifacts/mindMapView.js';
 import { createAudioOverviewArtifact } from '../modules/renderer/app/artifacts/audioOverviewView.js';
 import { createExamBriefingArtifact } from '../modules/renderer/app/artifacts/examBriefingView.js';
+import { unwrapIpc as unwrapDshIpc } from '../modules/renderer/app/dshLearning/dshLearningConstants.js';
+import {
+    STUDY_ARTIFACT_KIND,
+    collectLearnerSignals,
+    generateStudyArtifact as runStudyArtifactGeneration,
+} from '../modules/renderer/app/artifacts/artifactGeneration.js';
 import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
 import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
 import {
@@ -2079,24 +2085,87 @@ function bindShellEvents() {
         artifactCanvasController?.openArtifact?.(artifact, { wide: true });
     }
 
-    function openMindMapCanvas() {
+    const studyArtifactCache = new Map();
+    const studyArtifactInFlight = new Set();
+
+    function readStudyArtifactContext() {
         const session = getSessionSlice();
-        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
-        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
-        const artifact = createMindMapArtifact({
-            subjectName,
-            topicTitle,
+        return {
+            session,
+            agentId: session.currentSelectedItem?.id || '',
+            topicId: session.currentTopicId || '',
+            subjectName: String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim(),
+            topicTitle: String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim(),
             chatHistory: session.currentChatHistory || [],
             topicNotes: store.getState().notes?.topicNotes || [],
             sourceDocs: store.getState().source?.topicKnowledgeBaseDocuments || [],
-            onOpenSourceDoc: (docId) => {
-                if (docId) {
-                    void readerController?.openReaderDocument?.(docId);
-                }
-            },
+        };
+    }
+
+    // Generates the artifact content from the student's records. Returns
+    // { generated, exampleReason }; generated is null when the example
+    // template should be shown instead.
+    async function generateStudyArtifactContent(kind, ctx) {
+        if (typeof chatAPI?.generateStudyArtifact !== 'function') {
+            return { generated: null, exampleReason: '' };
+        }
+        const cacheKey = `${kind}|${ctx.agentId}|${ctx.topicId}`;
+        const fingerprint = `${ctx.chatHistory.length}|${ctx.topicNotes.length}`;
+        const cached = studyArtifactCache.get(cacheKey);
+        if (cached && cached.fingerprint === fingerprint) {
+            return { generated: cached.data, exampleReason: '' };
+        }
+        let signals = null;
+        try {
+            const dashboard = typeof chatAPI?.dshGetFsrsDashboard === 'function'
+                ? unwrapDshIpc(await chatAPI.dshGetFsrsDashboard({ subject: ctx.subjectName })) || {}
+                : {};
+            signals = collectLearnerSignals(dashboard);
+        } catch (_error) {
+            signals = null;
+        }
+        const hasChat = ctx.chatHistory.some((m) => m?.role === 'user');
+        if ((!signals || signals.isEmpty) && !hasChat && ctx.topicNotes.length === 0) {
+            return { generated: null, exampleReason: '还没有这个话题的学习记录。先聊几句或做几道题，再打开就会按你的情况来写。' };
+        }
+        ui?.showToastNotification?.('正在根据你的学习记录生成…', 'info');
+        const { data, error } = await runStudyArtifactGeneration(kind, { ...ctx, signals }, {
+            generate: (payload) => chatAPI.generateStudyArtifact(payload),
+            agentId: ctx.agentId,
+            topicId: ctx.topicId,
         });
-        artifactCanvasController?.registerCustomArtifact?.(artifact);
-        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+        if (!data) {
+            return { generated: null, exampleReason: `这次没能生成（${error}），先给你看通用示例。` };
+        }
+        studyArtifactCache.set(cacheKey, { fingerprint, data });
+        return { generated: data, exampleReason: '' };
+    }
+
+    async function openMindMapCanvas() {
+        if (studyArtifactInFlight.has(STUDY_ARTIFACT_KIND.MIND_MAP)) return;
+        studyArtifactInFlight.add(STUDY_ARTIFACT_KIND.MIND_MAP);
+        try {
+            const ctx = readStudyArtifactContext();
+            const { generated, exampleReason } = await generateStudyArtifactContent(STUDY_ARTIFACT_KIND.MIND_MAP, ctx);
+            const artifact = createMindMapArtifact({
+                subjectName: ctx.subjectName,
+                topicTitle: ctx.topicTitle,
+                chatHistory: ctx.chatHistory,
+                topicNotes: ctx.topicNotes,
+                sourceDocs: ctx.sourceDocs,
+                generated,
+                exampleReason,
+                onOpenSourceDoc: (docId) => {
+                    if (docId) {
+                        void readerController?.openReaderDocument?.(docId);
+                    }
+                },
+            });
+            artifactCanvasController?.registerCustomArtifact?.(artifact);
+            artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+        } finally {
+            studyArtifactInFlight.delete(STUDY_ARTIFACT_KIND.MIND_MAP);
+        }
     }
 
     function openAudioOverviewCanvas() {
@@ -2115,20 +2184,27 @@ function bindShellEvents() {
         artifactCanvasController?.openArtifact?.(artifact, { wide: true });
     }
 
-    function openExamBriefingCanvas() {
-        const session = getSessionSlice();
-        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
-        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
-        const artifact = createExamBriefingArtifact({
-            subjectName,
-            topicTitle,
-            chatHistory: session.currentChatHistory || [],
-            topicNotes: store.getState().notes?.topicNotes || [],
-            sourceDocs: store.getState().source?.topicKnowledgeBaseDocuments || [],
-            getMarkedInstance: () => markedInstance,
-        });
-        artifactCanvasController?.registerCustomArtifact?.(artifact);
-        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    async function openExamBriefingCanvas() {
+        if (studyArtifactInFlight.has(STUDY_ARTIFACT_KIND.EXAM_BRIEFING)) return;
+        studyArtifactInFlight.add(STUDY_ARTIFACT_KIND.EXAM_BRIEFING);
+        try {
+            const ctx = readStudyArtifactContext();
+            const { generated, exampleReason } = await generateStudyArtifactContent(STUDY_ARTIFACT_KIND.EXAM_BRIEFING, ctx);
+            const artifact = createExamBriefingArtifact({
+                subjectName: ctx.subjectName,
+                topicTitle: ctx.topicTitle,
+                chatHistory: ctx.chatHistory,
+                topicNotes: ctx.topicNotes,
+                sourceDocs: ctx.sourceDocs,
+                generated,
+                exampleReason,
+                getMarkedInstance: () => markedInstance,
+            });
+            artifactCanvasController?.registerCustomArtifact?.(artifact);
+            artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+        } finally {
+            studyArtifactInFlight.delete(STUDY_ARTIFACT_KIND.EXAM_BRIEFING);
+        }
     }
 
     function openFeynmanCoachCanvas() {
@@ -2152,10 +2228,10 @@ function bindShellEvents() {
         openStudyCompanion(event.detail?.presetId || '');
     });
     document.getElementById('openMindMapStudioBtn')?.addEventListener('click', () => {
-        openMindMapCanvas();
+        void openMindMapCanvas();
     });
     document.addEventListener('unistudy:open-mindmap', () => {
-        openMindMapCanvas();
+        void openMindMapCanvas();
     });
     document.getElementById('openAudioOverviewStudioBtn')?.addEventListener('click', () => {
         openAudioOverviewCanvas();
@@ -2164,10 +2240,10 @@ function bindShellEvents() {
         openAudioOverviewCanvas();
     });
     document.getElementById('openExamBriefingStudioBtn')?.addEventListener('click', () => {
-        openExamBriefingCanvas();
+        void openExamBriefingCanvas();
     });
     document.addEventListener('unistudy:open-exam-briefing', () => {
-        openExamBriefingCanvas();
+        void openExamBriefingCanvas();
     });
     document.addEventListener('unistudy:open-feynman', () => {
         openFeynmanCoachCanvas();

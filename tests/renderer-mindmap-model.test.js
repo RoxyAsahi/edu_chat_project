@@ -31,6 +31,35 @@ test('buildMindMapTree extracts sources, notes, chat headings and domain enrichm
     assert.ok(tree.children.some((b) => b.id === 'br-sources' && b.children[0].sourceDocId === 'doc-1'));
     assert.ok(tree.children.some((b) => b.id === 'br-notes'));
     assert.ok(tree.children.some((b) => b.id === 'br-chat-core'));
+    assert.equal(tree.isExample, false);
+});
+
+test('buildMindMapTree puts generated knowledge branches first and keeps sources', () => {
+    const tree = buildMindMapTree({
+        subjectName: '数学',
+        topicTitle: '圆锥',
+        sourceDocs: [{ id: 'doc-1', name: '圆锥.pdf', status: 'done' }],
+        topicNotes: [{ id: 'n1', title: '笔记', content: 'x' }],
+        generated: {
+            title: '圆锥的体积',
+            branches: [
+                { id: 'br-ai-1', label: '公式', summary: 's', tone: 'indigo', children: [{ id: 'a', label: 'V=1/3Sh' }] },
+                { id: 'br-ai-2', label: '易错', summary: 's', tone: 'rose', children: [{ id: 'b', label: '漏乘 1/3' }] },
+            ],
+        },
+    });
+    assert.equal(tree.label, '圆锥的体积');
+    assert.deepEqual(tree.children.map((b) => b.id), ['br-ai-1', 'br-ai-2', 'br-sources']);
+    assert.equal(tree.isExample, false);
+});
+
+test('buildMindMapTree marks the generic fallback as an example, with no subject templates', () => {
+    for (const topicTitle of ['Past Simple', 'Poisson 泊松分布']) {
+        const tree = buildMindMapTree({ subjectName: '英语', topicTitle });
+        assert.equal(tree.isExample, true);
+        assert.equal(tree.label, topicTitle);
+        assert.ok(tree.children.every((b) => b.id.startsWith('br-gen-')));
+    }
 });
 
 test('computeMindMapLayout computes non-overlapping coordinates and honors collapsed branches', () => {

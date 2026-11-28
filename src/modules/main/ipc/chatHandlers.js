@@ -1075,6 +1075,90 @@ async function generateTopicTitleResult({
     };
 }
 
+const STUDY_ARTIFACT_PROMPT_CHAR_LIMIT = 16000;
+const STUDY_ARTIFACT_KINDS = new Set(['examBriefing', 'mindMap', 'audioOverview', 'feynman', 'studyCompanion']);
+
+/**
+ * One-shot, non-streaming request for a study artifact (exam brief, mind map,
+ * ...). The renderer builds the prompt from the student's own records and
+ * parses the JSON; this only runs the request on the configured model and
+ * returns the raw text. Failure is a normal result so the caller can fall
+ * back to its labelled example template.
+ */
+async function generateStudyArtifactResult({
+    settingsManager,
+    agentConfigManager,
+    requestPayload = {},
+    settings: providedSettings = null,
+} = {}) {
+    const kind = String(requestPayload.kind || '').trim();
+    if (!STUDY_ARTIFACT_KINDS.has(kind)) {
+        return { success: false, error: '不支持的学习产出物类型。' };
+    }
+    const prompt = typeof requestPayload.prompt === 'string'
+        ? requestPayload.prompt.trim().slice(0, STUDY_ARTIFACT_PROMPT_CHAR_LIMIT)
+        : '';
+    if (!prompt) {
+        return { success: false, error: '缺少生成内容。' };
+    }
+
+    const settings = providedSettings || (settingsManager && typeof settingsManager.readSettings === 'function'
+        ? await settingsManager.readSettings()
+        : {});
+    const configuredEndpoint = typeof settings?.chatEndpoint === 'string' ? settings.chatEndpoint.trim() : '';
+    const configuredApiKey = typeof settings?.chatApiKey === 'string' ? settings.chatApiKey.trim() : '';
+    const model = await resolveTaskModel({
+        agentId: requestPayload.agentId,
+        requestedModel: requestPayload.model,
+        settings,
+        agentConfigManager,
+        logLabel: 'generate-study-artifact',
+        preferredSettingsKeys: [],
+    });
+    const executionConfig = resolveExecutionConfig(settings, {
+        purpose: 'chat',
+        requestedModel: model,
+        fallbackEndpoint: configuredEndpoint,
+        fallbackApiKey: configuredApiKey,
+        fallbackModel: model,
+    });
+    const endpoint = executionConfig?.endpoint || configuredEndpoint;
+    const apiKey = executionConfig?.apiKey || configuredApiKey;
+    if (!endpoint) {
+        return { success: false, error: '模型服务配置不完整。', model };
+    }
+
+    const response = await chatClient.send({
+        requestId: `study_artifact_${kind}_${Date.now()}`,
+        endpoint,
+        apiKey,
+        extraHeaders: executionConfig?.extraHeaders || {},
+        messages: [{ role: 'user', content: prompt }],
+        modelConfig: buildUtilityTaskModelConfig(model, {
+            model,
+            stream: false,
+            temperature: 0.3,
+            max_tokens: 2400,
+        }),
+        context: {
+            source: 'study-artifact-generation',
+            kind,
+            agentId: requestPayload.agentId || '',
+            topicId: requestPayload.topicId || '',
+        },
+        timeoutMs: 120000,
+        fallbackExecution: resolveChatFallbackExecution(settings),
+    });
+    if (response?.error) {
+        return { success: false, error: String(response.error?.message || response.error), model };
+    }
+    const content = String(extractResponseContent(response?.response || {}) || '').trim();
+    if (!content) {
+        return { success: false, error: '模型没有返回内容。', model };
+    }
+    return { success: true, content, model };
+}
+
 async function persistTopicTitleWithGuard({
     agentConfigManager,
     agentId = '',
@@ -2203,6 +2287,22 @@ function initialize(mainWindow, context) {
         }
     });
 
+    ipcMain.handle('generate-study-artifact', async (_event, payload) => {
+        try {
+            const requestPayload = payload && typeof payload === 'object' && !Array.isArray(payload)
+                ? payload
+                : {};
+            return await generateStudyArtifactResult({
+                settingsManager,
+                agentConfigManager,
+                requestPayload,
+            });
+        } catch (error) {
+            console.error('[Main - generate-study-artifact] Failed:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
     ipcMain.handle('generate-topic-title', async (_event, payload) => {
         try {
             const requestPayload = payload && typeof payload === 'object' && !Array.isArray(payload)
@@ -2484,6 +2584,7 @@ module.exports = {
         parseFollowUpsResponse,
         parseTopicTitleResponse,
         generateTopicTitleResult,
+        generateStudyArtifactResult,
         isSuccessfulTopicTitleCompletion,
         persistTopicTitleWithGuard,
         resolveTopicTitleBackgroundTask,

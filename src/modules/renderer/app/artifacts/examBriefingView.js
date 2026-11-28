@@ -66,6 +66,8 @@ export function createExamBriefingArtifact({
     chatHistory = [],
     topicNotes = [],
     sourceDocs = [],
+    generated = null,
+    exampleReason = '',
     getMarkedInstance = () => null,
     windowObj = window,
 } = {}) {
@@ -75,6 +77,7 @@ export function createExamBriefingArtifact({
         chatHistory,
         topicNotes,
         sourceDocs,
+        generated,
     });
     const markdownExport = examBriefingToMarkdown(data);
     const storageKey = `unistudy.briefing.state.${data.title}`;
@@ -121,11 +124,12 @@ export function createExamBriefingArtifact({
             <div class="dsh-brief-shell">
                 <header class="dsh-brief-hero">
                     <div class="dsh-brief-hero__top">
-                        <span class="dsh-brief-badge">考前速查报告</span>
+                        <span class="dsh-brief-badge">考前速查报告</span>${data.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '这是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}
                         <span class="dsh-brief-progress" data-brief-progress="true">避坑掌握 ${checkedCount}/${totalTraps} · 简答自测 ${uiState.revealedQa.size}/${allQas.length}</span>
                     </div>
                     <h3 class="dsh-brief-hero__title">${escapeHtml(data.title)}</h3>
                     <p class="dsh-brief-hero__sub">${escapeHtml(data.subtitle)}</p>
+                    ${data.isExample ? `<p class="dsh-artifact-example-hint">${escapeHtml(exampleReason || '这是通用示例。多做几道题、复习几张卡后再打开，内容会按你的错题来写。')}</p>` : ''}
                     <div class="dsh-brief-meter" aria-label="避坑清单掌握进度 ${masteryPct}%">
                         <div class="dsh-brief-meter__fill" data-brief-meter-fill="true" style="width:${masteryPct}%"></div>
                     </div>

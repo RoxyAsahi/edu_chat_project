@@ -87,6 +87,7 @@ const SESSION_KEYS = [
     'sendChatRequest',
     'generateFollowUps',
     'generateTopicTitle',
+    'generateStudyArtifact',
     'onChatStreamEvent',
     'interruptChatRequest',
     'exportTopicAsMarkdown',

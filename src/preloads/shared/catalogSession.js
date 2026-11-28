@@ -36,6 +36,7 @@ function createSessionCatalog(ops) {
         sendChatRequest: query((request) => ops.invoke('send-chat-request', request)),
         generateFollowUps: query((payload) => ops.invoke('generate-follow-ups', payload)),
         generateTopicTitle: query((payload) => ops.invoke('generate-topic-title', payload)),
+        generateStudyArtifact: query((payload) => ops.invoke('generate-study-artifact', payload)),
         onChatStreamEvent: subscription(ops.subscribe('chat-stream-event', (_event, eventData) => eventData)),
         interruptChatRequest: query((request) => ops.invoke('interrupt-chat-request', request)),
         exportTopicAsMarkdown: query((exportData) => ops.invoke('export-topic-as-markdown', exportData)),

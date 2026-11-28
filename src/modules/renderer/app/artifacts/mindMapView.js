@@ -58,6 +58,8 @@ export function createMindMapArtifact({
     chatHistory = [],
     topicNotes = [],
     sourceDocs = [],
+    generated = null,
+    exampleReason = '',
     onOpenSourceDoc = null,
     windowObj = window,
 } = {}) {
@@ -67,6 +69,7 @@ export function createMindMapArtifact({
         chatHistory,
         topicNotes,
         sourceDocs,
+        generated,
     });
     const markdownOutline = mindMapTreeToMarkdown(tree);
 
@@ -182,7 +185,7 @@ export function createMindMapArtifact({
             <div class="dsh-mindmap-shell">
                 <div class="dsh-mm-toolbar">
                     <div class="dsh-mm-toolbar__info">
-                        <span class="dsh-mm-badge">交互式思维导图</span>
+                        <span class="dsh-mm-badge">交互式思维导图</span>${tree.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '部分分支是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}
                         <span class="dsh-mm-stats">${layout.visibleNodeCount} / ${layout.totalNodeCount} 节点</span>
                     </div>
                     <div class="dsh-mm-toolbar__controls">
