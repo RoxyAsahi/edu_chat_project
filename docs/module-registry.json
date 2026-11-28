@@ -247,13 +247,15 @@
         "src/modules/main/utils/dataRootResolver.js",
         "src/modules/main/utils/settingsSchema.js",
         "src/modules/main/utils/modelService.js",
-        "src/modules/main/utils/agentConfigManager.js"
+        "src/modules/main/utils/agentConfigManager.js",
+        "src/modules/main/utils/speechTranscription.js"
       ],
       "tests": [
         "tests/data-root-resolver.test.js",
         "tests/settings-manager.test.js",
         "tests/model-service.test.js",
-        "tests/prompt-variable-resolver.test.js"
+        "tests/prompt-variable-resolver.test.js",
+        "tests/speech-transcription.test.js"
       ]
     },
     {
@@ -357,7 +359,8 @@
       "tests": [
         "tests/renderer-artifact-canvas-model.test.js",
         "tests/renderer-mindmap-model.test.js",
-        "tests/renderer-recall-export.test.js"
+        "tests/renderer-recall-export.test.js",
+        "tests/renderer-voice-dictation.test.js"
       ]
     },
     {

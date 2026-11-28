@@ -12954,6 +12954,26 @@ button.dsh-feynman-pillar:hover {
   min-height: 72px;
 }
 
+.dsh-feynman-dictate.is-recording {
+  color: var(--dsw-alias-state-error-primary);
+  border-color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-interactive-bg-hover-danger);
+}
+
+.dsh-feynman-dictate__status {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.dsh-feynman-dictate__status.is-success {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.dsh-feynman-dictate__status.is-danger {
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .dsh-feynman-actions {
   display: flex;
   align-items: center;

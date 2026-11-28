@@ -18,7 +18,7 @@
 | `src/modules/main/ipc/notesHandlers.js` | 8 | 话题/学科笔记 CRUD、从消息/划词创建笔记、全文检索与临时附件导出 | `initialize`, `searchNotesIndex`, `exportNoteToTempAttachment` |
 | `src/modules/main/ipc/settingsHandlers.js` | 6 | 全局设置读写、气泡主题与最终 System Prompt 预览、头像主题色保存 | `initialize` |
 | `src/modules/main/ipc/emoticonHandlers.js` | 6 | 表情库列表、增删导入与重新生成 | `initialize`, `setupEmoticonHandlers`, `getEmoticonLibrary` |
-| `src/modules/main/ipc/modelServiceHandlers.js` | 3 | 上游模型列表拉取、单 Provider 检测与批量健康检查 | `initialize`, `fetchProviderModels`, `checkProvider`, `runBatchHealthCheck` |
+| `src/modules/main/ipc/modelServiceHandlers.js` | 4 | 上游模型列表拉取、单 Provider 检测、批量健康检查，以及语音口述转写（`model-service:transcribe-audio`，逻辑在 `utils/speechTranscription.js`） | `initialize`, `fetchProviderModels`, `checkProvider`, `runBatchHealthCheck` |
 | `src/modules/main/ipc/themeHandlers.js` | 3(含别名) | 浅色/深色/跟随系统主题切换、持久化与多窗口广播 | `initialize`, `broadcastThemeUpdate` |
 | `src/modules/main/ipc/promptHandlers.js` | 1 | 获取指定 Agent 当前生效的系统提示词 | `initialize` |
 

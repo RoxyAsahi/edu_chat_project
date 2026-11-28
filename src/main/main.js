@@ -670,7 +670,7 @@ async function registerDomainIpc() {
         settingsManager,
         agentConfigManager,
     });
-    modelServiceHandlers.initialize();
+    modelServiceHandlers.initialize({ settingsManager });
 
     fileDialogHandlers.initialize(getMainWindow, {
         getMainWindow,

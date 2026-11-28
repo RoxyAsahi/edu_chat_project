@@ -4,6 +4,7 @@ const SHELL_KEYS = [
     'fetchModelServiceModels',
     'checkModelServiceProvider',
     'checkModelServiceHealth',
+    'transcribeAudio',
     'previewAgentBubbleThemePrompt',
     'previewFinalSystemPrompt',
     'saveAvatarColor',

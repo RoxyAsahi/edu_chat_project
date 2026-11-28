@@ -10,8 +10,10 @@ const {
     normalizeProviderConfig,
 } = require('../utils/modelService');
 const { buildRequestHeaders } = require('../chatClient');
+const { transcribeAudio } = require('../utils/speechTranscription');
 
 let initialized = false;
+let handlerContext = {};
 
 function normalizeTimeout(timeoutMs, fallback = 15000) {
     const numeric = Number(timeoutMs);
@@ -294,7 +296,21 @@ async function runBatchHealthCheck(provider, options = {}) {
     };
 }
 
-function initialize() {
+async function transcribeAudioWithSettings(payload = {}) {
+    const settingsManager = handlerContext.settingsManager;
+    let settings = {};
+    try {
+        settings = settingsManager && typeof settingsManager.readSettings === 'function'
+            ? (await settingsManager.readSettings()) || {}
+            : {};
+    } catch (_error) {
+        settings = {};
+    }
+    return transcribeAudio(payload, { settings });
+}
+
+function initialize(context = {}) {
+    handlerContext = context && typeof context === 'object' ? context : {};
     if (initialized) {
         return;
     }
@@ -314,6 +330,8 @@ function initialize() {
         return runBatchHealthCheck(provider, payload || {});
     });
 
+    ipcMain.handle('model-service:transcribe-audio', async (_event, payload) => transcribeAudioWithSettings(payload || {}));
+
     initialized = true;
 }
 
@@ -323,6 +341,7 @@ module.exports = {
         fetchProviderModels,
         pickHealthModel,
         runBatchHealthCheck,
+        transcribeAudioWithSettings,
     },
     initialize,
 };

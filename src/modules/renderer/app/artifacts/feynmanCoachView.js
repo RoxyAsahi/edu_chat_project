@@ -16,6 +16,7 @@ import {
     scoreClassmateCorrection,
     scoreFeynmanExplanation,
 } from './feynmanCoachModel.js';
+import { appendDictatedText, createVoiceDictation, isDictationSupported } from './voiceDictation.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -70,6 +71,8 @@ export function createFeynmanCoachArtifact({
         showHints: true,
     };
 
+    let dictation = null;
+
     const artifact = {
         id: `custom:feynman:${session.id}`,
         kind: 'feynman',
@@ -79,6 +82,9 @@ export function createFeynmanCoachArtifact({
             return feynmanSessionToMarkdown(session, state.draft);
         },
         render(bodyEl, helpers = {}) {
+            dictation?.dispose();
+            dictation = null;
+            const dictationSupported = isDictationSupported(windowObj);
             bodyEl.innerHTML = `
                 <div class="dsh-feynman-shell">
                     <header class="dsh-feynman-hero">
@@ -120,7 +126,9 @@ export function createFeynmanCoachArtifact({
                             <button type="button" class="dsh-btn dsh-btn--primary" data-feynman-submit="true" disabled>提交让 Unico 深度点评 →</button>
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-fsrs="true" disabled>薄弱点存为 FSRS 闪卡 (0)</button>
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-clear="true" disabled>清空重写</button>
+                            ${dictationSupported ? '<button type="button" class="dsh-btn dsh-btn--secondary dsh-feynman-dictate" data-feynman-dictate="true" aria-pressed="false">语音口述</button>' : ''}
                         </div>
+                        ${dictationSupported ? '<p class="dsh-feynman-dictate__status" data-feynman-dictate-status="true" aria-live="polite" hidden></p>' : ''}
                     </section>
 
                     <section class="dsh-feynman-classmate" data-feynman-classmate="true">
@@ -227,6 +235,43 @@ export function createFeynmanCoachArtifact({
                     submitCritique();
                 }
             });
+
+            const dictateBtn = bodyEl.querySelector('[data-feynman-dictate]');
+            const dictateStatusEl = bodyEl.querySelector('[data-feynman-dictate-status]');
+            function showDictateStatus(message, tone = '') {
+                if (!dictateStatusEl) return;
+                dictateStatusEl.textContent = message || '';
+                dictateStatusEl.hidden = !message;
+                dictateStatusEl.className = `dsh-feynman-dictate__status${tone ? ` is-${tone}` : ''}`;
+            }
+            if (dictateBtn) {
+                dictation = createVoiceDictation({
+                    windowObj,
+                    language: 'zh',
+                    getPromptHint: () => session.pillars.map((p) => p.label).join('、'),
+                    onText: (spoken) => {
+                        state.draft = appendDictatedText(state.draft, spoken);
+                        if (textarea) {
+                            textarea.value = state.draft;
+                        }
+                        writeDraft(storageKey, state.draft, storage);
+                        updateMeterDom();
+                        showDictateStatus('已把口述内容追加到草稿，可以再改一改。', 'success');
+                    },
+                    onError: (message) => showDictateStatus(message, 'danger'),
+                    onState: (next) => {
+                        dictateBtn.classList.toggle('is-recording', next === 'recording');
+                        dictateBtn.setAttribute('aria-pressed', next === 'recording' ? 'true' : 'false');
+                        dictateBtn.disabled = next === 'transcribing';
+                        dictateBtn.textContent = next === 'recording' ? '停止并转写' : next === 'transcribing' ? '正在转写…' : '语音口述';
+                        if (next === 'recording') showDictateStatus('正在录音，讲完点「停止并转写」（最长 2 分钟）。');
+                        if (next === 'transcribing') showDictateStatus('正在把语音转成文字…');
+                    },
+                });
+                dictateBtn.addEventListener('click', () => {
+                    dictation?.toggle();
+                });
+            }
 
             hintsBtn?.addEventListener('click', () => {
                 state.showHints = !state.showHints;
