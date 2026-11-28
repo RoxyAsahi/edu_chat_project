@@ -209,7 +209,8 @@ test('MemoryThinkingTray anchors into latest user message preserving KV-Cache, s
 
 test('LearnerProfileStore enforces lock protection, TopicMemoReader reads 4 stages, and StudyDreamConsolidator enforces pending_review firewall', async (t) => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'unistudy-cog-v2-'));
-    t.after(() => fs.remove(tempRoot));
+    // Windows can briefly hold files open after the last async write; retry instead of failing the test.
+    t.after(() => require('fs').promises.rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
     // Seed topic history for TopicMemoReader
     const topicHistDir = path.join(tempRoot, 'UserData', 'agent_math', 'topics', 'topic_cone');
