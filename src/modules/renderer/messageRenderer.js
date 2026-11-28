@@ -14,6 +14,7 @@ import * as streamManager from './streamManager.js';
 import * as emoticonUrlFixer from './emoticonUrlFixer.js';
 import { createContentPipeline, PIPELINE_MODES } from './contentPipeline.js';
 import { replaceMarkdownCodeDomains } from './markdownCodeDomainScanner.js';
+import { transformInlineQuestFences } from './inlineQuestCards.js';
 import { sanitizeHtml } from './safeHtml.js';
 import { positionFloatingElement } from './app/dom/positionFloatingElement.js';
 import {
@@ -331,13 +332,15 @@ async function renderMermaidDiagrams(container) {
             try {
                 // The placeholder div itself will become the mermaid container
                 let decodedCode = decodeURIComponent(code);
-                // Normalize smart-dash variants that frequently break Mermaid syntax.                decodedCode = decodedCode.replace(/[\u2013\u2014\u2015]/g, '--');
+                // Normalize smart-dash variants that frequently break Mermaid syntax.
+                decodedCode = decodedCode.replace(/[\u2013\u2014\u2015]/g, '--');
 
                 placeholder.textContent = decodedCode;
                 placeholder.classList.remove('mermaid-placeholder');
                 placeholder.classList.add('mermaid');
             } catch (e) {
-                console.error('Failed to decode mermaid code', e);                placeholder.textContent = '[Mermaid ??????]';
+                console.error('Failed to decode mermaid code', e);
+                placeholder.textContent = '[Mermaid ??????]';
             }
         }
     });
@@ -370,7 +373,8 @@ async function renderMermaidDiagrams(container) {
                 await mermaidApi.run({ nodes: [el] });
             } catch (error) {
                 console.error("Error rendering Mermaid diagram:", error);
-                const originalCode = el.textContent;                el.innerHTML = `<div class="mermaid-error">Mermaid ????: ${error.message}</div><pre>${escapeHtml(originalCode)}</pre>`;
+                const originalCode = el.textContent;
+                el.innerHTML = `<div class="mermaid-error">Mermaid ????: ${error.message}</div><pre>${escapeHtml(originalCode)}</pre>`;
             }
         }
     }
@@ -2342,7 +2346,7 @@ function initializeMessageRenderer(refs) {
                 return `<div class="mermaid-placeholder" data-mermaid-code="${encodedCode}"></div>`;
             });
 
-            return transformed;
+            return transformInlineQuestFences(transformed);
         },
         getToolResultRegex: () => TOOL_RESULT_REGEX,
         getToolRequestRegex: () => TOOL_REGEX,

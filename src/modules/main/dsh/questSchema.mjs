@@ -17,6 +17,18 @@ export const CARD_TYPES = Object.freeze({
 
 export const SUPPORTED_CARD_TYPES = Object.freeze(Object.values(CARD_TYPES));
 
+// Chat replies may embed one micro-card in a ```quest-card fence; the renderer
+// (src/modules/renderer/inlineQuestCards.js) mounts it inline and never auto-sends.
+export const INLINE_QUEST_CARD_TYPES = Object.freeze([CARD_TYPES.CHOICE_SCAFFOLD, CARD_TYPES.ACTIVE_RECALL]);
+
+export const INLINE_QUEST_CARD_PROTOCOL = [
+    '4. 想当场检验学生是否掌握时，可在回复里嵌入一张内联题卡（每次回复最多一张，JSON 必须合法）：',
+    '```quest-card',
+    '{"type":"choice_scaffold","title":"…","prompt":"…","options":[{"id":"a","label":"A","text":"…","feedback":"…"},{"id":"b","label":"B","text":"…","feedback":"…"}],"correctOptionId":"b","explanation":"…","socraticHints":["…","…"]}',
+    '```',
+    '   或主动回忆卡 {"type":"active_recall","title":"…","prompt":"先在脑中作答再翻面","front":"问题","back":"答案"}。学生的选择会填入输入框由其确认后发送，回忆评分会进入 FSRS 复习队列。',
+].join('\n');
+
 function cleanText(value, fallback = '') {
     const s = typeof value === 'string' ? value.trim() : '';
     return s || fallback;

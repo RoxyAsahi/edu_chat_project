@@ -127,6 +127,7 @@ const SESSION_KEYS = [
     'dshRequestSocraticHint',
     'dshGetFsrsDashboard',
     'dshReviewFsrsCard',
+    'dshFsrsRecordCard',
     'dshRankCognitiveMemory',
     'dshForkTopicSession',
     'dshExportExperimentJsonl',

@@ -15,7 +15,7 @@
 | `src/modules/main/dsh/dshPackages.mjs` | 定位并按需动态加载 `vendor/dsh-runtime/` 中的捆绑包与缓存管理 | `resolveBundledDshRuntimePath`, `resolveDshRoot`, `isDshAvailable`, `loadDshPackages`, `clearDshPackageCache` |
 | `src/modules/main/dsh/unistudyLlmAdapter.mjs` | 把 DSH 的模型调用桥接到 UniStudy `modelService`/`chatClient`，并接入 `memoryThinkingTray` 记忆槽 | `createUnistudyLlmAdapter` |
 | `src/modules/main/dsh/fsrsEngine.mjs` | FSRS-4.5 记忆稳定性/难度/可提取率计算与复习卡片调度 | `RATINGS`, `RATING_LABELS`, `FSRS_FACTOR`, `FSRS_DECAY` 等 |
-| `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt` |
+| `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt`, `INLINE_QUEST_CARD_TYPES`, `INLINE_QUEST_CARD_PROTOCOL`（对话内联题卡协议，渲染层 `inlineQuestCards.js` 镜像其字段） |
 | `src/modules/main/dsh/tagMemoWave.mjs` | 中文分词、BM25 与标签共现波扩散算法（供记忆与 FSRS 标签共振复用） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
 | `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
 | `src/modules/main/dsh/plugins/vcpEcosystemPlugins.mjs` | VCP 兼容生态插件（统一走 `cognitiveRecallEngine` 的 `vcp_memo_recall`、VCP 工具桥、视觉表现提示等） | `vcpTagMemoWavePlugin`, `vcpToolboxBridgePlugin`, `vcpVisualSynesthesiaPlugin`, `UPSTREAM_VCP_MARKETPLACE_CATALOG` |

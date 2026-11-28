@@ -15,6 +15,7 @@ import {
     pickBuiltinQuestForTopic,
     buildSeededFSRSCards,
     BUILTIN_TOPIC_QUESTS,
+    INLINE_QUEST_CARD_PROTOCOL,
 } from '../questSchema.mjs';
 import {
     buildBm25Index,
@@ -269,6 +270,7 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
             '1. 当回答涉及教材定义、公式推导或诗词赏析时，可优先调用 unistudy_kb_search 获取原始资料并标注 [来源]。',
             '2. 辅导处于闯关/练习模式的学生时，遵循三阶苏格拉底脚手架：先启发思路，再给结构提示，绝不直接替学生一键交卷。',
             '3. 当学生暴露出典型错因或完成关键概念突破时，可调用 unistudy_daily_note 记录到 AI 主动记忆墙。',
+            INLINE_QUEST_CARD_PROTOCOL,
         ].join('\n'),
     });
 }
@@ -445,6 +447,33 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             nextIntervalDays: scheduled.nextIntervalDays,
             intervalLabel: scheduled.intervalLabel,
         };
+    }
+
+    // Learner-initiated flashcards (selection bar, artifact flashcards, inline chat
+    // recall cards): reuse ensureCardForConcept + reviewCard so they share the same
+    // FSRS queue, telemetry and concept mastery as Quest-generated cards.
+    async function recordStandaloneCard(params = {}) {
+        const front = String(params.front || '').trim();
+        if (!front) {
+            throw new Error('FSRS card requires front text.');
+        }
+        const back = String(params.back || '').trim();
+        const title = String(params.title || '').trim();
+        let hash = 0;
+        for (const ch of front) {
+            hash = ((hash * 31) + ch.codePointAt(0)) >>> 0;
+        }
+        const conceptId = String(params.conceptId || '').trim() || `adhoc_${hash.toString(36)}`;
+        const card = await ensureCardForConcept({
+            conceptId,
+            conceptLabel: title || front.slice(0, 20),
+            subject: String(params.subject || '').trim() || undefined,
+            front,
+            back,
+            sourceCitation: String(params.sourceCitation || '').trim() || undefined,
+        });
+        const rating = Math.min(4, Math.max(1, Math.round(Number(params.rating) || 1)));
+        return reviewCard(card.id, rating, { usedVariant: false });
     }
 
     async function getFsrsDashboard(options = {}) {
@@ -829,6 +858,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         ensureLoaded,
         getFsrsDashboard,
         reviewCard,
+        recordStandaloneCard,
         ensureCardForConcept,
         recordConceptOutcome,
         rankMemories,

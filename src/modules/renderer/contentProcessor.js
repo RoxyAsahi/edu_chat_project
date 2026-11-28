@@ -1,6 +1,7 @@
 // modules/renderer/contentProcessor.js
 
 import { scopeCss } from './scopedCss.js';
+import { mountInlineQuestCards } from './inlineQuestCards.js';
 
 let mainRefs = {};
 
@@ -1415,6 +1416,9 @@ function normalizeSafeSingleDollarMathInTextNodes(root) {
 function processRenderedContent(contentDiv, settings = {}) {
     if (!contentDiv) return;
     const ownerWindow = contentDiv.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+
+    // Inline DSH Quest cards first, so KaTeX below also renders math inside them.
+    mountInlineQuestCards(contentDiv);
 
     // VCPChat 2026-09-25: Convert validated single-dollar math to \(...\) so currency
     // expressions like "$100 ... $200" are never mistakenly parsed by KaTeX.

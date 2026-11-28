@@ -34,6 +34,7 @@ import { createAudioOverviewArtifact } from '../modules/renderer/app/artifacts/a
 import { createExamBriefingArtifact } from '../modules/renderer/app/artifacts/examBriefingView.js';
 import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
 import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
+import { INLINE_QUEST_DRAFT_EVENT, INLINE_QUEST_FSRS_EVENT } from '../modules/renderer/inlineQuestCards.js';
 import { buildSocraticStudyModeTemporaryMessages } from '../modules/renderer/app/composer/studyModeModel.js';
 import { DEFAULT_AGENT_AVATAR, createWorkspaceController } from '../modules/renderer/app/workspace/workspaceController.js';
 import { buildSubjectCollectionMarkup, buildSubjectOverviewMarkup } from '../modules/renderer/app/workspace/workspaceOverview.js';
@@ -2082,6 +2083,33 @@ function bindShellEvents() {
         },
     });
     selectionActionBar.bindEvents();
+    // Inline chat Quest cards: answers only fill the draft (never auto-send);
+    // recall ratings go to the shared DSH FSRS queue.
+    document.addEventListener(INLINE_QUEST_DRAFT_EVENT, (event) => {
+        const text = event.detail?.text;
+        if (!text || !el.messageInput) return;
+        el.messageInput.value = text;
+        el.messageInput.focus();
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    document.addEventListener(INLINE_QUEST_FSRS_EVENT, async (event) => {
+        const card = event.detail?.card;
+        if (!card?.front) return;
+        try {
+            const session = getSessionSlice();
+            await chatAPI.dshFsrsRecordCard?.({
+                agentId: session.currentSelectedItem?.id || '',
+                topicId: session.currentTopicId || '',
+                title: card.title || '对话回忆卡',
+                front: card.front,
+                back: card.back || '',
+                rating: Number(card.rating || 1),
+            });
+            void dshLearningController?.refreshDueBadge?.();
+        } catch (_err) {
+            // Non-blocking FSRS sync
+        }
+    });
     document.getElementById('v3GroundingScopePill')?.addEventListener('click', () => {
         if (artifactCanvasController?.isOpen?.()) {
             artifactCanvasController.closeArtifact();

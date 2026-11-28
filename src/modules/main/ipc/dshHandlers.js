@@ -60,6 +60,13 @@ function initialize(context = {}) {
         withRuntime('dsh:get-fsrs-dashboard', (rt) => rt.memory.getFsrsDashboard(params))
     ));
 
+    ipcMain.handle('dsh:fsrs-record-card', async (_event, params = {}) => (
+        withRuntime('dsh:fsrs-record-card', async (rt) => {
+            const card = await rt.memory.recordStandaloneCard(params);
+            return { card };
+        })
+    ));
+
     ipcMain.handle('dsh:review-fsrs-card', async (_event, params = {}) => (
         withRuntime('dsh:review-fsrs-card', async (rt) => {
             const card = await rt.memory.reviewCard(params.cardId, params.rating, {

@@ -264,6 +264,12 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         const reviewed = await runtime.memory.reviewCard(fsrsBefore.allCards[0].id, 3, { usedVariant: true });
         assert.ok(reviewed.nextIntervalDays >= 1);
 
+        const adhoc = await runtime.memory.recordStandaloneCard({ title: '划词卡', front: '凸透镜成实像的条件？', back: 'u > f', rating: 1 });
+        assert.ok(adhoc.id && adhoc.front === '凸透镜成实像的条件？');
+        const adhocAgain = await runtime.memory.recordStandaloneCard({ front: '凸透镜成实像的条件？', back: 'u > f', rating: 3 });
+        assert.equal(adhocAgain.id, adhoc.id, 'same front text reuses the existing FSRS card');
+        await assert.rejects(() => runtime.memory.recordStandaloneCard({ front: '  ' }));
+
         const ranked = await runtime.memory.rankMemories('圆锥 直径 半径', { alpha: 0.45, beta: 0.20, gamma: 0.20, delta: 0.15 });
         assert.ok(ranked.length > 0 && ranked[0].cognitiveScore > 0);
         assert.ok(ranked[0].waveEnergy > 0, 'Fused TagMemo V9.1 wave energy should boost matching FSRS card');

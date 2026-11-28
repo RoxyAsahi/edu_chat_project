@@ -12,6 +12,7 @@
 |------|------|-----------------|
 | `src/modules/renderer/messageRenderer.js` | 高保真消息渲染主引擎（Markdown、KaTeX、Mermaid、裸 HTML/SVG、HTML/Three.js iframe 预览、引用与卡片挂载） | 复用 `dshMessageBlocks.js` 与 `dataset.renderedSig` 防重绘 |
 | `src/modules/renderer/streamManager.js` | 流式回复三分区管理（思维链 / stable / tail）、morphdom 增量更新、工具事件追加与最终收口 | `initStreamManager`, `startStreamingMessage`, `appendStreamChunk`, `appendToolStatusEvent`, `getActiveStreamingMessageId`, `findExplicitStablePrefix` |
+| `src/modules/renderer/inlineQuestCards.js` | 对话内联 Quest 题卡：解析 ```quest-card 围栏（choice_scaffold / active_recall），挂载交互卡片；选择/评分只填草稿或派发 FSRS 事件，从不自动发送 | `transformInlineQuestFences`, `mountInlineQuestCards`, `normalizeInlineQuestCard`, `INLINE_QUEST_DRAFT_EVENT`, `INLINE_QUEST_FSRS_EVENT` |
 | `src/modules/renderer/dshMessageBlocks.js` | 思维链折叠卡、DSH 工具调用时间轴与 AI 主动记忆召回胶囊 HTML 构建 | `buildDshToolTimelineHtml`, `buildMemoryRecallCapsuleHtml`, `extractReasoningSummaryLine`, `formatDshToolDuration` |
 | `src/modules/renderer/contentPipeline.js` | 消息内容多阶段预处理管线 | 协议块剥离、片段切分与后处理 |
 | `src/modules/renderer/contentProcessor.js` | Markdown、公式、代码块、HTML 片段与特殊语法解析转换器 | 流式与终态共享内容处理 |
