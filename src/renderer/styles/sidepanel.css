@@ -12906,6 +12906,54 @@ button.dsh-feynman-pillar:hover {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
 }
 
+/* AI 同学：同学的讲法里藏着错误，学生找出并改正 */
+.dsh-feynman-classmate {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 15px;
+  border-radius: 15px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.dsh-feynman-classmate .dsh-feynman-editor__head strong {
+  font-size: 13.5px;
+  font-weight: 640;
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-feynman-classmate__claims {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dsh-feynman-classmate__claims p {
+  margin: 0;
+}
+
+.dsh-feynman-classmate__claims li.is-found p {
+  color: var(--dsw-alias-label-tertiary);
+  text-decoration: line-through;
+}
+
+.dsh-feynman-classmate__fix {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.dsh-feynman-textarea--short {
+  min-height: 72px;
+}
+
 .dsh-feynman-actions {
   display: flex;
   align-items: center;

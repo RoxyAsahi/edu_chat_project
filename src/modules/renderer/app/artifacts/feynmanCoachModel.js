@@ -50,6 +50,22 @@ const BUILTIN_PROMPTS = Object.freeze({
                 keywords: ['i ', 'she ', 'he ', 'they ', 'we ', 'played', 'went', 'ate', 'watched', 'visited', 'celebrated'],
             },
         ],
+        classmateMistakes: [
+            {
+                id: 'm-did-went',
+                pillarId: 'p-did-base',
+                claim: `“I didn't went to school yesterday.” 这句是对的，因为说的是过去的事，动词当然要用过去式 went。`,
+                fix: `did / didn't 已经表示过去，后面的动词要用原形：I didn't go。`,
+                keywords: ['原形', "didn't go", 'didn’t go', 'did not go', '助动词', '已经表示过去', '已经是过去'],
+            },
+            {
+                id: 'm-didnt-happy',
+                pillarId: 'p-be-vs-did',
+                claim: `否定句一律在前面加 didn't 就行，比如 “I didn't happy yesterday.”`,
+                fix: `happy 是形容词，表示状态要用 be 动词：I wasn't happy yesterday。`,
+                keywords: ["wasn't", 'wasn’t', 'was not', 'be 动词', 'be动词', '形容词', '状态'],
+            },
+        ],
     },
     probabilityPoisson: {
         id: 'feynman-poisson',
@@ -80,6 +96,22 @@ const BUILTIN_PROMPTS = Object.freeze({
                 label: '“至少”问题使用补集 1 - P(X=0)',
                 hint: '解释用补集避开无穷级数求和（如 1 - e^-μ）',
                 keywords: ['补集', '至少', '1-', '1 -', 'k=0', 'x=0', '反面', '无穷'],
+            },
+        ],
+        classmateMistakes: [
+            {
+                id: 'm-var-square',
+                pillarId: 'p-mean-var',
+                claim: `泊松分布的期望是 μ，方差是 μ²；而且时间拉长一倍，μ 也不用变。`,
+                fix: `期望和方差都等于 μ；时间翻倍时 μ = λt 也跟着翻倍。`,
+                keywords: ['方差也是', '方差等于', '方差也等于', '都等于', '相等', '方差是 μ', '方差是μ', '翻倍', '加倍', '成正比', 'λt'],
+            },
+            {
+                id: 'm-at-least-one',
+                pillarId: 'p-complement',
+                claim: `“至少发生一次”的概率就是 P(X = 1)，直接代公式算一项就行。`,
+                fix: `至少一次 = 1 − P(X = 0) = 1 − e^(−μ)，要用补集。`,
+                keywords: ['补集', '1-', '1 -', '1−', 'x=0', 'x = 0', '反面', '一次都不', '不止'],
             },
         ],
     },
@@ -219,4 +251,68 @@ export function feynmanSessionToMarkdown(session, explanationText = '', evaluati
         ...evalData.pillars.map((p) => `- [${p.covered ? 'x' : ' '}] **${p.label}**：${p.hint}`),
     ];
     return lines.join('\n');
+}
+
+export const CLASSMATE_REQUEST_HEADER = '【AI 同学】';
+
+/**
+ * "AI 同学" mode: a classmate explains the topic with typical mistakes baked in
+ * and the learner finds and fixes them (teaching by correcting). Built-in
+ * topics ship fixed mistakes so it works offline; any topic can also ask Unico
+ * to play the classmate via `buildClassmateRequest`.
+ */
+export function getClassmateMistakes(session) {
+    return Array.isArray(session?.classmateMistakes) ? session.classmateMistakes : [];
+}
+
+export function scoreClassmateCorrection(text = '', mistakes = []) {
+    const normalized = String(text || '').toLowerCase();
+    const charCount = String(text || '').replace(/\s+/g, '').length;
+    const results = (Array.isArray(mistakes) ? mistakes : []).map((mistake) => ({
+        ...mistake,
+        found: (mistake.keywords || []).some((kw) => kw && normalized.includes(String(kw).toLowerCase())),
+    }));
+    const foundCount = results.filter((item) => item.found).length;
+    const totalCount = results.length;
+    let summary = '读一读同学的讲法，把你认为讲错的地方指出来，并说清楚正确的应该是什么。';
+    if (totalCount > 0 && foundCount === totalCount) {
+        summary = `${totalCount} 处错误都被你纠正了，可以交给 Unico 核对你的解释是否到位。`;
+    } else if (foundCount > 0) {
+        summary = `已纠正 ${foundCount}/${totalCount} 处，同学的讲法里还藏着错误。`;
+    } else if (charCount >= 12) {
+        summary = '还没有说到同学错在哪。试着逐句对照：哪一句和你学到的规则不一样？';
+    }
+    return {
+        charCount,
+        foundCount,
+        totalCount,
+        summary,
+        mistakes: results,
+        missedMistakes: results.filter((item) => !item.found),
+    };
+}
+
+export function buildClassmateRequest(session) {
+    const pillars = (session?.pillars || []).map((pillar) => pillar.label).filter(Boolean);
+    return [
+        `${CLASSMATE_REQUEST_HEADER}《${String(session?.title || '').replace(/\s*·\s*费曼自述检验$/, '') || '当前知识点'}》`,
+        '请你扮演一位一起学习的同学，用 3–5 句口语讲一遍这个知识点，中间自然地混进 1–2 个这个阶段学生最常犯的错误。',
+        pillars.length ? `可以围绕这些要点出错：${pillars.join('、')}。` : '',
+        '不要标出哪里错了，讲完问我“我讲得对吗？”。等我指出并改正后，再告诉我找全了没有。',
+    ].filter(Boolean).join('\n');
+}
+
+export function buildClassmateCritiquePrompt(session, correctionText, evaluation) {
+    const mistakes = evaluation?.mistakes || [];
+    return [
+        `我在《${session?.title || '费曼自述检验'}》里给“AI 同学”纠错，同学的讲法是：`,
+        '',
+        ...mistakes.map((item, index) => `${index + 1}. ${item.claim}`),
+        '',
+        '我的纠正：',
+        `> ${String(correctionText || '').trim()}`,
+        '',
+        `（自检：找到 ${evaluation?.foundCount ?? 0}/${evaluation?.totalCount ?? mistakes.length} 处）`,
+        '请核对我的纠正是否准确、理由是否讲清楚；如果有漏掉的错误，先提示我在哪一句，不要直接说出答案。',
+    ].join('\n');
 }

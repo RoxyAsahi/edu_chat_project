@@ -7,9 +7,13 @@
  * - `Ctrl+Enter` fast submit to Unico + 1-click weak-pillar FSRS card creation
  */
 import {
+    buildClassmateCritiquePrompt,
+    buildClassmateRequest,
     buildFeynmanCritiquePrompt,
     buildFeynmanSession,
     feynmanSessionToMarkdown,
+    getClassmateMistakes,
+    scoreClassmateCorrection,
     scoreFeynmanExplanation,
 } from './feynmanCoachModel.js';
 
@@ -57,9 +61,12 @@ export function createFeynmanCoachArtifact({
     });
 
     const storageKey = `unistudy.feynman.draft.${session.id}`;
+    const classmateKey = `unistudy.feynman.classmate.${session.id}`;
     const storage = windowObj?.localStorage;
+    const classmateMistakes = getClassmateMistakes(session);
     const state = {
         draft: readDraft(storageKey, storage),
+        classmateDraft: readDraft(classmateKey, storage),
         showHints: true,
     };
 
@@ -113,6 +120,29 @@ export function createFeynmanCoachArtifact({
                             <button type="button" class="dsh-btn dsh-btn--primary" data-feynman-submit="true" disabled>提交让 Unico 深度点评 →</button>
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-fsrs="true" disabled>薄弱点存为 FSRS 闪卡 (0)</button>
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-clear="true" disabled>清空重写</button>
+                        </div>
+                    </section>
+
+                    <section class="dsh-feynman-classmate" data-feynman-classmate="true">
+                        <div class="dsh-feynman-editor__head">
+                            <strong>AI 同学来讲一遍（里面有错）</strong>
+                            ${classmateMistakes.length ? '<span class="dsh-feynman-charcount" data-feynman-classmate-count="true"></span>' : ''}
+                        </div>
+                        ${classmateMistakes.length ? `
+                            <ol class="dsh-feynman-classmate__claims">
+                                ${classmateMistakes.map((item) => `<li data-feynman-mistake-id="${escapeHtml(item.id)}"><p>${escapeHtml(item.claim)}</p><small class="dsh-feynman-classmate__fix" hidden>${escapeHtml(item.fix)}</small></li>`).join('')}
+                            </ol>
+                            <p class="dsh-feynman-meter__summary" data-feynman-classmate-summary="true"></p>
+                            <textarea
+                                id="dshFeynmanClassmateInput"
+                                class="dsh-feynman-textarea dsh-feynman-textarea--short"
+                                rows="3"
+                                placeholder="指出同学哪句讲错了，并说清楚正确的应该是什么…"
+                            >${escapeHtml(state.classmateDraft)}</textarea>
+                        ` : '<p class="dsh-feynman-meter__summary">让 Unico 扮演同学讲一遍这个知识点，他会故意混进常见错误，由你来找出来、讲清楚。</p>'}
+                        <div class="dsh-feynman-actions">
+                            ${classmateMistakes.length ? '<button type="button" class="dsh-btn dsh-btn--primary" data-feynman-classmate-submit="true" disabled>交给 Unico 核对 →</button>' : ''}
+                            <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-classmate-ask="true">${classmateMistakes.length ? '让 Unico 换一种错法' : '请 AI 同学讲一遍 →'}</button>
                         </div>
                     </section>
                 </div>
@@ -246,7 +276,46 @@ export function createFeynmanCoachArtifact({
                 updateMeterDom();
             });
 
+            const classmateInput = bodyEl.querySelector('#dshFeynmanClassmateInput');
+            const classmateSummaryEl = bodyEl.querySelector('[data-feynman-classmate-summary]');
+            const classmateCountEl = bodyEl.querySelector('[data-feynman-classmate-count]');
+            const classmateSubmitBtn = bodyEl.querySelector('[data-feynman-classmate-submit]');
+            const classmateAskBtn = bodyEl.querySelector('[data-feynman-classmate-ask]');
+
+            function updateClassmateDom() {
+                if (!classmateMistakes.length) return;
+                const evaluation = scoreClassmateCorrection(state.classmateDraft, classmateMistakes);
+                if (classmateSummaryEl) classmateSummaryEl.textContent = evaluation.summary;
+                if (classmateCountEl) classmateCountEl.textContent = `已纠正 ${evaluation.foundCount}/${evaluation.totalCount}`;
+                if (classmateSubmitBtn) classmateSubmitBtn.disabled = evaluation.charCount < 8;
+                for (const item of evaluation.mistakes) {
+                    const li = bodyEl.querySelector(`[data-feynman-mistake-id="${item.id}"]`);
+                    if (!li) continue;
+                    li.classList.toggle('is-found', item.found);
+                    const fixEl = li.querySelector('.dsh-feynman-classmate__fix');
+                    if (fixEl) fixEl.hidden = !item.found;
+                }
+            }
+
+            // Same in-place update as the main draft, so Chinese IME composition survives.
+            classmateInput?.addEventListener('input', () => {
+                state.classmateDraft = classmateInput.value;
+                writeDraft(classmateKey, state.classmateDraft, storage);
+                updateClassmateDom();
+            });
+            classmateSubmitBtn?.addEventListener('click', () => {
+                const evaluation = scoreClassmateCorrection(state.classmateDraft, classmateMistakes);
+                if (evaluation.charCount < 8) return;
+                helpers.askUnico?.(buildClassmateCritiquePrompt(session, state.classmateDraft, evaluation));
+                helpers.ui?.showToastNotification?.('已把你的纠错填入对话框，确认后发送给 Unico 核对', 'success');
+            });
+            classmateAskBtn?.addEventListener('click', () => {
+                helpers.askUnico?.(buildClassmateRequest(session));
+                helpers.ui?.showToastNotification?.('已填入对话框，发送后 Unico 会扮演同学讲一遍', 'success');
+            });
+
             updateMeterDom();
+            updateClassmateDom();
         },
     };
 

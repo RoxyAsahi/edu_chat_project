@@ -743,10 +743,12 @@ async function main() {
                 coveredPillars: document.querySelectorAll('.dsh-feynman-pillar.is-covered').length,
                 pctText: document.querySelector('.dsh-feynman-meter__pct')?.textContent?.trim() || '',
                 downloadBtnVisible: Boolean(document.getElementById('v3ArtifactDownloadBtn')),
+                classmateClaims: document.querySelectorAll('.dsh-feynman-classmate__claims li').length,
+                classmateAskBtn: Boolean(document.querySelector('[data-feynman-classmate-ask]')),
             };
         });
         console.log('[verify:ui] Round 9+Phase V Feynman Teach-Back Dark Checks:', JSON.stringify(feynmanChecks));
-        if (!feynmanChecks.shellVisible || !feynmanChecks.imeSafeSameNode || feynmanChecks.coveredPillars < 4 || !feynmanChecks.downloadBtnVisible) {
+        if (!feynmanChecks.shellVisible || !feynmanChecks.imeSafeSameNode || feynmanChecks.coveredPillars < 4 || !feynmanChecks.downloadBtnVisible || !feynmanChecks.classmateAskBtn) {
             throw new Error(`Feynman Teach-Back invariant failed: ${JSON.stringify(feynmanChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '05g_feynman_teachback_dark.png') });

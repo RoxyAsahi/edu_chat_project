@@ -32,6 +32,7 @@ export const INLINE_QUEST_CARD_PROTOCOL = [
     '   前测例外：学生要求“前测/先测一测”时，这条回复只出 3–5 张题卡（每张加 "pretest":true，从易到难、各考一个不同的 conceptLabel），题前一句话说明猜错也没关系，先不要讲解。',
     '   学生发回【前测结果】后：用两三句话说明起点，对答错或没把握的知识点调用 study_profile_patch（section=activeWeaknesses）记下，再按“先补缺口、跳过已会”的顺序开讲。',
     '   学生发来【按我的水平改写】时：先用 unistudy_kb_search 读原文，按学情档案一节一节改写，每次回复只写一节（200 字以内，关键句标出处），末尾附一张 conceptLabel 为该节知识点的题卡；学生答完再写下一节。',
+    '   学生发来【AI 同学】时：你扮演一起学习的同学，用口语讲 3–5 句，混进 1–2 个这个阶段最常见的错误，不标出错处、不出题卡，结尾问“我讲得对吗？”；学生纠错后逐条核对：找对的肯定理由，漏掉的只提示在哪一句；学生说错的知识点调用 study_profile_patch（section=activeWeaknesses）记下。',
 ].join('\n');
 
 // AI-written HTML labs ("播放" previews in chat) can report their state through

@@ -18,8 +18,8 @@
 | `src/modules/renderer/app/artifacts/audioOverviewView.js` | View | 音频概览播放器（Web Speech 合成朗读、倍速、段落跳转） | `createAudioOverviewArtifact` |
 | `src/modules/renderer/app/artifacts/examBriefingModel.js` | Model | 考前简报核心考点、术语表过滤与 Markdown 导出 | `buildExamBriefingData`, `filterGlossaryTerms`, `examBriefingToMarkdown` |
 | `src/modules/renderer/app/artifacts/examBriefingView.js` | View | 考前简报结构化视图与术语检索交互 | `createExamBriefingArtifact` |
-| `src/modules/renderer/app/artifacts/feynmanCoachModel.js` | Model | 费曼学习法会话构建、学生讲解自动评分、点评 Prompt 与导出 | `buildFeynmanSession`, `scoreFeynmanExplanation`, `buildFeynmanCritiquePrompt`, `feynmanSessionToMarkdown` |
-| `src/modules/renderer/app/artifacts/feynmanCoachView.js` | View | 费曼讲解输入、实时评分反馈与追问触发界面 | `createFeynmanCoachArtifact` |
+| `src/modules/renderer/app/artifacts/feynmanCoachModel.js` | Model | 费曼学习法会话构建、学生讲解自动评分、点评 Prompt 与导出；“AI 同学”纠错：内置话题自带同学的典型错误并按纠正关键词计分，其他话题生成【AI 同学】请求让 Unico 扮演同学 | `buildFeynmanSession`, `scoreFeynmanExplanation`, `buildFeynmanCritiquePrompt`, `feynmanSessionToMarkdown`, `getClassmateMistakes`, `scoreClassmateCorrection`, `buildClassmateRequest`, `buildClassmateCritiquePrompt`, `CLASSMATE_REQUEST_HEADER` |
+| `src/modules/renderer/app/artifacts/feynmanCoachView.js` | View | 费曼讲解输入、实时评分反馈与追问触发界面；下方“AI 同学”区块显示同学讲法、原地更新纠错进度（不打断中文输入法），把纠错或扮演请求填入对话框 | `createFeynmanCoachArtifact` |
 | `src/modules/renderer/app/artifacts/selectionActionBar.js` | Controller | 聊天气泡划词浮动工具条（解释、摘录笔记、生成闪卡/费曼练习） | `normalizeHighlightedExcerpt`, `isEligibleSelectionText`, `createSelectionActionBarController` |
 | `src/modules/renderer/app/artifacts/recallExportUtils.js` | Model | Anki CSV 转义导出、错题/未掌握闪卡筛选与 FSRS 掌握度分级统计 | `escapeCsvCell`, `flashcardsToAnkiCsv`, `getMissedQuizIndices`, `getMissedFlashcardIndices`, `getMasteryTier`, `countFsrsMasteryTiers` |
 
