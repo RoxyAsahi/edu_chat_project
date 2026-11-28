@@ -584,7 +584,7 @@ async function runExperiment4RuntimeLatency() {
                     yield {
                         type: 'block-end',
                         index: 0,
-                        block: { type: 'tool-call', id: 'tc_bench_1', name: 'vcp_memo_recall', arguments: { query: '凸透镜 虚像 光屏' } },
+                        block: { type: 'tool-call', id: 'tc_bench_1', name: 'vcp_memo_recall', arguments: JSON.stringify({ query: '凸透镜 虚像 光屏' }) },
                     };
                     yield { type: 'finish', reason: { kind: 'tool-calls' } };
                 } else {
@@ -727,7 +727,7 @@ ${exp2.results.map((r) => `| ${r.name} | **${pct(r.top1Rate)}** | ${pct(r.urgenc
 
 | 链路环节 | 实测耗时 | 核验状态 |
 | :--- | :---: | :--- |
-| 17 插件 Cordis 运行时冷启动 | **${exp4.bootMs} ms** | 全部 ${exp4.pluginCount} 插件 + ${exp4.toolCount} 工具就绪 |
+| ${exp4.pluginCount} 插件 Cordis 运行时冷启动 | **${exp4.bootMs} ms** | 全部 ${exp4.pluginCount} 插件 + ${exp4.toolCount} 工具就绪 |
 | 2-Step 原生工具调用循环 + JSONL 落盘 + Projection 折叠 | **${exp4.turnMs} ms** | \`dsh-agent-loop\` + \`session.jsonl\` 实时写入 |
 | TagMemo V9.1 浪潮召回（20 次均值） | **${exp4.waveAvgMs} ms** | 含中文分词 + BM25 + IDF 闸门 + 4 跳传播 |
 | FSRS × TagMemo 四维认知重排（20 次均值） | **${exp4.rankAvgMs} ms** | 实时响应滑块调参 |
