@@ -7,6 +7,7 @@ import {
     scheduleReview,
     previewAllRatings,
     rankCognitiveMemories,
+    FSRS_VERSION,
 } from '../fsrsEngine.mjs';
 import {
     CARD_TYPES,
@@ -114,17 +115,35 @@ function markStudyDay(s, now = Date.now()) {
     s.streakDays = computeStudyStreak(s.studyDays, now);
 }
 
-function buildDefaultLearningState() {
+function isTruthyFlag(value) {
+    return /^(1|true|yes|on)$/i.test(String(value ?? '').trim());
+}
+
+function isDemoCard(card) {
+    return card?.demo === true || String(card?.id || '').startsWith('seed_fsrs_');
+}
+
+function buildDemoSeedCards(now) {
+    return buildSeededFSRSCards(now).map((card) => ({ ...card, demo: true }));
+}
+
+function buildDefaultLearningState({ skipSeed = false } = {}) {
     const now = Date.now();
+    const cards = skipSeed ? [] : buildDemoSeedCards(now);
+    const concepts = skipSeed ? [] : defaultConceptNodes();
     return {
         version: 2,
         updatedAt: now,
         streakDays: 0,
         studyDays: [],
-        xp: 280,
+        xp: 0,
         combo: 0,
-        cards: buildSeededFSRSCards(now),
-        concepts: defaultConceptNodes(),
+        cards,
+        concepts,
+        // Seed ids ever offered to this learner: a seed is merged at most once,
+        // so a deleted demo card never comes back on the next load.
+        seededCardIds: cards.map((c) => c.id),
+        seededConceptIds: concepts.map((c) => c.id),
         questProgress: {},
         telemetryLog: [
             {
@@ -132,7 +151,7 @@ function buildDefaultLearningState() {
                 ts: now - 3600000,
                 type: 'runtime.boot',
                 summary: 'UniStudy 2.0 DeepSeek Harness (dsh) 认知引擎已启动',
-                payload: { runtime: 'dsh-cordis', fsrsVersion: '4.5' },
+                payload: { runtime: 'dsh-cordis', fsrsVersion: FSRS_VERSION },
             },
         ],
     };
@@ -343,6 +362,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
     const stateDir = path.join(dataRoot, 'DshLearningState');
     const stateFile = path.join(stateDir, 'learning-state.json');
+    const skipSeed = config.skipDefaultSeed ?? isTruthyFlag(process.env.UNISTUDY_SKIP_DEFAULT_SEED);
+    const buildInitialState = () => buildDefaultLearningState({ skipSeed });
 
     let state = null;
     let loadPromise = null;
@@ -351,25 +372,38 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         if (state) return state;
         if (!loadPromise) {
             loadPromise = (async () => {
-                const loaded = await readJsonSafe(stateFile, buildDefaultLearningState);
+                const loaded = await readJsonSafe(stateFile, buildInitialState);
                 if (!loaded || !Array.isArray(loaded.cards)) {
-                    state = buildDefaultLearningState();
+                    state = buildInitialState();
                     await writeJsonAtomic(stateFile, state);
                 } else {
                     state = loaded;
-                    // Seamlessly merge any newly introduced subject seed cards/concepts without resetting user progress
                     let dirty = false;
-                    const seedCards = buildSeededFSRSCards(Date.now());
-                    for (const sc of seedCards) {
-                        if (!state.cards.some((c) => c.id === sc.id)) {
-                            state.cards.push(sc);
+                    if (!Array.isArray(state.concepts)) state.concepts = [];
+                    const seedCards = buildDemoSeedCards(Date.now());
+                    const seedConcepts = defaultConceptNodes();
+                    // States written before seed tracking had every seed merged on
+                    // each load; treat those seeds as already offered.
+                    if (!Array.isArray(state.seededCardIds)) {
+                        state.seededCardIds = seedCards.map((c) => c.id);
+                        dirty = true;
+                    }
+                    if (!Array.isArray(state.seededConceptIds)) {
+                        state.seededConceptIds = seedConcepts.map((c) => c.id);
+                        dirty = true;
+                    }
+                    if (!skipSeed) {
+                        // Merge only seeds introduced after this learner's state was made.
+                        for (const sc of seedCards) {
+                            if (state.seededCardIds.includes(sc.id)) continue;
+                            state.seededCardIds.push(sc.id);
+                            if (!state.cards.some((c) => c.id === sc.id)) state.cards.push(sc);
                             dirty = true;
                         }
-                    }
-                    if (!Array.isArray(state.concepts)) state.concepts = [];
-                    for (const node of defaultConceptNodes()) {
-                        if (!state.concepts.some((c) => c.id === node.id)) {
-                            state.concepts.push(node);
+                        for (const node of seedConcepts) {
+                            if (state.seededConceptIds.includes(node.id)) continue;
+                            state.seededConceptIds.push(node.id);
+                            if (!state.concepts.some((c) => c.id === node.id)) state.concepts.push(node);
                             dirty = true;
                         }
                     }
@@ -548,6 +582,27 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return reviewCard(card.id, rating, { usedVariant: false });
     }
 
+    /**
+     * Remove cards from the deck. `{ cardIds }` deletes those cards;
+     * `{ demoOnly: true }` deletes every built-in demo card.
+     */
+    async function deleteCards(params = {}) {
+        const s = await ensureLoaded();
+        const ids = new Set((Array.isArray(params.cardIds) ? params.cardIds : [])
+            .map((id) => String(id || '').trim())
+            .filter(Boolean));
+        const demoOnly = params.demoOnly === true;
+        if (!ids.size && !demoOnly) return { removed: 0 };
+        const before = s.cards.length;
+        s.cards = s.cards.filter((c) => !(ids.has(c.id) || (demoOnly && isDemoCard(c))));
+        const removed = before - s.cards.length;
+        if (removed > 0) {
+            await saveState();
+            await appendTelemetry('fsrs.delete', `删除 ${removed} 张复习卡`, { removed, demoOnly });
+        }
+        return { removed };
+    }
+
     async function getFsrsDashboard(options = {}) {
         const s = await ensureLoaded();
         const now = Date.now();
@@ -561,6 +616,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             retrievability: card.state === CARD_STATES.NEW ? 0.5 : getCardRetrievability(card, now),
             isDue: Number(card.dueAt || 0) <= now,
             sourceCitation: formatSourceCitation(card.sourceRef),
+            demo: isDemoCard(card),
             ratingPreviews: previewAllRatings(card, now),
         });
 
@@ -940,6 +996,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         getFsrsDashboard,
         reviewCard,
         recordStandaloneCard,
+        deleteCards,
         ensureCardForConcept,
         recordConceptOutcome,
         rankMemories,

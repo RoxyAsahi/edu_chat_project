@@ -1527,6 +1527,7 @@ export function createDshLearningController(deps = {}) {
                             <div class="fsrs-review-card ${fsrsCardFlipped ? 'fsrs-review-card--flipped' : ''}">
                                 <div class="fsrs-review-card__meta">
                                     <span class="quest-subject-badge">${escapeHtml(activeCard.subject)}</span>
+                                    ${activeCard.demo ? '<span class="fsrs-demo-badge" title="内置示例卡，可以删掉">演示</span>' : ''}
                                     <span>记住率 ${Math.round((activeCard.retrievability || 0) * 100)}% · ${fsrsActiveCardIndex + 1}/${queue.length}</span>
                                 </div>
                                 <div class="fsrs-review-card__front">
@@ -1545,6 +1546,10 @@ export function createDshLearningController(deps = {}) {
                                 ` : `
                                     <button type="button" class="accent-button fsrs-flip-btn" id="fsrsFlipCardBtn">核对解析</button>
                                 `}
+                                <div class="fsrs-card-manage-row">
+                                    <button type="button" class="ghost-button fsrs-card-delete-btn" id="fsrsDeleteActiveCardBtn" title="不再复习这张卡">${iconHtml('delete')}<span>删除这张</span></button>
+                                    ${(fsrsDashboard.allCards || []).some((c) => c.demo) ? `<button type="button" class="ghost-button fsrs-card-delete-btn" id="fsrsClearDemoCardsBtn" title="删掉全部内置示例卡">${iconHtml('delete')}<span>清除演示卡</span></button>` : ''}
+                                </div>
                                 <div class="fsrs-card-shortcuts">
                                     <span><kbd>Space</kbd> 翻卡</span>
                                     <span><kbd>1</kbd>–<kbd>4</kbd> 记住程度</span>
@@ -1636,6 +1641,42 @@ export function createDshLearningController(deps = {}) {
         getEl('fsrsFlipCardBtn')?.addEventListener('click', () => {
             fsrsCardFlipped = true;
             renderFsrsCognitivePanel();
+        });
+
+        async function deleteFsrsCards(params, confirmText, doneText) {
+            if (!chatAPI?.dshDeleteFsrsCards) return;
+            const confirmed = ui?.showConfirmDialog
+                ? await ui.showConfirmDialog(confirmText, '删除复习卡', '删除', '取消', true)
+                : true;
+            if (!confirmed) return;
+            const data = unwrapIpc(await chatAPI.dshDeleteFsrsCards(params));
+            if (!data) {
+                showToast('删除没成功，请稍后再试。', 'error');
+                return;
+            }
+            if (data.dashboard) fsrsDashboard = data.dashboard;
+            fsrsCardFlipped = false;
+            fsrsActiveCardIndex = 0;
+            showToast(doneText(Number(data.removed) || 0), 'success');
+            await loadFsrsCognitivePanel();
+            void refreshHomeBannerAndStatus();
+        }
+
+        getEl('fsrsDeleteActiveCardBtn')?.addEventListener('click', () => {
+            if (!activeCard) return;
+            void deleteFsrsCards(
+                { cardIds: [activeCard.id] },
+                '删掉这张复习卡吗？它的复习记录也会一起删除。',
+                (n) => (n ? '已删除这张卡' : '这张卡已经不在了'),
+            );
+        });
+
+        getEl('fsrsClearDemoCardsBtn')?.addEventListener('click', () => {
+            void deleteFsrsCards(
+                { demoOnly: true },
+                '删掉全部内置演示卡吗？你自己的卡不受影响，演示卡以后也不会再出现。',
+                (n) => `已清除 ${n} 张演示卡`,
+            );
         });
 
         getEl('fsrsPanelToggleVariantBtn')?.addEventListener('click', () => {

@@ -77,6 +77,14 @@ function initialize(context = {}) {
         })
     ));
 
+    ipcMain.handle('dsh:delete-fsrs-cards', async (_event, params = {}) => (
+        withRuntime('dsh:delete-fsrs-cards', async (rt) => {
+            const result = await rt.memory.deleteCards(params);
+            const dashboard = await rt.memory.getFsrsDashboard();
+            return { ...result, dashboard };
+        })
+    ));
+
     ipcMain.handle('dsh:rank-cognitive-memory', async (_event, params = {}) => (
         withRuntime('dsh:rank-cognitive-memory', async (rt) => {
             const items = await rt.memory.rankMemories(params.query || '', params.weights || {});

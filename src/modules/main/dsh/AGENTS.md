@@ -46,5 +46,5 @@
 ## 验证
 
 ```bash
-node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/dsh-fsrs-engine.test.js tests/dsh-study-streak.test.js tests/dsh-concept-mastery.test.js tests/dsh-lab-effectiveness.test.js tests/dsh-tutor-bench.test.js tests/cognitive-memory-v2.test.js
+node --test tests/dsh-runtime.test.js tests/dsh-compiler-llm-client.test.js tests/dsh-fsrs-engine.test.js tests/dsh-study-streak.test.js tests/dsh-demo-seed-cards.test.js tests/dsh-concept-mastery.test.js tests/dsh-lab-effectiveness.test.js tests/dsh-tutor-bench.test.js tests/cognitive-memory-v2.test.js
 ```

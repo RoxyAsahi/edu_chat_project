@@ -8266,6 +8266,30 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
   color: var(--muted);
 }
 
+.fsrs-demo-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-tertiary);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: 11px;
+}
+
+.fsrs-card-manage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fsrs-card-delete-btn {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.fsrs-card-delete-btn:hover {
+  color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-interactive-bg-hover-danger);
+}
+
 .fsrs-review-card__front strong {
   display: block;
   font-size: 15px;

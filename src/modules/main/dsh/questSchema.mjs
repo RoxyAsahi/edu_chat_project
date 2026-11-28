@@ -1400,6 +1400,10 @@ export function pickBuiltinQuestForTopic({ agentName = '', topicName = '' } = {}
     return structuredClone(BUILTIN_TOPIC_QUESTS.math_cone);
 }
 
+/**
+ * Built-in demo cards. None are due on day one: a new learner's first daily
+ * session should not be spent on demo content.
+ */
 export function buildSeededFSRSCards(nowMs = Date.now()) {
     return [
         {
@@ -1423,7 +1427,7 @@ export function buildSeededFSRSCards(nowMs = Date.now()) {
             elapsedDays: 3.2,
             scheduledDays: 2,
             lastReviewAt: nowMs - 3.2 * MS_PER_DAY,
-            dueAt: nowMs - 1.2 * MS_PER_DAY,
+            dueAt: nowMs + 0.8 * MS_PER_DAY,
             createdAt: nowMs - 6 * MS_PER_DAY,
             misconceptionTags: ['直径误当半径代入'],
         },
@@ -1448,7 +1452,7 @@ export function buildSeededFSRSCards(nowMs = Date.now()) {
             elapsedDays: 3.6,
             scheduledDays: 3,
             lastReviewAt: nowMs - 3.6 * MS_PER_DAY,
-            dueAt: nowMs - 0.6 * MS_PER_DAY,
+            dueAt: nowMs + 1.4 * MS_PER_DAY,
             createdAt: nowMs - 7 * MS_PER_DAY,
             misconceptionTags: ['did 后未还原动词原形'],
         },
@@ -1498,7 +1502,7 @@ export function buildSeededFSRSCards(nowMs = Date.now()) {
             elapsedDays: 2.8,
             scheduledDays: 2,
             lastReviewAt: nowMs - 2.8 * MS_PER_DAY,
-            dueAt: nowMs - 0.4 * MS_PER_DAY,
+            dueAt: nowMs + 1.6 * MS_PER_DAY,
             createdAt: nowMs - 5 * MS_PER_DAY,
             misconceptionTags: ['误认为虚像可用光屏承接'],
         },
@@ -1548,7 +1552,7 @@ export function buildSeededFSRSCards(nowMs = Date.now()) {
             elapsedDays: 2.3,
             scheduledDays: 2,
             lastReviewAt: nowMs - 2.3 * MS_PER_DAY,
-            dueAt: nowMs - 0.3 * MS_PER_DAY,
+            dueAt: nowMs + 2.2 * MS_PER_DAY,
             createdAt: nowMs - 4 * MS_PER_DAY,
             misconceptionTags: ['误将 f\'(x₀)=0 当作极值充分条件'],
         },
