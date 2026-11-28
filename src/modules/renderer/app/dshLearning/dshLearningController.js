@@ -23,6 +23,7 @@ import {
 } from './dshLearningConstants.js';
 import {
     buildFsrsMasteryReportMarkdown,
+    buildFsrsNextStepsMarkup,
     countFsrsMasteryTiers,
     filterFsrsMasteryNodes,
     flashcardsToAnkiCsv,
@@ -1506,6 +1507,14 @@ export function createDshLearningController(deps = {}) {
                     </div>
                 </div>
 
+                <section class="fsrs-next-steps" aria-labelledby="fsrsNextStepsTitle">
+                    <div class="fsrs-section-header">
+                        <h3 id="fsrsNextStepsTitle" class="ui-inline-stat">${iconHtml('chart_line')}<span>下一步学什么</span></h3>
+                        <small class="fsrs-next-steps__hint">按你的复习记录算出来，不是 AI 猜的</small>
+                    </div>
+                    ${buildFsrsNextStepsMarkup(fsrsDashboard.nextSteps)}
+                </section>
+
                 <div class="fsrs-main-grid">
                     <section class="fsrs-card-section">
                         <div class="fsrs-section-header">
@@ -1606,6 +1615,23 @@ export function createDshLearningController(deps = {}) {
                 </details>
             </div>
         `;
+
+        panel.querySelectorAll('[data-fsrs-next-step]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const step = (fsrsDashboard?.nextSteps || [])[Number(btn.getAttribute('data-fsrs-next-step'))];
+                if (!step?.prompt) return;
+                // Only fill the draft: the learner decides whether to send it.
+                openSubjectWorkspace?.();
+                const input = getEl('messageInput');
+                if (!input) return;
+                input.value = step.prompt;
+                input.focus();
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                if (!getCurrentTopicId?.()) {
+                    showToast('已填进输入框。先选一个学习话题，再发送给 Unico。', 'info');
+                }
+            });
+        });
 
         getEl('fsrsFlipCardBtn')?.addEventListener('click', () => {
             fsrsCardFlipped = true;

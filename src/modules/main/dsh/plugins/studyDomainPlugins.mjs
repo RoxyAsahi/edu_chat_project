@@ -28,6 +28,13 @@ import {
     computeItemWaveEnergy,
 } from '../tagMemoWave.mjs';
 import { buildTagsForFsrsCard } from './vcpEcosystemPlugins.mjs';
+import {
+    computeConceptMastery,
+    conceptIdForLabel,
+    formatNextStepsLine,
+    normalizeConceptLabel,
+    recommendNextSteps,
+} from '../conceptMastery.mjs';
 
 const UNICO_EMOTION_STICKERS = {
     cheer: '你真棒.jpg',
@@ -381,8 +388,10 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     async function ensureCardForConcept(spec = {}) {
         const s = await ensureLoaded();
         const now = Date.now();
+        // exactFront: several different cards can share one tagged concept, so only
+        // the same question counts as the same card.
         const existing = s.cards.find((c) => c.conceptId === spec.conceptId && c.front === spec.front)
-            || s.cards.find((c) => c.conceptId === spec.conceptId);
+            || (spec.exactFront ? null : s.cards.find((c) => c.conceptId === spec.conceptId));
         if (existing) {
             if (spec.forceDue) {
                 existing.dueAt = now;
@@ -466,10 +475,21 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         for (const ch of front) {
             hash = ((hash * 31) + ch.codePointAt(0)) >>> 0;
         }
-        const conceptId = String(params.conceptId || '').trim() || `adhoc_${hash.toString(36)}`;
+        // conceptLabel is the LLM's concept tag: cards with the same tag share one
+        // concept node (an existing node with that label is reused).
+        const tag = String(params.conceptLabel || '').trim().slice(0, 40);
+        let conceptId = String(params.conceptId || '').trim();
+        if (!conceptId && tag) {
+            const s = await ensureLoaded();
+            const wanted = normalizeConceptLabel(tag);
+            const known = (s.concepts || []).find((c) => normalizeConceptLabel(c.label) === wanted);
+            conceptId = known ? known.id : conceptIdForLabel(tag);
+        }
+        if (!conceptId) conceptId = `adhoc_${hash.toString(36)}`;
         const card = await ensureCardForConcept({
             conceptId,
-            conceptLabel: title || front.slice(0, 20),
+            exactFront: Boolean(tag),
+            conceptLabel: tag || title || front.slice(0, 20),
             subject: String(params.subject || '').trim() || undefined,
             front,
             back,
@@ -497,6 +517,10 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
         const allCards = filteredCards.map(enrich);
         const dueCards = allCards.filter((c) => c.isDue).sort((a, b) => a.dueAt - b.dueAt);
+        const concepts = computeConceptMastery(s.concepts || [], s.cards || [], now);
+        const stepPool = subjectFilter
+            ? concepts.filter((c) => String(c.subject || '').includes(subjectFilter))
+            : concepts;
 
         return {
             summary: summarizeDeck(filteredCards, now),
@@ -504,7 +528,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             xp: s.xp || 0,
             dueCards,
             allCards,
-            concepts: s.concepts || [],
+            concepts,
+            nextSteps: recommendNextSteps(stepPool, { limit: 3 }),
             recentTelemetry: (s.telemetryLog || []).slice(-18).reverse(),
         };
     }
@@ -851,7 +876,11 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 ok: true,
                 dueCount: dashboard.summary.dueCount,
                 avgRetrievability: dashboard.summary.avgRetrievability,
-                summaryText: `当前 FSRS-6 队列：共 ${dashboard.summary.totalCards} 张卡片，到期需复习 ${dashboard.summary.dueCount} 张，平均记忆保持率 ${Math.round(dashboard.summary.avgRetrievability * 100)}%。`,
+                nextSteps: dashboard.nextSteps,
+                summaryText: [
+                    `当前 FSRS-6 队列：共 ${dashboard.summary.totalCards} 张卡片，到期需复习 ${dashboard.summary.dueCount} 张，平均记忆保持率 ${Math.round(dashboard.summary.avgRetrievability * 100)}%。`,
+                    formatNextStepsLine(dashboard.nextSteps),
+                ].filter(Boolean).join('\n'),
             };
         },
     }));

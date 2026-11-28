@@ -219,4 +219,13 @@ test('recall card: reveal waits for confidence and hints cap the rating', async 
     assert.equal(fsrs.card.rating, 2);
     assert.equal(fsrs.card.confidence, 'mid');
     assert.match(host.querySelector('.unistudy-quest-card__feedback').textContent, /看过提示/);
+    assert.equal(fsrs.card.conceptLabel, '', 'no tag from the model means no concept grouping');
+});
+
+test('a conceptLabel from the model travels with the FSRS event', async () => {
+    const mod = await loadInline();
+    const { events, click } = mountInDom(mod, { ...choiceCard, conceptLabel: '  合外力与加速度 ' });
+    click('[data-confidence="high"]');
+    click('[data-option-id="a"]');
+    assert.equal(events.find((e) => e.kind === 'fsrs').card.conceptLabel, '合外力与加速度');
 });

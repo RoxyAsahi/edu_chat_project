@@ -24,9 +24,10 @@ export const INLINE_QUEST_CARD_TYPES = Object.freeze([CARD_TYPES.CHOICE_SCAFFOLD
 export const INLINE_QUEST_CARD_PROTOCOL = [
     '4. 想当场检验学生是否掌握时，可在回复里嵌入一张内联题卡（每次回复最多一张，JSON 必须合法）：',
     '```quest-card',
-    '{"type":"choice_scaffold","title":"…","prompt":"…","options":[{"id":"a","label":"A","text":"…","feedback":"…"},{"id":"b","label":"B","text":"…","feedback":"…"}],"correctOptionId":"b","explanation":"…","socraticHints":["…","…"]}',
+    '{"type":"choice_scaffold","title":"…","conceptLabel":"…","prompt":"…","options":[{"id":"a","label":"A","text":"…","feedback":"…"},{"id":"b","label":"B","text":"…","feedback":"…"}],"correctOptionId":"b","explanation":"…","socraticHints":["…","…"]}',
     '```',
-    '   或主动回忆卡 {"type":"active_recall","title":"…","prompt":"先在脑中作答再翻面","front":"问题","back":"答案"}。学生的选择会填入输入框由其确认后发送，回忆评分会进入 FSRS 复习队列。',
+    '   或主动回忆卡 {"type":"active_recall","title":"…","conceptLabel":"…","prompt":"先在脑中作答再翻面","front":"问题","back":"答案"}。学生的选择会填入输入框由其确认后发送，回忆评分会进入 FSRS 复习队列。',
+    '   conceptLabel 写这张卡考的知识点（10 字以内的短名，如“半径平方缩放”）；同一个知识点每次都用同一个名字，系统按它统计掌握度。',
 ].join('\n');
 
 // AI-written HTML labs ("播放" previews in chat) can report their state through

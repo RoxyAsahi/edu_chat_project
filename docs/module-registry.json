@@ -182,10 +182,12 @@
         "src/modules/main/dsh/runtime.mjs",
         "src/modules/main/dsh/compilerLlmClient.mjs",
         "src/modules/main/dsh/fsrsEngine.mjs",
+        "src/modules/main/dsh/conceptMastery.mjs",
         "src/modules/main/dsh/questSchema.mjs"
       ],
       "tests": [
-        "tests/dsh-runtime.test.js"
+        "tests/dsh-runtime.test.js",
+        "tests/dsh-concept-mastery.test.js"
       ]
     },
     {

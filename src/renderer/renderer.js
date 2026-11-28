@@ -2112,6 +2112,7 @@ function bindShellEvents() {
                 agentId: session.currentSelectedItem?.id || '',
                 topicId: session.currentTopicId || '',
                 title: card.title || '对话回忆卡',
+                conceptLabel: card.conceptLabel || '',
                 front: card.front,
                 back: card.back || '',
                 rating: Number(card.rating || 1),

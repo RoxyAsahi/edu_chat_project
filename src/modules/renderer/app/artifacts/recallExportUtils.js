@@ -93,6 +93,50 @@ export function filterFsrsMasteryNodes(concepts = [], { tier = 'all', query = ''
     });
 }
 
+export const NEXT_STEP_KIND_LABELS = Object.freeze({
+    review: '到期复习',
+    repair: '先补基础',
+    advance: '可以往前学',
+    strengthen: '再练一次',
+});
+
+function escapeNextStepHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * "下一步学什么" list for the FSRS panel. Steps come from the main-process
+ * conceptMastery recommender; each button only fills the chat draft.
+ */
+export function buildFsrsNextStepsMarkup(steps = []) {
+    const list = Array.isArray(steps) ? steps.filter((step) => step && step.label) : [];
+    if (list.length === 0) {
+        return '<p class="fsrs-next-steps__empty">现在没有需要优先处理的知识点。做几道题或复习几张卡后，这里会给出建议。</p>';
+    }
+    const items = list.map((step, idx) => {
+        const kind = NEXT_STEP_KIND_LABELS[step.kind] ? step.kind : 'strengthen';
+        const forLine = step.forLabel ? `<small class="fsrs-next-step__for">为了学好「${escapeNextStepHtml(step.forLabel)}」</small>` : '';
+        return `
+            <li class="fsrs-next-step fsrs-next-step--${kind}">
+                <div class="fsrs-next-step__body">
+                    <span class="fsrs-next-step__kind">${NEXT_STEP_KIND_LABELS[kind]}</span>
+                    <strong>${escapeNextStepHtml(step.label)}</strong>
+                    ${forLine}
+                    <p>${escapeNextStepHtml(step.reason || '')}</p>
+                </div>
+                <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-next-step="${idx}" title="把这句话填进输入框，确认后再发送">
+                    <span>填进输入框</span>
+                </button>
+            </li>`;
+    }).join('');
+    return `<ol class="fsrs-next-steps__list">${items}</ol>`;
+}
+
 export function buildFsrsMasteryReportMarkdown(dashboard = {}, { exportedAt = Date.now() } = {}) {
     const summary = dashboard?.summary || {};
     const concepts = Array.isArray(dashboard?.concepts) ? dashboard.concepts : [];
@@ -118,6 +162,16 @@ export function buildFsrsMasteryReportMarkdown(dashboard = {}, { exportedAt = Da
         `| 知识点分布 | 共 ${counts.all} 项（已稳固 ${counts.mastered} · 巩固中 ${counts.growing} · 薄弱预警 ${counts.weak}） |`,
         '',
     ];
+
+    const nextSteps = Array.isArray(dashboard?.nextSteps) ? dashboard.nextSteps.filter((step) => step && step.label) : [];
+    if (nextSteps.length > 0) {
+        lines.push('## 建议下一步', '');
+        nextSteps.forEach((step, idx) => {
+            const kind = NEXT_STEP_KIND_LABELS[step.kind] || '练习';
+            lines.push(`${idx + 1}. **${kind}：${step.label}**。${step.reason || ''}`);
+        });
+        lines.push('');
+    }
 
     const weakNodes = filterFsrsMasteryNodes(concepts, { tier: 'weak' })
         .sort((a, b) => Number(a.mastery || 0) - Number(b.mastery || 0));

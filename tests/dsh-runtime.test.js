@@ -270,6 +270,20 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         assert.equal(adhocAgain.id, adhoc.id, 'same front text reuses the existing FSRS card');
         await assert.rejects(() => runtime.memory.recordStandaloneCard({ front: '  ' }));
 
+        // conceptLabel tags group different cards into one concept; an existing node label is reused.
+        const tagA = await runtime.memory.recordStandaloneCard({ conceptLabel: '焦距判据', front: 'u = 2f 时像在哪里？', back: 'v = 2f', rating: 3 });
+        const tagB = await runtime.memory.recordStandaloneCard({ conceptLabel: ' 焦距判据 ', front: 'u < f 时成什么像？', back: '正立放大虚像', rating: 1 });
+        assert.equal(tagA.conceptId, tagB.conceptId);
+        assert.notEqual(tagA.id, tagB.id, 'different questions in one concept stay separate cards');
+        const seededTag = await runtime.memory.recordStandaloneCard({ conceptLabel: '直径与半径转换防坑', front: '直径 8 cm 的圆半径是多少？', back: '4 cm', rating: 3 });
+        assert.equal(seededTag.conceptId, 'c_cone_diameter_trap');
+        const withSteps = await runtime.memory.getFsrsDashboard();
+        const tagNode = withSteps.concepts.find((c) => c.id === tagA.conceptId);
+        assert.equal(tagNode.cardCount, 2);
+        assert.equal(tagNode.masterySource, 'cards');
+        assert.ok(Array.isArray(withSteps.nextSteps) && withSteps.nextSteps.length > 0 && withSteps.nextSteps.length <= 3);
+        assert.ok(withSteps.nextSteps.every((step) => step.reason && step.prompt));
+
         const ranked = await runtime.memory.rankMemories('圆锥 直径 半径', { alpha: 0.45, beta: 0.20, gamma: 0.20, delta: 0.15 });
         assert.ok(ranked.length > 0 && ranked[0].cognitiveScore > 0);
         assert.ok(ranked[0].waveEnergy > 0, 'Fused TagMemo V9.1 wave energy should boost matching FSRS card');

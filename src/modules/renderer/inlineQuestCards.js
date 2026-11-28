@@ -142,6 +142,9 @@ export function normalizeInlineQuestCard(rawInput) {
         title: cleanText(raw.title, type === 'active_recall' ? '主动回忆' : '随堂小题'),
         prompt: cleanText(raw.prompt),
         conceptLabel: cleanText(raw.conceptLabel, cleanText(raw.title, '核心概念')),
+        // Only an explicit tag from the model groups cards into one concept.
+        // Re-normalizing an already-normalized card keeps its tag (or lack of one).
+        conceptTag: cleanText(typeof raw.conceptTag === 'string' ? raw.conceptTag : raw.conceptLabel).slice(0, 40),
         socraticHints: hints,
         explanation: cleanText(raw.explanation),
     };
@@ -399,6 +402,7 @@ function bindCard(root, card) {
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
                 card: {
                     title: card.title,
+                    conceptLabel: card.conceptTag,
                     front: card.prompt,
                     back: buildChoiceReviewBack(card),
                     rating: choiceFsrsRating({ isCorrect, attempts, confidence, hintsUsed: hintIndex }),
@@ -426,7 +430,7 @@ function bindCard(root, card) {
             root.querySelectorAll('[data-quest-action="rate"]').forEach((el) => { el.disabled = true; });
             btn.classList.add('is-chosen');
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
-                card: { title: card.title, front: card.front, back: card.back, rating, confidence },
+                card: { title: card.title, conceptLabel: card.conceptTag, front: card.front, back: card.back, rating, confidence },
             });
             const draft = buildRecallDraftText(card, rating, { confidence });
             if (draft) emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: draft, card });
