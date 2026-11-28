@@ -163,6 +163,16 @@ test('a card id from the model whose concept does not match creates a new card i
     assert.equal(saved.cards.find((c) => c.id === 'cone').reps, 2);
 });
 
+test('concept labels match exactly, or by extension only from 4 characters up', async () => {
+    const { sameConceptLabel } = await import('../src/modules/main/dsh/plugins/studyDomainPlugins.mjs');
+    assert.equal(sameConceptLabel('圆锥体积', ' 圆锥 体积 '), true);
+    assert.equal(sameConceptLabel('圆锥体积', '圆锥体积公式'), true);
+    assert.equal(sameConceptLabel('Past Tense', 'past-tense'), true);
+    assert.equal(sameConceptLabel('函数', '反函数'), false);
+    assert.equal(sameConceptLabel('函数', '函数单调性'), false);
+    assert.equal(sameConceptLabel('', '函数'), false);
+});
+
 test('seeing the full solution does not count as a study day', async () => {
     const root = await tmp();
     await writeState(root, { cards: [], studyDays: [] });

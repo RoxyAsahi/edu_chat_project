@@ -49,3 +49,9 @@ test('a closed main window accepts nothing', () => {
     dshHandlers.initialize({ getMainWindow: () => null, dshBridge: null });
     assert.equal(dshHandlers.isMainWindowSender({ sender: {} }), false);
 });
+
+test('without a window getter every sender is refused', () => {
+    const { dshHandlers } = loadHandlers();
+    dshHandlers.initialize({ dshBridge: null });
+    assert.equal(dshHandlers.isMainWindowSender({ sender: {} }), false);
+});

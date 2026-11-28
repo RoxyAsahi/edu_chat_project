@@ -276,9 +276,12 @@ class SettingsManager extends EventEmitter {
 
     /**
      * Daily backups written before keys were encrypted still hold them in
-     * plain text. Re-encode each such file in place; a file that cannot be
-     * read or encrypted is deleted rather than left behind.
-     * Returns how many files were rewritten or removed.
+     * plain text. Re-encode each such file; the original is replaced only
+     * after the encrypted copy has been written in full. Nothing is deleted:
+     * a file that cannot be parsed is moved to `backups/quarantine/` (it may
+     * still be someone's only copy), and a file that fails to encrypt is left
+     * as it is and tried again on the next start.
+     * Returns how many files were rewritten or moved.
      */
     async scrubPlaintextBackups(backupDir) {
         if (!this.secretCodec.isAvailable()) return 0;
@@ -287,19 +290,32 @@ class SettingsManager extends EventEmitter {
         for (const name of files) {
             if (!/^settings-.*\.json$/i.test(name)) continue;
             const file = path.join(backupDir, name);
+            let stored;
             try {
-                const stored = JSON.parse((await fs.readFile(file, 'utf8')).replace(/^﻿/, ''));
+                stored = JSON.parse((await fs.readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
+            } catch (error) {
+                try {
+                    const quarantineDir = path.join(backupDir, 'quarantine');
+                    await fs.ensureDir(quarantineDir);
+                    await fs.move(file, path.join(quarantineDir, name), { overwrite: false });
+                    changed += 1;
+                } catch (moveError) {
+                    console.warn(`Could not move unreadable backup ${name}:`, moveError?.message || moveError);
+                }
+                continue;
+            }
+            const tempFile = `${file}.tmp`;
+            try {
                 if (!this.secretCodec.hasPlaintextSecrets(stored)) continue;
                 const encoded = this.secretCodec.encodeSettings(stored);
                 if (this.secretCodec.hasPlaintextSecrets(encoded)) throw new Error('encryption failed');
-                const tempFile = `${file}.tmp`;
                 await fs.writeJson(tempFile, encoded, { spaces: 2 });
                 await fs.move(tempFile, file, { overwrite: true });
                 changed += 1;
-            } catch (_error) {
-                await fs.remove(`${file}.tmp`).catch(() => {});
-                await fs.remove(file).catch(() => {});
-                changed += 1;
+            } catch (error) {
+                // Keep the original; only the half-written copy is removed.
+                await fs.remove(tempFile).catch(() => {});
+                console.warn(`Could not re-encrypt backup ${name}, keeping it for now:`, error?.message || error);
             }
         }
         return changed;

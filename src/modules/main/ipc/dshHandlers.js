@@ -6,9 +6,9 @@ let bridgeRef = null;
 let getMainWindowRef = null;
 
 // Learning events change the learner's record (redo cards, study days), so only
-// the main window may send them. Without a window getter (tests) any sender passes.
+// the main window may send them. Without a window getter every sender is refused.
 function isMainWindowSender(event) {
-    if (typeof getMainWindowRef !== 'function') return true;
+    if (typeof getMainWindowRef !== 'function') return false;
     const win = getMainWindowRef();
     if (!win || (typeof win.isDestroyed === 'function' && win.isDestroyed())) return false;
     return Boolean(event?.sender) && event.sender === win.webContents;

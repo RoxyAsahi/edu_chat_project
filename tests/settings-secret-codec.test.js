@@ -148,7 +148,7 @@ test('a key that cannot be decrypted keeps its ciphertext on the next save', () 
     const decoded = otherMachine.decodeSettings(stored);
     assert.equal(decoded.chatApiKey, '');
     assert.deepEqual(otherMachine.keysNeedingReentry().sort(), [
-        'chatApiKey', 'modelService.providers[0].apiKeys[0]', 'modelService.providers[0].apiKeys[1]',
+        'chatApiKey', 'modelService.providers[id=p1].apiKeys[0]', 'modelService.providers[id=p1].apiKeys[1]',
     ]);
 
     // Saving without touching the key writes the old ciphertext back.
@@ -163,7 +163,41 @@ test('a key that cannot be decrypted keeps its ciphertext on the next save', () 
     assert.equal(otherMachine.keysNeedingReentry().includes('chatApiKey'), false);
 });
 
-test('old plaintext daily backups are re-encrypted, unreadable ones removed', async (t) => {
+test('a saved key follows its provider when providers are reordered or removed', () => {
+    const stored = createSecretFieldCodec(fakeCipher(), { logger: quiet }).encodeSettings({
+        modelService: { providers: [{ id: 'p1', apiKeys: ['sk-a'] }, { id: 'p2', apiKeys: ['sk-b'] }] },
+    });
+    const otherMachine = createSecretFieldCodec(fakeCipher({ failDecrypt: true }), { logger: quiet });
+    const decoded = otherMachine.decodeSettings(stored);
+    const [p1, p2] = decoded.modelService.providers;
+    // p1 is deleted and p2 moves to the first place: p2 keeps its own key.
+    const resaved = otherMachine.encodeSettings({ modelService: { providers: [p2] } });
+    assert.deepEqual(resaved.modelService.providers[0].apiKeys, stored.modelService.providers[1].apiKeys);
+    // A new provider in p1's old place does not inherit p1's key.
+    const added = otherMachine.encodeSettings({ modelService: { providers: [{ id: 'p3', apiKeys: [''] }, p2] } });
+    assert.deepEqual(added.modelService.providers[0].apiKeys, ['']);
+    assert.ok(p1);
+});
+
+test('a key the user cleared is not restored', () => {
+    const stored = createSecretFieldCodec(fakeCipher(), { logger: quiet }).encodeSettings({
+        chatApiKey: 'sk-x',
+        modelService: { providers: [{ id: 'p1', apiKeys: ['sk-a', 'sk-b'] }] },
+    });
+    const otherMachine = createSecretFieldCodec(fakeCipher({ failDecrypt: true }), { logger: quiet });
+    const decoded = otherMachine.decodeSettings(stored);
+    // Removing one entry from the list edits the list: the other blank entry stays blank.
+    const edited = otherMachine.encodeSettings({
+        ...decoded,
+        modelService: { providers: [{ id: 'p1', apiKeys: [''] }] },
+    });
+    assert.deepEqual(edited.modelService.providers[0].apiKeys, ['']);
+    // A single key the caller marks as cleared is written blank.
+    assert.equal(otherMachine.forgetUndecryptable('chatApiKey'), true);
+    assert.equal(otherMachine.encodeSettings(decoded).chatApiKey, '');
+});
+
+test('old plaintext daily backups are re-encrypted, unreadable ones quarantined', async (t) => {
     const settingsPath = await makeTempSettings(t);
     const backupDir = path.join(path.dirname(settingsPath), 'backups');
     await fs.ensureDir(backupDir);
@@ -184,6 +218,8 @@ test('old plaintext daily backups are re-encrypted, unreadable ones removed', as
     assert.ok(secrets.length > 0 && secrets.every((value) => value.startsWith(SECRET_PREFIX)));
     assert.equal(JSON.parse(raw).userName, 'Old');
     assert.equal(await fs.pathExists(brokenFile), false);
+    // Unreadable files are moved aside, never deleted.
+    assert.equal(await fs.pathExists(path.join(backupDir, 'quarantine', path.basename(brokenFile))), true);
     assert.equal((await fs.readJson(otherFile)).kbApiKey, 'not-a-settings-backup');
 
     // Nothing left to do on a second pass; without a cipher nothing is touched.

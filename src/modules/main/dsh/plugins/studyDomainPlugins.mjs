@@ -85,6 +85,21 @@ function defaultConceptNodes() {
 const DEMO_CONCEPT_IDS = new Set(defaultConceptNodes().map((node) => node.id));
 
 /** Built-in example concept, not the learner's own practice. */
+
+// Two concept labels name the same thing when they are equal once spaces and
+// punctuation are gone. One may extend the other ("圆锥体积" / "圆锥体积公式")
+// only when the shorter has at least 4 characters, so a short label such as
+// "函数" does not match "反函数" or "函数单调性".
+const LABEL_NOISE_RE = /[\s\p{P}\p{S}]+/gu;
+export function sameConceptLabel(a = '', b = '') {
+    const x = String(a || '').toLowerCase().replace(LABEL_NOISE_RE, '');
+    const y = String(b || '').toLowerCase().replace(LABEL_NOISE_RE, '');
+    if (!x || !y) return false;
+    if (x === y) return true;
+    const [shorter, longer] = x.length <= y.length ? [x, y] : [y, x];
+    return [...shorter].length >= 4 && longer.includes(shorter);
+}
+
 export function isDemoConcept(node) {
     return node?.demo === true;
 }
@@ -693,8 +708,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             // different concept, do not let this answer move that card.
             const claimed = normalizeConceptLabel(String(params.conceptLabel || '').slice(0, 40));
             const knownLabel = known ? normalizeConceptLabel(known.conceptLabel || '') : '';
-            const conceptConflict = Boolean(known && claimed && knownLabel && claimed !== knownLabel
-                && !knownLabel.includes(claimed) && !claimed.includes(knownLabel));
+            const conceptConflict = Boolean(known && claimed && knownLabel && !sameConceptLabel(claimed, knownLabel));
             if (conceptConflict) {
                 await appendTelemetry('fsrs.card_id_mismatch', `卡号和知识点对不上，按新题记录 · ${claimed}`, {
                     cardId: requestedId, claimedConcept: claimed, cardConcept: knownLabel,

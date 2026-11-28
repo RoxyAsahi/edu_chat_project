@@ -17,6 +17,13 @@
  * password reset the original account may decrypt it again). A new value
  * typed by the user replaces it as usual.
  *
+ * "The same place" follows the provider, not its position: entries of a list
+ * of objects with an `id` are named by that id ("providers[id=p1]"), so
+ * reordering or deleting providers never moves a saved key to another one.
+ * A list of keys whose length changed since it was read was edited by the
+ * user, so its blank entries are treated as cleared, not restored; and
+ * `forgetUndecryptable()` lets a caller drop a key the user chose to clear.
+ *
  * No Electron import here: the cipher is passed in by src/main/main.js.
  */
 
@@ -37,17 +44,28 @@ function mapSecretStrings(value, mapString) {
     return value;
 }
 
-function mapSecretStringsAt(value, mapString, path) {
-    if (typeof value === 'string') return mapString(value, path);
-    if (Array.isArray(value)) return value.map((item, index) => mapSecretStringsAt(item, mapString, `${path}[${index}]`));
-    return value;
+// A list of keys is handled as one unit: its entries have no identity of
+// their own, so they are only matched while the list keeps its length.
+function mapSecretListAt(value, mapString, path) {
+    if (typeof value === 'string') return mapString(value, path, null);
+    if (!Array.isArray(value)) return value;
+    return value.map((item, index) => (typeof item === 'string'
+        ? mapString(item, `${path}[${index}]`, { listPath: path, length: value.length })
+        : item));
 }
 
-// onSecret(value, path): path names where the string sits, e.g.
-// "modelService.providers[0].apiKeys[1]".
+function elementPath(path, item, index) {
+    const id = item && typeof item === 'object' && !Array.isArray(item) ? item.id : undefined;
+    if ((typeof id === 'string' && id) || typeof id === 'number') return `${path}[id=${id}]`;
+    return `${path}[${index}]`;
+}
+
+// onSecret(value, path, list): path names where the string sits, e.g.
+// "modelService.providers[id=p1].apiKeys[1]"; list is { listPath, length }
+// for an entry of a list of keys.
 function walkSettings(node, onSecret, path = '') {
     if (Array.isArray(node)) {
-        return node.map((item, index) => walkSettings(item, onSecret, `${path}[${index}]`));
+        return node.map((item, index) => walkSettings(item, onSecret, elementPath(path, item, index)));
     }
     if (!node || typeof node !== 'object') {
         return node;
@@ -56,7 +74,7 @@ function walkSettings(node, onSecret, path = '') {
     for (const [key, value] of Object.entries(node)) {
         const childPath = path ? `${path}.${key}` : key;
         out[key] = isSecretFieldName(key)
-            ? mapSecretStringsAt(value, onSecret, childPath)
+            ? mapSecretListAt(value, onSecret, childPath)
             : walkSettings(value, onSecret, childPath);
     }
     return out;
@@ -74,13 +92,25 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
         }
     };
 
-    // Ciphertext that could not be decrypted, by settings path.
+    // Ciphertext that could not be decrypted, by settings path:
+    // { cipherText, listPath, length } (listPath/length for an entry of a key list).
     const undecryptable = new Map();
+
+    function stillUnchanged(entry, list) {
+        if (!entry.listPath) return true;
+        return Boolean(list) && list.listPath === entry.listPath && list.length === entry.length;
+    }
 
     function encodeSettings(settings) {
         if (!available()) return settings;
-        return walkSettings(settings, (plain, path) => {
-            if (!plain && undecryptable.has(path)) return undecryptable.get(path);
+        return walkSettings(settings, (plain, path, list) => {
+            const entry = undecryptable.get(path);
+            if (!plain && entry) {
+                if (stillUnchanged(entry, list)) return entry.cipherText;
+                // The list was edited: a blank entry now means the key was cleared.
+                undecryptable.delete(path);
+                return plain;
+            }
             if (plain) undecryptable.delete(path);
             if (!plain || isEncryptedValue(plain)) return plain;
             try {
@@ -92,12 +122,17 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
         });
     }
 
+    /** Drops the saved ciphertext at `path` so the next save writes it as cleared. */
+    function forgetUndecryptable(path) {
+        return undecryptable.delete(String(path || ''));
+    }
+
     function decodeSettings(settings) {
         // Cipher temporarily unavailable: leave ciphertext untouched so a later
         // write does not wipe keys that would decrypt fine next launch.
         if (!available()) return settings;
         let failures = 0;
-        const decoded = walkSettings(settings, (stored, path) => {
+        const decoded = walkSettings(settings, (stored, path, list) => {
             if (!isEncryptedValue(stored)) return stored;
             try {
                 const plain = cipher.decrypt(Buffer.from(stored.slice(SECRET_PREFIX.length), 'base64'));
@@ -105,7 +140,11 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
                 return plain;
             } catch (_error) {
                 failures += 1;
-                undecryptable.set(path, stored);
+                undecryptable.set(path, {
+                    cipherText: stored,
+                    listPath: list?.listPath || '',
+                    length: list?.length ?? null,
+                });
                 return '';
             }
         });
@@ -130,7 +169,7 @@ function createSecretFieldCodec(cipher = null, { logger = console } = {}) {
         return [...undecryptable.keys()];
     }
 
-    return { encodeSettings, decodeSettings, hasPlaintextSecrets, keysNeedingReentry, isAvailable: available };
+    return { encodeSettings, decodeSettings, hasPlaintextSecrets, keysNeedingReentry, forgetUndecryptable, isAvailable: available };
 }
 
 /** Adapter for Electron's safeStorage. */
@@ -149,6 +188,7 @@ const PLAINTEXT_CODEC = Object.freeze({
     decodeSettings: (settings) => settings,
     hasPlaintextSecrets: () => false,
     keysNeedingReentry: () => [],
+    forgetUndecryptable: () => false,
     isAvailable: () => false,
 });
 
