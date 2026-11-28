@@ -39,7 +39,7 @@
 | `src/modules/renderer/app/chat/chatSearchUtils.js` | `chat/` | 纯函数文本提取、命中片段摘要、计数与 DOM 文本节点高亮 |
 | `src/modules/renderer/app/deskpet/deskpetMainBridge.js` | `deskpet/` | 主窗口与桌宠窗口的事件同步桥（上下文切换、消息代发、中断流与打开设置） |
 | `src/modules/renderer/app/dynamicIsland/dynamicIslandController.js` | `dynamicIsland/` | 顶部灵动岛实时状态提示（思考、检索、工具、保存、错误反馈） |
-| `src/modules/renderer/app/flashcards/flashcardController.js` | `flashcards/` | 闪卡翻转学习、掌握度标记与生成控制 |
+| `src/modules/renderer/app/flashcards/flashcardController.js` | `flashcards/` | 闪卡翻转学习、掌握度标记与生成控制；“会/不会”同步进 DSH FSRS 复习队列（`recordRecall` 依赖） |
 | `src/modules/renderer/app/flashcards/flashcardUtils.js` | `flashcards/` | 闪卡解析、清洗与队列工具（纯逻辑） |
 | `src/modules/renderer/app/quiz/quizUtils.js` | `quiz/` | 选择题解析、判题、错题汇总与格式化（纯逻辑） |
 | `src/modules/renderer/app/followUps/followUpController.js` | `followUps/` | 对话结束后推荐追问生成与点击发送 |

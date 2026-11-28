@@ -215,3 +215,78 @@ test('pending generation array APIs clear only the requested flashcard job', asy
     assert.equal(state.notes.pendingFlashcardGeneration, null);
     assert.ok(renderCount >= 4);
 });
+
+test('known/unknown ratings map to FSRS Good/Again for the current card', async () => {
+    const { buildFlashcardRecallCard, FLASHCARD_RESULT_RATINGS } = await loadFlashcardUtilsModule();
+    const deck = { title: '细胞生物学', cards: [
+        { id: 'c1', front: '**线粒体**的功能？', back: '有氧呼吸' },
+        { id: 'c2', front: '核糖体？', back: '合成蛋白质' },
+    ] };
+    assert.deepEqual(FLASHCARD_RESULT_RATINGS, { known: 3, unknown: 1 });
+    const card = buildFlashcardRecallCard({ currentIndex: 1 }, deck, 'unknown');
+    assert.equal(card.rating, 1);
+    assert.equal(card.front, '核糖体？');
+    assert.equal(card.back, '合成蛋白质');
+    assert.equal(card.sourceCitation, '闪卡：细胞生物学');
+    assert.equal(buildFlashcardRecallCard({ currentIndex: 0 }, deck, 'known').title, '线粒体 的功能？');
+    assert.equal(buildFlashcardRecallCard({ currentIndex: 0 }, deck, 'skip'), null);
+    assert.equal(buildFlashcardRecallCard({}, { cards: [] }, 'known'), null);
+});
+
+test('marking a note flashcard records it into spaced review and shows when it comes back', async () => {
+    const { createFlashcardController } = await loadFlashcardControllerModule();
+    const deck = { title: '细胞', cards: [
+        { id: 'c1', front: '线粒体？', back: '供能' },
+        { id: 'c2', front: '核糖体？', back: '蛋白质' },
+    ] };
+    let note = {
+        id: 'n1', agentId: 'a1', topicId: 't1', title: '细胞', kind: 'flashcards',
+        flashcardDeck: deck,
+        flashcardProgress: { currentIndex: 0, flipped: true, cardStates: deck.cards.map((c) => ({ cardId: c.id, result: null })) },
+    };
+    const state = { notes: { activeFlashcardNoteId: 'n1', pendingFlashcardGenerations: [] } };
+    const store = {
+        getState: () => state,
+        patchState(slice, patch) {
+            state[slice] = { ...state[slice], ...(typeof patch === 'function' ? patch(state[slice], state) : patch) };
+            return state[slice];
+        },
+    };
+    const handlers = {};
+    const button = (name) => ({
+        addEventListener: (type, fn) => { handlers[name] = fn; },
+        toggleAttribute() {}, classList: { add() {}, remove() {}, toggle() {} },
+    });
+    const el = {
+        flashcardsMarkUnknownBtn: button('unknown'),
+        flashcardsMarkKnownBtn: button('known'),
+        flashcardsDeckMeta: { textContent: '' },
+    };
+    const recorded = [];
+    const controller = createFlashcardController({
+        store, el, ui: { showToastNotification() {} },
+        chatAPI: { saveTopicNote: async (_a, _t, payload) => ({ success: true, item: payload }) },
+        getNoteById: () => note,
+        replaceNoteInCollections: (next) => { note = { ...note, ...next }; },
+        recordRecall: async (card, sourceNote) => {
+            recorded.push({ card, noteId: sourceNote.id });
+            return { card: { intervalLabel: '10 分钟后' } };
+        },
+    });
+    controller.bindEvents();
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    handlers.unknown();
+    await settle();
+    assert.equal(recorded.length, 1);
+    assert.equal(recorded[0].noteId, 'n1');
+    assert.equal(recorded[0].card.front, '线粒体？');
+    assert.equal(recorded[0].card.rating, 1);
+    assert.equal(note.flashcardProgress.currentIndex, 1);
+    assert.match(el.flashcardsDeckMeta.textContent, /10 分钟后再练/);
+
+    handlers.known();
+    await settle();
+    assert.equal(recorded[1].card.front, '核糖体？');
+    assert.equal(recorded[1].card.rating, 3);
+});

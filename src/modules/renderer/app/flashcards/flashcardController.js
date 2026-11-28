@@ -1,5 +1,6 @@
 import {
     applyFlashcardResult,
+    buildFlashcardRecallCard,
     buildFlashcardPersistPayload,
     buildFlashcardSummaryMarkdown,
     createInitialFlashcardProgress,
@@ -24,6 +25,9 @@ function createFlashcardController(deps = {}) {
     const openNoteDetail = deps.openNoteDetail || (() => {});
     const closeNoteDetail = deps.closeNoteDetail || (() => {});
     const renderNotesPanel = deps.renderNotesPanel || (() => {});
+    // Sends a self-rating to the spaced-review queue; resolves to the scheduled card.
+    const recordRecall = deps.recordRecall || null;
+    let lastScheduleNote = null;
 
     function getNotesSlice() {
         return store.getState().notes;
@@ -244,7 +248,8 @@ function createFlashcardController(deps = {}) {
             el.flashcardsDeckTitle.textContent = deck.title || note.title || '闪卡练习';
         }
         if (el.flashcardsDeckMeta) {
-            el.flashcardsDeckMeta.textContent = `基于 ${getFlashcardSourceCount(note)} 个来源 · 共 ${deck.cards.length} 张卡`;
+            const scheduleText = lastScheduleNote?.noteId === note.id ? ` · ${lastScheduleNote.text}` : '';
+            el.flashcardsDeckMeta.textContent = `基于 ${getFlashcardSourceCount(note)} 个来源 · 共 ${deck.cards.length} 张卡${scheduleText}`;
         }
         if (el.flashcardsDeckProgress) {
             el.flashcardsDeckProgress.textContent = `${currentIndex + 1} / ${deck.cards.length}`;
@@ -357,7 +362,24 @@ function createFlashcardController(deps = {}) {
     }
 
     async function setResult(result) {
+        const note = getActiveFlashcardNote();
+        const recallCard = hasStructuredFlashcards(note)
+            ? buildFlashcardRecallCard(note.flashcardProgress, note.flashcardDeck, result, note)
+            : null;
         await updateProgress((progress, deck) => applyFlashcardResult(progress, deck, result));
+        if (!recallCard || typeof recordRecall !== 'function') {
+            return;
+        }
+        try {
+            const scheduled = await recordRecall(recallCard, note);
+            const label = scheduled?.card?.intervalLabel || scheduled?.intervalLabel;
+            if (label) {
+                lastScheduleNote = { noteId: note.id, text: `上一张已排进复习，${label}再练` };
+                renderPractice();
+            }
+        } catch (_error) {
+            // Spaced review sync is best-effort; local progress is already saved.
+        }
     }
 
     function bindEvents() {

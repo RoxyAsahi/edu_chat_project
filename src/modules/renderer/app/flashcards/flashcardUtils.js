@@ -211,6 +211,31 @@ function applyFlashcardResult(progress, deck, result, now = Date.now()) {
     }, deck);
 }
 
+// Known/unknown self-ratings feed the shared DSH FSRS queue, so note decks get
+// spaced review like Quest and inline recall cards. known -> Good(3), unknown -> Again(1).
+const FLASHCARD_RESULT_RATINGS = Object.freeze({ known: 3, unknown: 1 });
+
+function buildFlashcardRecallCard(progress, deck, result, note = null) {
+    const rating = FLASHCARD_RESULT_RATINGS[result];
+    if (!rating || !deck || !Array.isArray(deck.cards) || deck.cards.length === 0) {
+        return null;
+    }
+    const currentIndex = clamp(progress?.currentIndex || 0, 0, deck.cards.length - 1);
+    const card = deck.cards[currentIndex];
+    const front = String(card?.front || '').trim();
+    if (!front) {
+        return null;
+    }
+    const deckTitle = String(deck.title || note?.title || '').trim();
+    return {
+        title: stripMarkdown(front).slice(0, 40) || deckTitle || '笔记闪卡',
+        front,
+        back: String(card.back || '').trim(),
+        rating,
+        sourceCitation: deckTitle ? `闪卡：${deckTitle}` : '',
+    };
+}
+
 function getFlashcardSourceCount(note) {
     if (!note) {
         return 0;
@@ -248,6 +273,8 @@ function buildFlashcardPersistPayload(note, nextProgress) {
 
 export {
     applyFlashcardResult,
+    buildFlashcardRecallCard,
+    FLASHCARD_RESULT_RATINGS,
     buildFlashcardPersistPayload,
     buildFlashcardSummaryMarkdown,
     createInitialFlashcardProgress,

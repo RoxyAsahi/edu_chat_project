@@ -333,6 +333,16 @@ flashcardController = createFlashcardController({
     openNoteDetail: (...args) => notesController?.openNoteDetail?.(...args),
     closeNoteDetail: (...args) => notesController?.closeNoteDetail?.(...args),
     renderNotesPanel: (...args) => notesController?.renderNotesPanel?.(...args),
+    recordRecall: async (card, note) => {
+        const session = getSessionSlice();
+        const result = await chatAPI.dshFsrsRecordCard?.({
+            agentId: note?.agentId || session.currentSelectedItem?.id || '',
+            topicId: note?.topicId || session.currentTopicId || '',
+            ...card,
+        });
+        void dshLearningController?.refreshDueBadge?.();
+        return result;
+    },
 });
 notesController = createNotesController({
     store,
