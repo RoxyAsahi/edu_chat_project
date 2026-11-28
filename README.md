@@ -482,6 +482,16 @@ npm run verify:release      # preload 产物 + 主进程测试 + 渲染层逻辑
 
 新增主进程测试需要写进 `package.json` 里 `test:main` 的显式列表；渲染层测试按 `tests/renderer-*.test.js` 自动收录。
 
+### 辅导质量基准
+
+```bash
+npm run bench:tutor -- --self-test          # 自检评分规则（不联网）
+npm run bench:tutor -- --replay replies.jsonl  # 回放已录的回复做回归
+npm run bench:tutor -- --live               # 调真实模型，需设置 UNISTUDY_BENCH_BASE_URL / UNISTUDY_BENCH_API_KEY / UNISTUDY_BENCH_MODEL
+```
+
+用 8 个固定的模拟学生场景（圆锥体积、鸡兔同笼、导数极值、英语否定句，以及学生催答案、前测、变式练习、按水平改写）检查辅导回复：引导模式有没有直接说出答案、有没有先问学生、是不是一次只讲一步、题卡是否合法。全部是确定性规则，不让模型给自己打分。报告和回复 JSONL 默认写到 `.tmp/tutor-bench/`，下次可用 `--replay` 对比改 Prompt 前后的变化。
+
 ### 持续集成
 
 `.github/workflows/ci.yml` 在推送到 `main`、`dsh` 分支和每个 Pull Request 时，于 Windows + Node 22 上依次运行 `verify:governance`、`verify:preloads`、`test:main` 和 `test:renderer:logic`。
