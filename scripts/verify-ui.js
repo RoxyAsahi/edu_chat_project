@@ -157,7 +157,16 @@ async function main() {
         await win.screenshot({ path: path.join(OUT_DIR, '01c_v3_pinned_0_list_light.png') });
 
         // Drag first visible row UP into top drop zone to pin (0 -> 1)
-        const dragRowToPin = async () => {
+        const pinnedCount = () => win.locator('#v3PinnedSubjectsGrid .v3-pinned-card').count();
+        const waitForPinnedCount = async (expected, timeoutMs = 2500) => {
+            const deadline = Date.now() + timeoutMs;
+            while (Date.now() < deadline) {
+                if (await pinnedCount() === expected) return true;
+                await win.waitForTimeout(80);
+            }
+            return false;
+        };
+        const dragRowToPinOnce = async () => {
             const row = win.locator('#agentList .v3-subject-row:not([hidden])').first();
             const rowBox = await row.boundingBox();
             const scrollBox = await win.locator('.v3-sidebar-scroll').boundingBox();
@@ -168,7 +177,15 @@ async function main() {
             await win.mouse.move(scrollBox.x + scrollBox.width / 2, scrollBox.y + 36, { steps: 8 });
             await win.waitForTimeout(120);
             await win.mouse.up();
-            await win.waitForTimeout(220);
+        };
+        // A synthetic drag can be dropped before the sortable starts tracking it;
+        // wait for the pin to land and retry the gesture once instead of a fixed sleep.
+        const dragRowToPin = async () => {
+            const before = await pinnedCount();
+            for (let attempt = 0; attempt < 2; attempt += 1) {
+                await dragRowToPinOnce();
+                if (await waitForPinnedCount(before + 1)) return;
+            }
         };
         await dragRowToPin();
         await dragRowToPin();
@@ -186,17 +203,24 @@ async function main() {
         await win.screenshot({ path: path.join(OUT_DIR, '01d_v3_pinned_3_grid_light.png') });
 
         // Drag first pinned card DOWN into #agentList to unpin (3 -> 2)
-        const pinnedCardBox = await win.locator('#v3PinnedSubjectsGrid .v3-pinned-card').first().boundingBox();
-        const listBox = await win.locator('#agentList').boundingBox();
-        if (!pinnedCardBox || !listBox) throw new Error('Missing boxes for drag-to-unpin');
-        await win.mouse.move(pinnedCardBox.x + pinnedCardBox.width / 2, pinnedCardBox.y + pinnedCardBox.height / 2);
-        await win.mouse.down();
-        await win.mouse.move(pinnedCardBox.x + pinnedCardBox.width / 2, pinnedCardBox.y + pinnedCardBox.height / 2 + 16, { steps: 3 });
-        await win.mouse.move(listBox.x + listBox.width / 2, listBox.y + Math.max(44, listBox.height / 2), { steps: 10 });
-        await win.waitForTimeout(160);
-        await win.screenshot({ path: path.join(OUT_DIR, '01e_v3_dragging_unpin_light.png') });
-        await win.mouse.up();
-        await win.waitForTimeout(240);
+        // Let the pin animation and list relayout settle before measuring drop targets.
+        await win.waitForTimeout(300);
+        const dragPinnedToListOnce = async (captureScreenshot) => {
+            const pinnedCardBox = await win.locator('#v3PinnedSubjectsGrid .v3-pinned-card').first().boundingBox();
+            const listBox = await win.locator('#agentList').boundingBox();
+            if (!pinnedCardBox || !listBox) throw new Error('Missing boxes for drag-to-unpin');
+            await win.mouse.move(pinnedCardBox.x + pinnedCardBox.width / 2, pinnedCardBox.y + pinnedCardBox.height / 2);
+            await win.mouse.down();
+            await win.mouse.move(pinnedCardBox.x + pinnedCardBox.width / 2, pinnedCardBox.y + pinnedCardBox.height / 2 + 16, { steps: 3 });
+            await win.mouse.move(listBox.x + listBox.width / 2, listBox.y + Math.max(44, listBox.height / 2), { steps: 10 });
+            await win.waitForTimeout(160);
+            if (captureScreenshot) await win.screenshot({ path: path.join(OUT_DIR, '01e_v3_dragging_unpin_light.png') });
+            await win.mouse.up();
+        };
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            await dragPinnedToListOnce(attempt === 0);
+            if (await waitForPinnedCount(threePinnedChecks.pinnedCount - 1)) break;
+        }
 
         const afterUnpinChecks = await win.evaluate(() => ({
             pinnedCount: document.querySelectorAll('#v3PinnedSubjectsGrid .v3-pinned-card').length,
@@ -782,7 +806,13 @@ async function main() {
         await win.evaluate(() => {
             document.dispatchEvent(new CustomEvent('unistudy:fork-session', { cancelable: true, detail: { messageId: '' } }));
         });
-        await win.waitForTimeout(950);
+        // The fork switches topics, then the vault reloads its documents asynchronously.
+        // Poll for both instead of reading the list after a fixed sleep.
+        await win.waitForFunction(
+            (oldTopicId) => (window.__unistudyDebugState?.()?.currentTopicId || '') !== oldTopicId,
+            beforeFork.topicId,
+            { timeout: 5000 },
+        ).catch(() => {});
 
         const afterFork = await win.evaluate(() => {
             const dbg = window.__unistudyDebugState?.() || {};
@@ -790,6 +820,13 @@ async function main() {
         });
         if (afterFork && afterFork !== beforeFork.topicId) {
             createdBranchTopicId = afterFork;
+        }
+        if (parentVaultDocCount > 0) {
+            await win.waitForFunction(
+                () => document.querySelectorAll('#topicKnowledgeBaseFiles .kb-document-row').length > 0,
+                null,
+                { timeout: 5000 },
+            ).catch(() => {});
         }
         const forkedVaultDocCount = await win.locator('#topicKnowledgeBaseFiles .kb-document-row').count();
         console.log(`[verify:ui] Fork KB inheritance: parentDocs=${parentVaultDocCount}, forkedDocs=${forkedVaultDocCount}`);
