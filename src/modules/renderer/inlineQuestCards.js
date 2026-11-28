@@ -98,6 +98,24 @@ export function buildPretestLine(card, { isCorrect = false, confidence = '', rat
     return `${card.title}${concept}：${result}${level ? `，作答前把握：${level}` : ''}`;
 }
 
+/**
+ * Variant practice: after a miss, ask for a new card on the same concept with
+ * different surface features, so the learner practises the idea rather than
+ * memorising this one answer. Pure for testing.
+ */
+export function buildVariantRequest(card, { wrongOptionText = '' } = {}) {
+    const concept = card.conceptTag || card.title;
+    const question = card.type === 'active_recall' ? card.front : card.prompt;
+    const lines = [`【变式练习】${concept}`];
+    lines.push(`刚才这题我没做好：「${question}」${wrongOptionText ? `（我选了：${wrongOptionText}）` : ''}`);
+    lines.push('请出一道变式题：考同一个知识点，但换数字、换情境或换问法，先别讲解，用题卡给我。');
+    return lines.join('\n');
+}
+
+export function variantButtonHtml() {
+    return '<button type="button" class="unistudy-quest-card__btn" data-unistudy-ui-button="true" data-quest-action="variant" hidden>来道变式题</button>';
+}
+
 /** Appends a pretest line to the composer text, starting the list if needed. */
 export function mergePretestDraft(current, line) {
     const text = String(current || '').trim();
@@ -268,7 +286,7 @@ export function buildInlineQuestCardHtml(card) {
         return `${head}${excerpt}${confidence}
             <div class="unistudy-quest-card__options">${options}</div>
             <div class="unistudy-quest-card__feedback" hidden></div>
-            <div class="unistudy-quest-card__actions">${hints}</div>`;
+            <div class="unistudy-quest-card__actions">${hints}${variantButtonHtml()}</div>`;
     }
 
     const ratings = RECALL_RATINGS.map((r) => `
@@ -279,6 +297,7 @@ export function buildInlineQuestCardHtml(card) {
         <div class="unistudy-quest-card__actions">
             <button type="button" class="unistudy-quest-card__btn" data-unistudy-ui-button="true" data-quest-action="reveal" disabled>显示答案</button>
             ${hints}
+            ${variantButtonHtml()}
         </div>
         <div class="unistudy-quest-card__ratings" hidden>${ratings}</div>
         <div class="unistudy-quest-card__feedback" hidden></div>`;
@@ -348,7 +367,13 @@ function unlockHints(root) {
     btn.textContent = '看提示';
 }
 
+function showVariantButton(root) {
+    const btn = root.querySelector('[data-quest-action="variant"]');
+    if (btn) btn.hidden = false;
+}
+
 function bindCard(root, card) {
+    let missedOptionText = '';
     const documentObj = root.ownerDocument;
     let hintIndex = 0;
     let confidence = '';
@@ -375,6 +400,17 @@ function bindCard(root, card) {
                 if (reveal) reveal.disabled = false;
                 unlockHints(root);
             }
+            return;
+        }
+
+        if (action === 'variant') {
+            emit(documentObj, INLINE_QUEST_DRAFT_EVENT, {
+                text: buildVariantRequest(card, { wrongOptionText: missedOptionText }),
+                card,
+                variant: true,
+            });
+            btn.disabled = true;
+            btn.textContent = '已填进输入框';
             return;
         }
 
@@ -422,6 +458,10 @@ function bindCard(root, card) {
             unlockHints(root);
             const detail = isCorrect ? (card.explanation || option?.feedback) : option?.feedback;
             const firstTry = isCorrect && attempts === 1;
+            if (!isCorrect && !card.pretest) {
+                missedOptionText = option?.text || '';
+                showVariantButton(root);
+            }
             const note = card.pretest
                 ? '已记进前测结果，全部做完再发送。猜错也有用，带着问题听讲记得更牢。'
                 : '已排进复习；你的作答已填进输入框，可修改后再发送。';
@@ -474,6 +514,7 @@ function bindCard(root, card) {
                 card: { title: card.title, conceptLabel: card.conceptTag, front: card.front, back: card.back, rating, confidence },
             });
             const cappedNote = rating < selfRating ? '看过提示，这次按“模糊”排期。' : '';
+            if (rating <= 2 && !card.pretest) showVariantButton(root);
             if (card.pretest) {
                 const line = buildPretestLine(card, { confidence, rating });
                 emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card });

@@ -80,6 +80,7 @@ test('inline protocol only advertises the types the renderer can mount', async (
     assert.match(INLINE_QUEST_CARD_PROTOCOL, /quest-card/);
     assert.match(INLINE_QUEST_CARD_PROTOCOL, /"pretest":true/);
     assert.match(INLINE_QUEST_CARD_PROTOCOL, /study_profile_patch/);
+    assert.match(INLINE_QUEST_CARD_PROTOCOL, /【变式练习】/);
 });
 
 test('transformInlineQuestFences swaps valid fences and leaves invalid ones as code', async () => {
@@ -273,4 +274,40 @@ test('pretest cards emit result lines even for confident recalls', async () => {
     const line = choice.events.find((e) => e.kind === 'draft');
     assert.match(line.pretestLine, /答错/);
     assert.equal(choice.events.find((e) => e.kind === 'fsrs').card.rating, 1);
+});
+
+test('variant practice: a miss reveals a button that asks for a same-concept variant', async () => {
+    const mod = await loadInline();
+    const request = mod.buildVariantRequest(mod.normalizeInlineQuestCard({ ...choiceCard, conceptLabel: '合外力' }).card, { wrongOptionText: '等于 g' });
+    assert.match(request, /【变式练习】合外力/);
+    assert.match(request, /我选了：等于 g/);
+    assert.match(request, /换数字、换情境或换问法/);
+
+    const { host, events, click } = mountInDom(mod, choiceCard);
+    const variant = host.querySelector('[data-quest-action="variant"]');
+    assert.equal(variant.hidden, true);
+    click('[data-confidence="mid"]');
+    click('[data-option-id="b"]');
+    assert.equal(variant.hidden, false);
+    click('[data-quest-action="variant"]');
+    const draft = events.filter((e) => e.kind === 'draft').pop();
+    assert.equal(draft.variant, true);
+    assert.match(draft.text, /【变式练习】/);
+    assert.equal(variant.disabled, true);
+
+    const right = mountInDom(mod, choiceCard);
+    right.click('[data-confidence="mid"]');
+    right.click('[data-option-id="a"]');
+    assert.equal(right.host.querySelector('[data-quest-action="variant"]').hidden, true, 'no variant after a correct answer');
+
+    const recall = mountInDom(mod, recallCard);
+    recall.click('[data-confidence="mid"]');
+    recall.click('[data-quest-action="reveal"]');
+    recall.click('[data-rating="1"]');
+    assert.equal(recall.host.querySelector('[data-quest-action="variant"]').hidden, false);
+
+    const pre = mountInDom(mod, { ...choiceCard, pretest: true });
+    pre.click('[data-confidence="mid"]');
+    pre.click('[data-option-id="b"]');
+    assert.equal(pre.host.querySelector('[data-quest-action="variant"]').hidden, true, 'pretests teach afterwards, not by drilling');
 });

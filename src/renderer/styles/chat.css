@@ -5015,6 +5015,10 @@ body.dark-theme .cog-recall-item__signals span {
   cursor: pointer;
 }
 
+.unistudy-quest-card__btn[hidden] {
+  display: none;
+}
+
 .unistudy-quest-card__btn:disabled {
   opacity: 0.55;
   cursor: default;
