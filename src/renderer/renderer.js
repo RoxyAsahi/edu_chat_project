@@ -41,6 +41,15 @@ import { INLINE_LAB_TELEMETRY_EVENT, createLabTelemetryThrottle } from '../modul
 import { buildSocraticStudyModeTemporaryMessages } from '../modules/renderer/app/composer/studyModeModel.js';
 import { DEFAULT_AGENT_AVATAR, createWorkspaceController } from '../modules/renderer/app/workspace/workspaceController.js';
 import { buildSubjectCollectionMarkup, buildSubjectOverviewMarkup } from '../modules/renderer/app/workspace/workspaceOverview.js';
+import {
+    buildFirstRunGuideHtml,
+    describeConnectionCheck,
+    dismissFirstRunGuide,
+    getChatModelReadiness,
+    isFirstRunGuideDismissed,
+    resolveChatDefaultProvider,
+    shouldShowFirstRunGuide,
+} from '../modules/renderer/app/workspace/firstRunGuide.js';
 import { createAppBootstrap, initializeAppRuntime as initializeBootstrapRuntime } from '../modules/renderer/app/bootstrap.js';
 import {
     createMarkdownFragmentRenderer,
@@ -1507,6 +1516,93 @@ async function populateAgentForm(config) {
     await syncPromptModule(session.currentSelectedItem.id, config);
 }
 
+function getFirstRunStorage() {
+    try {
+        return window.localStorage;
+    } catch (_error) {
+        return null;
+    }
+}
+
+function renderFirstRunGuideSlot(stage) {
+    const slot = stage?.querySelector?.('[data-first-run-slot]');
+    if (!slot) return;
+    const readiness = getChatModelReadiness(getSettingsSlice().settings || {});
+    const dismissed = isFirstRunGuideDismissed(getFirstRunStorage());
+    const visible = shouldShowFirstRunGuide({ readiness, dismissed });
+    const canCheck = typeof chatAPI?.checkModelServiceProvider === 'function';
+    slot.innerHTML = visible ? buildFirstRunGuideHtml({ readiness, canCheck }) : '';
+    slot.dataset.modelReady = readiness.ready ? 'true' : 'false';
+}
+
+async function runFirstRunConnectionCheck(stage, btn) {
+    const status = stage.querySelector('[data-first-run-status]');
+    const target = resolveChatDefaultProvider(getSettingsSlice().settings || {});
+    const setStatus = (tone, message) => {
+        if (!status) return;
+        status.textContent = message;
+        status.classList.toggle('is-ready', tone === 'ready');
+        status.classList.toggle('is-pending', tone !== 'ready');
+        const step = status.closest('.first-run-guide__step');
+        step?.classList.toggle('is-done', tone === 'ready');
+        step?.classList.toggle('is-current', tone !== 'ready');
+    };
+    if (!target) {
+        setStatus('pending', '没找到默认对话模型，请先到设置里选一个。');
+        return;
+    }
+    btn.disabled = true;
+    btn.textContent = '正在测试…';
+    setStatus('ready', '正在连接模型服务…');
+    const result = await chatAPI.checkModelServiceProvider({
+        provider: target.provider,
+        modelId: target.modelId,
+        timeoutMs: 15000,
+    }).catch((error) => ({ success: false, error: error?.message || String(error) }));
+    const { tone, message } = describeConnectionCheck(result);
+    setStatus(tone, message);
+    if (btn.isConnected) {
+        btn.disabled = false;
+        btn.textContent = '测试连接';
+    }
+}
+
+function mountFirstRunGuide(stage) {
+    if (!stage) return;
+    renderFirstRunGuideSlot(stage);
+    stage.addEventListener('click', (event) => {
+        const btn = event.target?.closest?.('[data-first-run-action]');
+        if (!btn || btn.disabled) return;
+        const action = btn.getAttribute('data-first-run-action');
+        if (action === 'settings') {
+            openSettingsModal('services', btn);
+        } else if (action === 'upload') {
+            el.importTopicKnowledgeBaseFilesBtn?.click();
+        } else if (action === 'pretest') {
+            if (!el.messageInput) return;
+            el.messageInput.value = buildPretestRequest();
+            el.messageInput.focus();
+            el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (action === 'check') {
+            runFirstRunConnectionCheck(stage, btn);
+        } else if (action === 'dismiss') {
+            dismissFirstRunGuide(getFirstRunStorage());
+            renderFirstRunGuideSlot(stage);
+            el.messageInput?.focus?.();
+        }
+    });
+}
+
+function refreshFirstRunGuideIfShown() {
+    const stage = el.chatMessages?.querySelector?.('.chat-empty-stage');
+    const slot = stage?.querySelector?.('[data-first-run-slot]');
+    if (!slot) return;
+    const ready = getChatModelReadiness(getSettingsSlice().settings || {}).ready;
+    if ((slot.dataset.modelReady === 'true') !== ready) {
+        renderFirstRunGuideSlot(stage);
+    }
+}
+
 async function renderCurrentHistory() {
     const session = getSessionSlice();
     const shouldShowLoading = session.currentChatHistory.length > 0;
@@ -1530,6 +1626,7 @@ async function renderCurrentHistory() {
   <img class="chat-empty-stage__art" src="../assets/拍照片.png" alt="" />
   <strong class="chat-empty-stage__title">在「${safeSubjectName}」开始深度学习</strong>
   <p class="chat-empty-stage__desc">右侧资料库可随时拖入课本、讲义或图片；输入 <code>/</code> 唤起 DeepSeek Harness 指令，输入 <code>@</code> 精准引用资料。</p>
+  <div class="chat-empty-stage__guide" data-first-run-slot></div>
   <div class="chat-empty-stage__chips">
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="${buildPretestRequest()}">先测一测再学</button>
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="请帮我按「核心概念 → 易错点 → 练习题」梳理这个主题的重点">梳理重点框架</button>
@@ -1538,6 +1635,7 @@ async function renderCurrentHistory() {
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="/plan ">教学计划模式</button>
   </div>
 </div>`;
+            mountFirstRunGuide(el.chatMessages.querySelector('.chat-empty-stage'));
             el.chatMessages.querySelectorAll('[data-empty-prompt]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const prompt = btn.getAttribute('data-empty-prompt') || '';
@@ -1698,6 +1796,7 @@ function bindStoreSubscriptions() {
     store.subscribe('settings', (nextSettingsSlice) => {
         applyRendererSettings();
         workspaceController?.syncWorkspaceContext?.();
+        refreshFirstRunGuideIfShown();
     });
 
     let lastObservedTopicKey = '';

@@ -340,7 +340,8 @@
         "tests/renderer-store.test.js",
         "tests/renderer-workspace-controller.test.js",
         "tests/renderer-settings-controller.test.js",
-        "tests/renderer-layout.test.js"
+        "tests/renderer-layout.test.js",
+        "tests/renderer-first-run-guide.test.js"
       ]
     },
     {

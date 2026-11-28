@@ -4267,6 +4267,179 @@ body.dark-theme .v3-chat-stage .chat-empty-stage__art {
   color: var(--dsw-alias-label-primary);
 }
 
+/* 首次使用引导：空对话页的「三步开始学习」卡片 */
+.chat-empty-stage__guide {
+  width: 100%;
+}
+
+.chat-empty-stage__guide:empty {
+  display: none;
+}
+
+.first-run-guide {
+  margin-top: 10px;
+  width: 100%;
+  padding: 14px 16px 6px;
+  border-radius: 14px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  text-align: left;
+}
+
+.first-run-guide__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.first-run-guide__title {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary);
+}
+
+.first-run-guide__dismiss {
+  border: none;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+.first-run-guide__dismiss:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.first-run-guide__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: first-run-step;
+}
+
+.first-run-guide__step {
+  counter-increment: first-run-step;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.first-run-guide__step:first-child {
+  border-top: none;
+}
+
+.first-run-guide__step::before {
+  content: counter(first-run-step);
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.first-run-guide__step.is-current::before {
+  background: var(--dsw-alias-button-primary-fill);
+  border-color: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+.first-run-guide__step.is-done::before {
+  content: '✓';
+  border-color: var(--dsw-alias-state-success-primary);
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.first-run-guide__step-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.first-run-guide__step-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.first-run-guide__step-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.first-run-guide__status {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.first-run-guide__status.is-pending {
+  color: var(--dsw-alias-state-warn-label);
+}
+
+.first-run-guide__status.is-ready {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.first-run-guide__actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.first-run-guide__action {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.first-run-guide__action:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.first-run-guide__action.is-primary {
+  background: var(--dsw-alias-button-primary-fill);
+  border-color: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+.first-run-guide__action.is-primary:hover {
+  background: var(--dsw-alias-button-primary-hover);
+}
+
+.first-run-guide__action:disabled {
+  cursor: not-allowed;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.first-run-guide__action:focus-visible,
+.first-run-guide__dismiss:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+
 /* Dark-card embedded code blocks inside custom rich teaching cards (e.g., GEOMETRY_KERNEL_V3) */
 .v3-chat-stage .md-content [style*="background:#0"],
 .v3-chat-stage .md-content [style*="background: #0"],
