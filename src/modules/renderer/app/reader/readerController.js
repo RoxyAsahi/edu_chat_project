@@ -1,5 +1,6 @@
 import {
     buildInstantSourceGuide,
+    buildLevelRewriteRequest,
     buildReaderSelectionPayload,
     createInitialReaderState,
     getReaderLocatorLabel,
@@ -406,6 +407,19 @@ function createReaderController(deps = {}) {
                     </div>
                 `
                 : '';
+            const levelRewriteHtml = typeof onAskUnico === 'function'
+                ? `
+                    <div class="reader-instant-guide__block">
+                        <div class="reader-instant-guide__label">按我的水平学</div>
+                        <div class="reader-instant-guide__questions">
+                            <button type="button" class="reader-instant-question-btn" data-reader-level-rewrite="true">
+                                <span>按我的水平改写这份资料，每节读完考我一题</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                            </button>
+                        </div>
+                    </div>
+                `
+                : '';
             const questionsHtml = instantGuide.suggestedQuestions.length > 0
                 ? `
                     <div class="reader-instant-guide__block">
@@ -437,6 +451,7 @@ function createReaderController(deps = {}) {
                 </div>
                 <div class="reader-instant-guide__body ${guideCollapsed ? 'hidden' : ''}">
                     ${aiSectionHtml}
+                    ${levelRewriteHtml}
                     ${outlineHtml}
                     ${termsHtml}
                     ${questionsHtml}
@@ -446,6 +461,12 @@ function createReaderController(deps = {}) {
             el.readerGuideContent.querySelector('[data-reader-toggle-guide]')?.addEventListener('click', () => {
                 guideCollapsed = !guideCollapsed;
                 renderReaderPanel();
+            });
+
+            el.readerGuideContent.querySelector('[data-reader-level-rewrite]')?.addEventListener('click', () => {
+                if (typeof onAskUnico === 'function') {
+                    onAskUnico(buildLevelRewriteRequest(instantGuide));
+                }
             });
 
             el.readerGuideContent.querySelectorAll('[data-reader-jump-index]').forEach((btn) => {

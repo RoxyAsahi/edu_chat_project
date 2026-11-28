@@ -399,6 +399,8 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         const { INLINE_LAB_TELEMETRY_PROTOCOL } = await import('../src/modules/main/dsh/questSchema.mjs');
         assert.match(INLINE_LAB_TELEMETRY_PROTOCOL, /什么时候值得做实验/);
         assert.match(INLINE_LAB_TELEMETRY_PROTOCOL, /先让学生预测/);
+        const { INLINE_QUEST_CARD_PROTOCOL } = await import('../src/modules/main/dsh/questSchema.mjs');
+        assert.match(INLINE_QUEST_CARD_PROTOCOL, /【按我的水平改写】/);
 
         // Verify Physics seeds merged into FSRS dashboard (12 cross-grade concepts, >=6 seeded cards) & TagMemo wave recall
         const fsrsAll = await runtime.memory.getFsrsDashboard();

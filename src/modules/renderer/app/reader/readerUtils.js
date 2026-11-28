@@ -298,7 +298,34 @@ function buildInstantSourceGuide(readerState = {}) {
     };
 }
 
+const LEVEL_REWRITE_HEADER = '【按我的水平改写】';
+
+/**
+ * "按我的水平改写": composer text asking the tutor to rewrite this source for
+ * the learner's level, section by section, with one inline quest card after
+ * each section. The cards go through the normal FSRS path, so the results feed
+ * concept mastery. Pure; the learner decides whether to send.
+ */
+function buildLevelRewriteRequest(guide = {}, { maxSections = 4 } = {}) {
+    const docName = String(guide?.documentName || '当前资料').trim() || '当前资料';
+    const sections = (Array.isArray(guide?.outline) ? guide.outline : [])
+        .map((item) => String(item?.label || '').trim())
+        .filter(Boolean)
+        .slice(0, maxSections);
+    const lines = [`${LEVEL_REWRITE_HEADER}《${docName}》`];
+    if (sections.length > 0) {
+        lines.push(`按这几部分来：${sections.map((s, i) => `${i + 1}. ${s}`).join('；')}`);
+    } else {
+        lines.push(`自己把原文分成不超过 ${maxSections} 节。`);
+    }
+    lines.push('要求：先用 unistudy_kb_search 查原文，按我的学情档案（年级、兴趣、薄弱点）改写成我读得懂的导读；每节 200 字以内，先讲直觉再讲结论，举我熟悉的例子，关键句后标出原文出处。');
+    lines.push('每节末尾出一张 quest-card 检查我读懂没有，conceptLabel 用这一节的知识点名；等我答完这张再写下一节，不要一次写完。');
+    return lines.join('\n');
+}
+
 export {
+    LEVEL_REWRITE_HEADER,
+    buildLevelRewriteRequest,
     buildInstantSourceGuide,
     buildReaderSelectionPayload,
     createInitialReaderState,

@@ -513,3 +513,62 @@ test('reader opens shelf document ids through the shared view API without refetc
     assert.match(el.readerDocumentTitle.textContent, /书架资料\.md/);
     assert.match(el.readerGuideContent.textContent, /已缓存指南/);
 });
+
+test('level rewrite request names the source, its sections and the per-section check card', async () => {
+    const { buildLevelRewriteRequest, LEVEL_REWRITE_HEADER } = await loadReaderUtilsModule();
+    const text = buildLevelRewriteRequest({
+        documentName: '圆锥体积.md',
+        outline: [{ label: '圆锥的定义' }, { label: '体积公式' }, { label: '' }, { label: '例题' }, { label: '拓展' }, { label: '练习' }],
+    });
+    assert.ok(text.startsWith(`${LEVEL_REWRITE_HEADER}《圆锥体积.md》`));
+    assert.match(text, /1\. 圆锥的定义；2\. 体积公式；3\. 例题；4\. 拓展/);
+    assert.doesNotMatch(text, /练习/);
+    assert.match(text, /unistudy_kb_search/);
+    assert.match(text, /quest-card/);
+    assert.match(text, /不要一次写完/);
+
+    const fallback = buildLevelRewriteRequest({});
+    assert.match(fallback, /《当前资料》/);
+    assert.match(fallback, /不超过 4 节/);
+});
+
+test('reader guide level rewrite button fills the composer through onAskUnico', async () => {
+    const { createReaderController } = await loadReaderModule();
+    const { window, document, el } = createReaderDom();
+    const asked = [];
+    const controller = createReaderController({
+        store: createStore({ documentName: '圆锥体积.md' }),
+        el,
+        chatAPI: {},
+        ui: createUiStub(),
+        windowObj: window,
+        documentObj: document,
+        renderMarkdownToSafeHtml: (value) => `<p>${value}</p>`,
+        setLeftReaderTab: () => {},
+        onAskUnico: (prompt) => asked.push(prompt),
+    });
+
+    controller.renderReaderPanel();
+    const btn = el.readerGuideContent.querySelector('[data-reader-level-rewrite]');
+    assert.ok(btn, 'level rewrite button renders when onAskUnico is wired');
+    btn.click();
+    assert.equal(asked.length, 1);
+    assert.match(asked[0], /^【按我的水平改写】《圆锥体积(\.md)?》/);
+});
+
+test('reader guide hides the level rewrite button without onAskUnico', async () => {
+    const { createReaderController } = await loadReaderModule();
+    const { window, document, el } = createReaderDom();
+    const controller = createReaderController({
+        store: createStore(),
+        el,
+        chatAPI: {},
+        ui: createUiStub(),
+        windowObj: window,
+        documentObj: document,
+        renderMarkdownToSafeHtml: (value) => `<p>${value}</p>`,
+        setLeftReaderTab: () => {},
+    });
+    controller.renderReaderPanel();
+    assert.equal(el.readerGuideContent.querySelector('[data-reader-level-rewrite]'), null);
+});

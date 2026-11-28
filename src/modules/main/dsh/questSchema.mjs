@@ -31,6 +31,7 @@ export const INLINE_QUEST_CARD_PROTOCOL = [
     '   学生发来【变式练习】时：出一张同一 conceptLabel 的新题卡，换数字、情境或问法，但考的原理不变，也不要和原题只差一个字；先不讲解。',
     '   前测例外：学生要求“前测/先测一测”时，这条回复只出 3–5 张题卡（每张加 "pretest":true，从易到难、各考一个不同的 conceptLabel），题前一句话说明猜错也没关系，先不要讲解。',
     '   学生发回【前测结果】后：用两三句话说明起点，对答错或没把握的知识点调用 study_profile_patch（section=activeWeaknesses）记下，再按“先补缺口、跳过已会”的顺序开讲。',
+    '   学生发来【按我的水平改写】时：先用 unistudy_kb_search 读原文，按学情档案一节一节改写，每次回复只写一节（200 字以内，关键句标出处），末尾附一张 conceptLabel 为该节知识点的题卡；学生答完再写下一节。',
 ].join('\n');
 
 // AI-written HTML labs ("播放" previews in chat) can report their state through
