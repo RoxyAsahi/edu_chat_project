@@ -229,7 +229,7 @@ export function createStudyCompanionArtifact({
         container.innerHTML = `
             <div class="dsh-companion-shell">
                 <div class="dsh-comp-module-bar">
-                    <span class="dsh-comp-module-bar__subject">${escapeHtml(companion.subjectName)} 伴读</span>
+                    <span class="dsh-comp-module-bar__subject">${escapeHtml(companion.subjectName)} 伴读${companion.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(companion.exampleReason || '这是内置示例，不是根据你的记录生成的')}">示例</span>` : ''}</span>
                     <select class="dsh-comp-module-select" data-comp-preset-select="true" aria-label="切换伴读专题">
                         ${presets.map((p) => `<option value="${escapeHtml(p.id)}" ${localState.selectedPreset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
                     </select>

@@ -52,6 +52,8 @@ export function createFeynmanCoachArtifact({
     topicTitle = '',
     chatHistory = [],
     topicNotes = [],
+    generated = null,
+    exampleReason = '',
     windowObj = window,
 } = {}) {
     const session = buildFeynmanSession({
@@ -59,6 +61,7 @@ export function createFeynmanCoachArtifact({
         topicTitle,
         chatHistory,
         topicNotes,
+        generated,
     });
 
     const storageKey = `unistudy.feynman.draft.${session.id}`;
@@ -89,7 +92,7 @@ export function createFeynmanCoachArtifact({
                 <div class="dsh-feynman-shell">
                     <header class="dsh-feynman-hero">
                         <div class="dsh-feynman-hero__top">
-                            <span class="dsh-feynman-badge">费曼自述检验</span>
+                            <span class="dsh-feynman-badge">费曼自述检验</span>${session.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '这些要点是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}
                             <span class="dsh-feynman-audience">${escapeHtml(session.audience)}</span>
                         </div>
                         <h3 class="dsh-feynman-hero__title">${escapeHtml(session.title)}</h3>

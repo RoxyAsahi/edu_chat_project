@@ -1,5 +1,5 @@
 /**
- * NotebookLM Dual-Host Audio Overview View ("听讲概览").
+ * Two-host audio overview view ("听讲概览").
  *
  * Features:
  * - Dual-host conversational podcast player (Unico 导师 × 小研 搭子)
@@ -28,6 +28,8 @@ export function createAudioOverviewArtifact({
     chatHistory = [],
     topicNotes = [],
     sourceDocs = [],
+    generated = null,
+    exampleReason = '',
     windowObj = window,
 } = {}) {
     const script = buildAudioOverviewScript({
@@ -36,6 +38,7 @@ export function createAudioOverviewArtifact({
         chatHistory,
         topicNotes,
         sourceDocs,
+        generated,
     });
     const markdownTranscript = audioScriptToMarkdown(script);
 
@@ -214,7 +217,7 @@ export function createAudioOverviewArtifact({
                     </div>
 
                     <div class="dsh-audio-deck__title-row">
-                        <h3 class="dsh-audio-deck__title">${escapeHtml(script.title)}</h3>
+                        <h3 class="dsh-audio-deck__title">${escapeHtml(script.title)}${script.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '这段对话是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}</h3>
                         <p class="dsh-audio-deck__meta">
                             共 ${script.turns.length} 轮对话 · 预计 ${formatAudioDuration(script.totalSeconds)}
                             ${script.sourceCount > 0 ? ` · 锚定 ${script.sourceCount} 份学习资料` : ''}

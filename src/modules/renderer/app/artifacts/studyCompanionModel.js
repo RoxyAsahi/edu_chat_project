@@ -262,15 +262,15 @@ export function buildStudyCompanion({
             ...BUILTIN_FLAGSHIP_COMPANIONS.probabilityPoisson,
             subjectName: '概率论与统计 1',
             isBuiltin: true,
+            isExample: true,
         };
     }
-
-    const joinedHints = `${subjectName} ${topicTitle} ${(chatHistory || []).map((m) => String(m?.content || '').slice(0, 200)).join(' ')}`.toLowerCase();
-    if (presetId === 'englishPastSimple' || /past simple|一般过去时/.test(joinedHints)) {
+    if (presetId === 'englishPastSimple') {
         return {
             ...BUILTIN_FLAGSHIP_COMPANIONS.englishPastSimple,
-            subjectName,
+            subjectName: '英语',
             isBuiltin: true,
+            isExample: true,
         };
     }
 
@@ -338,10 +338,13 @@ export function buildStudyCompanion({
     }
 
     if (sections.length === 0) {
+        // No notes, chat or sources yet: show the labelled example instead.
         return {
             ...BUILTIN_FLAGSHIP_COMPANIONS.probabilityPoisson,
-            subjectName,
+            subjectName: '概率论与统计 1',
             isBuiltin: true,
+            isExample: true,
+            exampleReason: `「${subjectName}」还没有笔记、对话或资料，先看一个示例。`,
         };
     }
 
@@ -392,6 +395,7 @@ export function buildStudyCompanion({
         subtitle: `基于当前学科 ${sourceDocs.length} 份资料与对话自动构建 · 支持分节自测`,
         sections: normalizedSections,
         isBuiltin: false,
+        isExample: false,
     };
 }
 
@@ -440,8 +444,8 @@ export function saveCompanionProgress(companionId, progress, storage = globalThi
 
 export function listBuiltinCompanionPresets() {
     return [
-        { id: 'auto', label: '当前话题智能伴读' },
-        { id: 'probabilityPoisson', label: '概率论与统计 1 · Poisson 五件套（公式标杆）' },
-        { id: 'englishPastSimple', label: '英语 · 一般过去时（Past Simple 精讲）' },
+        { id: 'auto', label: '按当前话题的笔记和对话' },
+        { id: 'probabilityPoisson', label: '示例：概率论 · 泊松分布' },
+        { id: 'englishPastSimple', label: '示例：英语 · 一般过去时' },
     ];
 }

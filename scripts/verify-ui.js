@@ -357,9 +357,10 @@ async function main() {
         await win.click('#v3ArtifactCloseBtn');
         await win.waitForTimeout(250);
 
-        // 2d. Sprint 3: NotebookLM Dual-Host Audio Overview + Convert Artifact to Source + Grounding Scope Pill (Light)
+        // 2d. Sprint 3: Two-host Audio Overview + Convert Artifact to Source + Grounding Scope Pill (Light)
         await win.click('#openAudioOverviewStudioBtn');
-        await win.waitForTimeout(450);
+        await win.waitForSelector('#v3ArtifactCanvasBody .dsh-audio-shell', { timeout: 150000 });
+        await win.waitForTimeout(200);
         await win.click('[data-audio-play]');
         await win.waitForTimeout(300);
         await win.click('[data-audio-speed]');
@@ -737,7 +738,8 @@ async function main() {
 
         // Round 9 + Phase V: Interactive Feynman Teach-Back Coach (IME-safe in-place DOM update + coverage!)
         await win.click('[data-comp-open-feynman]');
-        await win.waitForTimeout(400);
+        await win.waitForSelector('#v3ArtifactCanvasBody .dsh-feynman-shell', { timeout: 150000 });
+        await win.waitForTimeout(200);
         const feynmanChecks = await win.evaluate(async () => {
             const ta = document.getElementById('dshFeynmanDraftInput');
             if (!ta) return { shellVisible: false, imeSafeSameNode: false, coveredPillars: 0, pctText: '', downloadBtnVisible: false };

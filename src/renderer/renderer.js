@@ -2168,20 +2168,27 @@ function bindShellEvents() {
         }
     }
 
-    function openAudioOverviewCanvas() {
-        const session = getSessionSlice();
-        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
-        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
-        const artifact = createAudioOverviewArtifact({
-            subjectName,
-            topicTitle,
-            chatHistory: session.currentChatHistory || [],
-            topicNotes: store.getState().notes?.topicNotes || [],
-            sourceDocs: store.getState().source?.topicKnowledgeBaseDocuments || [],
-            windowObj: window,
-        });
-        artifactCanvasController?.registerCustomArtifact?.(artifact);
-        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    async function openAudioOverviewCanvas() {
+        if (studyArtifactInFlight.has(STUDY_ARTIFACT_KIND.AUDIO_OVERVIEW)) return;
+        studyArtifactInFlight.add(STUDY_ARTIFACT_KIND.AUDIO_OVERVIEW);
+        try {
+            const ctx = readStudyArtifactContext();
+            const { generated, exampleReason } = await generateStudyArtifactContent(STUDY_ARTIFACT_KIND.AUDIO_OVERVIEW, ctx);
+            const artifact = createAudioOverviewArtifact({
+                subjectName: ctx.subjectName,
+                topicTitle: ctx.topicTitle,
+                chatHistory: ctx.chatHistory,
+                topicNotes: ctx.topicNotes,
+                sourceDocs: ctx.sourceDocs,
+                generated,
+                exampleReason,
+                windowObj: window,
+            });
+            artifactCanvasController?.registerCustomArtifact?.(artifact);
+            artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+        } finally {
+            studyArtifactInFlight.delete(STUDY_ARTIFACT_KIND.AUDIO_OVERVIEW);
+        }
     }
 
     async function openExamBriefingCanvas() {
@@ -2207,18 +2214,25 @@ function bindShellEvents() {
         }
     }
 
-    function openFeynmanCoachCanvas() {
-        const session = getSessionSlice();
-        const subjectName = String(session.currentSelectedItem?.config?.name || session.currentSelectedItem?.name || '当前学科').trim();
-        const topicTitle = String(workspaceController?.getCurrentTopicDisplayName?.() || '').trim();
-        const artifact = createFeynmanCoachArtifact({
-            subjectName,
-            topicTitle,
-            chatHistory: session.currentChatHistory || [],
-            topicNotes: store.getState().notes?.topicNotes || [],
-        });
-        artifactCanvasController?.registerCustomArtifact?.(artifact);
-        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    async function openFeynmanCoachCanvas() {
+        if (studyArtifactInFlight.has(STUDY_ARTIFACT_KIND.FEYNMAN)) return;
+        studyArtifactInFlight.add(STUDY_ARTIFACT_KIND.FEYNMAN);
+        try {
+            const ctx = readStudyArtifactContext();
+            const { generated, exampleReason } = await generateStudyArtifactContent(STUDY_ARTIFACT_KIND.FEYNMAN, ctx);
+            const artifact = createFeynmanCoachArtifact({
+                subjectName: ctx.subjectName,
+                topicTitle: ctx.topicTitle,
+                chatHistory: ctx.chatHistory,
+                topicNotes: ctx.topicNotes,
+                generated,
+                exampleReason,
+            });
+            artifactCanvasController?.registerCustomArtifact?.(artifact);
+            artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+        } finally {
+            studyArtifactInFlight.delete(STUDY_ARTIFACT_KIND.FEYNMAN);
+        }
     }
 
     document.getElementById('openCompanionStudioBtn')?.addEventListener('click', () => {
@@ -2234,10 +2248,10 @@ function bindShellEvents() {
         void openMindMapCanvas();
     });
     document.getElementById('openAudioOverviewStudioBtn')?.addEventListener('click', () => {
-        openAudioOverviewCanvas();
+        void openAudioOverviewCanvas();
     });
     document.addEventListener('unistudy:open-audio-overview', () => {
-        openAudioOverviewCanvas();
+        void openAudioOverviewCanvas();
     });
     document.getElementById('openExamBriefingStudioBtn')?.addEventListener('click', () => {
         void openExamBriefingCanvas();
@@ -2246,7 +2260,7 @@ function bindShellEvents() {
         void openExamBriefingCanvas();
     });
     document.addEventListener('unistudy:open-feynman', () => {
-        openFeynmanCoachCanvas();
+        void openFeynmanCoachCanvas();
     });
     const selectionActionBar = createSelectionActionBarController({
         windowObj: window,

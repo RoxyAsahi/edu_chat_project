@@ -11,6 +11,8 @@
 export const STUDY_ARTIFACT_KIND = Object.freeze({
     EXAM_BRIEFING: 'examBriefing',
     MIND_MAP: 'mindMap',
+    AUDIO_OVERVIEW: 'audioOverview',
+    FEYNMAN: 'feynman',
 });
 
 const MIND_MAP_TONES = ['indigo', 'emerald', 'amber', 'rose', 'sky'];
@@ -143,6 +145,26 @@ const KIND_SPECS = {
         shape: '{"title":"中心主题","branches":[{"label":"分支","summary":"一句话说明","children":[{"label":"子节点","summary":"一句话说明"}]}]}',
         counts: 'branches 3 到 5 个，每个 2 到 4 个 children',
     },
+    [STUDY_ARTIFACT_KIND.AUDIO_OVERVIEW]: {
+        task: '把这个话题写成一段两人对话的听讲稿：Unico 是老师，小研是一起学的同学。',
+        rules: [
+            '小研要说出学生真实的疑问或错误想法（优先用上面答错过的题），Unico 用提问和例子带他想明白，不要一口气讲完。',
+            '每句话口语化，适合朗读，不超过 80 个字，不用公式符号，数字和公式用中文读法写。',
+            'tag 用两到四个字概括这一句在做什么，比如“开场”“追问”“纠错”“小结”。',
+        ],
+        shape: '{"title":"标题","turns":[{"speaker":"Unico 或 小研","tag":"两到四字","text":"这一句"}]}',
+        counts: 'turns 8 到 12 句，两人交替，Unico 开场并收尾',
+    },
+    [STUDY_ARTIFACT_KIND.FEYNMAN]: {
+        task: '为这个话题出一道费曼自述练习：学生要用自己的话把它讲给同学听。',
+        rules: [
+            'pillars 是讲清这个话题必须覆盖的要点，keywords 是学生讲到这一点时很可能用到的词（中文为主，可含英文或符号），每个要点 4 到 8 个。',
+            'classmateMistakes 是一位同学讲错的说法，优先取自上面答错过的题；claim 是错误说法，fix 是改正，keywords 是学生纠正时会用到的词，pillarLabel 写它对应的要点。',
+            '题目 prompt 分 3 到 4 个小问，用通俗的话。',
+        ],
+        shape: '{"title":"标题","audience":"假装讲给谁听","prompt":"题目","pillars":[{"label":"要点","hint":"一句提示","keywords":["词"]}],"classmateMistakes":[{"pillarLabel":"对应要点","claim":"错误说法","fix":"改正","keywords":["词"]}]}',
+        counts: 'pillars 3 到 5 个，classmateMistakes 1 到 3 个',
+    },
 };
 
 export function buildStudyArtifactPrompt(kind, context = {}) {
@@ -223,9 +245,70 @@ export function parseGeneratedMindMap(raw) {
     return { title: clean(obj.title, 26), branches };
 }
 
+function keywordList(value) {
+    return list(value, 10)
+        .map((k) => clean(k, 24).toLowerCase())
+        .filter((k) => k.length > 0);
+}
+
+export function parseGeneratedAudioOverview(raw) {
+    const obj = typeof raw === 'string' ? extractJsonObject(raw) : raw;
+    if (!obj) return null;
+    const turns = list(obj.turns, 14)
+        .map((t) => {
+            const speaker = /小研/.test(String(t?.speaker || '')) ? '小研' : 'Unico';
+            return {
+                speaker,
+                role: speaker === 'Unico' ? '导师主讲' : '学习搭子',
+                tag: clean(t?.tag, 8),
+                text: clean(t?.text, 160),
+            };
+        })
+        .filter((t) => t.text);
+    if (turns.length < 4 || !turns.some((t) => t.speaker === '小研')) return null;
+    return { title: clean(obj.title, 30), turns };
+}
+
+export function parseGeneratedFeynman(raw) {
+    const obj = typeof raw === 'string' ? extractJsonObject(raw) : raw;
+    if (!obj) return null;
+    const pillars = list(obj.pillars, 5)
+        .map((p, i) => ({
+            id: `p-ai-${i + 1}`,
+            label: clean(p?.label, 30),
+            hint: clean(p?.hint, 80),
+            keywords: keywordList(p?.keywords),
+        }))
+        .filter((p) => p.label && p.keywords.length >= 2);
+    const prompt = clean(obj.prompt, 300);
+    if (pillars.length < 3 || !prompt) return null;
+    const classmateMistakes = list(obj.classmateMistakes, 3)
+        .map((m, i) => {
+            const label = clean(m?.pillarLabel, 30);
+            const pillar = pillars.find((p) => p.label === label) || pillars[i % pillars.length];
+            return {
+                id: `m-ai-${i + 1}`,
+                pillarId: pillar.id,
+                claim: clean(m?.claim, 200),
+                fix: clean(m?.fix, 200),
+                keywords: keywordList(m?.keywords),
+            };
+        })
+        .filter((m) => m.claim && m.fix && m.keywords.length >= 2);
+    return {
+        title: clean(obj.title, 30),
+        audience: clean(obj.audience, 40),
+        prompt,
+        pillars,
+        classmateMistakes,
+    };
+}
+
 const PARSERS = {
     [STUDY_ARTIFACT_KIND.EXAM_BRIEFING]: parseGeneratedExamBriefing,
     [STUDY_ARTIFACT_KIND.MIND_MAP]: parseGeneratedMindMap,
+    [STUDY_ARTIFACT_KIND.AUDIO_OVERVIEW]: parseGeneratedAudioOverview,
+    [STUDY_ARTIFACT_KIND.FEYNMAN]: parseGeneratedFeynman,
 };
 
 /**
