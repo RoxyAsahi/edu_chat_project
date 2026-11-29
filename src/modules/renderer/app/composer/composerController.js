@@ -170,6 +170,8 @@ function createComposerController(deps = {}) {
     const onPlanModeUpdate = deps.onPlanModeUpdate || null;
     const onTurnComplete = deps.onTurnComplete || null;
     const openSettingsModal = deps.openSettingsModal || null;
+    const getDueReviewCount = deps.getDueReviewCount || null;
+    const onOfflineReview = deps.onOfflineReview || null;
 
     // 没配模型、密钥失效、超时、断网时，在出错的回复下面给出中文引导和「去设置」。
     function showErrorGuide(messageId, error, { timedOut = false } = {}) {
@@ -179,7 +181,10 @@ function createComposerController(deps = {}) {
                 messageId,
                 error,
                 timedOut,
+                offline: windowObj?.navigator?.onLine === false,
                 documentObj,
+                getDueReviewCount,
+                onOfflineReview,
                 onOpenSettings: openSettingsModal ? (trigger) => openSettingsModal('services', trigger) : null,
             });
         } catch (_error) {

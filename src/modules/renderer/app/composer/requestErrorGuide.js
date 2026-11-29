@@ -39,7 +39,7 @@ function text(value) {
 /**
  * classifyRequestError(error, { timedOut }) -> 'no-model' | 'auth' | 'quota' | 'timeout' | 'network' | ''
  */
-export function classifyRequestError(error, { timedOut = false } = {}) {
+export function classifyRequestError(error, { timedOut = false, offline = false } = {}) {
     const raw = text(error).trim();
     if (/(endpoint|服务地址|接口地址).{0,12}未配置|未配置.{0,12}(模型|服务)|no model|model.{0,10}not configured|请先在设置中配置模型/i.test(raw)) {
         return 'no-model';
@@ -56,7 +56,33 @@ export function classifyRequestError(error, { timedOut = false } = {}) {
     if (/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ECONNRESET|ETIMEDOUT|fetch failed|network|getaddrinfo|socket hang up|网络连接意外断开|暂时不可达|网关暂时不可用/i.test(raw)) {
         return 'network';
     }
-    return '';
+    // 系统报告已断网时，说不清的错误也按“连不上”处理。
+    return offline ? 'network' : '';
+}
+
+/** 连不上或超时的时候，本机的复习卡照样能做。 */
+export function canReviewOffline(kind) {
+    return kind === 'network' || kind === 'timeout';
+}
+
+/**
+ * 在引导卡里加一行“先离线复习 N 张”。N 不大于 0 或已经有这一行时什么都不做。
+ */
+export function appendOfflineReviewOffer(card, { count, onOpen, documentObj } = {}) {
+    const n = Math.floor(Number(count) || 0);
+    if (!card || n <= 0 || typeof onOpen !== 'function') return null;
+    if (card.querySelector('.request-error-guide__offline')) return null;
+    const doc = documentObj || card.ownerDocument;
+    if (!doc) return null;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'request-error-guide__offline';
+    button.textContent = `先离线复习 ${n} 张`;
+    button.title = '复习卡存在本机，不用联网也能做';
+    button.addEventListener('click', () => onOpen(button));
+    const body = card.querySelector('.request-error-guide__body') || card;
+    body.appendChild(button);
+    return button;
 }
 
 export function describeRequestError(error, options = {}) {
@@ -68,8 +94,18 @@ export function describeRequestError(error, options = {}) {
  * 把引导卡放到 messageId 那条回复里。找不到消息或不属于可引导的错误时什么都不做。
  * onOpenSettings(trigger) 由调用方接到设置页的「模型服务」分区。
  */
-export function showRequestErrorGuide({ container, messageId, error, timedOut = false, onOpenSettings, documentObj } = {}) {
-    const guide = describeRequestError(error, { timedOut });
+export function showRequestErrorGuide({
+    container,
+    messageId,
+    error,
+    timedOut = false,
+    offline = false,
+    onOpenSettings,
+    getDueReviewCount,
+    onOfflineReview,
+    documentObj,
+} = {}) {
+    const guide = describeRequestError(error, { timedOut, offline });
     if (!guide || !container || !messageId) return null;
     const doc = documentObj || container.ownerDocument;
     const item = Array.from(container.querySelectorAll('.message-item[data-message-id]'))
@@ -106,6 +142,12 @@ export function showRequestErrorGuide({ container, messageId, error, timedOut = 
         content.parentNode.insertBefore(card, content.nextSibling);
     } else {
         item.appendChild(card);
+    }
+    if (canReviewOffline(guide.kind) && typeof getDueReviewCount === 'function' && typeof onOfflineReview === 'function') {
+        card.offlineReviewReady = Promise.resolve()
+            .then(() => getDueReviewCount())
+            .then((count) => appendOfflineReviewOffer(card, { count, onOpen: onOfflineReview, documentObj: doc }))
+            .catch(() => null);
     }
     return card;
 }

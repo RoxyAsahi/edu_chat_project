@@ -254,6 +254,14 @@ composerController = createComposerController({
     interruptRequest,
     messageRendererApi: messageRenderer,
     openSettingsModal,
+    // 断网或超时时，引导卡里给出“先离线复习 N 张”。
+    getDueReviewCount: async () => {
+        if (typeof chatAPI?.dshGetFsrsDashboard !== 'function') return 0;
+        const res = await chatAPI.dshGetFsrsDashboard({ excludeDemo: true });
+        const data = res && typeof res === 'object' && 'data' in res ? res.data : res;
+        return Number(data?.summary?.dueCount) || 0;
+    },
+    onOfflineReview: () => setManualNotesLibraryPanel('fsrs'),
     createId: makeId,
     getCurrentSelectedItem: () => getSessionSlice().currentSelectedItem,
     getCurrentTopicId: () => getSessionSlice().currentTopicId,

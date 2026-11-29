@@ -5550,6 +5550,22 @@ body.dark-theme .cog-recall-item__signals span {
   filter: brightness(1.05);
 }
 
+.request-error-guide__offline {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-brand-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.request-error-guide__offline:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
 .v3-composer-mode-chip.screenshot-ask-btn:disabled {
   opacity: 0.5;
   cursor: default;

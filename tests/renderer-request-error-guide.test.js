@@ -40,3 +40,43 @@ test('the guide card lands once in the failed reply and its button opens setting
     assert.equal(showRequestErrorGuide({ container, messageId: 'missing', error: '响应超时' }), null);
     dom.window.close();
 });
+
+test('when the service cannot be reached, the card offers the reviews that are due', async () => {
+    const { showRequestErrorGuide, canReviewOffline, classifyRequestError } = await load();
+    assert.equal(canReviewOffline('network'), true);
+    assert.equal(canReviewOffline('timeout'), true);
+    assert.equal(canReviewOffline('auth'), false);
+    assert.equal(classifyRequestError('something odd', { offline: true }), 'network');
+    assert.equal(classifyRequestError('HTTP 401', { offline: true }), 'auth');
+
+    const dom = new JSDOM('<div id="chat"><div class="message-item" data-message-id="m1"><div class="md-content">x</div></div></div>');
+    const container = dom.window.document.getElementById('chat');
+    const opened = [];
+    const card = showRequestErrorGuide({
+        container, messageId: 'm1', error: 'fetch failed',
+        getDueReviewCount: async () => 7,
+        onOfflineReview: () => opened.push(1),
+    });
+    await card.offlineReviewReady;
+    const offer = card.querySelector('.request-error-guide__offline');
+    assert.equal(offer.textContent, '先离线复习 7 张');
+    offer.click();
+    assert.equal(opened.length, 1);
+});
+
+test('no offline offer when nothing is due, the count fails, or the error is not about the connection', async () => {
+    const { showRequestErrorGuide } = await load();
+    const dom = new JSDOM('<div id="chat"><div class="message-item" data-message-id="m1"><div class="md-content">x</div></div></div>');
+    const container = dom.window.document.getElementById('chat');
+    const base = { container, messageId: 'm1', onOfflineReview: () => {} };
+    let card = showRequestErrorGuide({ ...base, error: '响应超时', getDueReviewCount: async () => 0 });
+    await card.offlineReviewReady;
+    assert.equal(card.querySelector('.request-error-guide__offline'), null);
+    card = showRequestErrorGuide({ ...base, error: '响应超时', getDueReviewCount: async () => { throw new Error('x'); } });
+    await card.offlineReviewReady;
+    assert.equal(card.querySelector('.request-error-guide__offline'), null);
+    card = showRequestErrorGuide({ ...base, error: 'HTTP 401', getDueReviewCount: async () => 5 });
+    assert.equal(card.offlineReviewReady, undefined);
+    card = showRequestErrorGuide({ container, messageId: 'm1', error: '响应超时' });
+    assert.equal(card.offlineReviewReady, undefined);
+});
