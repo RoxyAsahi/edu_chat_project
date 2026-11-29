@@ -426,3 +426,11 @@ test('dispose clears recurring timers created by cleanup and backup tasks', asyn
     assert.equal(manager.cleanupTimer, null);
     assert.equal(manager.autoBackupTimer, null);
 });
+
+test('validateSettings clamps 7-day goals and drops broken values', () => {
+    assert.deepEqual(DEFAULT_SETTINGS.weeklyGoals, { days: 0, reviews: 0, focusMinutes: 0 });
+    const { validated } = validateSettings({ weeklyGoals: { days: 12, reviews: '40', focusMinutes: -5, extra: 1 } });
+    assert.deepEqual(validated.weeklyGoals, { days: 7, reviews: 40, focusMinutes: 0 });
+    assert.deepEqual(validateSettings({ weeklyGoals: 'lots' }).validated.weeklyGoals, { days: 0, reviews: 0, focusMinutes: 0 });
+    assert.deepEqual(validateSettings({}).validated.weeklyGoals, { days: 0, reviews: 0, focusMinutes: 0 });
+});

@@ -200,6 +200,8 @@ const DEFAULT_SETTINGS = Object.freeze({
     networkNotesPaths: [],
     // Exams the student set on the review page: [{ id, title, subject, date: 'YYYY-MM-DD' }].
     examPlans: [],
+    // 7-day goals on the review page; 0 = that goal is not set.
+    weeklyGoals: { days: 0, reviews: 0, focusMinutes: 0 },
     enableRenderingPrompt: true,
     enableEmoticonPrompt: true,
     enableReadAloud: false,
@@ -353,6 +355,25 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
             }));
         if (examPlans.length !== validated.examPlans.length) hasIssues = true;
         validated.examPlans = examPlans;
+    }
+
+    {
+        const raw = validated.weeklyGoals && typeof validated.weeklyGoals === 'object' && !Array.isArray(validated.weeklyGoals)
+            ? validated.weeklyGoals
+            : null;
+        const clamp = (value, max) => {
+            const n = Math.floor(Number(value));
+            return Number.isFinite(n) && n > 0 ? Math.min(max, n) : 0;
+        };
+        const weeklyGoals = {
+            days: clamp(raw?.days, 7),
+            reviews: clamp(raw?.reviews, 999),
+            focusMinutes: clamp(raw?.focusMinutes, 3000),
+        };
+        if (!raw || Object.keys(weeklyGoals).some((key) => raw[key] !== weeklyGoals[key] && raw[key] !== undefined)) {
+            if (validated.weeklyGoals !== undefined) hasIssues = true;
+        }
+        validated.weeklyGoals = weeklyGoals;
     }
 
     const normalizedThinkingChatReasoningEffort = typeof validated.thinkingChatReasoningEffort === 'string'

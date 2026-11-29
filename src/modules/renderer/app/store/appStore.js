@@ -120,6 +120,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     },
     promptVariables: {},
     examPlans: [],
+    weeklyGoals: { days: 0, reviews: 0, focusMinutes: 0 },
     studyLogPolicy: {
         enabled: true,
         enableDailyNotePromptVariables: true,

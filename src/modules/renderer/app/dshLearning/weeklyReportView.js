@@ -3,7 +3,10 @@
  * dashboard (dsh/weeklyReport.mjs); this file only draws them. The button fills
  * the chat draft with a request for next week's plan; it never sends.
  * Returns '' when the week has no activity, so new students see no change.
+ * With 7-day goals set (weeklyGoals.js) their progress shows here too.
  */
+
+import { buildWeeklyGoalsMarkup, hasWeeklyGoals } from './weeklyGoals.js';
 
 function escapeWeeklyHtml(value) {
     return String(value ?? '')
@@ -51,9 +54,24 @@ function buildFocusBlock(focus) {
         </div>`;
 }
 
-export function buildWeeklyReportMarkup(dashboard = {}) {
+export function buildWeeklyReportMarkup(dashboard = {}, { goals = null, editingGoals = false } = {}) {
     const report = dashboard?.weeklyReport;
-    if (!report || report.empty) return '';
+    const goalsBlock = goals !== null || editingGoals
+        ? buildWeeklyGoalsMarkup({ goals: goals || {}, report: report || {}, editing: editingGoals })
+        : '';
+    if (!report || report.empty) {
+        // An empty week still shows goals the student already set.
+        if (!report || !(editingGoals || hasWeeklyGoals(goals))) return '';
+        return `
+        <section class="fsrs-next-steps fsrs-weekly" aria-labelledby="fsrsWeeklyTitle">
+            <div class="fsrs-section-header">
+                <h3 id="fsrsWeeklyTitle">这周学得怎么样</h3>
+                <small class="fsrs-next-steps__hint">最近 7 天</small>
+            </div>
+            <p class="fsrs-weekly__headline">这周还没有练习记录。</p>
+            ${goalsBlock}
+        </section>`;
+    }
     const rate = report.week?.rate;
     const stats = [
         `<li><strong>${Number(report.activeDays) || 0}</strong><small>天在练</small></li>`,
@@ -73,6 +91,7 @@ export function buildWeeklyReportMarkup(dashboard = {}) {
             ${buildConceptList('错得最多', report.weakSpots)}
             ${buildConceptList('练得最稳', report.strongest)}
             ${buildFocusBlock(report.focus)}
+            ${goalsBlock}
             ${report.prompt ? `
             <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-weekly-plan title="把这句话填进输入框，确认后再发送">
                 <span>让老师排下周计划</span>

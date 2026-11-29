@@ -8368,6 +8368,114 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
   color: var(--dsw-alias-label-primary);
 }
 
+.weekly-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weekly-goals h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.weekly-goals__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-goals__head h4 {
+  flex: 1;
+}
+
+.weekly-goals__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.weekly-goals__link:hover {
+  color: var(--dsw-alias-brand-primary);
+}
+
+.weekly-goals__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weekly-goals__item {
+  display: grid;
+  grid-template-columns: 5.5em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.weekly-goals__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l2);
+  overflow: hidden;
+}
+
+.weekly-goals__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dsw-alias-brand-primary);
+}
+
+.weekly-goals__count {
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-goals__item.is-met .weekly-goals__count {
+  color: var(--dsw-alias-brand-primary);
+}
+
+.weekly-goals__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.weekly-goals__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.weekly-goals__field input {
+  width: 4.5em;
+  padding: 4px 6px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+}
+
+.weekly-goals__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .fsrs-weekly__focus ul {
   margin: 0;
   padding: 0;

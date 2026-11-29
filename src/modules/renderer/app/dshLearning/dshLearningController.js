@@ -42,6 +42,7 @@ import { createInspectorModalController } from './inspectorModalView.js';
 import { buildRecoveryNoticeMarkup, dismissRecoveryNotice } from './recoveryNotice.js';
 import { buildReviewInsightsMarkup } from './reviewInsightsView.js';
 import { buildWeeklyReportMarkup } from './weeklyReportView.js';
+import { normalizeWeeklyGoals, readWeeklyGoalsForm, weeklyGoalsPromptLine } from './weeklyGoals.js';
 import { buildMistakeBookMarkup, flattenMistakeBook, mistakeAskPrompt } from './mistakeBookView.js';
 import {
     buildExamPlannerMarkup,
@@ -219,6 +220,56 @@ export function createDshLearningController(deps = {}) {
         mergeSettingsPatch?.({ examPlans });
         updateExamCountdownChip();
         return true;
+    }
+
+    // -------------------------------------------------------------------------
+    // 7-day goals inside "这周学得怎么样".
+    // -------------------------------------------------------------------------
+    let weeklyGoalsEditing = false;
+
+    function currentWeeklyGoals() {
+        return normalizeWeeklyGoals(getSettings?.()?.weeklyGoals);
+    }
+
+    async function saveWeeklyGoals(goals) {
+        const weeklyGoals = normalizeWeeklyGoals(goals);
+        const result = await chatAPI?.saveSettings?.({ weeklyGoals });
+        if (result && result.success === false) {
+            showToast(`目标没保存上：${result.error || '请稍后再试'}`, 'error');
+            return false;
+        }
+        mergeSettingsPatch?.({ weeklyGoals });
+        return true;
+    }
+
+    function bindWeeklyGoals(panel) {
+        const box = panel.querySelector('[data-weekly-goals]');
+        if (!box) return;
+        box.addEventListener('click', async (event) => {
+            const target = event.target;
+            if (target?.closest?.('[data-weekly-goals-edit]')) {
+                weeklyGoalsEditing = true;
+                renderFsrsCognitivePanel();
+                panel.querySelector('[data-weekly-goals-form] input')?.focus?.();
+            } else if (target?.closest?.('[data-weekly-goals-cancel]')) {
+                weeklyGoalsEditing = false;
+                renderFsrsCognitivePanel();
+            } else if (target?.closest?.('[data-weekly-goals-clear]')) {
+                if (await saveWeeklyGoals({})) {
+                    showToast('7 天目标已清空', 'info');
+                    renderFsrsCognitivePanel();
+                }
+            }
+        });
+        box.querySelector('[data-weekly-goals-form]')?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const goals = readWeeklyGoalsForm(event.currentTarget.elements);
+            if (await saveWeeklyGoals(goals)) {
+                weeklyGoalsEditing = false;
+                showToast('7 天目标定好了，每天会更新完成度', 'success');
+                renderFsrsCognitivePanel();
+            }
+        });
     }
 
     function bindExamPlanner(panel) {
@@ -1605,7 +1656,7 @@ export function createDshLearningController(deps = {}) {
 
                 ${buildReviewInsightsMarkup(fsrsDashboard)}
 
-                ${buildWeeklyReportMarkup(fsrsDashboard)}
+                ${buildWeeklyReportMarkup(fsrsDashboard, { goals: currentWeeklyGoals(), editingGoals: weeklyGoalsEditing })}
 
                 ${buildMistakeBookMarkup(fsrsDashboard)}
 
@@ -1716,6 +1767,7 @@ export function createDshLearningController(deps = {}) {
         `;
 
         bindExamPlanner(panel);
+        bindWeeklyGoals(panel);
         panel.querySelector('[data-fsrs-recovery-dismiss]')?.addEventListener('click', (event) => {
             dismissRecoveryNotice(fsrsDashboard?.lastRecovery, recoveryStorage);
             event.currentTarget.closest('.fsrs-recovery-notice')?.remove();
@@ -1750,7 +1802,7 @@ export function createDshLearningController(deps = {}) {
                 const step = mistake
                     ? { prompt: mistakeAskPrompt(mistake) }
                     : btn.hasAttribute('data-fsrs-weekly-plan')
-                    ? fsrsDashboard?.weeklyReport
+                    ? { prompt: [fsrsDashboard?.weeklyReport?.prompt, weeklyGoalsPromptLine(currentWeeklyGoals())].filter(Boolean).join('') }
                     : leech
                         ? { prompt: (leechMode === 'feynman' && leech.feynmanPrompt)
                             || (leechMode === 'variant' && leech.variantPrompt)
