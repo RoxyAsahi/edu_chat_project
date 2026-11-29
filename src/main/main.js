@@ -156,7 +156,7 @@ const { attachNavigationGuard } = require('../modules/main/utils/navigationGuard
 const { attachRendererRecovery, RECOVERY_DIALOG } = require('../modules/main/utils/rendererRecovery');
 const { collectDiagnostics, defaultDiagnosticsFileName, DIAGNOSTICS_NOTICE } = require('../modules/main/utils/diagnosticsReport');
 const { createQuitFlusher } = require('../modules/main/utils/quitFlush');
-const { captureScreenRegion } = require('../modules/main/utils/screenSnip');
+const { captureScreenRegion, singleFlight } = require('../modules/main/utils/screenSnip');
 const { attachPermissionPolicy } = require('../modules/main/utils/permissionPolicy');
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
@@ -534,7 +534,8 @@ function registerUpdaterHandlers() {
         return invokeUpdater('quit and install', appUpdater.quitAndInstall);
     });
     // "截图提问": the system snipping tool puts the region on the clipboard.
-    ipcMain.handle('app:capture-screen-region', async () => {
+    // One snip at a time: a second click while the picker is open shares the first result.
+    const captureScreenRegionOnce = singleFlight(async () => {
         try {
             const execFileAsync = util.promisify(require('child_process').execFile);
             return await captureScreenRegion({
@@ -550,6 +551,7 @@ function registerUpdaterHandlers() {
             return { success: false, reason: 'failed', error: error?.message || String(error) };
         }
     });
+    ipcMain.handle('app:capture-screen-region', () => captureScreenRegionOnce());
     ipcMain.handle('app:export-diagnostics', async () => {
         try {
             const notice = await dialog.showMessageBox(mainWindow || undefined, {

@@ -201,24 +201,30 @@ function formatDate(ts) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** A printable page for the PDF export. No scripts, no outside resources. */
-export function buildMistakeBookHtml(book = {}, { generatedAt = Date.now() } = {}) {
+/**
+ * A printable page for the PDF export. No scripts, no outside resources.
+ * richText ({ render, css }, from main/utils/printRichText.js) renders the
+ * Markdown/LaTeX in questions and answers; without it the text is printed as is.
+ */
+export function buildMistakeBookHtml(book = {}, { generatedAt = Date.now(), richText = null } = {}) {
     const subjects = Array.isArray(book?.subjects) ? book.subjects : [];
+    const rich = typeof richText?.render === 'function' ? richText.render : escapeHtml;
+    const richCss = typeof richText?.css === 'string' ? richText.css.replace(/<\/style/gi, '') : '';
     const body = subjects.map((subject) => `
         <h2>${escapeHtml(subject.subject)} <small>${Number(subject.count) || 0} 题</small></h2>
         ${(subject.concepts || []).map((concept) => `
         <h3>${escapeHtml(concept.label)}</h3>
         ${(concept.items || []).map((item, index) => `
         <section class="item">
-            <p class="q"><b>${index + 1}.</b> ${escapeHtml(item.question)}</p>
-            <p><span class="k">我的答案</span>${escapeHtml(item.myAnswer)}</p>
-            <p><span class="k">正确思路</span>${escapeHtml(item.correct || '（还没有记下，可以问问老师）')}</p>
+            <p class="q"><b>${index + 1}.</b> ${rich(item.question)}</p>
+            <p><span class="k">我的答案</span>${rich(item.myAnswer)}</p>
+            <p><span class="k">正确思路</span>${item.correct ? rich(item.correct) : '（还没有记下，可以问问老师）'}</p>
             ${item.tags?.length ? `<p><span class="k">容易错在</span>${item.tags.map(escapeHtml).join('、')}</p>` : ''}
             <p class="meta">错过 ${Number(item.misses) || 1} 次 · 最近 ${formatDate(item.lastAt)}${item.fixed ? ' · 后来答对了' : ''}</p>
         </section>`).join('')}`).join('')}`).join('');
     return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'${richCss ? '; font-src file:' : ''}">
 <title>错题本</title>
 <style>
   body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; color: #222; margin: 0; font-size: 12px; line-height: 1.6; }
@@ -232,7 +238,10 @@ export function buildMistakeBookHtml(book = {}, { generatedAt = Date.now() } = {
   .k { display: inline-block; min-width: 4.5em; color: #666; margin-right: 6px; }
   .meta { color: #888; font-size: 10px; }
   .lead { color: #666; margin: 0 0 8px; }
-</style></head>
+  .item code { font-family: Consolas, "Courier New", monospace; background: #f3f3f3; padding: 0 3px; border-radius: 3px; }
+  .item .katex-display { margin: 4px 0; }
+</style>${richCss ? `
+<style>${richCss}</style>` : ''}</head>
 <body>
 <h1>错题本</h1>
 <p class="lead">导出于 ${formatDate(generatedAt)} · 共 ${Number(book?.shown) || 0} 题${Number(book?.total) > Number(book?.shown) ? `（最近的 ${Number(book.shown)} 题，共 ${Number(book.total)} 题）` : ''}</p>

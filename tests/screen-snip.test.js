@@ -75,3 +75,22 @@ test('on macOS the clipboard is read once the picker exits; Esc gives nothing', 
     });
     assert.equal(canceled.success, false);
 });
+
+test('singleFlight: calls made while one is running share its result', async () => {
+    const { singleFlight } = require('../src/modules/main/utils/screenSnip');
+    let calls = 0;
+    let release;
+    const once = singleFlight(() => { calls += 1; return new Promise((resolve) => { release = resolve; }); });
+    const a = once();
+    const b = once();
+    await Promise.resolve();
+    release({ success: true, n: calls });
+    assert.deepEqual(await a, { success: true, n: 1 });
+    assert.equal(await b, await a);
+    assert.equal(calls, 1);
+    const c = once();
+    await Promise.resolve();
+    release('again');
+    assert.equal(await c, 'again');
+    assert.equal(calls, 2);
+});

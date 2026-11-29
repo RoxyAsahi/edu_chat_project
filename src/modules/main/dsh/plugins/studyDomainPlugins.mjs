@@ -1269,7 +1269,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const dashboard = await getFsrsDashboard({ subject: options.subject, excludeDemo: true });
         const book = dashboard.mistakeBook;
         return {
-            html: buildMistakeBookHtml(book, { generatedAt: Date.now() }),
+            html: buildMistakeBookHtml(book, { generatedAt: Date.now(), richText: options.richText || null }),
             count: book.shown,
             fileName: mistakeBookFileName(new Date()),
         };

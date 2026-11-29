@@ -90,8 +90,24 @@ async function captureScreenRegion(options = {}) {
     return { success: false, reason: 'timeout' };
 }
 
+/**
+ * Wraps fn so that while one call is running, further calls get the same
+ * result instead of opening a second snip and a second clipboard watch.
+ */
+function singleFlight(fn) {
+    let running = null;
+    return (...args) => {
+        if (running) return running;
+        running = Promise.resolve()
+            .then(() => fn(...args))
+            .finally(() => { running = null; });
+        return running;
+    };
+}
+
 module.exports = {
     DEFAULT_TIMEOUT_MS,
+    singleFlight,
     snipCommand,
     imageSignature,
     captureScreenRegion,

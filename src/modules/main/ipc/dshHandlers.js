@@ -3,6 +3,7 @@ const fs = require('fs-extra');
 const path = require('path');
 const { ok, fail } = require('./ipcResult');
 const { renderHtmlToPdf } = require('../utils/htmlToPdf');
+const { createPrintRichText } = require('../utils/printRichText');
 
 let handlersRegistered = false;
 let bridgeRef = null;
@@ -78,7 +79,11 @@ function initialize(context = {}) {
     // own record, printed in a hidden window, then saved where they choose.
     ipcMain.handle('dsh:export-mistake-book', async (_event, params = {}) => (
         withRuntime('dsh:export-mistake-book', async (rt) => {
-            const { html, count, fileName } = await rt.memory.getMistakeBookHtml({ subject: params?.subject || '' });
+            const { html, count, fileName } = await rt.memory.getMistakeBookHtml({
+                subject: params?.subject || '',
+                // Formulas and Markdown are rendered here; the print window runs no scripts.
+                richText: createPrintRichText(),
+            });
             if (!count) return { empty: true };
             const owner = getMainWindowRef?.() || undefined;
             const { canceled, filePath } = await dialog.showSaveDialog(owner, {
