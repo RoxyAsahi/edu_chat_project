@@ -4,6 +4,22 @@ const path = require('path');
 const { ok, fail } = require('./ipcResult');
 const { renderHtmlToPdf } = require('../utils/htmlToPdf');
 const { createPrintRichText } = require('../utils/printRichText');
+const { createZip, readZip } = require('../utils/zipLite');
+
+// The learning-record backup holds a few JSON files; anything bigger is not ours.
+const BACKUP_MAX_BYTES = 200 * 1024 * 1024;
+const BACKUP_FILE_NAMES = new Set(['manifest.json', 'learning-state.json', 'review-log.jsonl', 'settings.json']);
+
+function backupStamp(now = new Date()) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}`;
+}
+
+function describeBackupSummary(summary = {}) {
+    const parts = [`${Number(summary.cards) || 0} 张复习卡`, `${Number(summary.reviews) || 0} 次作答`, `${Number(summary.studyDays) || 0} 天学习`];
+    if (summary.lastStudyDay) parts.push(`最近一次 ${summary.lastStudyDay}`);
+    return parts.join('，');
+}
 
 let handlersRegistered = false;
 let bridgeRef = null;
@@ -102,6 +118,71 @@ function initialize(context = {}) {
             return { path: filePath, count };
         })
     ));
+
+    // Whole learning record as one .zip, to move to another computer or keep safe.
+    ipcMain.handle('dsh:backup-export', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以导出学习记录。');
+        return withRuntime('dsh:backup-export', async (rt) => {
+            const entries = await rt.memory.exportBackupEntries({
+                settings: params?.settings || {},
+                appVersion: typeof app?.getVersion === 'function' ? app.getVersion() : '',
+            });
+            const owner = getMainWindowRef?.() || undefined;
+            const { canceled, filePath } = await dialog.showSaveDialog(owner, {
+                title: '备份学习记录',
+                defaultPath: path.join(app.getPath('documents'), `UniStudy-学习记录-${backupStamp()}.zip`),
+                filters: [{ name: '学习记录备份', extensions: ['zip'] }],
+            });
+            if (canceled || !filePath) return { canceled: true };
+            await fs.writeFile(filePath, createZip(entries));
+            try {
+                shell.showItemInFolder(filePath);
+            } catch (_error) {
+                // Showing the folder is a convenience only.
+            }
+            return { path: filePath };
+        });
+    });
+
+    // Restore from a backup: pick the file, show what is in it next to what is
+    // here now, and only replace the record after the student confirms.
+    ipcMain.handle('dsh:backup-import', async (event) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以恢复学习记录。');
+        return withRuntime('dsh:backup-import', async (rt) => {
+            const owner = getMainWindowRef?.() || undefined;
+            const { canceled, filePaths } = await dialog.showOpenDialog(owner, {
+                title: '从备份恢复学习记录',
+                defaultPath: app.getPath('documents'),
+                properties: ['openFile'],
+                filters: [{ name: '学习记录备份', extensions: ['zip'] }],
+            });
+            const filePath = Array.isArray(filePaths) ? filePaths[0] : '';
+            if (canceled || !filePath) return { canceled: true };
+            const stat = await fs.stat(filePath);
+            if (stat.size > BACKUP_MAX_BYTES) throw new Error('这个文件太大，不像是学习记录备份。');
+            const files = readZip(await fs.readFile(filePath), { only: (name) => BACKUP_FILE_NAMES.has(name) });
+            const info = await rt.memory.inspectBackup(files);
+            const when = info.exportedAt ? new Date(info.exportedAt).toLocaleString('zh-CN', { hour12: false }) : '未知时间';
+            const { response } = await dialog.showMessageBox(owner, {
+                type: 'warning',
+                title: '从备份恢复',
+                message: '用这份备份替换现在的学习记录？',
+                detail: [
+                    `备份（${when}）：${describeBackupSummary(info.backup)}`,
+                    `现在：${describeBackupSummary(info.current)}`,
+                    '',
+                    '现在的记录会先另存一份在学习记录文件夹的 backups 里，想回去还能找回。',
+                ].join('\n'),
+                buttons: ['恢复', '取消'],
+                defaultId: 1,
+                cancelId: 1,
+                noLink: true,
+            });
+            if (response !== 0) return { canceled: true };
+            const restored = await rt.memory.restoreBackup(files);
+            return { restored: true, summary: restored.summary, settings: restored.settings };
+        });
+    });
 
     ipcMain.handle('dsh:fsrs-record-card', async (_event, params = {}) => (
         withRuntime('dsh:fsrs-record-card', async (rt) => {

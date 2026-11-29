@@ -272,6 +272,57 @@ export function createDshLearningController(deps = {}) {
         });
     }
 
+    // -------------------------------------------------------------------------
+    // Learning-record backup (.zip): the file picker and the confirm step are
+    // in main; here only the buttons and, after a restore, the settings part.
+    // -------------------------------------------------------------------------
+    function bindLearningBackup(panel) {
+        panel.querySelector('[data-fsrs-backup-export]')?.addEventListener('click', async (event) => {
+            const btn = event.currentTarget;
+            if (btn.disabled) return;
+            btn.disabled = true;
+            try {
+                const settings = getSettings?.() || {};
+                const res = await chatAPI.dshExportBackup({
+                    settings: { examPlans: settings.examPlans || [], weeklyGoals: settings.weeklyGoals || {} },
+                });
+                const data = unwrapIpc(res);
+                if (data?.path) showToast('学习记录已备份，文件夹已打开', 'success');
+                else if (!data?.canceled) showToast(`备份没成功：${res?.error || '请再试一次'}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+        panel.querySelector('[data-fsrs-backup-import]')?.addEventListener('click', async (event) => {
+            const btn = event.currentTarget;
+            if (btn.disabled || !chatAPI?.dshImportBackup) return;
+            btn.disabled = true;
+            try {
+                const res = await chatAPI.dshImportBackup();
+                const data = unwrapIpc(res);
+                if (!data?.restored) {
+                    if (!data?.canceled) showToast(`恢复没成功：${res?.error || '请再试一次'}`, 'error');
+                    return;
+                }
+                const patch = {};
+                if (Array.isArray(data.settings?.examPlans)) patch.examPlans = data.settings.examPlans;
+                if (data.settings?.weeklyGoals) patch.weeklyGoals = normalizeWeeklyGoals(data.settings.weeklyGoals);
+                if (Object.keys(patch).length) {
+                    const saved = await chatAPI?.saveSettings?.(patch);
+                    if (!saved || saved.success !== false) {
+                        mergeSettingsPatch?.(patch);
+                        updateExamCountdownChip();
+                    }
+                }
+                const cards = Number(data.summary?.cards) || 0;
+                showToast(`已从备份恢复（${cards} 张复习卡）`, 'success');
+                await loadFsrsCognitivePanel();
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    }
+
     function bindExamPlanner(panel) {
         panel.querySelector('[data-exam-form]')?.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -1763,11 +1814,24 @@ export function createDshLearningController(deps = {}) {
                         <div class="fsrs-recall-list">${recallRows}</div>
                     </div>
                 </details>
+
+                ${chatAPI?.dshExportBackup ? `
+                <section class="fsrs-backup" aria-labelledby="fsrsBackupTitle">
+                    <div class="fsrs-backup__text">
+                        <h3 id="fsrsBackupTitle">备份学习记录</h3>
+                        <p>复习卡、作答记录、错题、自测和专注记录，连同考试日期和 7 天目标，存成一个文件。换电脑或重装前先备份，到新电脑上点“从备份恢复”。</p>
+                    </div>
+                    <div class="fsrs-backup__actions">
+                        <button type="button" class="ghost-button" data-fsrs-backup-export>${iconHtml('download')}<span>备份到文件</span></button>
+                        <button type="button" class="ghost-button" data-fsrs-backup-import>${iconHtml('undo')}<span>从备份恢复</span></button>
+                    </div>
+                </section>` : ''}
             </div>
         `;
 
         bindExamPlanner(panel);
         bindWeeklyGoals(panel);
+        bindLearningBackup(panel);
         panel.querySelector('[data-fsrs-recovery-dismiss]')?.addEventListener('click', (event) => {
             dismissRecoveryNotice(fsrsDashboard?.lastRecovery, recoveryStorage);
             event.currentTarget.closest('.fsrs-recovery-notice')?.remove();

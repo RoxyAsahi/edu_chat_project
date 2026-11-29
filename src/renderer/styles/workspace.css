@@ -8368,6 +8368,41 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
   color: var(--dsw-alias-label-primary);
 }
 
+.fsrs-backup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+}
+
+.fsrs-backup__text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.fsrs-backup__text h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.fsrs-backup__text p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.fsrs-backup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .weekly-goals {
   display: flex;
   flex-direction: column;

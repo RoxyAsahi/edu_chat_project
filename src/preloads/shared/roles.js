@@ -131,6 +131,8 @@ const SESSION_KEYS = [
     'dshRequestSocraticHint',
     'dshGetFsrsDashboard',
     'dshExportMistakeBook',
+    'dshExportBackup',
+    'dshImportBackup',
     'dshReviewFsrsCard',
     'dshFsrsRecordCard',
     'dshRecordLearningEvent',

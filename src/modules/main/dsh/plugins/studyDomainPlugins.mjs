@@ -53,6 +53,7 @@ import {
 import { buildTagsForFsrsCard } from './vcpEcosystemPlugins.mjs';
 import { findLeechCards, summarizeCalibration } from '../reviewInsights.mjs';
 import { buildWeeklyReport } from '../weeklyReport.mjs';
+import { buildLearningBackupEntries, parseLearningBackup, summarizeLearningState } from '../learningBackup.mjs';
 import {
     buildMistakeBook,
     buildMistakeBookHtml,
@@ -788,6 +789,86 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             console.warn('[unistudyMemory] saving the learning record on quit failed:', error?.message || error);
             return false;
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Backup file: export the whole record, or replace it with one from a backup.
+    // -------------------------------------------------------------------------
+    async function exportBackupEntries(options = {}) {
+        const s = await ensureLoaded();
+        await flush();
+        return buildLearningBackupEntries({
+            state: s,
+            reviewLog: s.reviewLog,
+            settings: options.settings || {},
+            appVersion: options.appVersion || '',
+        });
+    }
+
+    /** What a backup holds next to what is here now, for the confirm step. */
+    async function inspectBackup(files) {
+        const parsed = parseLearningBackup(files);
+        const s = await ensureLoaded();
+        return {
+            backup: parsed.summary,
+            exportedAt: String(parsed.manifest.exportedAt || ''),
+            current: summarizeLearningState(s, s.reviewLog),
+        };
+    }
+
+    /**
+     * Replaces the learning record with the backup's. The current files are
+     * copied to backups/before-restore-<time>.* first (kept out of the rolling
+     * backups, so they are never pruned or picked up as a recovery source).
+     */
+    async function restoreBackup(files) {
+        const parsed = parseLearningBackup(files);
+        await ensureLoaded();
+        cancelDeferredSave();
+        await (saveQueued || saveInFlight || Promise.resolve()).catch(() => {});
+        await logAppendChain.catch(() => {});
+        // Whatever this session still had in memory goes into the safety copy too.
+        await persistState(state).catch(() => {});
+
+        const now = Date.now();
+        const tag = new Date(now).toISOString().replace(/[-:]/g, '').replace(/\..+$/, '').replace('T', '-');
+        await fs.mkdir(backupDir, { recursive: true });
+        const keptAs = [];
+        for (const [from, name] of [[stateFile, `before-restore-${tag}.json`], [reviewLogFile, `before-restore-${tag}.jsonl`]]) {
+            try {
+                await fs.copyFile(from, path.join(backupDir, name));
+                keptAs.push(name);
+            } catch (error) {
+                if (error?.code !== 'ENOENT') throw error;
+            }
+        }
+
+        const { reviewLog: _inline, ...incoming } = parsed.state;
+        const s = { ...incoming };
+        migrateLearningState(s);
+        if (!Array.isArray(s.concepts)) s.concepts = [];
+        if (!Array.isArray(s.seededCardIds)) s.seededCardIds = buildDemoSeedCards(now).map((c) => c.id);
+        if (!Array.isArray(s.seededConceptIds)) s.seededConceptIds = defaultConceptNodes().map((c) => c.id);
+        s.reviewLog = parsed.reviewLog;
+        s.telemetryLog = Array.isArray(s.telemetryLog) ? s.telemetryLog : [];
+        s.telemetryLog.push({
+            id: `evt-${now}-restored`,
+            ts: now,
+            type: 'state.restored',
+            summary: `从备份恢复了学习记录（备份时间 ${parsed.manifest.exportedAt || '未知'}）`,
+            payload: { exportedAt: parsed.manifest.exportedAt || '', keptAs },
+        });
+
+        await fs.mkdir(stateDir, { recursive: true });
+        await fs.writeFile(reviewLogFile, reviewLogToJsonl(s.reviewLog), 'utf8');
+        persistedReviewCount = s.reviewLog.length;
+        pendingReviewDeletes = [];
+        s.updatedAt = now;
+        await writeJsonAtomic(stateFile, { ...s, reviewLog: undefined });
+        state = s;
+        loadPromise = Promise.resolve(s);
+        lastBackupAt = now;
+        return { summary: parsed.summary, settings: parsed.settings, keptAs };
     }
 
     async function writeStateNow() {
@@ -2143,6 +2224,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         ensureLoaded,
         getFsrsDashboard,
         getMistakeBookHtml,
+        exportBackupEntries,
+        inspectBackup,
+        restoreBackup,
         reviewCard,
         recordWrongAnswer,
         recordStandaloneCard,
