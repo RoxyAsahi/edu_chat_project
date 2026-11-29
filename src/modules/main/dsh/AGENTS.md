@@ -10,7 +10,7 @@
 
 | 文件 | 职责 | 关键导出 |
 |------|------|----------|
-| `src/modules/main/dsh/bridge.js` | 主进程 CommonJS 门面：延迟 `import('./runtime.mjs')`、会话轮次调度、中断与优雅销毁；`flushSync` 在 before-quit 里同步写完还在等待的学习记录 | `initialize`, `isReady`, `getRuntime`, `ensureReady`, `runChatTurn`, `abortTurn`, `dispose`, `flushSync`, `resolveDefaultSessionsDir` |
+| `src/modules/main/dsh/bridge.js` | 主进程 CommonJS 门面：延迟 `import('./runtime.mjs')`、会话轮次调度、中断与优雅销毁；`flush` 等正在写的保存完成并写出等待中的（退出前由 `utils/quitFlush.js` 调用），`flushSync` 在 before-quit 与 Windows 关机/注销（`session-end`）时同步写完还在等待的学习记录 | `initialize`, `isReady`, `getRuntime`, `ensureReady`, `runChatTurn`, `abortTurn`, `dispose`, `flush`, `flushSync`, `resolveDefaultSessionsDir` |
 | `src/modules/main/dsh/runtime.mjs` | Cordis 运行时主控：加载插件、注册工具、会话状态/目标/计划模式、分叉与 JSONL 轨迹导出；系统提示词依次是导师人设（order 90）、话题提示词与学习者档案（100）、当前学习目标（115） | `createUnistudyDshRuntime`, `buildTopicSessionId` |
 | `src/modules/main/dsh/tutorPersona.mjs` | 内置导师人设 Unico：语气、数值先验算；学科辅导时（按学科名判断，和渲染端 looksLikeSubjectAgent 同一规则）还会讲完难点请学生复述、没有学习者档案时先问一次目标和年级并用 study_profile_patch（currentGoals）记进档案，翻译/写作/闲聊助手不问；以及规则冲突时的优先级（闭卷自测/专注 > 引导学防代写 > 话题设定与学生要求 > 默认风格）。每个学科的文本固定，不含日期、编号或名字，保证提示词开头每轮逐字节相同、缓存能命中；话题设定了别的名字时用那个名字 | `UNISTUDY_TUTOR_PERSONA`, `UNISTUDY_GENERAL_PERSONA`, `tutorPersonaFor`, `looksLikeSubjectAgent`, `TUTOR_PERSONA_SECTION_NAME`, `TUTOR_PERSONA_SECTION_ORDER`, `LEARNER_PROFILE_HEADING`, `hasLearnerProfileBlock` |
 | `src/modules/main/dsh/reviewInsights.mjs` | 复习面板的两项统计（纯函数，不改卡片）：按答前选的“有把握/大概会/没把握”算答对率并给一句提示（少于 5 次不出结论）；找出忘了 4 次及以上的卡（演示卡除外），附三份草稿：“换个讲法”、“我来讲一遍”（费曼式自讲）和“做变式题”（3 道由易到难）。由 getFsrsDashboard 输出为 calibration 与 leechCards | `tests/dsh-review-insights.test.js` |

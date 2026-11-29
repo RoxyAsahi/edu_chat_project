@@ -8,7 +8,7 @@
 
 | 文件 | 职责 | 关键符号 / 区域 |
 |------|------|-----------------|
-| `src/main/main.js` | Electron 主进程入口、10 步启动序列、窗口管理、文件监听、退出清理 | `installSafeConsoleWrite()`, `ensureDataRootPaths()`, `createWindow()`, `initializeCoreServices()`, `registerCoreIpc()`, `registerDomainIpc()`, `startDeferredServices()`, `bootstrap()`, `showStartupSplash()`（服务启动期间先显示 `renderer/splash.html`，并在日志记录启动耗时）, `startStudyReminder()`（窗口加载后启动每日复习提醒；开启时托盘常驻、关闭按钮改为收到托盘，`before-quit` 与安装更新前置 `isQuitting` 才真正关窗；开机自启只在打包版调用 `setLoginItemSettings`；打包版单实例锁，第二次启动唤出已有窗口） |
+| `src/main/main.js` | Electron 主进程入口、10 步启动序列、窗口管理、文件监听、退出清理 | `installSafeConsoleWrite()`, `ensureDataRootPaths()`, `createWindow()`, `initializeCoreServices()`, `registerCoreIpc()`, `registerDomainIpc()`, `startDeferredServices()`, `bootstrap()`, `showStartupSplash()`（服务启动期间先显示 `renderer/splash.html`，并在日志记录启动耗时）, `startStudyReminder()`（窗口加载后启动每日复习提醒；开启时托盘常驻、关闭按钮改为收到托盘，`before-quit` 与安装更新前置 `isQuitting` 才真正关窗；开机自启只在打包版调用 `setLoginItemSettings`；打包版单实例锁，第二次启动唤出已有窗口）；退出由 `createQuitFlusher` 先等学习记录写完，`session-end`/`powerMonitor` 的 `shutdown` 时同步落盘；导出诊断包前先弹“可能含提问内容”提示 |
 
 ## 核心契约
 
