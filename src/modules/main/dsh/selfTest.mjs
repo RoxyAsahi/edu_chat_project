@@ -11,6 +11,10 @@
 export const SELF_TEST_DEFAULT_COUNT = 5;
 export const SELF_TEST_MAX_COUNT = 10;
 export const SELF_TEST_DEFAULT_MINUTES = 10;
+// Time when the student gives none: per question type, never under the floor.
+export const SELF_TEST_MINUTES_PER_CHOICE = 1;
+export const SELF_TEST_MINUTES_PER_RECALL = 2;
+export const SELF_TEST_MIN_AUTO_MINUTES = 5;
 export const SELF_TEST_MAX_MINUTES = 60;
 export const FOCUS_DEFAULT_MINUTES = 25;
 export const FOCUS_MAX_MINUTES = 180;
@@ -32,6 +36,19 @@ export function clampSelfTestCount(value) {
 
 export function clampSelfTestMinutes(value) {
     return clampInt(value, SELF_TEST_DEFAULT_MINUTES, 1, SELF_TEST_MAX_MINUTES);
+}
+
+/** Default time for a paper: 1 minute per choice question, 2 per recall question, at least 5. */
+export function suggestSelfTestMinutes(items = []) {
+    const list = Array.isArray(items) ? items : [];
+    const raw = list.reduce((sum, item) => sum + (item?.type === 'choice' ? SELF_TEST_MINUTES_PER_CHOICE : SELF_TEST_MINUTES_PER_RECALL), 0);
+    return Math.min(SELF_TEST_MAX_MINUTES, Math.max(SELF_TEST_MIN_AUTO_MINUTES, raw));
+}
+
+export function isUntimedRequest(options = {}) {
+    if (options.untimed === true) return true;
+    const m = String(options.minutes ?? '').trim().toLowerCase();
+    return m === 'none' || m === '不计时' || m === '不限时';
 }
 
 export function clampFocusMinutes(value) {
@@ -158,7 +175,9 @@ export function buildSelfTestPaper(cards, options = {}) {
     const now = Number(options.now) || Date.now();
     const inSubject = typeof options.inSubject === 'function' ? options.inSubject : () => true;
     const countLimit = clampSelfTestCount(options.count);
-    const minuteLimit = clampSelfTestMinutes(options.minutes);
+    const untimed = isUntimedRequest(options);
+    const minutesGiven = !untimed && Number(options.minutes) > 0;
+    const minuteLimit = clampSelfTestMinutes(minutesGiven ? options.minutes : undefined);
     const usable = (Array.isArray(cards) ? cards : []).filter((card) => (
         card && card.id && String(card.front || '').trim() && String(card.back || '').trim()
         && !(options.excludeDemo !== false && isDemoCardLike(card))
@@ -175,15 +194,17 @@ export function buildSelfTestPaper(cards, options = {}) {
     const items = picked.map((card, index) => buildItem(card, index, usable, random));
     const notices = [];
     if (countLimit.capped) notices.push(`一次最多 ${SELF_TEST_MAX_COUNT} 道题，已按 ${SELF_TEST_MAX_COUNT} 道出卷。`);
-    if (minuteLimit.capped) notices.push(`一次最多 ${SELF_TEST_MAX_MINUTES} 分钟，已按 ${SELF_TEST_MAX_MINUTES} 分钟计时。`);
+    const minutes = untimed ? null : (minutesGiven ? minuteLimit.value : suggestSelfTestMinutes(items));
+    if (minutesGiven && minuteLimit.capped) notices.push(`一次最多 ${SELF_TEST_MAX_MINUTES} 分钟，已按 ${SELF_TEST_MAX_MINUTES} 分钟计时。`);
     if (items.length < countLimit.value) notices.push(`可用的题只有 ${items.length} 道，这次就考这些。`);
     return {
         isEmpty: false,
         id,
         createdAt: now,
         scope,
-        minutes: minuteLimit.value,
-        endsAt: now + minuteLimit.value * 60 * 1000,
+        minutes,
+        untimed,
+        endsAt: untimed ? null : now + minutes * 60 * 1000,
         items,
         notices,
     };
@@ -198,6 +219,7 @@ export function stripPaperForRenderer(paper) {
         scope: paper.scope || '',
         subject: paper.subject || '',
         minutes: paper.minutes,
+        untimed: paper.untimed === true,
         endsAt: paper.endsAt,
         status: paper.status || 'active',
         notices: paper.notices || [],

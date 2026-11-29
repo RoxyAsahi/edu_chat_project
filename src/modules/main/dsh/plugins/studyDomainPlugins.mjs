@@ -1499,10 +1499,16 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return result;
     }
 
+    // An untimed paper (no endsAt) never runs out.
+    function isPaperOverdue(paper, now = Date.now(), grace = SELF_TEST_GRACE_MS) {
+        if (paper?.untimed === true || paper?.endsAt === null || paper?.endsAt === undefined) return false;
+        return now > Number(paper.endsAt) + grace || (grace === 0 && Number(paper.endsAt) <= now);
+    }
+
     // An active paper whose time is up is handed in with the answers saved so far.
     async function settleExpiredPaper(s, now = Date.now()) {
         const active = selfTestList(s).find((p) => p.status === 'active');
-        if (!active || Number(active.endsAt) > now) return null;
+        if (!active || !isPaperOverdue(active, now, 0)) return null;
         await gradePaper(s, active, { reason: 'timeout' });
         const saveDeferred = await saveOrDefer();
         return { paper: publicPaper(active), saveDeferred };
@@ -1529,6 +1535,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             scope: String(params.scope || '').slice(0, 40),
             count: params.count,
             minutes: params.minutes,
+            untimed: params.untimed === true,
             excludeDemo: true,
             avoidCardIds,
         });
@@ -1536,12 +1543,13 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const paper = { ...built, subject, status: 'active', answers: {} };
         selfTestList(s).push(paper);
         if (s.selfTests.length > MAX_SELF_TESTS_KEPT) s.selfTests = s.selfTests.slice(-MAX_SELF_TESTS_KEPT);
-        pushTelemetry(s, 'exam.started', `开始闭卷自测 · ${paper.items.length} 题 · ${paper.minutes} 分钟`, {
+        pushTelemetry(s, 'exam.started', `开始闭卷自测 · ${paper.items.length} 题 · ${paper.untimed ? '不计时' : `${paper.minutes} 分钟`}`, {
             examId: paper.id,
             subject,
             scope: paper.scope,
             total: paper.items.length,
             minutes: paper.minutes,
+            untimed: paper.untimed === true,
         });
         await saveState();
         return { resumed: false, paper: publicPaper(paper), ...(expired ? { expired } : {}) };
@@ -1560,7 +1568,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const paper = findPaper(s, params.examId);
         if (!paper) throw new Error('没有找到这份自测。');
         if (paper.status !== 'active') return { saved: false, status: paper.status };
-        if (Date.now() > Number(paper.endsAt) + SELF_TEST_GRACE_MS) {
+        if (isPaperOverdue(paper, Date.now())) {
             // Time is up: the paper is handed in with what was saved before the deadline.
             await gradePaper(s, paper, { reason: 'timeout' });
             const saveDeferred = await saveOrDefer();
@@ -1579,7 +1587,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         if (!paper) throw new Error('没有找到这份自测。');
         if (paper.status === 'submitted') return { alreadySubmitted: true, paper: publicPaper(paper), saveDeferred: false };
         if (paper.status === 'abandoned') return { abandoned: true, paper: publicPaper(paper) };
-        const late = Date.now() > Number(paper.endsAt) + SELF_TEST_GRACE_MS;
+        const late = isPaperOverdue(paper, Date.now());
         const { answers, warnings } = late ? { answers: {}, warnings: [] } : cleanAnswers(paper, params.answers);
         paper.answers = { ...(paper.answers || {}), ...answers };
         if (warnings.length) {

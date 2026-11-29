@@ -10,6 +10,25 @@ test('exam arguments: scope, count and minutes in any order; a bare number is th
     assert.deepEqual(parseExamArgs('20分钟 6道 一般过去时'), { scope: '一般过去时', count: 6, minutes: 20 });
     assert.deepEqual(parseExamArgs('5'), { scope: '', count: 5, minutes: undefined });
     assert.deepEqual(parseExamArgs(''), { scope: '', count: undefined, minutes: undefined });
+    assert.deepEqual(parseExamArgs('圆锥 不计时 8题'), { scope: '圆锥', count: 8, minutes: undefined, untimed: true });
+    // A time given next to 不计时 is ignored, not read as part of the scope.
+    assert.equal(parseExamArgs('不限时 20分钟').untimed, true);
+});
+
+test('result rows: confident-but-wrong answers come first and keep their paper number', async () => {
+    const { orderResultRows, isConfidentWrong, buildSelfTestMarkdown } = await loadModel();
+    const rows = [
+        { itemId: 'q1', status: 'correct', confidence: 'high' },
+        { itemId: 'q2', status: 'wrong', confidence: 'low' },
+        { itemId: 'q3', status: 'wrong', confidence: 'high' },
+        { itemId: 'q4', status: 'blank' },
+    ];
+    assert.equal(isConfidentWrong(rows[2]), true);
+    assert.equal(isConfidentWrong(rows[1]), false);
+    assert.deepEqual(orderResultRows(rows).map((x) => [x.row.itemId, x.number]), [['q3', 3], ['q1', 1], ['q2', 2], ['q4', 4]]);
+    assert.deepEqual(orderResultRows(null), []);
+    assert.match(buildSelfTestMarkdown({ untimed: true, minutes: null, result: { items: [] } }), /不计时/);
+    assert.match(buildSelfTestMarkdown({ minutes: 7, result: { items: [] } }), /用时上限：7 分钟/);
 });
 
 test('focus arguments: start with minutes and goal, or stop, pause and resume', async () => {

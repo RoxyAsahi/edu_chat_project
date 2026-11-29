@@ -3,6 +3,7 @@
 
 const EXAM_COUNT_RE = /(\d{1,3})\s*(?:道题|道|题)/;
 const EXAM_MINUTES_RE = /(\d{1,3})\s*(?:分钟|分|min|m)(?![a-z])/i;
+const EXAM_UNTIMED_RE = /不计时|不限时|untimed|no\s*timer/i;
 const FOCUS_STOP_WORDS = new Set(['stop', 'off', 'end', '结束', '停止', '关闭']);
 const FOCUS_PAUSE_WORDS = new Set(['pause', '暂停']);
 const FOCUS_RESUME_WORDS = new Set(['resume', '继续']);
@@ -10,16 +11,22 @@ const FOCUS_RESUME_WORDS = new Set(['resume', '继续']);
 /**
  * `/exam 圆锥 8题 15分钟` → `{ scope: '圆锥', count: 8, minutes: 15 }`.
  * A bare number is the question count. Limits are applied by the main process.
+ * `不计时` (or 不限时) asks for a paper without a clock: `untimed: true`.
  */
 export function parseExamArgs(text = '') {
     let rest = String(text ?? '').replace(/\s+/g, ' ').trim();
     const out = { scope: '', count: undefined, minutes: undefined };
+    const untimed = rest.match(EXAM_UNTIMED_RE);
+    if (untimed) {
+        out.untimed = true;
+        rest = rest.replace(untimed[0], ' ');
+    }
     const count = rest.match(EXAM_COUNT_RE);
     if (count) {
         out.count = Number(count[1]);
         rest = rest.replace(count[0], ' ');
     }
-    const minutes = rest.match(EXAM_MINUTES_RE);
+    const minutes = out.untimed ? null : rest.match(EXAM_MINUTES_RE);
     if (minutes) {
         out.minutes = Number(minutes[1]);
         rest = rest.replace(minutes[0], ' ');
@@ -135,6 +142,20 @@ function responseText(row) {
     return String(r.text || '').trim() || '（未作答）';
 }
 
+/** Answered wrong after saying 有把握: the most worth looking at, so listed first. */
+export function isConfidentWrong(row) {
+    return row?.status === 'wrong' && row?.confidence === 'high';
+}
+
+/**
+ * Result rows in display order: confident-but-wrong first, then the rest in
+ * paper order. Each keeps its paper number (`number`, 1-based).
+ */
+export function orderResultRows(rows = []) {
+    const list = (Array.isArray(rows) ? rows : []).map((row, i) => ({ row, number: i + 1 }));
+    return [...list.filter((x) => isConfidentWrong(x.row)), ...list.filter((x) => !isConfidentWrong(x.row))];
+}
+
 export function rowResponseText(row) {
     return responseText(row);
 }
@@ -153,7 +174,7 @@ export function buildSelfTestMarkdown(paper = {}, { now = Date.now() } = {}) {
     const lines = [
         `# 闭卷自测 · ${day}`,
         '',
-        `${paper.subject ? `学科：${paper.subject}　` : ''}${paper.scope ? `范围：${paper.scope}　` : ''}用时上限：${paper.minutes || '-'} 分钟`,
+        `${paper.subject ? `学科：${paper.subject}　` : ''}${paper.scope ? `范围：${paper.scope}　` : ''}${paper.untimed === true || paper.minutes === null ? '不计时' : `用时上限：${paper.minutes || '-'} 分钟`}`,
         '',
         `**${summary.headline}**${summary.detail ? `　${summary.detail}` : ''}`,
         '',

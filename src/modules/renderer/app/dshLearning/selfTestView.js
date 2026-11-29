@@ -10,6 +10,8 @@ import {
     buildRetryRequest,
     buildSelfTestMarkdown,
     formatRemaining,
+    isConfidentWrong,
+    orderResultRows,
     parseExamArgs,
     rowResponseText,
     rowStatusText,
@@ -132,12 +134,18 @@ export function createSelfTestController(deps = {}) {
         }
     }
 
+    function isUntimed() {
+        return Boolean(paper) && (paper.untimed === true || paper.endsAt === null || paper.endsAt === undefined);
+    }
+
     function remainingMs() {
+        if (isUntimed()) return Infinity;
         return Math.max(0, Number(paper?.endsAt || 0) - Date.now());
     }
 
     function startTimer() {
         stopTimer();
+        if (isUntimed()) return;
         lastMinute = null;
         tick();
         timerId = windowObj.setInterval(tick, 1000);
@@ -200,7 +208,9 @@ export function createSelfTestController(deps = {}) {
                         <h2 id="selftestTitle" class="selftest-title">闭卷自测${paper.scope ? ` · ${escapeHtml(paper.scope)}` : ''}</h2>
                         <p class="selftest-sub">第 ${index + 1} / ${items.length} 题 · 已答 ${done} 道</p>
                     </div>
-                    <div class="selftest-clock" role="timer" aria-label="剩余时间" data-selftest-clock>${formatRemaining(remainingMs())}</div>
+                    ${isUntimed()
+                        ? '<div class="selftest-clock selftest-clock--off" aria-label="这次不计时">不计时</div>'
+                        : `<div class="selftest-clock" role="timer" aria-label="剩余时间" data-selftest-clock>${formatRemaining(remainingMs())}</div>`}
                 </header>
                 <div class="selftest-sr" aria-live="polite" data-selftest-live></div>
                 ${notices}
@@ -223,7 +233,7 @@ export function createSelfTestController(deps = {}) {
                     ${isLast ? '' : '<button type="button" class="selftest-btn" data-selftest-action="next">下一题</button>'}
                     <button type="button" class="selftest-btn selftest-btn--primary" data-selftest-action="submit" ${submitting ? 'disabled' : ''}>${submitLabel}</button>
                 </footer>
-                <p class="selftest-hint">快捷键：数字 1-4 选选项，← → 换题。时间到会自动交卷，答案会随时保存。</p>
+                <p class="selftest-hint">快捷键：数字 1-4 选选项，← → 换题。${isUntimed() ? '这次不计时，' : '时间到会自动交卷，'}答案会随时保存。</p>
             </div>`;
         tick();
     }
@@ -231,13 +241,15 @@ export function createSelfTestController(deps = {}) {
     function renderResult() {
         const result = paper.result || {};
         const summary = buildResultSummary(result);
-        const rows = (result.items || []).map((row, i) => {
+        const rows = orderResultRows(result.items || []).map(({ row, number }) => {
             const unsure = row.status === 'unsure';
+            const blind = isConfidentWrong(row);
             return `
-            <li class="selftest-row selftest-row--${escapeHtml(row.status || 'unsure')}">
+            <li class="selftest-row selftest-row--${escapeHtml(row.status || 'unsure')}${blind ? ' selftest-row--blind' : ''}">
                 <div class="selftest-row__head">
-                    <span class="selftest-row__index">第 ${i + 1} 题</span>
+                    <span class="selftest-row__index">第 ${number} 题</span>
                     <span class="selftest-row__status">${escapeHtml(rowStatusText(row))}</span>
+                    ${blind ? '<span class="selftest-row__flag">有把握但答错</span>' : ''}
                     ${row.conceptLabel ? `<span class="selftest-row__concept">${escapeHtml(row.conceptLabel)}</span>` : ''}
                 </div>
                 <p class="selftest-row__prompt">${escapeHtml(row.prompt || '')}</p>
@@ -330,6 +342,7 @@ export function createSelfTestController(deps = {}) {
                 scope: parsed.scope,
                 count: parsed.count,
                 minutes: parsed.minutes,
+                ...(parsed.untimed ? { untimed: true } : {}),
                 allSubjects,
             });
         } catch (error) {

@@ -95,7 +95,10 @@ test('5 questions by default, due cards first, a weak point included, one per co
     const { mem } = await withCards(cards);
     const { paper } = await mem.createSelfTest({ subject: '数学' });
     assert.equal(paper.items.length, 5);
-    assert.equal(paper.minutes, 10);
+    // No time given: 1 minute per choice question, 2 per recall question, at least 5.
+    const expected = Math.max(5, paper.items.reduce((sum, i) => sum + (i.type === 'choice' ? 1 : 2), 0));
+    assert.equal(paper.minutes, expected);
+    assert.ok(paper.endsAt - Date.now() <= expected * 60000);
     const labels = paper.items.map((i) => i.conceptLabel);
     assert.equal(labels[0], '概念due1');
     assert.ok(labels.includes('概念weak'));
@@ -170,6 +173,41 @@ test('a paper whose time ran out while the app was closed is handed in with the 
     assert.equal(active.expired.paper.id, paper.id);
     assert.equal(active.expired.paper.status, 'submitted');
     assert.equal(active.expired.paper.result.reason, 'timeout');
+});
+
+test('time follows the question types unless given; an untimed paper never runs out', async () => {
+    const { suggestSelfTestMinutes, buildSelfTestPaper } = await import('../src/modules/main/dsh/selfTest.mjs');
+    assert.equal(suggestSelfTestMinutes([{ type: 'choice' }, { type: 'choice' }]), 5);
+    assert.equal(suggestSelfTestMinutes([{ type: 'choice' }, { type: 'recall' }, { type: 'recall' }, { type: 'recall' }]), 7);
+    assert.equal(suggestSelfTestMinutes(Array.from({ length: 40 }, () => ({ type: 'recall' }))), 60);
+    const given = buildSelfTestPaper(sixCards(), { minutes: 12, now: 1000 });
+    assert.equal(given.minutes, 12);
+    assert.equal(given.endsAt, 1000 + 12 * 60000);
+    const off = buildSelfTestPaper(sixCards(), { minutes: 'none', now: 1000 });
+    assert.equal(off.untimed, true);
+    assert.equal(off.endsAt, null);
+    assert.equal(off.minutes, null);
+
+    const { root, mem } = await withCards(sixCards());
+    const { paper } = await mem.createSelfTest({ subject: '数学', untimed: true });
+    assert.equal(paper.untimed, true);
+    assert.equal(paper.endsAt, null);
+    // Hours later the paper is still open and still takes answers.
+    const saved = await readSaved(root);
+    saved.selfTests[0].createdAt = Date.now() - 5 * 3600000;
+    await fs.writeFile(stateFile(root), JSON.stringify(saved));
+    const reopened = await makePlugin(root);
+    const active = await reopened.getActiveSelfTest();
+    assert.equal(active.paper.id, paper.id);
+    assert.equal(active.expired, undefined);
+    const firstItem = paper.items[0];
+    const save = await reopened.saveSelfTest({ examId: paper.id, answers: { [firstItem.itemId]: { confidence: 'low', text: '草稿' } } });
+    assert.equal(save.saved, true);
+    const done = await reopened.submitSelfTest({ examId: paper.id, answers: {} });
+    assert.equal(done.paper.result.reason, 'submit');
+    assert.equal(done.late, undefined);
+    const events = (await readSaved(root)).telemetryLog.filter((e) => e.type === 'exam.started');
+    assert.match(events[0].summary, /不计时/);
 });
 
 test('grading: right is Good, wrong is Again, written to each question\'s own card (E-20, E-23)', async () => {

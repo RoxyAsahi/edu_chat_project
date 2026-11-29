@@ -12866,6 +12866,12 @@ body.dark-theme .fsrs-concept-search {
   color: var(--dsw-alias-state-error-primary);
 }
 
+.selftest-clock--off {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .selftest-sr {
   position: absolute;
   width: 1px;
@@ -13052,6 +13058,12 @@ body.dark-theme .fsrs-concept-search {
 .selftest-row__status {
   font-weight: 600;
   color: var(--dsw-alias-label-secondary);
+}
+
+/* Answered wrong after saying 有把握: listed first and marked. */
+.selftest-row__flag {
+  font-weight: 600;
+  color: var(--dsw-alias-state-error-primary);
 }
 
 .selftest-row__prompt {
