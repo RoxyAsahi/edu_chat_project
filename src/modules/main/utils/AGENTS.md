@@ -18,6 +18,7 @@
 | `src/modules/main/utils/externalLinkPolicy.js` | 渲染端请求“在外部打开”时的白名单：http(s)/mailto 交给系统浏览器；file: 只在是已存在的文档/图片/音视频文件时用 `shell.openPath` 打开；程序、脚本、快捷方式、网络路径、其它协议一律拒绝；不引入 electron | `classifyExternalLink`、`openExternalLinkSafely`、`OPENABLE_FILE_EXTENSIONS` |
 | `src/modules/main/utils/permissionPolicy.js` | 浏览器权限默认拒绝；只允许应用自己的顶层页面用麦克风（仅音频，供语音输入；`main.js` 传入 `isMainWindowContents`，只有主窗口能用，本地打开的 HTML 预览窗口不行）、写剪贴板和全屏；由 `src/main/main.js` 在 `whenReady` 时挂到 `session.defaultSession`；不引入 electron | `attachPermissionPolicy`、`isPermissionAllowed` |
 | `src/modules/main/utils/agentConfigManager.js` | `Agents/<id>/config.json` 读写缓存、Topic 原子更新与定时清理 | `AgentConfigManager` |
+| `src/modules/main/utils/contextWindow.js` | 推算模型上下文窗口：模型自带值优先，本机模型（Ollama / LM Studio）默认 8192，可用 `localContextWindow` 改，云端默认 128000 | `resolveContextWindow`, `isLocalModelEndpoint`, `CLOUD_CONTEXT_WINDOW`, `LOCAL_CONTEXT_WINDOW` |
 | `src/modules/main/utils/modelService.js` | 多 Provider 预设（OpenAI/DeepSeek/OpenRouter/SiliconFlow/DashScope/Ollama/LM Studio/兼容服务）、按任务解析模型与端点规范化 | `AIP_TEST_CHAT_ENDPOINT`, `AIP_TEST_DEFAULT_MODEL` 等预设与路由解析函数 |
 | `src/modules/main/utils/promptVariableResolver.js` | 解析提示词中的 `{{CurrentDateTime}}`、学生画像、每日笔记及自定义占位符 | `buildPromptVariableMap`, `resolvePromptVariables`, `resolvePromptMessageSet`, `DEFAULT_DIV_RENDER_INSTRUCTION` |
 | `src/modules/main/utils/topicTitles.js` | 默认占位话题名称生成与判定（驱动首轮对话后自动命名） | `PLACEHOLDER_TOPIC_BASE_NAME`, `buildDefaultPlaceholderTopic`, `buildPlaceholderTopicName`, `isPlaceholderTopicName` |
