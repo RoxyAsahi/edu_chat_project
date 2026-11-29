@@ -307,6 +307,16 @@ test('messageRenderer keeps raw html fragments without a doctype as inline DOM',
 });
 
 test('messageRenderer adds a Three.js preview toggle with the local vendor runner', async (t) => {
+    // The page lives at http://localhost, so without a stub the preview would
+    // really request http://localhost/vendor/three.min.js and the result would
+    // depend on whatever runs on port 80 of this machine.
+    const originalFetch = global.fetch;
+    const fetchCalls = [];
+    global.fetch = async (url) => {
+        fetchCalls.push(String(url));
+        return { ok: true, text: async () => 'window.THREE = window.THREE || {}; /* vendor stub */' };
+    };
+    t.after(() => { global.fetch = originalFetch; });
     const { chatMessages, history, messageRenderer } = await createHarness(t);
     const message = {
         id: 'assistant-three-preview',
@@ -363,6 +373,15 @@ test('messageRenderer adds a Three.js preview toggle with the local vendor runne
     await waitFor(() => !previewContainer.querySelector('.unistudy-three-preview-frame'));
     assert.match(toggle.textContent, /预览/);
     assert.equal(previewContainer.dataset.previewStatus, 'idle');
+
+    // The vendor build is inlined into the sandboxed frame and read only once,
+    // however often the preview is opened.
+    toggle.click();
+    await waitFor(() => previewContainer.querySelector('.unistudy-three-preview-frame')?.srcdoc);
+    const reopened = previewContainer.querySelector('.unistudy-three-preview-frame');
+    assert.match(reopened.srcdoc, /data-unistudy-three-vendor="inline"/);
+    assert.equal((reopened.srcdoc.match(/vendor stub/g) || []).length, 1);
+    assert.ok(fetchCalls.length <= 1, JSON.stringify(fetchCalls));
 });
 
 test('messageRenderer does not attach HTML preview to tool or DailyNote blocks', async (t) => {
