@@ -32,6 +32,7 @@
 | `src/modules/renderer/app/workspace/workspaceController.js` | `workspace/` | Agent 学科空间与 Topic 话题切换、历史局部 diff 同步、话题 CRUD 与导出 |
 | `src/modules/renderer/app/workspace/workspaceOverview.js` | `workspace/` | 首页学科总览卡片与收藏视图 HTML 构建 |
 | `src/modules/renderer/app/workspace/firstRunGuide.js` | `workspace/` | 空对话页「三步开始学习」新手引导：判断模型服务是否可用（地址/默认模型/API Key，本机服务免 Key）、生成引导卡 HTML 与关闭状态（纯逻辑，由 `renderer.js` 挂载） |
+| `src/modules/renderer/app/workspace/onboardingProfile.js` | `workspace/` | 新手引导第三步的年级 / 科目选择：只存本机，没选科目时按当前学科名猜一个，生成选项按钮 HTML；前测请求据此按学段出题（纯逻辑） |
 | `src/modules/renderer/app/workspace/subjectEmoji.js` | `workspace/` | 学科名称到默认图标/表情映射 |
 | `src/modules/renderer/app/layout/layoutController.js` | `layout/` | 左右栏拖拽调宽、左栏拖拽调高、右栏折叠与持久化 |
 | `src/modules/renderer/app/layout/mobileWorkspaceController.js` | `layout/` | 窄屏/分屏（`<= 920px`）三栏 Tab 切换控制 |
