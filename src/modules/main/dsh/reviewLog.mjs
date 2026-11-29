@@ -1,24 +1,34 @@
-// Append-only review log: one entry per FSRS rating, kept in learning-state.json
-// under `reviewLog`. Unlike telemetryLog (capped at 500) and a card's
-// confidenceLog (capped, only with confidence), this log is never trimmed and
-// survives card deletion (entries are only marked `deleted`). It is the input a
-// later per-learner FSRS parameter fit will read, grouped by card id.
+// Append-only review log: one entry per FSRS rating. In memory it is
+// `state.reviewLog`; on disk it is its own file, review-log.jsonl next to
+// learning-state.json, one JSON object per line, so a save appends a few lines
+// instead of rewriting the whole history. Unlike telemetryLog (capped at 500)
+// and a card's confidenceLog (capped, only with confidence), this log is never
+// trimmed and survives card deletion (entries are only marked `deleted`). It is
+// the input a later per-learner FSRS parameter fit will read, grouped by card id.
 //
 // Pure functions only: no file access here.
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Where a rating came from. Fitting should be able to keep only the learner's
- * own ratings (`review`, `selftest`).
+ * Where a rating came from. Fitting keeps only FIT_REVIEW_SOURCES.
  * - review:   the learner rated or answered a card (review page, inline chat card)
  * - selftest: closed-book /exam self-test grading
  * - quest:    a Quest card answer graded by the app
  * - unlock:   "show the full solution" in guided learning
  * - model:    a rating the tutor model gave on the learner's behalf
+ * - pretest:  a pre-test answer, before the topic was taught
+ * - capture:  a card saved from a selection, an artifact or a wrong quiz pick;
+ *             its first "rating" only puts it in the queue
+ * - unknown:  rebuilt from old records that did not say
  */
-export const REVIEW_LOG_SOURCES = Object.freeze(['review', 'selftest', 'quest', 'unlock', 'model']);
+export const REVIEW_LOG_SOURCES = Object.freeze(['review', 'selftest', 'quest', 'unlock', 'model', 'pretest', 'capture', 'unknown']);
 const SOURCE_SET = new Set(REVIEW_LOG_SOURCES);
+
+/** The sources a per-learner FSRS fit should read: real recall attempts only. */
+export const FIT_REVIEW_SOURCES = Object.freeze(['review', 'selftest', 'quest']);
+
+export const REVIEW_LOG_FILE = 'review-log.jsonl';
 
 export function normalizeReviewSource(value, fallback = 'review') {
     const s = String(value || '').trim().toLowerCase();
@@ -88,7 +98,7 @@ export function backfillReviewLog(state) {
             conceptId: String(p.conceptId || ''),
             at,
             rating,
-            source: normalizeReviewSource(p.source),
+            source: normalizeReviewSource(p.source, 'unknown'),
             confidence: p.confidence || '',
         });
     }
@@ -136,6 +146,45 @@ export function selectReviewLog(log, { sources = null, includeDemo = false, incl
         && (includeDeleted || !entry.deleted)
         && (!keep || keep.has(entry.source))
         && Number(entry.at) >= Number(since || 0));
+}
+
+/** Log entries as jsonl lines (each ends with a newline). */
+export function reviewLogToJsonl(entries) {
+    return (entries || []).map((entry) => `${JSON.stringify(entry)}\n`).join('');
+}
+
+/** The line that marks every earlier entry of these cards deleted. */
+export function reviewLogDeleteLine(cardIds, at = Date.now()) {
+    return `${JSON.stringify({ op: 'delete', cardIds: [...cardIds].map(String), at: Number(at) })}\n`;
+}
+
+/**
+ * Entries from a jsonl file. Delete lines apply to the entries above them.
+ * A damaged line (say, cut short by a crash mid-append) is skipped.
+ */
+export function parseReviewLogJsonl(text) {
+    const entries = [];
+    for (const line of String(text || '').split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        let item;
+        try {
+            item = JSON.parse(line);
+        } catch (_error) {
+            continue;
+        }
+        if (!item || typeof item !== 'object') continue;
+        if (item.op === 'delete') {
+            const ids = new Set(Array.isArray(item.cardIds) ? item.cardIds : []);
+            for (const entry of entries) {
+                if (entry.deleted || !ids.has(entry.cardId)) continue;
+                entry.deleted = true;
+                entry.deletedAt = Number(item.at) || 0;
+            }
+            continue;
+        }
+        if (typeof item.cardId === 'string' && Number.isFinite(Number(item.rating))) entries.push(item);
+    }
+    return entries;
 }
 
 /** Entries grouped by card, each group in time order (the shape a fitter wants). */

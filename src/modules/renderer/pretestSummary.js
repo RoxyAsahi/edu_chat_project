@@ -84,16 +84,29 @@ export function endOfTomorrow(now = Date.now()) {
 
 /** 到明天结束为止要复习的卡数（含今天已到期的），示例卡不算。 */
 export function countDueByTomorrow(cards = [], now = Date.now()) {
-    const end = endOfTomorrow(now);
-    return (Array.isArray(cards) ? cards : [])
-        .filter((card) => card && !card.demo && Number(card.dueAt || 0) < end)
-        .length;
+    return dueByTomorrow(cards, now).length;
 }
 
-export function buildTomorrowLine(count) {
+function dueByTomorrow(cards, now) {
+    const end = endOfTomorrow(now);
+    return (Array.isArray(cards) ? cards : [])
+        .filter((card) => card && !card.demo && Number(card.dueAt || 0) < end);
+}
+
+/** 明天要复习的卡里，有多少张来自这次前测。 */
+export function countPretestDueByTomorrow(cards = [], pretestCardIds = [], now = Date.now()) {
+    const ids = new Set(Array.from(pretestCardIds || [], String));
+    if (ids.size === 0) return 0;
+    return dueByTomorrow(cards, now).filter((card) => ids.has(String(card.id))).length;
+}
+
+export function buildTomorrowLine(count, pretestCount = null) {
     const n = Math.max(0, Math.floor(Number(count) || 0));
     if (n === 0) return '明天没有要复习的题，想巩固可以随时输入 /exam 自测。';
-    return `明天复习 ${n} 题。没把握的题已排进复习，明天打开「复习」就能做。`;
+    const k = Math.min(n, Math.max(0, Math.floor(Number(pretestCount) || 0)));
+    // 明天到期的卡里也有以前存的，只说总数会让人以为都是这次前测排进去的。
+    const part = pretestCount === null || k === n ? '' : `（其中前测 ${k} 题）`;
+    return `明天复习 ${n} 题${part}。没把握的题已排进复习，明天打开「复习」就能做。`;
 }
 
 // ---- DOM：挂在一条消息里的前测题卡下面 ----

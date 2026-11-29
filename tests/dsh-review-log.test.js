@@ -26,11 +26,13 @@ async function makePlugin(dataRoot, config = {}) {
 const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), 'unistudy-reviewlog-'));
 const stateFile = (root) => path.join(root, 'DshLearningState', 'learning-state.json');
 const readSaved = async (root) => JSON.parse(await fs.readFile(stateFile(root), 'utf8'));
+const logFile = (root) => path.join(root, 'DshLearningState', 'review-log.jsonl');
+const readLogLines = async (root) => (await fs.readFile(logFile(root), 'utf8')).split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
 test('every rating is logged with its source, the state before it and the days since the last one', async () => {
     const root = await tmp();
     const mem = await makePlugin(root);
-    const first = await mem.recordStandaloneCard({ front: '导数的定义？', back: '极限', conceptLabel: '导数', rating: 1, confidence: 'high' });
+    const first = await mem.recordStandaloneCard({ front: '导数的定义？', back: '极限', conceptLabel: '导数', rating: 1, confidence: 'high', source: 'review' });
     await mem.recordStandaloneCard({ cardId: first.id, front: '导数的定义？', conceptLabel: '导数', rating: 3 });
     const log = await mem.getReviewLog();
     assert.equal(log.length, 2);
@@ -40,17 +42,67 @@ test('every rating is logged with its source, the state before it and the days s
     assert.equal(log[0].confidence, 'high');
     assert.notEqual(log[1].state, 'new');
     assert.ok(log.every((e) => e.source === 'review' && e.cardId === first.id && e.conceptId));
-    assert.equal((await readSaved(root)).reviewLog.length, 2);
+    // The log is its own file; the state file no longer carries it.
+    assert.equal((await readLogLines(root)).length, 2);
+    assert.equal((await readSaved(root)).reviewLog, undefined);
 });
 
-test('an unknown source falls back to review; a known one is kept', async () => {
+test('an unknown source on a new card counts as a saved card; a known one is kept', async () => {
     const root = await tmp();
     const mem = await makePlugin(root);
     await mem.recordStandaloneCard({ front: '甲？', rating: 3, source: 'hack' });
     await mem.recordStandaloneCard({ front: '乙？', rating: 3, source: 'model' });
     const log = await mem.getReviewLog();
-    assert.deepEqual(log.map((e) => e.source), ['review', 'model']);
-    assert.equal((await mem.getReviewLog({ sources: ['review', 'selftest'] })).length, 1);
+    assert.deepEqual(log.map((e) => e.source), ['capture', 'model']);
+    assert.equal((await mem.getReviewLog({ sources: ['review', 'selftest'] })).length, 0);
+});
+
+test('saving a new card is not logged as a review; rating it later is', async () => {
+    const { FIT_REVIEW_SOURCES } = await import('../src/modules/main/dsh/reviewLog.mjs');
+    const root = await tmp();
+    const mem = await makePlugin(root);
+    // Selection bar, artifact quiz, companion: a card saved with rating 1 and no source.
+    const saved = await mem.recordStandaloneCard({ front: '划词：熵的定义？', rating: 1 });
+    await mem.recordStandaloneCard({ front: '前测：熵增原理？', rating: 2, source: 'pretest' });
+    await mem.recordStandaloneCard({ cardId: saved.id, front: '划词：熵的定义？', rating: 3 });
+    const log = await mem.getReviewLog();
+    assert.deepEqual(log.map((e) => e.source), ['capture', 'pretest', 'review']);
+    assert.equal(log.filter((e) => e.source === 'review' && e.rating === 1).length, 0);
+    const fit = await mem.getReviewLog({ sources: [...FIT_REVIEW_SOURCES] });
+    assert.deepEqual(fit.map((e) => e.rating), [3]);
+});
+
+test('the jsonl log survives a reload, keeps delete marks and skips a cut-off line', async () => {
+    const root = await tmp();
+    const mem = await makePlugin(root);
+    const a = await mem.recordStandaloneCard({ front: '甲？', rating: 3, source: 'review' });
+    const b = await mem.recordStandaloneCard({ front: '乙？', rating: 3, source: 'review' });
+    await mem.deleteCards({ cardIds: [a.id] });
+    await mem.reviewCard(b.id, 4);
+    await fs.appendFile(logFile(root), '{"cardId":"half', 'utf8');
+    const again = await makePlugin(root);
+    const log = await again.getReviewLog();
+    assert.deepEqual(log.map((e) => [e.cardId === a.id ? 'a' : 'b', Boolean(e.deleted)]), [['a', true], ['b', false], ['b', false]]);
+    // A later append starts on a new line, so the damaged one does not swallow it.
+    await again.reviewCard(b.id, 3);
+    const third = await makePlugin(root);
+    assert.equal((await third.getReviewLog()).length, 4);
+});
+
+test('a state that kept the log inline is moved to the jsonl file once', async () => {
+    const root = await tmp();
+    await fs.mkdir(path.dirname(stateFile(root)), { recursive: true });
+    await fs.writeFile(stateFile(root), JSON.stringify({
+        version: 4, cards: [], concepts: [], studyDays: [], selfTests: [], focusSessions: [], telemetryLog: [],
+        seededCardIds: [], seededConceptIds: [],
+        reviewLog: [{ cardId: 'c1', conceptId: 'k', at: 1, rating: 3, state: 'new', elapsedDays: 0, source: 'review' }],
+    }));
+    const mem = await makePlugin(root);
+    assert.equal((await mem.getReviewLog()).length, 1);
+    assert.equal((await readLogLines(root)).length, 1);
+    assert.equal((await readSaved(root)).reviewLog, undefined);
+    const again = await makePlugin(root);
+    assert.equal((await again.getReviewLog()).length, 1);
 });
 
 test('the log is not capped and keeps a deleted card\'s history, marked deleted', async () => {
@@ -111,8 +163,10 @@ test('a state from before the log is backfilled from telemetry and confidence hi
     assert.equal(log[2].elapsedDays, 2);
     assert.equal(log[2].source, 'selftest');
     assert.equal(log[3].deleted, true);
+    assert.equal(log[0].source, 'review', 'from the card\'s confidence history');
+    assert.equal(log[1].source, 'unknown', 'old telemetry did not say');
     // Backfill runs once and is saved.
-    assert.equal((await readSaved(root)).reviewLog.length, 4);
+    assert.equal((await readLogLines(root)).length, 4);
     await mem.reviewCard('c1', 3);
     const again = await makePlugin(root);
     assert.equal((await again.getReviewLog()).length, 5);
@@ -137,6 +191,7 @@ test('saves made at the same time are coalesced and none of their changes is los
     const cards = await Promise.all(Array.from({ length: 12 }, (_, i) => mem.recordStandaloneCard({ front: `并发题 ${i}？`, rating: 3 })));
     assert.equal(new Set(cards.map((c) => c.id)).size, 12);
     const saved = await readSaved(root);
-    assert.equal(saved.reviewLog.length, 12);
+    assert.equal(saved.reviewLog, undefined);
+    assert.equal((await readLogLines(root)).length, 12);
     for (const card of cards) assert.ok(saved.cards.some((c) => c.id === card.id));
 });

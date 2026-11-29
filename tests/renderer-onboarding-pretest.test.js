@@ -100,6 +100,20 @@ test('"明天复习 N 题" counts cards due by the end of tomorrow, not example 
     assert.match(buildTomorrowLine(0), /明天没有要复习的题/);
 });
 
+test('the tomorrow line says how many of the due cards came from this pretest', async () => {
+    const { countPretestDueByTomorrow } = await import('../src/modules/renderer/pretestSummary.js');
+    const now = new Date(2026, 10, 29, 10).getTime();
+    const soon = now + 3600000;
+    const cards = [{ id: 'p1', dueAt: soon }, { id: 'p2', dueAt: now + 30 * 86400000 }, { id: 'old', dueAt: soon }, { id: 'old2', dueAt: soon }];
+    assert.equal(countPretestDueByTomorrow(cards, new Set(['p1', 'p2']), now), 1);
+    assert.equal(countPretestDueByTomorrow(cards, [], now), 0);
+    assert.equal(buildTomorrowLine(3, 1), '明天复习 3 题（其中前测 1 题）。没把握的题已排进复习，明天打开「复习」就能做。');
+    // All of them from the pretest, or the count unknown: no extra note.
+    assert.doesNotMatch(buildTomorrowLine(2, 2), /其中/);
+    assert.doesNotMatch(buildTomorrowLine(2), /其中/);
+    assert.match(buildTomorrowLine(2, 0), /其中前测 0 题/);
+});
+
 const pretestCard = (title, extra = {}) => encodeURIComponent(JSON.stringify({
     type: 'choice_scaffold',
     title,

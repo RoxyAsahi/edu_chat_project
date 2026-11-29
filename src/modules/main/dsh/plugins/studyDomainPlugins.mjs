@@ -65,6 +65,10 @@ import {
     buildReviewLogEntry,
     markReviewLogDeleted,
     normalizeReviewSource,
+    parseReviewLogJsonl,
+    REVIEW_LOG_FILE,
+    reviewLogDeleteLine,
+    reviewLogToJsonl,
     selectReviewLog,
 } from '../reviewLog.mjs';
 
@@ -239,7 +243,7 @@ function buildDefaultLearningState({ skipSeed = false } = {}) {
         questProgress: {},
         selfTests: [],
         focusSessions: [],
-        // Every rating, never trimmed (see reviewLog.mjs).
+        // Every rating, never trimmed; saved to review-log.jsonl (see reviewLog.mjs).
         reviewLog: [],
         telemetryLog: [
             {
@@ -470,12 +474,76 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     const stateDir = path.join(dataRoot, 'DshLearningState');
     const stateFile = path.join(stateDir, 'learning-state.json');
     const backupDir = path.join(stateDir, 'backups');
+    const reviewLogFile = path.join(stateDir, REVIEW_LOG_FILE);
+    // How many state.reviewLog entries are already in the file, and delete
+    // marks not yet written (each with the log length when it was made).
+    let persistedReviewCount = 0;
+    let pendingReviewDeletes = [];
     let lastBackupAt = 0;
     const skipSeed = config.skipDefaultSeed ?? isTruthyFlag(process.env.UNISTUDY_SKIP_DEFAULT_SEED);
     const buildInitialState = () => buildDefaultLearningState({ skipSeed });
 
     let state = null;
     let loadPromise = null;
+
+    async function readReviewLogFile() {
+        let text;
+        try {
+            text = await fs.readFile(reviewLogFile, 'utf8');
+        } catch (error) {
+            if (error?.code === 'ENOENT') return null;
+            throw error;
+        }
+        // A line cut short by a crash: end it, so the next append starts clean.
+        if (text && !text.endsWith('\n')) await fs.appendFile(reviewLogFile, '\n', 'utf8');
+        return parseReviewLogJsonl(text);
+    }
+
+    // The log lives in its own file. A state from before that file carries the
+    // log inline (or none: then it is rebuilt from telemetry) and is moved over.
+    async function attachReviewLog(s) {
+        const fromFile = await readReviewLogFile();
+        const inline = Array.isArray(s.reviewLog) ? s.reviewLog : null;
+        if (fromFile) {
+            s.reviewLog = fromFile;
+            persistedReviewCount = fromFile.length;
+            return Boolean(inline && inline.length);
+        }
+        s.reviewLog = inline || backfillReviewLog(s);
+        await fs.mkdir(stateDir, { recursive: true });
+        await fs.writeFile(reviewLogFile, reviewLogToJsonl(s.reviewLog), 'utf8');
+        persistedReviewCount = s.reviewLog.length;
+        return true;
+    }
+
+    // Appends new log lines, then writes the state without the log.
+    async function persistState() {
+        const log = Array.isArray(state.reviewLog) ? state.reviewLog : [];
+        // Entries added while the append runs wait for the next save.
+        const end = log.length;
+        if (end > persistedReviewCount || pendingReviewDeletes.length) {
+            let text = '';
+            const deletes = pendingReviewDeletes.filter((item) => item.index <= end);
+            let d = 0;
+            for (let i = persistedReviewCount; i <= end; i += 1) {
+                while (d < deletes.length && deletes[d].index <= i) text += deletes[d++].line;
+                if (i < end) text += reviewLogToJsonl([log[i]]);
+            }
+            const before = persistedReviewCount;
+            persistedReviewCount = end;
+            pendingReviewDeletes = pendingReviewDeletes.filter((item) => !deletes.includes(item));
+            try {
+                await fs.mkdir(stateDir, { recursive: true });
+                await fs.appendFile(reviewLogFile, text, 'utf8');
+            } catch (error) {
+                // Not written: try these lines again on the next save.
+                persistedReviewCount = before;
+                pendingReviewDeletes = [...deletes, ...pendingReviewDeletes];
+                throw error;
+            }
+        }
+        await writeJsonAtomic(stateFile, { ...state, reviewLog: undefined });
+    }
 
     async function ensureLoaded() {
         if (state) return state;
@@ -500,17 +568,15 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 if (!loaded) {
                     state = buildInitialState();
                     if (recovery) state.lastRecovery = recovery;
-                    await writeJsonAtomic(stateFile, state);
+                    await attachReviewLog(state);
+                    await persistState();
                 } else {
                     state = loaded;
                     let dirty = Boolean(recovery);
                     if (recovery) state.lastRecovery = recovery;
                     if (migrateLearningState(state)) dirty = true;
                     if (!Array.isArray(state.concepts)) state.concepts = [];
-                    if (!Array.isArray(state.reviewLog)) {
-                        state.reviewLog = backfillReviewLog(state);
-                        dirty = true;
-                    }
+                    if (await attachReviewLog(state)) dirty = true;
                     const seedCards = buildDemoSeedCards(Date.now());
                     const seedConcepts = defaultConceptNodes();
                     // States written before seed tracking had every seed merged on
@@ -547,7 +613,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                         }
                     }
                     if (dirty) {
-                        await writeJsonAtomic(stateFile, state);
+                        await persistState();
                     }
                 }
                 if (recovery) {
@@ -556,7 +622,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                         : `学习记录文件损坏且没有可用备份，已重新开始；损坏的文件另存为 ${recovery.corruptFile}`;
                     state.telemetryLog = Array.isArray(state.telemetryLog) ? state.telemetryLog : [];
                     state.telemetryLog.push({ id: `evt-${Date.now()}-recovered`, ts: Date.now(), type: 'state.recovered', summary, payload: recovery });
-                    await writeJsonAtomic(stateFile, state);
+                    await persistState();
                 }
                 return state;
             })().catch((error) => {
@@ -598,7 +664,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             lastBackupAt = now;
             await rotateStateBackup(stateFile, backupDir, { now }).catch(() => {});
         }
-        await writeJsonAtomic(stateFile, state);
+        await persistState();
     }
 
     // In-memory parts of the writes below, so a self-test can grade several
@@ -763,7 +829,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     // FSRS queue, telemetry and concept mastery as Quest-generated cards.
     async function recordStandaloneCard(params = {}) {
         const rating = Math.min(4, Math.max(1, Math.round(Number(params.rating) || 1)));
-        const meta = { usedVariant: false, confidence: params.confidence, source: normalizeReviewSource(params.source) };
+        // No source given: rating a known card is a review; a new card is only saved.
+        const givenSource = normalizeReviewSource(params.source, '');
+        const meta = { usedVariant: false, confidence: params.confidence, source: givenSource || 'review' };
         // The wrong option the learner picked in an inline chat card, if any.
         const misconceptionTag = String(params.misconceptionTag || '').trim();
         const subjectParam = String(params.subject || '').trim();
@@ -821,7 +889,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         });
         if (subjectParam && (!card.subject || card.subject === '综合')) card.subject = subjectParam;
         addMisconceptionTag(card, misconceptionTag);
-        return reviewCard(card.id, rating, meta);
+        return reviewCard(card.id, rating, { ...meta, source: givenSource || 'capture' });
     }
 
     /**
@@ -844,7 +912,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         });
         const removed = before - s.cards.length;
         // The cards go; their review history stays, marked as deleted.
-        markReviewLogDeleted(s, removedIds);
+        if (markReviewLogDeleted(s, removedIds) > 0) {
+            pendingReviewDeletes.push({ index: s.reviewLog.length, line: reviewLogDeleteLine(removedIds) });
+        }
         let removedConcepts = 0;
         if (demoOnly && Array.isArray(s.concepts)) {
             const conceptsBefore = s.concepts.length;
@@ -1521,10 +1591,20 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return result;
     }
 
-    // An untimed paper (no endsAt) never runs out.
+    // Only a paper marked untimed never runs out. A timed paper that lost its
+    // endsAt ends `minutes` after it was made; with neither it counts as over,
+    // so it cannot stay active forever and block the next test.
+    function paperEndsAt(paper) {
+        if (paper?.endsAt !== null && paper?.endsAt !== undefined && Number.isFinite(Number(paper.endsAt))) return Number(paper.endsAt);
+        const start = Number(paper?.createdAt);
+        const minutes = Number(paper?.minutes);
+        return Number.isFinite(start) && minutes > 0 ? start + minutes * 60 * 1000 : -Infinity;
+    }
+
     function isPaperOverdue(paper, now = Date.now(), grace = SELF_TEST_GRACE_MS) {
-        if (paper?.untimed === true || paper?.endsAt === null || paper?.endsAt === undefined) return false;
-        return now > Number(paper.endsAt) + grace || (grace === 0 && Number(paper.endsAt) <= now);
+        if (paper?.untimed === true) return false;
+        const endsAt = paperEndsAt(paper);
+        return now > endsAt + grace || (grace === 0 && endsAt <= now);
     }
 
     // An active paper whose time is up is handed in with the answers saved so far.

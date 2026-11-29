@@ -280,6 +280,29 @@ function loadScript(src, onLoad, onError) {
     document.head.appendChild(scriptEl);
 }
 
+// three.min.js has two loaders: this file and vendorLazyLoader.js. A second
+// <script> would replace the patched window.THREE, so use the shared one when
+// it is installed and fall back to our own only without it.
+export function loadThreeRuntime(onLoad, onError, windowObj = (typeof window !== 'undefined' ? window : null)) {
+    if (windowObj?.THREE) {
+        onLoad?.();
+        return;
+    }
+    const ensureThree = windowObj?.UniStudyLazyVendor?.ensureThree;
+    if (typeof ensureThree === 'function') {
+        Promise.resolve(ensureThree()).then((ok) => {
+            if (ok && windowObj.THREE) {
+                getLoadedScriptsSet().add(VENDOR_THREE_SRC);
+                onLoad?.();
+            } else {
+                onError?.();
+            }
+        }, () => onError?.());
+        return;
+    }
+    loadScript(VENDOR_THREE_SRC, onLoad, onError);
+}
+
 function loadPixiRuntime(onReady) {
     if (typeof window !== 'undefined' && window.PIXI) {
         loadScript(VENDOR_PIXI_UNSAFE_EVAL_SRC, onReady, onReady);
@@ -579,7 +602,7 @@ function processScripts(containerElement, visibilityOptimizer = defaultVisibilit
     // global THREE without its own <script src> gets it loaded here first.
     const inlineUsesThree = inlineScripts.some((s) => /THREE/.test(s.textContent || ''));
     if (threeScripts.length > 0 || inlineUsesThree) {
-        loadScript(VENDOR_THREE_SRC, () => {
+        loadThreeRuntime(() => {
             patchThreeJS();
             loadPixiThenOthers();
         }, loadPixiThenOthers);

@@ -78,3 +78,20 @@ test('index.html no longer loads three.js or the emoji picker at startup', () =>
     assert.doesNotMatch(html, /<script[^>]+emoji-picker-element\.bundle\.js/);
     assert.match(html, /<script type="module" src="\.\.\/modules\/renderer\/vendorLazyLoader\.js"><\/script>/);
 });
+
+test('animated messages load three.js through the shared loader, not a second script', async () => {
+    const { loadThreeRuntime } = await import('../src/modules/renderer/animation.js');
+    const calls = [];
+    const win = { UniStudyLazyVendor: { ensureThree: async () => { calls.push('ensure'); win.THREE = { patched: false }; return true; } } };
+    await new Promise((resolve, reject) => loadThreeRuntime(resolve, () => reject(new Error('failed')), win));
+    assert.deepEqual(calls, ['ensure']);
+    // Already there: nothing is loaded again, so a patched THREE stays.
+    win.THREE.patched = true;
+    await new Promise((resolve) => loadThreeRuntime(resolve, resolve, win));
+    assert.equal(win.THREE.patched, true);
+    assert.deepEqual(calls, ['ensure']);
+    // The shared loader failed: the error path runs.
+    const bad = { UniStudyLazyVendor: { ensureThree: async () => false } };
+    const result = await new Promise((resolve) => loadThreeRuntime(() => resolve('ok'), () => resolve('error'), bad));
+    assert.equal(result, 'error');
+});

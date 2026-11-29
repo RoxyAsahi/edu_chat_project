@@ -77,6 +77,7 @@ import {
     countDueByTomorrow,
     buildTomorrowLine,
     fillPretestTomorrow,
+    countPretestDueByTomorrow,
 } from '../modules/renderer/pretestSummary.js';
 import { createAppBootstrap, initializeAppRuntime as initializeBootstrapRuntime } from '../modules/renderer/app/bootstrap.js';
 import {
@@ -378,6 +379,7 @@ flashcardController = createFlashcardController({
             agentId: note?.agentId || '',
             topicId: note?.topicId || '',
             defaultTitle: '笔记回忆卡',
+            source: 'review',
         });
     },
 });
@@ -742,7 +744,7 @@ artifactCanvasController = createArtifactCanvasController({
     onSyncFSRSCard: async (card) => {
         try {
             // Artifact card ids are local to one artifact, so they are not FSRS ids.
-            await recordFsrsCard({ ...card, reviewCardId: '' }, { defaultTitle: '随堂巩固卡' });
+            await recordFsrsCard({ ...card, reviewCardId: '' }, { defaultTitle: '随堂巩固卡', source: 'capture' });
         } catch (_err) {
             // Non-blocking FSRS sync
         }
@@ -2351,7 +2353,7 @@ function bindShellEvents() {
             el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
         },
         onCreateFsrsCard: async (card) => {
-            await recordFsrsCard({ ...card, reviewCardId: '' }, { defaultTitle: '划词复习卡' });
+            await recordFsrsCard({ ...card, reviewCardId: '' }, { defaultTitle: '划词复习卡', source: 'capture' });
         },
     });
     selectionActionBar.bindEvents();
@@ -2371,13 +2373,17 @@ function bindShellEvents() {
     document.addEventListener(LEARNING_EVENT, (event) => recordLearningEvent(event.detail));
     // The latest inline card write, so the pretest summary counts after it lands.
     let lastInlineFsrsRecord = Promise.resolve();
+    // 这次会话里前测存下的卡，用来在小结里说「其中前测 k 题」。
+    const pretestRecordedCardIds = new Set();
     document.addEventListener(INLINE_QUEST_FSRS_EVENT, async (event) => {
         const card = event.detail?.card;
         if (!card?.front) return;
         const pending = (async () => recordFsrsCard(card, { defaultTitle: '对话回忆卡', allowedCardIds: getPlannedCardIds() }))();
         lastInlineFsrsRecord = pending.catch(() => {});
         try {
-            await pending;
+            const saved = await pending;
+            const savedId = unwrapDshIpc(saved)?.card?.id;
+            if (card.source === 'pretest' && savedId) pretestRecordedCardIds.add(savedId);
         } catch (_err) {
             // Non-blocking FSRS sync
         }
@@ -2391,7 +2397,11 @@ function bindShellEvents() {
         await lastInlineFsrsRecord;
         try {
             const dashboard = unwrapDshIpc(await chatAPI.dshGetFsrsDashboard({ excludeDemo: true })) || {};
-            fillPretestTomorrow(summaryEl, buildTomorrowLine(countDueByTomorrow(dashboard.allCards || [])));
+            const allCards = dashboard.allCards || [];
+            fillPretestTomorrow(summaryEl, buildTomorrowLine(
+                countDueByTomorrow(allCards),
+                countPretestDueByTomorrow(allCards, pretestRecordedCardIds),
+            ));
         } catch (_err) {
             fillPretestTomorrow(summaryEl, '做完了，把结果发给老师吧。');
         }

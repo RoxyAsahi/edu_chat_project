@@ -538,6 +538,7 @@ function bindCard(root, card) {
                     rating: choiceFsrsRating({ isCorrect, attempts, confidence, hintsUsed: hintIndex }),
                     confidence,
                     misconceptionTag: wrongOption?.misconceptionTag || '',
+                    source: card.pretest ? 'pretest' : 'review',
                 },
             });
             return;
@@ -562,7 +563,7 @@ function bindCard(root, card) {
             root.querySelectorAll('[data-quest-action="rate"]').forEach((el) => { el.disabled = true; });
             btn.classList.add('is-chosen');
             emit(documentObj, INLINE_QUEST_FSRS_EVENT, {
-                card: { title: card.title, conceptLabel: card.conceptTag, reviewCardId: card.reviewCardId, front: card.front, back: card.back, rating, confidence },
+                card: { title: card.title, conceptLabel: card.conceptTag, reviewCardId: card.reviewCardId, front: card.front, back: card.back, rating, confidence, source: card.pretest ? 'pretest' : 'review' },
             });
             const cappedNote = rating < selfRating ? '看过提示，这次按“模糊”排期。' : '';
             if (rating <= 2 && !card.pretest) showVariantButton(root);

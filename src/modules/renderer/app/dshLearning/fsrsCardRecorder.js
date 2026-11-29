@@ -28,6 +28,8 @@ export function normalizeRecordConfidence(value) {
  * @param {object} session { currentSelectedItem?, currentTopicId? }
  * @param {object} [options] { agentId?, topicId?, defaultTitle? }
  */
+const RECORD_SOURCES = new Set(['review', 'pretest', 'capture']);
+
 export function buildFsrsRecordPayload(card = {}, session = {}, options = {}) {
     const agent = session?.currentSelectedItem || {};
     const payload = {
@@ -55,6 +57,9 @@ export function buildFsrsRecordPayload(card = {}, session = {}, options = {}) {
     if (sourceCitation) payload.sourceCitation = sourceCitation.slice(0, 120);
     const misconceptionTag = clean(card.misconceptionTag);
     if (misconceptionTag) payload.misconceptionTag = misconceptionTag.slice(0, 60);
+    // Where the rating came from, so a saved card is not counted as a review.
+    const source = clean(card.source || options.source).toLowerCase();
+    if (RECORD_SOURCES.has(source)) payload.source = source;
     return payload;
 }
 

@@ -175,6 +175,29 @@ test('a paper whose time ran out while the app was closed is handed in with the 
     assert.equal(active.expired.paper.result.reason, 'timeout');
 });
 
+test('a timed paper that lost its end time still runs out; only untimed: true never does', async () => {
+    const { root, mem } = await withCards(sixCards());
+    const { paper } = await mem.createSelfTest({ subject: '数学' });
+    const saved = await readSaved(root);
+    // An older or damaged state: no endsAt, but the paper was timed.
+    delete saved.selfTests[0].endsAt;
+    delete saved.selfTests[0].untimed;
+    saved.selfTests[0].createdAt = Date.now() - (saved.selfTests[0].minutes + 10) * 60000;
+    await fs.writeFile(stateFile(root), JSON.stringify(saved));
+    const active = await (await makePlugin(root)).getActiveSelfTest();
+    assert.equal(active.paper, null);
+    assert.equal(active.expired.paper.id, paper.id);
+    assert.equal(active.expired.paper.result.reason, 'timeout');
+
+    // Neither an end time nor a length: treated as out of time, not as untimed.
+    const two = await withCards(sixCards());
+    await two.mem.createSelfTest({ subject: '数学' });
+    const bare = await readSaved(two.root);
+    for (const key of ['endsAt', 'untimed', 'minutes']) delete bare.selfTests[0][key];
+    await fs.writeFile(stateFile(two.root), JSON.stringify(bare));
+    assert.equal((await (await makePlugin(two.root)).getActiveSelfTest()).paper, null);
+});
+
 test('time follows the question types unless given; an untimed paper never runs out', async () => {
     const { suggestSelfTestMinutes, buildSelfTestPaper } = await import('../src/modules/main/dsh/selfTest.mjs');
     assert.equal(suggestSelfTestMinutes([{ type: 'choice' }, { type: 'choice' }]), 5);
