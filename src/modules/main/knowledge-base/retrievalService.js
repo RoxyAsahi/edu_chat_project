@@ -72,6 +72,96 @@ function createEmbeddingCache(maxEntries = DEFAULT_EMBEDDING_CACHE_MAX) {
     };
 }
 
+const DEFAULT_CHUNK_ROWS_CACHE_LIBRARIES = 4;
+const DEFAULT_QUERY_EMBEDDING_CACHE_MAX = 64;
+
+/**
+ * Keeps each library's chunk rows in memory between questions. Before use, a
+ * cheap signature query (repository.getChunkRowsSignature) checks the library
+ * has not changed; only then are the rows (text and vectors) read again. A
+ * repository without that method is read every time, as before.
+ */
+function createChunkRowsCache(repository, maxLibraries = DEFAULT_CHUNK_ROWS_CACHE_LIBRARIES, maxRows = DEFAULT_EMBEDDING_CACHE_MAX) {
+    const limit = Math.max(1, Number(maxLibraries) || DEFAULT_CHUNK_ROWS_CACHE_LIBRARIES);
+    // The vectors are the same strings the embedding cache keeps, so holding up
+    // to its size adds little; a bigger library is read each time as before.
+    const rowLimit = Math.max(1, Number(maxRows) || DEFAULT_EMBEDDING_CACHE_MAX);
+    const store = new Map();
+    let cachedRows = 0;
+    function drop(key) {
+        const old = store.get(key);
+        if (!old) return;
+        cachedRows -= old.rows.length;
+        store.delete(key);
+    }
+    let hits = 0;
+    let misses = 0;
+
+    async function list(kbId, documentIds = null) {
+        if (typeof repository?.getChunkRowsSignature !== 'function') {
+            return repository.listChunkRowsByKnowledgeBase(kbId, documentIds);
+        }
+        const key = String(kbId);
+        const signature = await repository.getChunkRowsSignature(kbId);
+        let entry = store.get(key);
+        if (entry && entry.signature === signature) {
+            hits += 1;
+            store.delete(key);
+            store.set(key, entry);
+        } else {
+            misses += 1;
+            drop(key);
+            const rows = await repository.listChunkRowsByKnowledgeBase(kbId, null);
+            entry = { signature, rows };
+            if (rows.length <= rowLimit) {
+                while (store.size && (store.size >= limit || cachedRows + rows.length > rowLimit)) {
+                    drop(store.keys().next().value);
+                }
+                store.set(key, entry);
+                cachedRows += rows.length;
+            }
+        }
+        if (!Array.isArray(documentIds)) return entry.rows;
+        const wanted = new Set(documentIds.map((id) => String(id)));
+        return entry.rows.filter((row) => wanted.has(String(row.document_id)));
+    }
+
+    return {
+        list,
+        clear: () => {
+            store.clear();
+            cachedRows = 0;
+        },
+        stats: () => ({ hits, misses, libraries: store.size, rows: cachedRows, maxLibraries: limit, maxRows: rowLimit }),
+    };
+}
+
+/** The same question asked again (or by another feature) reuses its vector. */
+function createQueryEmbeddingCache(maxEntries = DEFAULT_QUERY_EMBEDDING_CACHE_MAX) {
+    const limit = Math.max(1, Number(maxEntries) || DEFAULT_QUERY_EMBEDDING_CACHE_MAX);
+    const store = new Map();
+    return {
+        async get(model, query, compute) {
+            const key = JSON.stringify([model, query]);
+            if (store.has(key)) {
+                const value = store.get(key);
+                store.delete(key);
+                store.set(key, value);
+                return value;
+            }
+            const value = await compute();
+            // Only a real vector is kept; a failed or empty answer is asked again next time.
+            if (value && value.length) {
+                if (store.size >= limit) store.delete(store.keys().next().value);
+                store.set(key, value);
+            }
+            return value;
+        },
+        clear: () => store.clear(),
+        size: () => store.size,
+    };
+}
+
 function parseChunkEmbedding(row, embeddingCache = null) {
     if (!row) return [];
     if (embeddingCache && typeof embeddingCache.getOrParse === 'function') {
@@ -202,6 +292,8 @@ function createRetrievalService(deps = {}) {
     const cosineSimilarity = deps.cosineSimilarity;
     const resolveEmbeddingModelId = deps.resolveEmbeddingModelId || (() => '');
     const embeddingCache = deps.embeddingCache || createEmbeddingCache(deps.embeddingCacheMaxEntries);
+    const chunkRowsCache = deps.chunkRowsCache || createChunkRowsCache(repository, deps.chunkRowsCacheLibraries, deps.embeddingCacheMaxEntries);
+    const queryEmbeddingCache = deps.queryEmbeddingCache || createQueryEmbeddingCache(deps.queryEmbeddingCacheMaxEntries);
 
     async function rankKnowledgeBaseChunks(payload = {}) {
         const kbId = payload.kbId;
@@ -256,13 +348,15 @@ function createRetrievalService(deps = {}) {
             };
         }
 
-        const [queryEmbedding] = await requestEmbeddings(settings, [query]);
-        const chunkRows = await repository.listChunkRowsByKnowledgeBase(kbId, documentIds);
+        const currentModel = resolveEmbeddingModelId(settings);
+        const [queryEmbedding, chunkRows] = await Promise.all([
+            queryEmbeddingCache.get(currentModel, query, async () => (await requestEmbeddings(settings, [query]))?.[0]),
+            chunkRowsCache.list(kbId, documentIds),
+        ]);
         // Score every row first and build the full candidate only for rows that
         // pass the threshold, so a large library does not allocate an object per chunk.
         const scored = [];
         const queryDim = queryEmbedding?.length || 0;
-        const currentModel = resolveEmbeddingModelId(settings);
         // Old chunks carry no model of their own; the library's value stands in.
         const fallbackModel = String(kb?.embeddingModel || '');
         let staleChunks = 0;
@@ -433,7 +527,12 @@ function createRetrievalService(deps = {}) {
         retrieveKnowledgeBaseContext,
         searchKnowledgeBase,
         getKnowledgeBaseRetrievalDebug,
-        clearEmbeddingCache: () => embeddingCache.clear(),
+        clearEmbeddingCache: () => {
+            embeddingCache.clear();
+            chunkRowsCache.clear();
+            queryEmbeddingCache.clear();
+        },
+        getChunkRowsCacheStats: () => chunkRowsCache.stats(),
         getEmbeddingCacheStats: () => embeddingCache.stats(),
     };
 }
@@ -441,6 +540,8 @@ function createRetrievalService(deps = {}) {
 module.exports = {
     DEFAULT_EMBEDDING_CACHE_MAX,
     createEmbeddingCache,
+    createChunkRowsCache,
+    createQueryEmbeddingCache,
     parseChunkEmbedding,
     mapChunkRowToCandidate,
     formatRetrievalRef,

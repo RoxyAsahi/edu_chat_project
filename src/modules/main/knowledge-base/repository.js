@@ -765,6 +765,26 @@ function createKnowledgeBaseRepository(deps = {}) {
         return result.rows || [];
     }
 
+    /**
+     * Cheap fingerprint of what listChunkRowsByKnowledgeBase(kbId) returns:
+     * reads only the index and document rows, not the chunk text or vectors.
+     * Chunks are never edited in place (re-processing deletes and inserts),
+     * and document renames, moves and status changes all touch updated_at.
+     */
+    async function getChunkRowsSignature(kbId) {
+        const db = getDbImpl();
+        const result = await db.execute({
+            sql: `SELECT COUNT(*) AS n, COALESCE(SUM(c.rowid), 0) AS s, COALESCE(MAX(c.rowid), 0) AS m,
+                    COALESCE(MAX(d.updated_at), 0) AS u, COUNT(DISTINCT d.id) AS docs
+                FROM kb_chunk c
+                JOIN kb_document d ON d.id = c.document_id
+                WHERE c.kb_id = ? AND d.status = 'done'`,
+            args: [kbId],
+        });
+        const row = result.rows?.[0] || {};
+        return [row.n, row.s, row.m, row.u, row.docs].map((value) => String(value ?? 0)).join(':');
+    }
+
     async function listStoredPathsByKnowledgeBase(kbId) {
         const db = getDbImpl();
         const result = await db.execute({
@@ -820,6 +840,7 @@ function createKnowledgeBaseRepository(deps = {}) {
         listRecoverableDocuments,
         markDocumentPendingAfterRecovery,
         listChunkRowsByKnowledgeBase,
+        getChunkRowsSignature,
         listStoredPathsByKnowledgeBase,
         countDocumentsByStoredPath,
         deleteKnowledgeBaseData,
