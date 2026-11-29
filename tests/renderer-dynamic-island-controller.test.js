@@ -168,7 +168,7 @@ test('dynamic island shows pomodoro placeholder on overview idle', async () => {
     controller.bindEvents();
 
     assert.equal(harness.el.dynamicIslandStatusEyebrow.textContent, '专注计时');
-    assert.equal(harness.el.dynamicIslandStatusText.textContent, '番茄钟');
+    assert.equal(harness.el.dynamicIslandStatusText.textContent, '专注计时');
 });
 
 test('dynamic island pomodoro start pause resume and reset update the status text and timer display', async () => {
@@ -206,7 +206,7 @@ test('dynamic island pomodoro start pause resume and reset update the status tex
     harness.el.dynamicIslandResetBtn.click();
     assert.equal(harness.store.getState().layout.pomodoroStatus, 'idle');
     assert.equal(harness.el.dynamicIslandTimerDisplay.textContent, '10:00');
-    assert.equal(harness.el.dynamicIslandStatusText.textContent, '番茄钟');
+    assert.equal(harness.el.dynamicIslandStatusText.textContent, '专注计时');
 });
 
 test('studio pomodoro start button starts the timer and swaps visible actions', async () => {

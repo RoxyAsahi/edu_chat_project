@@ -407,7 +407,7 @@ function buildSubjectOverviewMarkup({
     const heroTitle = '个人 AI 学习中心';
 
     const workflowCards = [
-        { title: '放入资料', desc: '将课本、讲义和知识清单放入资料书架。', icon: 'upload_file', action: 'open-source-shelf', step: '01' },
+        { title: '放入资料', desc: '将课本、讲义和知识清单放入我的资料。', icon: 'upload_file', action: 'open-source-shelf', step: '01' },
         { title: '提问理解', desc: '围绕资料追问概念、推导、例题和作业思路。', icon: 'forum', action: 'open-subject', step: '02' },
         { title: '整理笔记', desc: '把关键结论、错因和可复用模板沉淀下来。', icon: 'edit_note', action: 'open-notes', step: '03' },
         { title: '复盘巩固', desc: '用学习日志和闪卡检查今天真正掌握了什么。', icon: 'task_alt', action: 'open-diary', step: '04' },

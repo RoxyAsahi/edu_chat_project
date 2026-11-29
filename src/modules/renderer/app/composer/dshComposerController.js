@@ -9,6 +9,7 @@
  *  6) Full-stage frosted `DropOverlay` (ui-attachment) + floating Scroll-to-Bottom pill (ui-chat)
  */
 
+import { UI_COMMANDS, UI_GROUPS } from '../dshLearning/uiCopy.zh.js';
 import {
     MENU_CLOSED,
     detectTrigger,
@@ -93,7 +94,7 @@ function svgIcon(name, size = 14) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG_ICONS[name] || SVG_ICONS.doc}</svg>`;
 }
 
-const SLASH_COMMANDS = Object.freeze([
+const RAW_SLASH_COMMANDS = Object.freeze([
     {
         group: 'compose',
         name: 'attach',
@@ -262,25 +263,33 @@ const SLASH_COMMANDS = Object.freeze([
     {
         group: 'quick',
         name: 'thinking',
-        title: '切换深度思考',
+        title: '回答方式',
         alias: '/thinking',
-        description: '在快速与深度思考模式间切换',
+        description: '在快速回答和想清楚再答之间切换',
         icon: 'thinking',
     },
     {
         group: 'quick',
         name: 'new',
-        title: '新建学习主题',
+        title: '新课题',
         alias: '/new',
-        description: '在当前学科下开启一个新话题',
+        description: '在当前学科下开一个新课题',
         icon: 'newTopic',
     },
 ]);
 
+// Learning commands take their name, hint and group (今天 / 理解 / 练习 / 复习 /
+// 更多) from uiCopy.zh.js so the "/" menu and the command palette agree.
+const SLASH_COMMANDS = Object.freeze(RAW_SLASH_COMMANDS.map((cmd) => {
+    const copy = UI_COMMANDS[cmd.name];
+    return copy ? Object.freeze({ ...cmd, group: copy.group, title: copy.title, description: copy.hint }) : cmd;
+}));
+
+const SLASH_GROUP_ORDER = Object.freeze(['compose', 'today', 'understand', 'practice', 'review', 'quick', 'more']);
+
 const SLASH_GROUP_TITLES = Object.freeze({
     compose: '添加内容',
-    learning: '学习工作流',
-    dsh: '会话与记忆',
+    ...UI_GROUPS,
     quick: '快捷操作',
 });
 
@@ -460,7 +469,7 @@ export function createDshComposerController(deps = {}) {
             if (!byGroup.has(cmd.group)) byGroup.set(cmd.group, []);
             byGroup.get(cmd.group).push(cmd);
         }
-        return ['compose', 'learning', 'dsh', 'quick']
+        return SLASH_GROUP_ORDER
             .filter((g) => byGroup.has(g))
             .map((g) => ({
                 source: `slash:${g}`,
@@ -521,9 +530,9 @@ export function createDshComposerController(deps = {}) {
             });
 
         const groups = [];
-        if (docItems.length) groups.push({ source: 'mention:docs', title: '学习来源文档', items: docItems });
-        if (noteItems.length) groups.push({ source: 'mention:notes', title: '主题学习笔记', items: noteItems });
-        if (conceptItems.length) groups.push({ source: 'mention:concepts', title: 'DSH 知识点图谱', items: conceptItems });
+        if (docItems.length) groups.push({ source: 'mention:docs', title: '资料', items: docItems });
+        if (noteItems.length) groups.push({ source: 'mention:notes', title: '我的笔记', items: noteItems });
+        if (conceptItems.length) groups.push({ source: 'mention:concepts', title: '知识点', items: conceptItems });
         return groups;
     }
 
@@ -1365,12 +1374,12 @@ export function createDshComposerController(deps = {}) {
             questions: [
                 {
                     id: 'goal_focus',
-                    header: '苏格拉底学习诊断',
+                    header: '摸底提问',
                     question: `针对「${topicName || '当前学习主题'}」，你此刻最想先解决哪一步？`,
                     options: [
                         { label: '抓住最容易踩坑的核心概念 (推荐)', description: 'Unico 先定位高频误区，再用类比和反例带你直观理解' },
                         { label: '直接推导公式与关键步骤', description: '从底层逻辑一步步推出结论，适合考前提分' },
-                        { label: '给我出 2 道由浅入深的检测题', description: '先测摸底，答错自动进入 FSRS 防遗忘复习队列' },
+                        { label: '给我出 2 道由浅入深的检测题', description: '先测一测，答错的会自动排进复习' },
                     ],
                 },
                 {
@@ -1379,9 +1388,9 @@ export function createDshComposerController(deps = {}) {
                     question: '你希望 Unico 用什么方式带你往下学？',
                     multiSelect: true,
                     options: [
-                        { label: '分步苏格拉底追问 (推荐)', description: '每次只提示关键线索，不直接剧透最终答案' },
+                        { label: '一步步追问我 (推荐)', description: '每次只提示关键线索，不直接剧透最终答案' },
                         { label: '配一段可视化图表 / 互动演示', description: '在对话里内联渲染图形或可交互实验卡片' },
-                        { label: '结合我上传的学习来源与错题记忆', description: '优先调用课本检索与 记忆网络' },
+                        { label: '结合我传的资料和错题', description: '优先从课本和 Unico 记得的易错点里找' },
                     ],
                 },
             ],

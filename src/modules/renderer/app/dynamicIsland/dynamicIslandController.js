@@ -137,7 +137,7 @@ function createDynamicIslandController(deps = {}) {
         if (isOverviewMode()) {
             return {
                 eyebrow: '专注计时',
-                text: '番茄钟',
+                text: '专注计时',
                 isPlaceholder: true,
             };
         }
@@ -338,7 +338,7 @@ function createDynamicIslandController(deps = {}) {
             pulseIsland();
             // A /focus round shows its own summary instead of the plain toast.
             if (!announceFocusEnd(layout, 'timeout')) {
-                ui.showToastNotification?.('番茄钟结束了，休息一下吧。', 'success');
+                ui.showToastNotification?.('专注计时结束了，休息一下吧。', 'success');
             }
             render();
             return;

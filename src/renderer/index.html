@@ -49,26 +49,26 @@
           <div class="titlebar__title">UniStudy</div>
         </div>
         <div class="titlebar__workspace">
+          <button id="workspaceBackToOverviewBtn" class="ghost-button titlebar__home-btn titlebar__tab" type="button">
+            <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">home</span>
+            <span class="titlebar__tab-text">今天</span>
+          </button>
           <button id="workspaceOpenSubjectBtn" class="ghost-button titlebar__context-card titlebar__tab titlebar__tab--active" type="button">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">chat_bubble</span>
-            <span class="titlebar__tab-text">工作台</span>
+            <span class="titlebar__tab-text">理解</span>
             <span class="hidden" aria-hidden="true">
               <strong id="titlebarCurrentAgent">未选择学科</strong>
               <span class="titlebar__context-separator">|</span>
               <strong id="titlebarCurrentTopic">请选择一个话题</strong>
             </span>
           </button>
-          <button id="workspaceBackToOverviewBtn" class="ghost-button titlebar__home-btn titlebar__tab" type="button">
-            <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">home</span>
-            <span class="titlebar__tab-text">总览</span>
-          </button>
           <button id="manualNotesLibraryBtn" class="ghost-button titlebar__context-card titlebar__tab" type="button">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">event_note</span>
-            <span class="titlebar__tab-text">笔记与复习</span>
+            <span class="titlebar__tab-text">复习</span>
           </button>
           <button id="sourceShelfBtn" class="ghost-button titlebar__context-card titlebar__tab" type="button">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">shelves</span>
-            <span class="titlebar__tab-text">资料书架</span>
+            <span class="titlebar__tab-text">我的资料</span>
           </button>
         </div>
       </div>
@@ -117,7 +117,7 @@
                 <div id="manualNotesLibraryPanelSwitch" class="notes-studio-panel-switch manual-notes-library-page__switch" role="tablist" aria-label="笔记页面面板">
                   <button id="manualNotesLibraryNotesTabBtn" class="notes-studio-panel-switch__btn notes-studio-panel-switch__btn--active" type="button" role="tab" aria-selected="true" aria-controls="manualNotesLibraryNotesPanel">笔记</button>
                   <button id="manualNotesLibraryDiaryTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="diaryWallModal">AI 主动记忆</button>
-                  <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="fsrsCognitivePanel">智能复习 · 掌握图</button>
+                  <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="fsrsCognitivePanel">待复习 · 掌握程度</button>
                 </div>
                 <div id="manualNotesLibrarySubjectTabsWrapper" class="manual-notes-library-page__subject-tabs-wrapper">
                   <div id="manualNotesLibrarySubjectTabs" class="manual-notes-library-page__subject-tabs" aria-label="按学科筛选收藏笔记" role="tablist">
@@ -249,11 +249,11 @@
             <div class="source-shelf-page__header-main">
               <span class="material-symbols-outlined source-shelf-page__header-icon" aria-hidden="true">shelves</span>
               <div>
-                <h1 id="sourceShelfTitle">资料书架</h1>
+                <h1 id="sourceShelfTitle">我的资料</h1>
                 <p id="sourceShelfSubtitle" class="source-shelf-page__subtitle">提前收纳可复用资料，再添加到任意对话来源。</p>
               </div>
             </div>
-            <div class="source-shelf-page__metrics" aria-label="资料书架概览">
+            <div class="source-shelf-page__metrics" aria-label="我的资料概览">
               <div class="source-shelf-page__metric">
                 <strong id="sourceShelfGroupCount">0</strong>
                 <span>分组</span>
@@ -296,7 +296,7 @@
                     </div>
                     <button id="sourceShelfReaderBackBtn" class="ghost-button icon-text-btn workspace-reader-panel__close" type="button">
                       <span class="material-symbols-outlined">arrow_back</span>
-                      <span>返回资料书架</span>
+                      <span>返回我的资料</span>
                     </button>
                   </div>
 
@@ -342,7 +342,7 @@
                           <div class="reader-guide-content__title">来源指南</div>
                           <div class="empty-list-state">
                             <strong>来源指南会显示在这里</strong>
-                            <span>打开资料书架中的资料后，系统会先展示或生成一份学习导向的阅读指南。</span>
+                            <span>打开我的资料里的一份资料后，系统会先展示或生成一份学习导向的阅读指南。</span>
                           </div>
                         </div>
                       </div>
@@ -475,9 +475,9 @@
 
             <div class="chat-stage__header-actions v3-floating-header__right">
               <div class="dsh-stage-switch v3-floating-stage-switch" role="tablist" aria-label="学习舞台模式">
-                <button id="stageModeChatBtn" class="dsh-stage-switch__btn dsh-stage-switch__btn--active" type="button" role="tab" aria-selected="true">对话</button>
-                <button id="stageModeQuestBtn" class="dsh-stage-switch__btn" type="button" role="tab" aria-selected="false">闯关</button>
-                <button id="stageModeSplitBtn" class="dsh-stage-switch__btn" type="button" role="tab" aria-selected="false" title="左半边做实验/闯关，右半边实时问 Unico">分屏</button>
+                <button id="stageModeChatBtn" class="dsh-stage-switch__btn dsh-stage-switch__btn--active" type="button" role="tab" aria-selected="true">问 Unico</button>
+                <button id="stageModeQuestBtn" class="dsh-stage-switch__btn" type="button" role="tab" aria-selected="false">练习</button>
+                <button id="stageModeSplitBtn" class="dsh-stage-switch__btn" type="button" role="tab" aria-selected="false" title="左半边做练习，右半边随时问 Unico">边练边问</button>
               </div>
               <button id="v3RightPanelExpandBtn" class="v3-floating-icon-pill hidden" type="button" title="展开右侧资料库与学习台" aria-label="展开右侧栏">
                 <span class="material-symbols-outlined" aria-hidden="true">dock_to_left</span>
@@ -495,7 +495,7 @@
             </div>
           </header>
 
-          <section id="questStagePane" class="quest-stage-pane hidden" aria-label="闯关活卡片工作台"></section>
+          <section id="questStagePane" class="quest-stage-pane hidden" aria-label="练习区"></section>
 
           <div class="chat-messages-container">
             <div id="chatLoadingOverlay" class="chat-loading-overlay hidden" aria-live="polite" aria-hidden="true">
@@ -565,7 +565,7 @@
                     </svg>
                     <span>计划</span>
                   </button>
-                  <button id="dshStudyModeBtn" class="dsh-study-mode-btn v3-composer-mode-chip" type="button" title="切换苏格拉底引导学 (/study)：先提问诊断卡点、分步启发思考，不直接代写答案" aria-pressed="false" disabled>
+                  <button id="dshStudyModeBtn" class="dsh-study-mode-btn v3-composer-mode-chip" type="button" title="引导学 (/study)：先问你、一步步提示，不直接给答案" aria-pressed="false" disabled>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
                       <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
@@ -680,7 +680,7 @@
                   <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
                   <span>上传资料</span>
                 </button>
-                <button id="v3VaultShelfImportBtn" class="v3-vault-secondary-btn" type="button" title="打开全局资料书架">
+                <button id="v3VaultShelfImportBtn" class="v3-vault-secondary-btn" type="button" title="打开我的资料">
                   <span class="material-symbols-outlined" aria-hidden="true">shelves</span>
                   <span>书架</span>
                 </button>
@@ -776,7 +776,7 @@
             <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel v3-vault-studio">
               <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel">
                 <div class="v3-studio-featured-grid" aria-label="核心学习产物">
-                  <button id="openCompanionStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按“一节一节学”伴读当前主题，内置 KaTeX 公式与先试一题">
+                  <button id="openCompanionStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="分节学：一节一节讲当前课题，每节先试一题">
                     <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
                     <span>分节伴读</span>
                   </button>
@@ -808,7 +808,7 @@
                   </button>
                   <button id="openQuestStudioBtn" class="v3-studio-chip" type="button">
                     <span class="material-symbols-outlined" aria-hidden="true">stadia_controller</span>
-                    <span>闯关实验</span>
+                    <span>动手实验</span>
                   </button>
                   <button id="openFsrsStudioBtn" class="v3-studio-chip" type="button">
                     <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
@@ -824,12 +824,12 @@
                   <div id="v3StudioArtifactsFeed" class="v3-studio-artifacts-feed hidden" aria-label="本课学习产物"></div>
                   <div id="studioInteractiveDeck" class="studio-interactive-deck" aria-label="互动学习产物"></div>
                   <div id="notesList" class="notes-list notes-list--studio"></div>
-                  <section id="studioPomodoroPanel" class="notes-pomodoro-panel hidden" aria-label="番茄钟面板">
+                  <section id="studioPomodoroPanel" class="notes-pomodoro-panel hidden" aria-label="专注计时">
                     <button id="studioPomodoroToggleBtn" class="notes-pomodoro-panel__summary" type="button" aria-expanded="true" aria-controls="studioPomodoroBody">
                       <span class="notes-pomodoro-panel__summary-main">
                         <span class="material-symbols-outlined notes-pomodoro-panel__summary-icon" aria-hidden="true">timer</span>
                         <span class="notes-pomodoro-panel__summary-copy">
-                          <strong>番茄钟</strong>
+                          <strong>专注计时</strong>
                           <span id="studioPomodoroSummaryText">25:00</span>
                         </span>
                       </span>
@@ -844,7 +844,7 @@
                             type="text"
                             value="25:00"
                             inputmode="numeric"
-                            aria-label="番茄钟时间"
+                            aria-label="专注计时时长"
                           />
                         </div>
                       </div>
@@ -1547,7 +1547,7 @@
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
                     <h3>主动记忆检索与整理</h3>
-                    <p>默认采用本地轻量关联检索（闲聊过滤 + 关键词 BM25 + 知识点共现图 + FSRS 遗忘曲线），无需外接向量接口即可毫秒级唤起相关记忆。</p>
+                    <p>默认在本机按关键词、知识点之间的关系和遗忘情况找相关记忆，不用另接服务，几乎没有等待。</p>
                   </div>
                   <div class="dsh-settings-list">
                     <div class="dsh-settings-row">
@@ -1942,7 +1942,7 @@
                         <h3 id="aboutProjectTitle">UniStudy</h3>
                         <span id="appUpdateCurrentVersion" class="dsh-pill-tag app-update-value">--</span>
                       </div>
-                      <p>一个装在你电脑上的个人 AI 学习工作台，将学科资料、连续对话、互动实验、笔记与 FSRS 复习连成闭环。</p>
+                      <p>一个装在你电脑上的个人 AI 学习工作台，把学科资料、对话、动手实验、笔记和复习连在一起。</p>
                     </div>
                   </div>
                 </div>
@@ -1990,7 +1990,7 @@
                   <div class="dsh-settings-row">
                     <div class="dsh-settings-row__main">
                       <strong>核心引擎底座</strong>
-                      <span>插件化学习内核（29 个插件）· 联想式长期记忆 · FSRS-6 间隔复习 · 3D 互动实验台。</span>
+                      <span>插件化学习内核（29 个插件）· 联想式长期记忆 · 按遗忘规律排复习 · 3D 动手实验。</span>
                     </div>
                   </div>
                 </div>
@@ -2151,7 +2151,7 @@
       <header class="source-shelf-picker-modal__header">
         <div>
           <h2 id="sourceShelfPickerTitle">上传来源</h2>
-          <p id="sourceShelfPickerSummary" class="settings-caption">可从资料书架选择，也可以从本地上传新资料。</p>
+          <p id="sourceShelfPickerSummary" class="settings-caption">可从我的资料里选，也可以从电脑上传新资料。</p>
         </div>
         <button id="sourceShelfPickerCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭上传来源">
           <span class="material-symbols-outlined">close</span>

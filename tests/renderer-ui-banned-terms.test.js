@@ -32,3 +32,38 @@ test('the command palette help shows no internal or product names', () => {
     assert.ok(strings.length > 5);
     assert.deepEqual(strings.filter((s) => BANNED.test(s)), []);
 });
+
+// The shared word list in uiCopy.zh.js is stricter: it also bans technology
+// names (FSRS, KaTeX, SVG, BM25 ...) that say how something works instead of
+// what it does for the student.
+async function loadUiCopy() {
+    const { pathToFileURL } = require('url');
+    return import(pathToFileURL(path.join(__dirname, '../src/modules/renderer/app/dshLearning/uiCopy.zh.js')).href);
+}
+
+function bannedIn(strings, terms) {
+    return strings.filter((s) => terms.some((t) => s.toLowerCase().includes(t.toLowerCase())));
+}
+
+test('every learning command has a short plain name and a hint without banned words', async () => {
+    const { UI_COMMANDS, UI_GROUPS, BANNED_UI_TERMS } = await loadUiCopy();
+    const entries = Object.entries(UI_COMMANDS);
+    assert.ok(entries.length >= 14);
+    for (const [name, copy] of entries) {
+        assert.ok(UI_GROUPS[copy.group], `${name} has an unknown group`);
+        assert.ok(copy.title.length <= 8, `${name} title too long: ${copy.title}`);
+    }
+    const shown = entries.flatMap(([, c]) => [c.title, c.hint]).concat(Object.values(UI_GROUPS));
+    assert.deepEqual(bannedIn(shown, BANNED_UI_TERMS), []);
+});
+
+test('the main page and palette avoid technology names too', async () => {
+    const { BANNED_UI_TERMS } = await loadUiCopy();
+    const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+    const strict = ['FSRS', 'KaTeX', 'BM25', '苏格拉底'];
+    assert.ok(strict.every((t) => BANNED_UI_TERMS.includes(t)));
+    assert.deepEqual(bannedIn(visibleHtmlText(html), strict), []);
+    const source = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app/dshLearning/commandPaletteController.js'), 'utf8');
+    const strings = [...source.matchAll(/(?:desc|subtitle|title|label|group):\s*'([^']*)'/g)].map((m) => m[1]);
+    assert.deepEqual(bannedIn(strings, BANNED_UI_TERMS), []);
+});

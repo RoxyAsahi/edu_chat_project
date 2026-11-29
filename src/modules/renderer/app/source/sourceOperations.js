@@ -73,7 +73,7 @@ function createSourceOperations(deps = {}) {
         if (!result?.success) {
             state.sourceShelfLinksByDocumentId = {};
             if (options.silent !== true) {
-                ui.showToastNotification(`加载资料书架状态失败：${result?.error || '未知错误'}`, 'error');
+                ui.showToastNotification(`加载我的资料状态失败：${result?.error || '未知错误'}`, 'error');
             }
             return {};
         }
@@ -468,11 +468,11 @@ function createSourceOperations(deps = {}) {
             return;
         }
         if (documentItem.status !== 'done') {
-            ui.showToastNotification('资料完成解析后才能加入资料书架。', 'warning');
+            ui.showToastNotification('资料完成解析后才能加入我的资料。', 'warning');
             return;
         }
         if (typeof chatAPI.addKnowledgeBaseDocumentsToShelf !== 'function') {
-            ui.showToastNotification('当前版本暂不支持加入资料书架。', 'warning');
+            ui.showToastNotification('当前版本暂不支持加入我的资料。', 'warning');
             return;
         }
 
@@ -482,14 +482,14 @@ function createSourceOperations(deps = {}) {
             items: [],
         }));
         if (!result?.success) {
-            ui.showToastNotification(`加入资料书架失败：${result?.error || '未知错误'}`, 'error');
+            ui.showToastNotification(`加入我的资料失败：${result?.error || '未知错误'}`, 'error');
             return;
         }
 
         await refreshTopicSourceShelfLinks(state.topicKnowledgeBaseDocuments, { silent: true });
         getFacade().renderTopicKnowledgeBaseFiles();
         const link = state.sourceShelfLinksByDocumentId[documentId];
-        ui.showToastNotification(`已加入资料书架${link?.shelfKbName ? `：${link.shelfKbName}` : ''}。`, 'success');
+        ui.showToastNotification(`已加入我的资料${link?.shelfKbName ? `：${link.shelfKbName}` : ''}。`, 'success');
     }
 
     async function openShelfGroupFromSource(documentItem = {}) {

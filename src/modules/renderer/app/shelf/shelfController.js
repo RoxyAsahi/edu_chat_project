@@ -439,7 +439,7 @@ function createShelfController(deps = {}) {
             state.selectedGroupId = null;
             state.documents = [];
             if (options.silent !== true) {
-                ui.showToastNotification(`加载资料书架失败：${result?.error || '未知错误'}`, 'error');
+                ui.showToastNotification(`加载我的资料失败：${result?.error || '未知错误'}`, 'error');
             }
             renderShelfPage();
             return false;
@@ -464,7 +464,7 @@ function createShelfController(deps = {}) {
             state.pickerGroups = [];
             state.pickerDocumentsByGroupId = {};
             if (options.silent !== true) {
-                ui.showToastNotification(`加载资料书架失败：${result?.error || '未知错误'}`, 'error');
+                ui.showToastNotification(`加载我的资料失败：${result?.error || '未知错误'}`, 'error');
             }
             renderPicker();
             return false;
@@ -589,7 +589,7 @@ function createShelfController(deps = {}) {
         })))).filter((item) => item.path);
 
         if (payloads.length === 0) {
-            ui.showToastNotification('当前文件未能解析到本地路径，无法导入资料书架。', 'warning');
+            ui.showToastNotification('当前文件未能解析到本地路径，无法导入我的资料。', 'warning');
             return;
         }
 
@@ -1236,7 +1236,7 @@ function createShelfController(deps = {}) {
             } else if (selectedCount > 0) {
                 el.sourceShelfPickerSummary.textContent = `已选择 ${selectedCount} 份资料，还可加入 ${Math.max(0, remainingSlots - selectedCount)} 份。`;
             } else {
-                el.sourceShelfPickerSummary.textContent = '可从资料书架选择，也可以从本地上传新资料。';
+                el.sourceShelfPickerSummary.textContent = '可从我的资料选择，也可以从本地上传新资料。';
             }
         }
         if (el.sourceShelfPickerConfirmBtn) {
@@ -1245,7 +1245,7 @@ function createShelfController(deps = {}) {
 
         el.sourceShelfPickerBody.innerHTML = '';
         if (state.pickerGroups.length === 0) {
-            el.sourceShelfPickerBody.innerHTML = '<div class="empty-list-state source-shelf-picker-empty"><strong>资料书架还是空的</strong><span>可以先从本地上传资料到当前来源。</span></div>';
+            el.sourceShelfPickerBody.innerHTML = '<div class="empty-list-state source-shelf-picker-empty"><strong>我的资料还是空的</strong><span>可以先从本地上传资料到当前来源。</span></div>';
             syncPolling();
             return;
         }
@@ -1383,7 +1383,7 @@ function createShelfController(deps = {}) {
 
     async function openShelfPicker() {
         if (!getCurrentSelectedItem()?.id || !getCurrentTopicId()) {
-            ui.showToastNotification('请先选择一个话题，再从资料书架添加来源。', 'warning');
+            ui.showToastNotification('请先选择一个话题，再从我的资料里添加。', 'warning');
             return;
         }
 
