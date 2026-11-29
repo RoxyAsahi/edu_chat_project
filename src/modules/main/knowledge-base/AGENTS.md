@@ -11,7 +11,7 @@
 | `src/modules/main/knowledge-base/index.js` | 资料书架对外统一门面（组合全部子服务、初始化/关闭与书架分组 CRUD） | `initializeKnowledgeBase`, `shutdownKnowledgeBase`, `listKnowledgeBases`, `createKnowledgeBase`, `updateKnowledgeBase` 等 |
 | `src/modules/main/knowledge-base/runtime.js` | 运行时状态管理（数据根目录、settings/agentConfig 注入、libSQL 连接生命周期） | `createKnowledgeBaseRuntime`, `createInitialState` |
 | `src/modules/main/knowledge-base/db.js` | libSQL 数据库初始化、表结构迁移与连接释放（`kb_chunk.embedding_model` 记下每段向量所用的模型；首次加上这一列时，已有向量的旧段标为 `unknown`，提示重新处理一次） | `initializeDatabase`, `getDb`, `getDbPath`, `closeDatabase` |
-| `src/modules/main/knowledge-base/repository.js` | SQLite/libSQL 数据访问层（知识库、文档、Chunk、向量、导读、书架链接 CRUD） | `createKnowledgeBaseRepository` |
+| `src/modules/main/knowledge-base/repository.js` | SQLite/libSQL 数据访问层（知识库、文档、Chunk、向量、导读、书架链接 CRUD）；`getChunkRowsSignature` 只读索引和文档行算出资料库指纹，供检索判断缓存是否还能用 | `createKnowledgeBaseRepository` |
 | `src/modules/main/knowledge-base/documentStore.js` | 文档文件落盘到 `<DATA_ROOT>/KnowledgeBase/files/`、去重与入队编排 | `createDocumentStore` |
 | `src/modules/main/knowledge-base/processingQueue.js` | 串行/受控异步处理队列、启动时恢复未完成任务与完成后触发导读 | `createProcessingQueue` |
 | `src/modules/main/knowledge-base/documentProcessor.js` | 单文档处理管线（解析/图片转写 → 切片 → 批量 Embedding → 写库与状态更新） | `createDocumentProcessor` |
@@ -20,7 +20,7 @@
 | `src/modules/main/knowledge-base/chunking.js` | 文档分段与重叠切片、HTML 转结构化章节 | `chunkText`, `htmlToSections` |
 | `src/modules/main/knowledge-base/embeddings.js` | Embedding 端点归一化、批量向量请求与余弦相似度计算 | `normalizeEmbeddingEndpoint`, `requestEmbeddings`, `cosineSimilarity`, `resolveRetrievalConfig` |
 | `src/modules/main/knowledge-base/rerank.js` | 可选 Rerank 端点归一化与重排请求 | `normalizeRerankEndpoint`, `resolveRerankConfig`, `requestRerank` |
-| `src/modules/main/knowledge-base/retrievalService.js` | 按 Topic 绑定资料集合检索、Embedding 缓存、重排融合与上下文片段格式化；逐段比对向量模型和维度（标为 `unknown` 的旧段一律算过期，单独提示“没有记下向量模型”），提示有几段对不上并列出需要重新处理的资料 | `createRetrievalService`, `createEmbeddingCache`, `buildContextText`, `formatRetrievalRef`, `describeEmbeddingMismatch`, `isStaleChunk` |
+| `src/modules/main/knowledge-base/retrievalService.js` | 按 Topic 绑定资料集合检索、Embedding 缓存、重排融合与上下文片段格式化；逐段比对向量模型和维度（标为 `unknown` 的旧段一律算过期，单独提示“没有记下向量模型”），提示有几段对不上并列出需要重新处理的资料；资料库没变（指纹相同）时复用内存里的段落行（总量不超过 Embedding 缓存上限），同一问题的查询向量也复用，不再每问一次都把全部文字和向量读出来 | `createRetrievalService`, `createEmbeddingCache`, `createChunkRowsCache`, `createQueryEmbeddingCache`, `buildContextText`, `formatRetrievalRef`, `describeEmbeddingMismatch`, `isStaleChunk` |
 | `src/modules/main/knowledge-base/guideService.js` | 文档自动导读生成与分段摘要结构化 | `createGuideService`, `buildGuidePrompt`, `buildGuideSegments` |
 | `src/modules/main/knowledge-base/readerProjection.js` | 将解析后的 Markdown/HTML/纯文本投影为右侧阅读器段落视图与高亮锚点 | `buildReaderViewFromParsedDocument`, `splitReaderParagraphs` |
 | `src/modules/main/knowledge-base/thumbnailService.js` | PDF 首页与图片缩略图生成（`sharp` / `pdf-poppler`）及本地缓存 | `createKnowledgeBaseThumbnailService` |
