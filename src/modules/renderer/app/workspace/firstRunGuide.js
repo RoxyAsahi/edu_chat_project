@@ -4,6 +4,7 @@
  */
 
 import { buildProfileChipsHtml } from './onboardingProfile.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 export const FIRST_RUN_GUIDE_DISMISS_KEY = 'unistudy.firstRunGuide.dismissed';
 
@@ -126,7 +127,7 @@ export function buildFirstRunGuideHtml({ readiness = { ready: false, missing: 'e
         : '';
     return `<section class="first-run-guide${ready ? ' is-ready' : ''}" data-first-run-guide aria-label="新手三步上手">
   <div class="first-run-guide__head">
-    <strong class="first-run-guide__title">三步开始学习</strong>
+    <span class="first-run-guide__hello">${unicoArtHtml('welcome', 'sm')}<strong class="first-run-guide__title">三步开始学习</strong></span>
     ${dismissBtn}
   </div>
   <ol class="first-run-guide__steps">

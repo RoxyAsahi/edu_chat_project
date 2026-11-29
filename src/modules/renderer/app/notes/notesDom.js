@@ -453,7 +453,7 @@ function createNotesDom(deps = {}) {
         pendingCard.innerHTML = `
             <div class="note-card__studio-main">
                 <div class="note-card__studio-icon note-card__quiz-icon note-card__quiz-icon--pending">
-                    <span class="material-symbols-outlined">hourglass_top</span>
+                    ${unicoArtHtml('working', 'xs')}
                 </div>
                 <div class="note-card__studio-body">
                     <div class="note-card__studio-heading">
@@ -484,7 +484,7 @@ function createNotesDom(deps = {}) {
         pendingCard.innerHTML = `
             <div class="note-card__studio-main">
                 <div class="note-card__studio-icon note-card__flashcard-icon note-card__flashcard-icon--pending">
-                    <span class="material-symbols-outlined">hourglass_top</span>
+                    ${unicoArtHtml('cards', 'xs')}
                 </div>
                 <div class="note-card__studio-body">
                     <div class="note-card__studio-heading">
@@ -530,7 +530,7 @@ function createNotesDom(deps = {}) {
         pendingCard.setAttribute('aria-busy', 'true');
         pendingCard.innerHTML = `
             <div class="manual-note-card__pending-icon">
-                <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+                ${unicoArtHtml('working', 'xs')}
             </div>
             <div class="manual-note-card__pending-body">
                 <strong>正在生成深度分析...</strong>

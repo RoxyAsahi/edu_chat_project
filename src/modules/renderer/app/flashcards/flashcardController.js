@@ -1,3 +1,4 @@
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     applyFlashcardResult,
     buildFlashcardRecallCard,
@@ -209,6 +210,7 @@ function createFlashcardController(deps = {}) {
             if (el.flashcardFrontContent) {
                 el.flashcardFrontContent.innerHTML = `
                     <div class="flashcards-skeleton">
+                        ${unicoArtHtml('cards', 'sm')}
                         <div class="flashcards-skeleton__pill"></div>
                         <div class="flashcards-skeleton__line flashcards-skeleton__line--short"></div>
                         <div class="flashcards-skeleton__line"></div>

@@ -1564,6 +1564,37 @@ body.dark-theme .deskpet-range-control input[type="range"]::-webkit-slider-thumb
 
 .unico-art--sm { width: 64px; height: 64px; }
 .unico-art--lg { width: 120px; height: 120px; }
+.unico-art--xs { width: 44px; height: 44px; }
+
+/* 生成中：插画替换沙漏，节奏更快一点表示在忙 */
+.note-card__studio-icon:has(> .unico-art),
+.manual-note-card__pending-icon:has(> .unico-art) {
+  width: auto;
+  height: auto;
+  background: transparent;
+  box-shadow: none;
+}
+
+.note-card__studio-icon > .unico-art,
+.manual-note-card__pending-icon > .unico-art {
+  animation-duration: 1.6s;
+}
+
+/* 新手引导标题旁的 Unico */
+.first-run-guide__hello {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.first-run-guide__hello .unico-art { width: 48px; height: 48px; }
+
+/* 闪卡加载骨架顶部的 Unico */
+.flashcards-skeleton > .unico-art {
+  align-self: center;
+  animation-duration: 1.6s;
+}
 
 .empty-list-state--art {
   align-items: center;
