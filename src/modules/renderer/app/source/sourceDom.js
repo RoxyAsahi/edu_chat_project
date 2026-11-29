@@ -1,5 +1,6 @@
 import { positionFloatingElement } from '../dom/positionFloatingElement.js';
 import { isReaderSupportedDocument } from '../reader/readerUtils.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     buildStaleEmbeddingNotice,
     escapeHtml,
@@ -541,7 +542,7 @@ function createSourceDom(deps = {}) {
 
         el.knowledgeBaseList.innerHTML = '';
         if (state.knowledgeBases.length === 0) {
-            el.knowledgeBaseList.innerHTML = '<div class="empty-list-state"><strong>暂无 Source</strong><span>创建一个来源后，这里会显示文档和状态。</span></div>';
+            el.knowledgeBaseList.innerHTML = `<div class="empty-list-state empty-list-state--art">${unicoArtHtml('source')}<strong>暂无 Source</strong><span>创建一个来源后，这里会显示文档和状态。</span></div>`;
         } else {
             state.knowledgeBases.forEach((kb) => {
                 const button = documentObj.createElement('button');
@@ -579,7 +580,7 @@ function createSourceDom(deps = {}) {
         }
 
         if (state.knowledgeBaseDocuments.length === 0) {
-            el.knowledgeBaseDocuments.innerHTML = '<div class="empty-list-state"><strong>暂无文档</strong><span>导入文本、PDF 或 DOCX 以开始检索。</span></div>';
+            el.knowledgeBaseDocuments.innerHTML = `<div class="empty-list-state empty-list-state--art">${unicoArtHtml('source')}<strong>暂无文档</strong><span>导入文本、PDF 或 DOCX 以开始检索。</span></div>`;
             renderKnowledgeBaseDebugResults();
             getFacade().syncKnowledgeBasePolling();
             return;
@@ -627,8 +628,8 @@ function createSourceDom(deps = {}) {
         if (state.topicKnowledgeBaseDocuments.length === 0) {
             syncGroundingScopePill([]);
             const emptyState = documentObj.createElement('div');
-            emptyState.className = 'empty-list-state empty-list-state--compact v3-vault-empty';
-            emptyState.innerHTML = '<strong>暂无学科资料</strong><span>上传 PDF、Word、Markdown 或图片，点击即可在右侧边栏阅读并向 AI 提问。</span>';
+            emptyState.className = 'empty-list-state empty-list-state--compact empty-list-state--art v3-vault-empty';
+            emptyState.innerHTML = `${unicoArtHtml('source', 'sm')}<strong>暂无学科资料</strong><span>上传 PDF、Word、Markdown 或图片，点击即可在右侧边栏阅读并向 AI 提问。</span>`;
             el.topicKnowledgeBaseFiles.appendChild(emptyState);
             getFacade().syncKnowledgeBasePolling();
             restoreSourceListScrollPosition();

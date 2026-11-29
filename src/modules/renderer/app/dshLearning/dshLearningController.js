@@ -44,6 +44,7 @@ import { buildReviewInsightsMarkup } from './reviewInsightsView.js';
 import { buildWeeklyReportMarkup } from './weeklyReportView.js';
 import { normalizeWeeklyGoals, readWeeklyGoalsForm, weeklyGoalsPromptLine } from './weeklyGoals.js';
 import { buildMistakeBookMarkup, flattenMistakeBook, mistakeAskPrompt } from './mistakeBookView.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     buildExamPlannerMarkup,
     dropPastExams,
@@ -2351,7 +2352,7 @@ export function createDshLearningController(deps = {}) {
                                 <button type="button" class="accent-button studio-mini-flip" id="studioMiniFlipBtn">核对解析</button>
                             `}
                         </div>
-                    ` : `<div class="studio-mini-empty ui-inline-empty">${iconHtml('trophy')}<span>今日薄弱卡已全部巩固</span></div>`}
+                    ` : `<div class="studio-mini-empty ui-inline-empty">${unicoArtHtml('done', 'sm')}<span>今日薄弱卡已全部巩固</span></div>`}
                 </div>
             `;
             syncIcons(host);

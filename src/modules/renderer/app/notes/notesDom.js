@@ -5,6 +5,7 @@ import {
     getNormalizedNoteKind,
 } from './notesUtils.js';
 import { hasStructuredQuiz } from '../quiz/quizUtils.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 const NOTE_DETAIL_META = Object.freeze({
     note: {
@@ -806,8 +807,9 @@ function createNotesDom(deps = {}) {
 
         if (notes.length === 0 && !hasPendingFlashcards && !hasPendingQuiz) {
             const empty = documentObj.createElement('div');
-            empty.className = 'empty-list-state';
+            empty.className = 'empty-list-state empty-list-state--art';
             empty.innerHTML = `
+                ${unicoArtHtml('notes')}
                 <strong>还没有生成内容</strong>
                 <span>右侧这里会显示分析报告、选择题和闪卡；你手写的普通笔记会收纳到顶部“我的笔记”。</span>
             `;

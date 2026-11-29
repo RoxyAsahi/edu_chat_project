@@ -1,4 +1,5 @@
 import { resolveSubjectCardEmoji } from './subjectEmoji.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -53,7 +54,7 @@ function buildDiaryCardsMarkup({ diaryCards = [] } = {}) {
     if (cards.length === 0) {
         return `
             <div class="home-diary__empty">
-                <span class="home-diary__empty-icon material-symbols-outlined" aria-hidden="true">feather</span>
+                ${unicoArtHtml('diary')}
                 <strong>还没有学习日记</strong>
                 <p>和 AI 助手对话学习时，系统会主动把关键收获整理成记忆日记。开始一段对话，这里就会展示你的学习足迹。</p>
             </div>
@@ -514,7 +515,7 @@ function buildSubjectOverviewMarkup({
         : `
         <section class="home-subjects home-subjects--empty">
             <button id="subjectOverviewCreateCard" type="button" class="home-empty-subject">
-                <span class="material-symbols-outlined" aria-hidden="true">school</span>
+                ${unicoArtHtml('subject', 'lg')}
                 <strong>创建第一个学科工作台</strong>
                 <p>例如：数学、英语、论文阅读、考研复习。每个学科下面可以继续拆话题、放资料、做笔记。</p>
             </button>

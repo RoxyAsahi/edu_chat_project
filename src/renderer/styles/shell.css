@@ -1547,3 +1547,44 @@ body.dark-theme .deskpet-range-control input[type="range"]::-webkit-slider-thumb
   line-height: 16px;
 }
 
+
+/* Unico 插画：空状态与完成提示（透明 WebP，两套主题通用） */
+.unico-art {
+  display: block;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent));
+  animation: unico-art-float 4.8s ease-in-out infinite;
+}
+
+.unico-art--sm { width: 64px; height: 64px; }
+.unico-art--lg { width: 120px; height: 120px; }
+
+.empty-list-state--art {
+  align-items: center;
+  text-align: center;
+}
+
+.empty-list-state--art .unico-art { margin-bottom: 2px; }
+
+.home-empty-subject .unico-art { align-self: center; }
+
+.studio-mini-empty:has(> .unico-art) { display: flex; flex-direction: column; gap: 4px; }
+
+body:not(.light-theme) .unico-art {
+  filter: brightness(0.95) drop-shadow(0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 45%, transparent)) drop-shadow(0 6px 12px color-mix(in srgb, var(--dsw-alias-bg-base) 60%, transparent));
+}
+
+@keyframes unico-art-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unico-art { animation: none; }
+}
