@@ -59,6 +59,14 @@ import {
     restoreFromBackups,
     rotateStateBackup,
 } from '../learningStateStore.mjs';
+import {
+    appendReviewLog,
+    backfillReviewLog,
+    buildReviewLogEntry,
+    markReviewLogDeleted,
+    normalizeReviewSource,
+    selectReviewLog,
+} from '../reviewLog.mjs';
 
 const UNICO_EMOTION_STICKERS = {
     cheer: '你真棒.jpg',
@@ -231,6 +239,8 @@ function buildDefaultLearningState({ skipSeed = false } = {}) {
         questProgress: {},
         selfTests: [],
         focusSessions: [],
+        // Every rating, never trimmed (see reviewLog.mjs).
+        reviewLog: [],
         telemetryLog: [
             {
                 id: 'evt-seed-1',
@@ -496,6 +506,10 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                     if (recovery) state.lastRecovery = recovery;
                     if (migrateLearningState(state)) dirty = true;
                     if (!Array.isArray(state.concepts)) state.concepts = [];
+                    if (!Array.isArray(state.reviewLog)) {
+                        state.reviewLog = backfillReviewLog(state);
+                        dirty = true;
+                    }
                     const seedCards = buildDemoSeedCards(Date.now());
                     const seedConcepts = defaultConceptNodes();
                     // States written before seed tracking had every seed merged on
@@ -687,7 +701,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         }
         const now = Date.now();
         const confidence = normalizeConfidence(meta.confidence);
-        const scheduled = scheduleReview(s.cards[idx], Number(rating), now);
+        const before = s.cards[idx];
+        const scheduled = scheduleReview(before, Number(rating), now);
+        appendReviewLog(s, buildReviewLogEntry(before, Number(rating), now, { source: meta.source, confidence }));
         if (confidence) {
             // Pre-answer confidence next to the outcome, for calibration views.
             const log = Array.isArray(scheduled.card.confidenceLog) ? scheduled.card.confidenceLog : [];
@@ -725,7 +741,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     // FSRS queue, telemetry and concept mastery as Quest-generated cards.
     async function recordStandaloneCard(params = {}) {
         const rating = Math.min(4, Math.max(1, Math.round(Number(params.rating) || 1)));
-        const meta = { usedVariant: false, confidence: params.confidence };
+        const meta = { usedVariant: false, confidence: params.confidence, source: normalizeReviewSource(params.source) };
         // The wrong option the learner picked in an inline chat card, if any.
         const misconceptionTag = String(params.misconceptionTag || '').trim();
         const subjectParam = String(params.subject || '').trim();
@@ -798,8 +814,15 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const demoOnly = params.demoOnly === true;
         if (!ids.size && !demoOnly) return { removed: 0, removedConcepts: 0 };
         const before = s.cards.length;
-        s.cards = s.cards.filter((c) => !(ids.has(c.id) || (demoOnly && isDemoCard(c))));
+        const removedIds = new Set();
+        s.cards = s.cards.filter((c) => {
+            const drop = ids.has(c.id) || (demoOnly && isDemoCard(c));
+            if (drop) removedIds.add(c.id);
+            return !drop;
+        });
         const removed = before - s.cards.length;
+        // The cards go; their review history stays, marked as deleted.
+        markReviewLogDeleted(s, removedIds);
         let removedConcepts = 0;
         if (demoOnly && Array.isArray(s.concepts)) {
             const conceptsBefore = s.concepts.length;
@@ -1780,6 +1803,11 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         updateFocus,
         endFocus,
         getActiveFocus,
+        /** Review history for analysis or a later FSRS fit; example cards left out by default. */
+        async getReviewLog(options = {}) {
+            const s = await ensureLoaded();
+            return selectReviewLog(s.reviewLog, options).map((entry) => ({ ...entry }));
+        },
         async getRawState() {
             return ensureLoaded();
         },
@@ -2469,6 +2497,7 @@ export function unistudyQuestPlugin(ctx, config = {}) {
             });
             fsrsCard = await ctx.unistudyMemory.reviewCard(ensured.id, evaluation.rating || 3, {
                 usedVariant: Boolean(params.answer?.usedVariant),
+                source: 'quest',
             });
         } else if (!evaluation.isCorrect) {
             fsrsCard = await ctx.unistudyMemory.ensureCardForConcept({
