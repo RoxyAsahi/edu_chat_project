@@ -15,7 +15,7 @@
 | `src/modules/renderer/deskpet/lifeModel.js` | 桌宠自主生命状态机与动作微动效（呼吸、跳跃、思考、发言、待机动作时长与特效符号） | `ACTION_MS`, `LIFE_FX_SYMBOL`, `createLifeMotion`, `createPetLife` |
 | `src/modules/renderer/deskpet/emotionLook.js` | 情绪标签解析、从对话文本推断情绪、表情色环与立绘 URL 解析 | `EMOTION_LABEL`, `EMOTION_EMOJI`, `EMOTION_RING`, `extractEmotionTag`, `inferEmotionFromText`, `resolvePortraitUrl` |
 | `src/modules/renderer/deskpet/imageBackend.js` | 静态多表情立绘渲染后端（如 Nova Chibi / Unico 套装） | `createImageBackend` |
-| `src/modules/renderer/deskpet/spriteBackend.js` | 精灵图（Spritesheet）逐帧渲染后端（如 Codex Keqing / Rana 套装） | `createSpriteBackend` |
+| `src/modules/renderer/deskpet/spriteBackend.js` | 精灵图（Spritesheet）逐帧渲染后端（如内置 Unico 精灵动画，按 Codex 8×9 格式排布） | `createSpriteBackend` |
 | `src/modules/renderer/deskpet/spriteAnimation.js` | 精灵图行列索引、帧率与朝向映射（纯逻辑） | `SPRITE_ROWS`, `CELL`, `ANIMATION_SPEEDS`, `lookCell`, `spriteState`, `spriteFps` |
 | `src/modules/renderer/deskpet/figure.js` | 角色剪影尺寸测量、宽高比与窗口适配计算（纯逻辑） | `measureSilhouette`, `silhouetteAspect`, `fitSilhouette` |
 | `src/modules/renderer/deskpet/dockVisibility.js` | 光标靠近检测、Dock 显隐滞后与点击穿透门控（纯逻辑） | `createDockVisibility`, `createCursorHitGate` |

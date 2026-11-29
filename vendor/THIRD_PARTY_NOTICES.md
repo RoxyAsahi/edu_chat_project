@@ -77,10 +77,11 @@ CC BY-NC-SA 4.0：署名、非商业使用、相同方式共享）的基础上�
 项目自身的许可证尚未确定：在作者选定之前，仓库不附 LICENSE 文件，`package.json` 里的 `MIT` 也不应视为
 对上述衍生文件的授权。
 
-## 来源待确认的素材
+## 项目自有素材
 
-- `src/assets/deskpet/codex/keqing/`（刻晴）、`src/assets/deskpet/codex/rana/`（乐奈）：桌宠精灵图，
-  角色形象分属《原神》《BanG Dream! It's MyGO!!!!!》的版权方，图片作者和授权情况尚未查明。
+- `src/assets/deskpet/codex/unico/`：Unico 桌宠精灵图（8×9 格，沿用 Codex 精灵图的排布格式）。
+  角色是 UniStudy 自己的形象 Unico，以 `src/assets/emoticons/表情包/` 里的 Unico 表情为参考，由作者本机的
+  OpenAI Codex CLI 生图后切帧拼成。原先来源不明的刻晴、乐奈精灵图已删除。
 
 ## 编排运行时的上游许可证
 
