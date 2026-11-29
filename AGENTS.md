@@ -49,6 +49,7 @@ UniStudy-dsh/
 │   ├── styles/                      # 遗留/共享消息渲染器样式
 │   └── seed/default-data-root/      # 首启默认演示种子数据（运行时复制到独立数据目录）
 ├── vendor/dsh-runtime/              # 同步打包的 DeepSeek Harness 外部运行时依赖
+├── vendor/THIRD_PARTY_NOTICES.md    # 随包第三方组件与 npm 依赖的许可证声明（tests/third-party-notices.test.js 防遗漏）
 ├── scripts/                         # 构建 Preload、同步 DSH、UI 回归、打包与压测脚本
 └── tests/                           # 四层测试体系（main / renderer:logic / renderer:dom / e2e）
 ```
