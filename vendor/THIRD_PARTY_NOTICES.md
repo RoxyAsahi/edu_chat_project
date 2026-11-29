@@ -26,7 +26,7 @@ UniStudy 随安装包附带下列第三方开源组件。各组件版权归原�
 
 `vendor/dsh-runtime/index.mjs` 由 `scripts/` 中的同步脚本从 DeepSeek Harness 上游打包生成
 （上游提交见 `manifest.json` 的 `upstreamCommit`），其中包含 Cordis 插件框架（MIT，
-https://github.com/cordiverse/cordis）。DeepSeek Harness 本身的许可证以其上游仓库为准。
+https://github.com/cordiverse/cordis）。DeepSeek Harness 本身的许可证待确认。
 
 ## 通过 npm 安装的运行依赖
 
@@ -45,10 +45,52 @@ https://github.com/cordiverse/cordis）。DeepSeek Harness 本身的许可证以
 
 间接依赖的许可证可用 `npx license-checker --production --summary` 查看。
 
+## 源自 VCPChat 的代码与素材
+
+UniStudy 最初是在 VCPChat（https://github.com/lioensky/VCPChat ，许可证为
+CC BY-NC-SA 4.0：署名、非商业使用、相同方式共享）的基础上改出来的，下列文件全部或部分来自 VCPChat，
+其版权归 VCPChat 作者所有。判断依据：文件头写明移植自 VCPChat，或与本机 VCPChat 副本（提交 d0f6377，
+2026-04-07）同名且有 30% 以上的代码行相同。这些文件之后大多经过改写，但仍属于 VCPChat 的衍生作品。
+
+- 桌宠：`src/modules/main/deskpet/` 下的 `edgeSnap.js`、`throwMotion.js`、`wander.js`；
+  `src/modules/renderer/deskpet/` 下的 `bubbleText.js`、`dockVisibility.js`、`figure.js`、`imageBackend.js`、
+  `lifeModel.js`、`spriteAnimation.js`、`spriteBackend.js`
+- 消息渲染：`src/modules/renderer/` 下的 `messageRenderer.js`、`contentPipeline.js`、`contentProcessor.js`、
+  `visibilityOptimizer.js`、`streamManager.js`、`animation.js`、`domBuilder.js`、`colorUtils.js`、
+  `imageHandler.js`、`emoticonUrlFixer.js`、`emoticonManager.js`、`messageContextMenu.js`、
+  `interruptHandler.js`、`markdownCodeDomainScanner.js`、`inputEnhancerLite.js`、`pretext-bridge.js`、
+  `pretext.bundle.js`、`ui-helpers.js`、`text-viewer.html`、`text-viewer.js`、`image-viewer.html`、
+  `image-viewer.js`
+- 聊天搜索：`src/modules/renderer/app/chat/chatSearchUtils.js`
+- 主进程：`src/modules/main/` 下的 `fileManager.js`、`contextSanitizer.js`、`modelUsageTracker.js`、
+  `ipc/agentHandlers.js`、`ipc/fileDialogHandlers.js`、`utils/agentConfigManager.js`、
+  `utils/appSettingsManager.js`、`services/preloadPaths.js`；`src/preloads/shared/apiFactory.js`
+- 提示词模块：`src/Promptmodules/original-prompt-module.js`、`src/Promptmodules/prompt-modules.css`
+- 样式：`src/styles/` 下的 `base.css`、`layout.css`、`themes.css`、`chat.css`、`search.css`、`animations.css`、
+  `notifications.css`、`components.css`、`messageRenderer.css`；`src/renderer/styles/chat.css` 的部分规则
+- 素材：`src/assets/deskpet/nova/`（Nova Q 版差分形象），以及 `src/assets/` 下的 `default_avatar.png`、
+  `default_user_avatar.png`、`icon.png`、`font/MavenPro-ExtraBold.ttf`
+
+此外 `src/main/main.js`、`src/renderer/renderer.js`、`src/modules/main/ipc/` 里的其余处理器、
+`src/preloads/shared/` 等文件沿用了 VCPChat 的整体结构和少量代码，相同的代码行不到 30%，未逐一列出。
+
+项目自身的许可证尚未确定：在作者选定之前，仓库不附 LICENSE 文件，`package.json` 里的 `MIT` 也不应视为
+对上述衍生文件的授权。
+
+## 来源待确认的素材
+
+- `src/assets/deskpet/codex/keqing/`（刻晴）、`src/assets/deskpet/codex/rana/`（乐奈）：桌宠精灵图，
+  角色形象分属《原神》《BanG Dream! It's MyGO!!!!!》的版权方，图片作者和授权情况尚未查明。
+
+## 编排运行时的上游许可证
+
+`vendor/dsh-runtime/` 中 DeepSeek Harness 部分的许可证尚未确认（见上文“编排运行时”一节），
+确认前请不要把它当作 MIT 或其他宽松许可证。
+
 ## 设计参考（未复制代码）
 
-部分交互思路参考了 Varin、OpenMAIC（均为 AGPL）、DeepTutor（Apache-2.0）、VCPToolBox 等项目，
-仅借鉴理念，未复制其源代码。
+部分交互思路参考了 Varin、OpenMAIC（均为 AGPL）、DeepTutor（Apache-2.0）和 VCPToolBox，
+这几个项目只借鉴了理念，没有复制它们的源代码。
 
 ## 维护约定
 
