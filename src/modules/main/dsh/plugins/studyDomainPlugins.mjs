@@ -51,6 +51,7 @@ import {
 } from '../tagMemoWave.mjs';
 import { buildTagsForFsrsCard } from './vcpEcosystemPlugins.mjs';
 import { findLeechCards, summarizeCalibration } from '../reviewInsights.mjs';
+import { buildWeeklyReport } from '../weeklyReport.mjs';
 import {
     computeConceptMastery,
     conceptIdForLabel,
@@ -1061,6 +1062,18 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return appendTelemetry(type, summary, payload);
     }
 
+    // Example cards never count; with a subject chosen, only that subject's cards
+    // do (history of deleted cards has no subject left, so it counts only overall).
+    function weeklyEntryFilter(allCards, filteredCards, subjectFilter) {
+        const demoIds = new Set((allCards || []).filter(isDemoCard).map((c) => c.id));
+        const keepIds = subjectFilter ? new Set(filteredCards.map((c) => c.id)) : null;
+        return (entry) => {
+            const id = String(entry.cardId || '');
+            if (demoIds.has(id) || id.startsWith('seed_fsrs_')) return false;
+            return keepIds ? keepIds.has(id) : true;
+        };
+    }
+
     async function getFsrsDashboard(options = {}) {
         const s = await ensureLoaded();
         const now = Date.now();
@@ -1105,6 +1118,12 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             nextSteps: recommendNextSteps(stepPool, { limit: 3 }),
             calibration: summarizeCalibration(filteredCards),
             leechCards: findLeechCards(filteredCards, { isDemo: isDemoCard }),
+            weeklyReport: buildWeeklyReport({
+                reviewLog: s.reviewLog,
+                cards: filteredCards,
+                keepEntry: weeklyEntryFilter(s.cards, filteredCards, subjectFilter),
+                now,
+            }),
             recentTelemetry: (s.telemetryLog || []).slice(-18).reverse(),
             lastRecovery: s.lastRecovery || null,
             fsrsFit: describeFsrsFit(s.fsrsFit, countFitReviews(s.reviewLog)),
