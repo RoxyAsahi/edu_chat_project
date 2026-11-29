@@ -5327,6 +5327,96 @@ body.dark-theme .cog-recall-item__signals span {
   outline-offset: 2px;
 }
 
+/* 3 分钟上手 */
+.onboarding-flow__progress {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-flow__dot {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.onboarding-flow__dot.is-done,
+.onboarding-flow__dot.is-current {
+  background: var(--dsw-alias-brand-primary);
+}
+
+.onboarding-flow__dot.is-current {
+  opacity: 0.55;
+}
+
+.onboarding-flow__done {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.onboarding-flow__done-item {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.onboarding-flow__done-item:hover {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.onboarding-flow__step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+
+.onboarding-flow__chips {
+  margin-top: 2px;
+}
+
+.first-run-guide__chip.is-suggested {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.onboarding-flow__topic {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.onboarding-flow__input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+}
+
+.onboarding-flow__input:focus-visible,
+.onboarding-flow__done-item:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.onboarding-flow__today {
+  margin-top: 8px;
+}
+
 /* 前测结果色点 */
 .unistudy-pretest-summary {
   margin: 8px 0;

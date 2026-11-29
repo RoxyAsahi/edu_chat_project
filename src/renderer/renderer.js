@@ -73,6 +73,16 @@ import {
     effectiveOnboardingProfile,
 } from '../modules/renderer/app/workspace/onboardingProfile.js';
 import {
+    advanceOnboarding,
+    buildOnboardingDiagnoseRequest,
+    buildOnboardingFlowHtml,
+    buildOnboardingTodayButtonHtml,
+    currentOnboardingStep,
+    readOnboardingFlow,
+    saveOnboardingFlow,
+    shouldShowOnboardingFlow,
+} from '../modules/renderer/app/workspace/onboardingFlow.js';
+import {
     PRETEST_COMPLETE_EVENT,
     countDueByTomorrow,
     buildTomorrowLine,
@@ -1609,10 +1619,114 @@ function updateProfileChip(stage, btn) {
     });
 }
 
+function currentSubjectName() {
+    const item = getSessionSlice().currentSelectedItem;
+    return item?.config?.name || item?.name || '';
+}
+
+/** 模型接好后的“3 分钟上手”；返回 true 表示已经画在 slot 里。 */
+function renderOnboardingFlowSlot(slot) {
+    const storage = getFirstRunStorage();
+    const flow = readOnboardingFlow(storage);
+    const profile = readOnboardingProfile(storage);
+    if (!shouldShowOnboardingFlow({ flow, profile, legacyDismissed: isFirstRunGuideDismissed(storage) })) return false;
+    slot.innerHTML = buildOnboardingFlowHtml({
+        flow,
+        profile,
+        suggestedSubject: effectiveOnboardingProfile({}, currentSubjectName()).subject,
+    });
+    slot.dataset.modelReady = 'true';
+    return true;
+}
+
+function rerenderOnboardingSlot() {
+    const stage = el.chatMessages?.querySelector?.('.chat-empty-stage');
+    if (stage) renderFirstRunGuideSlot(stage);
+}
+
+function fillComposerDraft(text) {
+    if (!el.messageInput) return;
+    el.messageInput.value = text;
+    el.messageInput.focus();
+    el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** 年级也写进学习画像，老师的提示里会用到；失败不影响引导。 */
+function syncOnboardingGrade(grade) {
+    const current = getSettingsSlice().settings?.studyProfile || {};
+    if (!grade || current.grade === grade || typeof chatAPI?.saveSettings !== 'function') return;
+    const studyProfile = { ...current, grade };
+    Promise.resolve(chatAPI.saveSettings({ studyProfile }))
+        .then((result) => {
+            if (result?.success !== false) mergeSettingsPatch({ studyProfile });
+        })
+        .catch(() => {});
+}
+
+function finishOnboarding(event) {
+    const storage = getFirstRunStorage();
+    saveOnboardingFlow(storage, advanceOnboarding(readOnboardingFlow(storage), event));
+    // 走完或跳过后，旧的“三步开始学习”也不再出现。
+    dismissFirstRunGuide(storage);
+}
+
+function handleOnboardingAction(btn) {
+    const storage = getFirstRunStorage();
+    const action = btn.getAttribute('data-onboarding-action');
+    const flow = readOnboardingFlow(storage);
+    const profile = readOnboardingProfile(storage);
+    if (action === 'profile') {
+        const field = btn.getAttribute('data-profile-field');
+        const next = saveOnboardingProfile(storage, { ...profile, [field]: btn.getAttribute('data-profile-value') || '' });
+        if (field === 'grade') syncOnboardingGrade(next.grade);
+    } else if (action === 'back') {
+        const step = btn.getAttribute('data-onboarding-step');
+        if (step === 'grade' || step === 'subject') {
+            saveOnboardingProfile(storage, { ...profile, [step]: '' });
+        } else {
+            saveOnboardingFlow(storage, advanceOnboarding(flow, { type: 'back', step }));
+        }
+    } else if (action === 'upload') {
+        el.importTopicKnowledgeBaseFilesBtn?.click();
+        saveOnboardingFlow(storage, advanceOnboarding(flow, { type: 'material', value: 'done' }));
+    } else if (action === 'material-skip') {
+        saveOnboardingFlow(storage, advanceOnboarding(flow, { type: 'material', value: 'skipped' }));
+    } else if (action === 'diagnose') {
+        const topic = btn.closest('[data-onboarding-flow]')?.querySelector('[data-onboarding-topic]')?.value || '';
+        saveOnboardingFlow(storage, advanceOnboarding(flow, { type: 'diagnose-asked', topic }));
+        rerenderOnboardingSlot();
+        fillComposerDraft(buildOnboardingDiagnoseRequest(profile, topic));
+        ui?.showToastNotification?.(topic.trim() ? '3 道摸底题的请求已填好，确认后发送' : '写上想先测的内容，再发送', 'info');
+        return;
+    } else if (action === 'today') {
+        finishOnboarding({ type: 'finish' });
+        document.querySelectorAll('.onboarding-flow__today').forEach((node) => node.remove());
+        rerenderOnboardingSlot();
+        void dshComposerController?.executeSlashCommand?.('today');
+        return;
+    } else if (action === 'skip') {
+        finishOnboarding({ type: 'skip' });
+    }
+    rerenderOnboardingSlot();
+}
+
+/** 引导里点过“出 3 道题”、而且前测做完了：在小结下面放“开始今天的学习”。 */
+function offerOnboardingToday(summaryEl) {
+    if (!summaryEl) return;
+    const storage = getFirstRunStorage();
+    const flow = readOnboardingFlow(storage);
+    if (flow.diagnose !== 'asked') return;
+    const next = saveOnboardingFlow(storage, advanceOnboarding(flow, { type: 'diagnose-done' }));
+    if (currentOnboardingStep(next, readOnboardingProfile(storage)) !== 'today') return;
+    if (summaryEl.querySelector('.onboarding-flow__today')) return;
+    summaryEl.insertAdjacentHTML('beforeend', buildOnboardingTodayButtonHtml());
+}
+
 function renderFirstRunGuideSlot(stage) {
     const slot = stage?.querySelector?.('[data-first-run-slot]');
     if (!slot) return;
     const readiness = getChatModelReadiness(getSettingsSlice().settings || {});
+    if (readiness.ready && renderOnboardingFlowSlot(slot)) return;
     const dismissed = isFirstRunGuideDismissed(getFirstRunStorage());
     const visible = shouldShowFirstRunGuide({ readiness, dismissed });
     const canCheck = typeof chatAPI?.checkModelServiceProvider === 'function';
@@ -2391,8 +2505,19 @@ function bindShellEvents() {
             // Non-blocking FSRS sync
         }
     });
+    document.addEventListener('click', (event) => {
+        const btn = event.target?.closest?.('[data-onboarding-action]');
+        if (!btn || btn.disabled) return;
+        handleOnboardingAction(btn);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || !event.target?.matches?.('[data-onboarding-topic]')) return;
+        event.preventDefault();
+        event.target.closest('[data-onboarding-flow]')?.querySelector('[data-onboarding-action="diagnose"]')?.click();
+    });
     document.addEventListener(PRETEST_COMPLETE_EVENT, async (event) => {
         const summaryEl = event.detail?.summaryEl;
+        offerOnboardingToday(summaryEl);
         if (!summaryEl || typeof chatAPI?.dshGetFsrsDashboard !== 'function') {
             fillPretestTomorrow(summaryEl, '做完了，把结果发给老师吧。');
             return;
