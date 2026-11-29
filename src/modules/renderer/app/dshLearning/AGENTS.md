@@ -8,7 +8,7 @@
 
 | 文件 | 职责 | 关键导出 |
 |------|------|----------|
-| `src/modules/renderer/app/dshLearning/dshLearningController.js` | 学习工作台主控：Quest 题卡渲染与作答、苏格拉底提示、FSRS 复习仪表盘（顶部“考试安排”，存到设置 `examPlans`）、对话页顶部的考试倒计时标签（每分钟刷新，点开复习页）、目标/计划/Todo 状态与实验室挂载 | `createDshLearningController` |
+| `src/modules/renderer/app/dshLearning/dshLearningController.js` | 学习工作台主控：Quest 题卡渲染与作答、苏格拉底提示、FSRS 复习仪表盘（顶部“考试安排”，存到设置 `examPlans`）、对话页顶部的考试倒计时标签（每分钟刷新，点开复习页）、目标/计划/Todo 状态与实验室挂载；复习页底部「备份学习记录」两个按钮（备份到文件 / 从备份恢复，恢复后把备份里的考试安排和 7 天目标写回设置并重新加载面板） | `createDshLearningController` |
 | `src/modules/renderer/app/dshLearning/dshLearningConstants.js` | 共享转义、内联富文本渲染、IPC 返回解包、贴纸 URL 与来源徽章格式化 | `UNICO_STICKER_BASE`, `escapeHtml`, `renderInlineRichText`, `unwrapIpc`, `stickerUrl`, `formatSourceBadge` |
 | `src/modules/renderer/app/dshLearning/commandPaletteController.js` | 全局快捷命令面板（切换学科、打开工具、触发复习、新建话题、执行 DSH 命令） | `createCommandPaletteController` |
 | `src/modules/renderer/app/dshLearning/uiCopy.zh.js` | 学生看到的界面用词：今天/理解/练习/复习分组、学习命令名称与提示、术语表和禁用词（命令面板、输入框 / 菜单共用） | `UI_GROUPS`, `UI_NAV`, `UI_COMMANDS`, `UI_TERMS`, `BANNED_UI_TERMS`, `uiCommand` |

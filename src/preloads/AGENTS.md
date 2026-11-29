@@ -20,7 +20,7 @@
 | `src/preloads/shared/roles.js` | 三角色白名单权威定义（`SHELL_KEYS` / `SESSION_KEYS` / `CONTENT_KEYS` / `LITE_KEYS` / `VIEWER_KEYS` / `DESKPET_KEYS`） | `ROLE_API_NAMES`, `*_KEYS` |
 | `src/preloads/shared/catalog.js` | 聚合 5 个分域目录工厂为完整 API 目录 | `createCatalog` |
 | `src/preloads/shared/catalogShell.js` | 窗口控制、设置、主题、更新、剪贴板、模型服务检测与语音转写（`transcribeAudio`）API | `createShellCatalog` |
-| `src/preloads/shared/catalogSession.js` | Agent/Topic、聊天流、附件、表情包、AI 主动记忆 v2、DSH 学习接口 | `createSessionCatalog` |
+| `src/preloads/shared/catalogSession.js` | Agent/Topic、聊天流、附件、表情包、AI 主动记忆 v2、DSH 学习接口（含 `dshExportBackup` / `dshImportBackup` 学习记录备份） | `createSessionCatalog` |
 | `src/preloads/shared/catalogContent.js` | 资料书架（KnowledgeBase）与学习笔记（Notes）接口 | `createContentCatalog` |
 | `src/preloads/shared/catalogDeskpet.js` | 主窗口控制桌宠接口与桌宠窗口双向通信接口 | `createDeskpetMainCatalog`, `createDeskpetWindowCatalog` |
 | `src/preloads/shared/apiFactory.js` | 统一封装 `invoke` / `send` / `on` 订阅清理器与隔离桩 | `command`, `query`, `subscription`, `createOps` |
