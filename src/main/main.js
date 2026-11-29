@@ -898,6 +898,7 @@ app.on('before-quit', () => {
     fileWatcher.stopWatching();
     settingsManager?.dispose?.();
     agentConfigManager?.dispose?.();
+    dshBridge.flushSync?.();
     void dshBridge.dispose?.().catch((error) => {
         console.warn('[UniStudyBootstrap] Failed to shutdown DeepSeek Harness runtime cleanly:', error?.message || error);
     });

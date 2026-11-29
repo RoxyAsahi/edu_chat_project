@@ -67,6 +67,16 @@ function abortTurn(requestId) {
     return runtimeInstance.abortTurn(requestId);
 }
 
+// Called from before-quit, which cannot wait: writes learning progress that
+// was waiting to be saved (answers are saved in batches) before the app exits.
+function flushSync() {
+    try {
+        return Boolean(runtimeInstance?.memory?.flushSync?.());
+    } catch (_error) {
+        return false;
+    }
+}
+
 async function dispose() {
     const current = runtimeInstance;
     runtimeInstance = null;
@@ -84,6 +94,7 @@ module.exports = {
     runChatTurn,
     abortTurn,
     dispose,
+    flushSync,
     resolveDefaultSessionsDir(dataRoot) {
         return path.join(dataRoot, 'DshSessions');
     },

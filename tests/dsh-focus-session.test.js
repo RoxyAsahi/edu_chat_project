@@ -20,6 +20,8 @@ async function makePlugin(dataRoot) {
         dataRoot,
         studyServices: {},
         skipDefaultSeed: true,
+        // These tests read the file right after a change.
+        deferredSaveMs: 0,
     });
     return ctx.unistudyMemory;
 }

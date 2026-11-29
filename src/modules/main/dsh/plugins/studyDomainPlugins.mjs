@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import {
     CARD_STATES,
@@ -341,18 +342,42 @@ async function readJsonSafe(filePath, fallback) {
 
 const atomicWriteChains = new Map();
 let atomicWriteNonce = 0;
+// Bumped by writeJsonAtomicSync: an async write that started earlier holds older
+// data and must not rename over the file afterwards.
+const atomicWriteGenerations = new Map();
+
+/** Quit-time write: blocks, then makes any async write still running drop its result. */
+function writeJsonAtomicSync(filePath, data) {
+    atomicWriteGenerations.set(filePath, (atomicWriteGenerations.get(filePath) || 0) + 1);
+    fsSync.mkdirSync(path.dirname(filePath), { recursive: true });
+    const payload = JSON.stringify(data, null, 2);
+    atomicWriteNonce += 1;
+    const tempPath = `${filePath}.${process.pid}.${Date.now()}.${atomicWriteNonce}.tmp`;
+    fsSync.writeFileSync(tempPath, payload, 'utf8');
+    try {
+        fsSync.renameSync(tempPath, filePath);
+    } catch (_error) {
+        fsSync.writeFileSync(filePath, payload, 'utf8');
+        try { fsSync.unlinkSync(tempPath); } catch (_e) { /* left for cleanup */ }
+    }
+}
 
 async function writeJsonAtomic(filePath, data) {
     const prevChain = atomicWriteChains.get(filePath) || Promise.resolve();
     const nextWrite = prevChain
         .catch(() => {})
         .then(async () => {
+            const generation = atomicWriteGenerations.get(filePath) || 0;
             await fs.mkdir(path.dirname(filePath), { recursive: true });
             const payload = JSON.stringify(data, null, 2);
             atomicWriteNonce += 1;
             const tempPath = `${filePath}.${process.pid}.${Date.now()}.${atomicWriteNonce}.tmp`;
             await fs.writeFile(tempPath, payload, 'utf8');
             for (let attempt = 0; attempt < 5; attempt++) {
+                if ((atomicWriteGenerations.get(filePath) || 0) !== generation) {
+                    await fs.unlink(tempPath).catch(() => {});
+                    return;
+                }
                 try {
                     await fs.rename(tempPath, filePath);
                     return;
@@ -485,6 +510,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
     const stateDir = path.join(dataRoot, 'DshLearningState');
     const stateFile = path.join(stateDir, 'learning-state.json');
+    const DEFERRED_SAVE_MS = Number(config.deferredSaveMs ?? 1500);
+    const DEFERRED_SAVE_MAX_MS = Number(config.deferredSaveMaxMs ?? 5000);
     const backupDir = path.join(stateDir, 'backups');
     const reviewLogFile = path.join(stateDir, REVIEW_LOG_FILE);
     // How many state.reviewLog entries are already in the file, and delete
@@ -533,32 +560,54 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return true;
     }
 
-    // Appends new log lines, then writes the state without the log.
-    async function persistState(target = state) {
+    // The log lines not yet in the file; marks them written. Undo with the
+    // returned restore() if the write fails.
+    function takeUnwrittenLogLines(target) {
         const log = Array.isArray(target.reviewLog) ? target.reviewLog : [];
         // Entries added while the append runs wait for the next save.
         const end = log.length;
-        if (end > persistedReviewCount || pendingReviewDeletes.length) {
-            let text = '';
-            const deletes = pendingReviewDeletes.filter((item) => item.index <= end);
-            let d = 0;
-            for (let i = persistedReviewCount; i <= end; i += 1) {
-                while (d < deletes.length && deletes[d].index <= i) text += deletes[d++].line;
-                if (i < end) text += reviewLogToJsonl([log[i]]);
-            }
-            const before = persistedReviewCount;
-            persistedReviewCount = end;
-            pendingReviewDeletes = pendingReviewDeletes.filter((item) => !deletes.includes(item));
-            try {
-                await fs.mkdir(stateDir, { recursive: true });
-                await fs.appendFile(reviewLogFile, text, 'utf8');
-            } catch (error) {
-                // Not written: try these lines again on the next save.
+        if (end <= persistedReviewCount && !pendingReviewDeletes.length) return null;
+        let text = '';
+        const deletes = pendingReviewDeletes.filter((item) => item.index <= end);
+        let d = 0;
+        for (let i = persistedReviewCount; i <= end; i += 1) {
+            while (d < deletes.length && deletes[d].index <= i) text += deletes[d++].line;
+            if (i < end) text += reviewLogToJsonl([log[i]]);
+        }
+        const before = persistedReviewCount;
+        persistedReviewCount = end;
+        pendingReviewDeletes = pendingReviewDeletes.filter((item) => !deletes.includes(item));
+        return {
+            text,
+            restore() {
                 persistedReviewCount = before;
                 pendingReviewDeletes = [...deletes, ...pendingReviewDeletes];
+            },
+        };
+    }
+
+    // Appends run one after another so lines (and delete marks) keep their order.
+    let logAppendChain = Promise.resolve();
+    function appendReviewLogLines(target = state) {
+        const pending = takeUnwrittenLogLines(target);
+        if (!pending) return logAppendChain.catch(() => {});
+        const run = logAppendChain.catch(() => {}).then(async () => {
+            try {
+                await fs.mkdir(stateDir, { recursive: true });
+                await fs.appendFile(reviewLogFile, pending.text, 'utf8');
+            } catch (error) {
+                // Not written: try these lines again on the next save.
+                pending.restore();
                 throw error;
             }
-        }
+        });
+        logAppendChain = run;
+        return run;
+    }
+
+    // Appends new log lines, then writes the state without the log.
+    async function persistState(target = state) {
+        await appendReviewLogLines(target);
         await writeJsonAtomic(stateFile, { ...target, reviewLog: undefined });
     }
 
@@ -676,8 +725,67 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return saveQueued;
     }
 
+    // Answering a question changes a few fields of a big file. The review log
+    // line is appended at once (that is the record that must not be lost); the
+    // full learning-state.json is written after DEFERRED_SAVE_MS without new
+    // changes, and at most DEFERRED_SAVE_MAX_MS after the first one, so a run of
+    // quick answers rewrites it once. flushSync() writes it before the app quits.
+    let deferredTimer = null;
+    let deferredSince = 0;
+    function cancelDeferredSave() {
+        if (deferredTimer) clearTimeout(deferredTimer);
+        deferredTimer = null;
+        deferredSince = 0;
+    }
+    async function saveStateSoon() {
+        if (!state) return;
+        // deferredSaveMs: 0 turns this off (every change written at once).
+        if (!(DEFERRED_SAVE_MS > 0)) return saveState();
+        await appendReviewLogLines(state);
+        const now = Date.now();
+        if (!deferredSince) deferredSince = now;
+        if (deferredTimer) clearTimeout(deferredTimer);
+        const wait = Math.max(0, Math.min(DEFERRED_SAVE_MS, deferredSince + DEFERRED_SAVE_MAX_MS - now));
+        deferredTimer = setTimeout(() => {
+            deferredTimer = null;
+            deferredSince = 0;
+            saveState().catch((error) => {
+                console.warn('[unistudyMemory] saving the learning record failed, will retry on the next change:', error?.message || error);
+            });
+        }, wait);
+        deferredTimer.unref?.();
+    }
+
+    /** Writes a waiting deferred save now. */
+    async function flush() {
+        if (deferredTimer) await saveState();
+        else await (saveQueued || saveInFlight || Promise.resolve());
+    }
+
+    /** Writes a waiting deferred save right now, synchronously (app quit). */
+    function flushSync() {
+        if (!state || !deferredTimer) return false;
+        cancelDeferredSave();
+        const pending = takeUnwrittenLogLines(state);
+        try {
+            if (pending) {
+                fsSync.mkdirSync(stateDir, { recursive: true });
+                fsSync.appendFileSync(reviewLogFile, pending.text, 'utf8');
+            }
+            state.updatedAt = Date.now();
+            writeJsonAtomicSync(stateFile, { ...state, reviewLog: undefined });
+            return true;
+        } catch (error) {
+            pending?.restore();
+            console.warn('[unistudyMemory] saving the learning record on quit failed:', error?.message || error);
+            return false;
+        }
+    }
+
     async function writeStateNow() {
         if (!state) return;
+        // This write includes whatever a deferred save was waiting to write.
+        cancelDeferredSave();
         const now = Date.now();
         state.updatedAt = now;
         if (now - lastBackupAt >= STATE_BACKUP_INTERVAL_MS) {
@@ -710,14 +818,14 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     async function appendTelemetry(type, summary, payload = {}) {
         const s = await ensureLoaded();
         const entry = pushTelemetry(s, type, summary, payload);
-        await saveState();
+        await saveStateSoon();
         return entry;
     }
 
     async function recordConceptOutcome(conceptId, isCorrect, meta = {}) {
         const s = await ensureLoaded();
         const node = applyConceptOutcome(s, conceptId, isCorrect, meta);
-        await saveState();
+        await saveStateSoon();
         return node;
     }
 
@@ -800,7 +908,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     async function reviewCard(cardId, rating, meta = {}) {
         const s = await ensureLoaded();
         const reviewed = applyReview(s, cardId, rating, meta);
-        await saveState();
+        await saveStateSoon();
         return reviewed;
     }
 
@@ -1977,6 +2085,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
 
     ctx.provide('unistudyMemory');
     ctx.unistudyMemory = {
+        flush,
+        flushSync,
         ensureLoaded,
         getFsrsDashboard,
         reviewCard,
