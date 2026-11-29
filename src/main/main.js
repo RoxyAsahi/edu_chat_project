@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage, session } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage, session, Tray, Notification } = require('electron');
 const fs = require('fs-extra');
 const path = require('path');
 const chokidar = require('chokidar');
@@ -162,6 +162,12 @@ const { shouldSeedDefaultDataRoot } = require('../modules/main/utils/bootstrapSe
 const { seedDefaultDataRootIfChanged } = require('../modules/main/utils/defaultDataSeeder');
 const { PRELOAD_ROLES, resolveProjectPreload } = require('../modules/main/services/preloadPaths');
 const appUpdater = require('../modules/main/services/appUpdater');
+const {
+    createStudyReminder,
+    buildTrayMenuTemplate,
+    loginItemOptions,
+    isHiddenLaunch,
+} = require('../modules/main/services/studyReminder');
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(SRC_ROOT, '..');
@@ -221,6 +227,13 @@ let mainWindow = null;
 let deskpetService = null;
 const openChildWindows = [];
 let settingsManager = null;
+// Daily review reminder: with it on, closing the window hides to the tray.
+let appTray = null;
+let isQuitting = false;
+let studyReminder = null;
+let appliedLoginItem = null;
+// A launch at login starts in the tray (only when the reminder keeps one).
+let startHidden = isHiddenLaunch(process.argv);
 let agentConfigManager = null;
 let historyWatcher = null;
 let lastInternalSaveTime = 0;
@@ -513,7 +526,11 @@ function registerUpdaterHandlers() {
     ipcMain.handle('app:get-update-info', () => ok(appUpdater.getInfo()));
     ipcMain.handle('app:check-for-updates', () => invokeUpdater('check for updates', appUpdater.checkForUpdates));
     ipcMain.handle('app:download-update', () => invokeUpdater('download update', appUpdater.downloadUpdate));
-    ipcMain.handle('app:quit-and-install', () => invokeUpdater('quit and install', appUpdater.quitAndInstall));
+    ipcMain.handle('app:quit-and-install', () => {
+        // The updater closes windows before quitting; do not hide them to the tray.
+        isQuitting = true;
+        return invokeUpdater('quit and install', appUpdater.quitAndInstall);
+    });
     ipcMain.handle('app:export-diagnostics', async () => {
         try {
             const report = await collectDiagnostics({
@@ -590,6 +607,9 @@ function createWindow() {
     });
 
     mainWindow.once('ready-to-show', () => {
+        if (startHidden) {
+            return;
+        }
         if (mainWindow && !mainWindow.isDestroyed()) {
             if (!mainWindow.isVisible()) {
                 mainWindow.show();
@@ -599,6 +619,9 @@ function createWindow() {
     });
     // If the page never reports ready (a renderer error), show the window anyway.
     const showFallbackTimer = setTimeout(() => {
+        if (startHidden) {
+            return;
+        }
         if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
             mainWindow.show();
         }
@@ -668,6 +691,14 @@ function createWindow() {
         console.error('[UniStudyWindow] main window became unresponsive.');
     });
 
+    mainWindow.on('close', (event) => {
+        // With the reminder on, the cross hides to the tray so the reminder still fires.
+        if (!isQuitting && appTray && !appTray.isDestroyed?.()) {
+            event.preventDefault();
+            mainWindow.hide();
+        }
+    });
+
     mainWindow.on('closed', () => {
         mainWindow = null;
         deskpetService?.dispose?.();
@@ -676,6 +707,98 @@ function createWindow() {
 
 function getMainWindow() {
     return mainWindow;
+}
+
+function showMainWindow() {
+    startHidden = false;
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        createWindow();
+        void loadMainWindow();
+        return;
+    }
+    if (mainWindow.isMinimized()) {
+        mainWindow.restore();
+    }
+    mainWindow.show();
+    mainWindow.focus();
+}
+
+async function getDueReviewCount() {
+    const runtime = dshBridge.getRuntime?.();
+    if (!runtime?.memory?.getFsrsDashboard) {
+        return null;
+    }
+    const dashboard = await runtime.memory.getFsrsDashboard();
+    const due = Number(dashboard?.summary?.dueCount);
+    return Number.isFinite(due) ? due : null;
+}
+
+function refreshTrayMenu(dueCount = 0) {
+    if (!appTray || appTray.isDestroyed?.()) {
+        return;
+    }
+    appTray.setContextMenu(Menu.buildFromTemplate(buildTrayMenuTemplate({
+        dueCount,
+        onOpen: showMainWindow,
+        onQuit: () => app.quit(),
+    })));
+}
+
+function syncStudyReminderShell({ enabled, launchAtLogin }) {
+    if (enabled && !appTray) {
+        try {
+            appTray = new Tray(nativeImage.createFromPath(path.join(SRC_ROOT, 'assets', 'icon.png')).resize({ width: 16, height: 16 }));
+            appTray.setToolTip('UniStudy');
+            appTray.on('click', showMainWindow);
+            refreshTrayMenu(0);
+            void getDueReviewCount().then((due) => refreshTrayMenu(due || 0)).catch(() => {});
+        } catch (error) {
+            console.warn('[UniStudyReminder] tray icon failed:', error?.message || error);
+            appTray = null;
+        }
+    } else if (!enabled && appTray) {
+        appTray.destroy();
+        appTray = null;
+    }
+    // A hidden start with no tray to come back from would be invisible.
+    if (startHidden && !appTray) {
+        showMainWindow();
+    }
+    const wantLogin = launchAtLogin === true;
+    if (appliedLoginItem !== wantLogin && app.isPackaged) {
+        try {
+            app.setLoginItemSettings(loginItemOptions(wantLogin));
+            appliedLoginItem = wantLogin;
+        } catch (error) {
+            console.warn('[UniStudyReminder] launch at login failed:', error?.message || error);
+        }
+    }
+}
+
+function startStudyReminder() {
+    if (studyReminder) {
+        return;
+    }
+    studyReminder = createStudyReminder({
+        getSettings: () => settingsManager?.readSettings?.(),
+        getDueCount: async () => {
+            const due = await getDueReviewCount();
+            if (due !== null) {
+                refreshTrayMenu(due);
+            }
+            return due;
+        },
+        onSettings: syncStudyReminderShell,
+        notify: ({ title, body }) => {
+            if (!Notification.isSupported()) {
+                return;
+            }
+            const note = new Notification({ title, body, icon: path.join(SRC_ROOT, 'assets', 'icon.png') });
+            note.on('click', showMainWindow);
+            note.show();
+        },
+    });
+    studyReminder.start();
 }
 
 function getOpenChildWindows() {
@@ -923,12 +1046,24 @@ async function loadMainWindow() {
     }
 }
 
+// The installed app runs one copy; a second launch (say, while hidden in the
+// tray) shows the first. Dev and test runs may still start several.
+const hasInstanceLock = app.isPackaged ? app.requestSingleInstanceLock() : true;
+if (!hasInstanceLock) {
+    app.quit();
+} else {
+    app.on('second-instance', () => showMainWindow());
+}
+
 // Links clicked inside app pages open in the system browser, never in-app.
 app.on('web-contents-created', (_event, contents) => {
     attachNavigationGuard(contents, { openExternal: (url) => shell.openExternal(url) });
 });
 
 app.whenReady().then(async () => {
+    if (!hasInstanceLock) {
+        return;
+    }
     try {
         // Deny camera, location, notifications etc.; the mic only for voice input.
         attachPermissionPolicy(session.defaultSession, {
@@ -942,6 +1077,7 @@ app.whenReady().then(async () => {
         const windowLoadPromise = loadMainWindow();
         startDeferredServices();
         await windowLoadPromise;
+        startStudyReminder();
         console.log(`[UniStudyBootstrap] Window ready: services ${bootstrapMs} ms, page ${Date.now() - startedAt - bootstrapMs} ms.`);
     } catch (error) {
         console.error('[UniStudyBootstrap] Startup failed:', error);
@@ -976,6 +1112,12 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+    isQuitting = true;
+    studyReminder?.stop();
+    if (appTray && !appTray.isDestroyed?.()) {
+        appTray.destroy();
+    }
+    appTray = null;
     deskpetService?.dispose?.();
     fileWatcher.stopWatching();
     settingsManager?.dispose?.();

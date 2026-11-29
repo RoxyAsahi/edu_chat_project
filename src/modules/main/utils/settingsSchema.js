@@ -203,6 +203,9 @@ const DEFAULT_SETTINGS = Object.freeze({
     enableRenderingPrompt: true,
     enableEmoticonPrompt: true,
     enableReadAloud: false,
+    studyReminderEnabled: false,
+    studyReminderTime: '20:00',
+    launchAtLogin: false,
     renderingPrompt: '',
     emoticonPrompt: '',
     dailyNoteGuide: '',
@@ -375,6 +378,17 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
 
     if (typeof validated.enableReadAloud !== 'boolean') {
         validated.enableReadAloud = defaultSettings.enableReadAloud;
+        hasIssues = true;
+    }
+
+    for (const key of ['studyReminderEnabled', 'launchAtLogin']) {
+        if (typeof validated[key] !== 'boolean') {
+            validated[key] = defaultSettings[key];
+            hasIssues = true;
+        }
+    }
+    if (typeof validated.studyReminderTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(validated.studyReminderTime)) {
+        validated.studyReminderTime = defaultSettings.studyReminderTime;
         hasIssues = true;
     }
 

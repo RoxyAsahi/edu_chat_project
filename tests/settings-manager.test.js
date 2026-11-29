@@ -20,6 +20,9 @@ test('validateSettings normalizes unknown keys, types, and bounds', () => {
         agentOrder: 'broken',
         userName: 'Alice',
         thinkingChatReasoningEffort: 'too-fast',
+        studyReminderEnabled: 'yes',
+        studyReminderTime: '25:61',
+        launchAtLogin: 1,
         rogueField: true,
     });
 
@@ -33,6 +36,10 @@ test('validateSettings normalizes unknown keys, types, and bounds', () => {
     assert.deepEqual(validated.agentOrder, []);
     assert.equal(validated.thinkingChatReasoningEffort, DEFAULT_SETTINGS.thinkingChatReasoningEffort);
     assert.equal(validated.enableReadAloud, false);
+    assert.equal(validated.studyReminderEnabled, false);
+    assert.equal(validated.studyReminderTime, '20:00');
+    assert.equal(validated.launchAtLogin, false);
+    assert.equal(validateSettings({ studyReminderEnabled: true, studyReminderTime: '07:05' }).validated.studyReminderTime, '07:05');
     assert.equal('rogueField' in validated, false);
   });
 

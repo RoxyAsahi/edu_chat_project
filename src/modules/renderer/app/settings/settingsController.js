@@ -3798,6 +3798,17 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         if (el.enableReadAloudInput) {
             el.enableReadAloudInput.checked = settings.enableReadAloud === true;
         }
+        if (el.studyReminderEnabledInput) {
+            el.studyReminderEnabledInput.checked = settings.studyReminderEnabled === true;
+        }
+        if (el.studyReminderTimeInput) {
+            el.studyReminderTimeInput.value = /^\d{2}:\d{2}$/.test(String(settings.studyReminderTime || ''))
+                ? settings.studyReminderTime
+                : '20:00';
+        }
+        if (el.launchAtLoginInput) {
+            el.launchAtLoginInput.checked = settings.launchAtLogin === true;
+        }
         el.enableAgentBubbleTheme.checked = settings.enableAgentBubbleTheme === true;
         const storedBubbleThemePrompt = typeof settings.agentBubbleThemePrompt === 'string'
             ? settings.agentBubbleThemePrompt
@@ -3943,6 +3954,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             enableRenderingPrompt: el.enableRenderingPromptInput?.checked !== false,
             enableEmoticonPrompt: el.enableEmoticonPromptInput?.checked !== false,
             enableReadAloud: el.enableReadAloudInput?.checked === true,
+            studyReminderEnabled: el.studyReminderEnabledInput?.checked === true,
+            studyReminderTime: el.studyReminderTimeInput?.value || '20:00',
+            launchAtLogin: el.launchAtLoginInput?.checked === true,
             enableAgentBubbleTheme: el.enableAgentBubbleTheme.checked,
             agentBubbleThemePrompt: getPromptTextareaRawValue(el.agentBubbleThemePrompt),
             renderingPrompt: getPromptTextareaRawValue(el.renderingPromptInput),
@@ -5120,6 +5134,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             el.dreamConsolidationModeSelect,
             el.enableLlmDreamSynthesisInput,
             el.enableOptionalSemanticBoostInput,
+            el.studyReminderEnabledInput,
+            el.studyReminderTimeInput,
+            el.launchAtLoginInput,
         ].forEach((control) => {
             control?.addEventListener('change', () => {
                 scheduleGlobalSettingsSave();

@@ -1547,6 +1547,42 @@
 
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
+                    <h3>复习提醒</h3>
+                    <p>每天到点用系统通知告诉你有几张卡该复习。开启后点窗口的关闭按钮会收到右下角托盘里，提醒才能按时弹出；从托盘菜单里可以真正退出。</p>
+                  </div>
+                  <div class="dsh-settings-list">
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>每日复习提醒</strong>
+                        <span>默认关闭。到了下面的时间，如果有到期的卡，会弹出“今天 N 张该复习，约 M 分钟”。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="启用每日复习提醒">
+                        <input id="studyReminderEnabledInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>提醒时间</strong>
+                        <span>每天提醒一次；当天错过了时间，下次打开时会补一次。</span>
+                      </div>
+                      <input id="studyReminderTimeInput" class="dsh-settings-input dsh-settings-input--num" type="time" value="20:00" />
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>开机自动启动</strong>
+                        <span>默认关闭。开机后安静地待在托盘里，不弹窗口；只在安装版里生效。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="开机自动启动">
+                        <input id="launchAtLoginInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
                     <h3>主动记忆检索与整理</h3>
                     <p>默认在本机按关键词、知识点之间的关系和遗忘情况找相关记忆，不用另接服务，几乎没有等待。</p>
                   </div>
