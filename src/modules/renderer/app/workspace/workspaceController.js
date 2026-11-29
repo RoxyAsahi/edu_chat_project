@@ -2525,6 +2525,7 @@ function createWorkspaceController(deps = {}) {
                 }
                 if (!emojiPickerConfigurePromise) {
                     emojiPickerConfigurePromise = Promise.resolve()
+                        .then(() => windowObj.UniStudyLazyVendor?.ensureEmojiPicker?.())
                         .then(() => windowObj.customElements?.whenDefined?.('emoji-picker'))
                         .then(() => new Promise((resolveReady) => {
                             windowObj.requestAnimationFrame?.(() => resolveReady()) || windowObj.setTimeout?.(resolveReady, 0) || resolveReady();

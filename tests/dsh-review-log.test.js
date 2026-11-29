@@ -130,3 +130,13 @@ test('entries are built from the card before review and grouped by card in time 
     assert.deepEqual([...groups.keys()], ['a']);
     assert.deepEqual(groups.get('a').map((e) => e.at), [2, 5]);
 });
+
+test('saves made at the same time are coalesced and none of their changes is lost', async () => {
+    const root = await tmp();
+    const mem = await makePlugin(root);
+    const cards = await Promise.all(Array.from({ length: 12 }, (_, i) => mem.recordStandaloneCard({ front: `并发题 ${i}？`, rating: 3 })));
+    assert.equal(new Set(cards.map((c) => c.id)).size, 12);
+    const saved = await readSaved(root);
+    assert.equal(saved.reviewLog.length, 12);
+    for (const card of cards) assert.ok(saved.cards.some((c) => c.id === card.id));
+});

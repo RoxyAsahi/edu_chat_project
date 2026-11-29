@@ -526,7 +526,8 @@ function createWindow() {
         minWidth: 900,
         minHeight: 640,
         center: true,
-        show: true,
+        // Shown on ready-to-show (below) so the first paint is not a blank frame.
+        show: false,
         frame: false,
         backgroundColor: '#efe7db',
         titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
@@ -547,6 +548,13 @@ function createWindow() {
             mainWindow.focus();
         }
     });
+    // If the page never reports ready (a renderer error), show the window anyway.
+    const showFallbackTimer = setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+            mainWindow.show();
+        }
+    }, 4000);
+    showFallbackTimer.unref?.();
 
     mainWindow.removeMenu();
 

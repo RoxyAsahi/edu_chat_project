@@ -567,7 +567,28 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return loadPromise;
     }
 
-    async function saveState() {
+    // Saves are coalesced: while one write is running, later calls share a single
+    // follow-up write, which picks up every change made in between. Each caller
+    // still waits for a write that includes its own changes, and two atomic
+    // writes of the same file never run at once.
+    let saveInFlight = null;
+    let saveQueued = null;
+    function saveState() {
+        if (!state) return Promise.resolve();
+        if (!saveInFlight) {
+            saveInFlight = writeStateNow().finally(() => { saveInFlight = null; });
+            return saveInFlight;
+        }
+        if (!saveQueued) {
+            saveQueued = saveInFlight.catch(() => {}).then(() => {
+                saveQueued = null;
+                return saveState();
+            });
+        }
+        return saveQueued;
+    }
+
+    async function writeStateNow() {
         if (!state) return;
         const now = Date.now();
         state.updatedAt = now;

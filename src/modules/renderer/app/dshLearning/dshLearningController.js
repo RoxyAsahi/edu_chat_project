@@ -1277,7 +1277,7 @@ export function createDshLearningController(deps = {}) {
     }
 
     function mountThreeConeLab() {
-        threeLabCleanup = mountThreeConeLabModule({
+        const mount = () => mountThreeConeLabModule({
             documentObj,
             windowObj,
             getEl,
@@ -1287,6 +1287,17 @@ export function createDshLearningController(deps = {}) {
             setLabGoalState,
             emitLabTelemetry,
         });
+        const cleanup = mount();
+        threeLabCleanup = cleanup;
+        // three.js loads on demand: show the flat version now, then switch to 3D
+        // once it arrives, if the same lab is still open.
+        if (!windowObj.THREE && typeof windowObj.UniStudyLazyVendor?.ensureThree === 'function') {
+            void windowObj.UniStudyLazyVendor.ensureThree().then((ok) => {
+                if (!ok || !windowObj.THREE || threeLabCleanup !== cleanup) return;
+                try { if (typeof cleanup === 'function') cleanup(); } catch (_error) { /* ignore */ }
+                threeLabCleanup = mount();
+            });
+        }
     }
 
     function mountOpticsLab() {

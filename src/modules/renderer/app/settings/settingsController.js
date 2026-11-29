@@ -4198,6 +4198,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
 
         if (!agentEmojiPickerConfigurePromise) {
             agentEmojiPickerConfigurePromise = Promise.resolve()
+                .then(() => windowObj.UniStudyLazyVendor?.ensureEmojiPicker?.())
                 .then(() => windowObj.customElements?.whenDefined?.('emoji-picker'))
                 .then(() => new Promise((resolve) => {
                     windowObj.requestAnimationFrame?.(() => resolve()) || windowObj.setTimeout?.(resolve, 0) || resolve();

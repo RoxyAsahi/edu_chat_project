@@ -87,9 +87,7 @@ function parseChunkEmbedding(row, embeddingCache = null) {
     }
 }
 
-function mapChunkRowToCandidate(row, cosineSimilarity, queryEmbedding, embeddingCache = null) {
-    const embedding = parseChunkEmbedding(row, embeddingCache);
-
+function mapChunkRowToCandidate(row, vectorScore) {
     return {
         chunkId: row.id,
         documentId: row.document_id,
@@ -101,7 +99,7 @@ function mapChunkRowToCandidate(row, cosineSimilarity, queryEmbedding, embedding
         sectionTitle: row.section_title || null,
         pageNumber: toOptionalNumber(row.page_number, null),
         paragraphIndex: toOptionalNumber(row.paragraph_index, null),
-        vectorScore: cosineSimilarity(queryEmbedding, embedding),
+        vectorScore,
     };
 }
 
@@ -212,10 +210,15 @@ function createRetrievalService(deps = {}) {
 
         const [queryEmbedding] = await requestEmbeddings(settings, [query]);
         const chunkRows = await repository.listChunkRowsByKnowledgeBase(kbId, documentIds);
-        const vectorCandidates = chunkRows
-            .map((row) => mapChunkRowToCandidate(row, cosineSimilarity, queryEmbedding, embeddingCache))
-            .filter((item) => item.vectorScore >= scoreThreshold)
-            .sort((a, b) => b.vectorScore - a.vectorScore);
+        // Score every row first and build the full candidate only for rows that
+        // pass the threshold, so a large library does not allocate an object per chunk.
+        const scored = [];
+        for (const row of chunkRows) {
+            const vectorScore = cosineSimilarity(queryEmbedding, parseChunkEmbedding(row, embeddingCache));
+            if (vectorScore >= scoreThreshold) scored.push({ row, vectorScore });
+        }
+        scored.sort((a, b) => b.vectorScore - a.vectorScore);
+        const vectorCandidates = scored.map(({ row, vectorScore }) => mapChunkRowToCandidate(row, vectorScore));
 
         const candidateLimit = Math.max(topK, candidateTopK);
         const rerankCandidates = vectorCandidates.slice(0, candidateLimit);

@@ -18,6 +18,9 @@ function getLoadedScriptsSet() {
     if (window.PIXI) {
         window._loadedRendererScripts.add(VENDOR_PIXI_SRC);
     }
+    if (window.THREE) {
+        window._loadedRendererScripts.add(VENDOR_THREE_SRC);
+    }
     return window._loadedRendererScripts;
 }
 
@@ -572,7 +575,10 @@ function processScripts(containerElement, visibilityOptimizer = defaultVisibilit
         }
     };
 
-    if (threeScripts.length > 0) {
+    // three.min.js is no longer loaded at startup, so inline code that uses the
+    // global THREE without its own <script src> gets it loaded here first.
+    const inlineUsesThree = inlineScripts.some((s) => /THREE/.test(s.textContent || ''));
+    if (threeScripts.length > 0 || inlineUsesThree) {
         loadScript(VENDOR_THREE_SRC, () => {
             patchThreeJS();
             loadPixiThenOthers();
