@@ -1674,27 +1674,27 @@ async function main() {
         }
         await petWin.screenshot({ path: path.join(OUT_DIR, '11b_deskpet_composer_bubble.png') });
 
-        // Switch outfit to built-in VCPChat Codex Sprite (Keqing 刻晴) via main-window IPC
-        await win.evaluate(() => window.chatAPI.deskpetSetOutfit({ outfitId: 'builtin:codex-keqing' }));
+        // Switch outfit to the built-in Unico sprite via main-window IPC
+        await win.evaluate(() => window.chatAPI.deskpetSetOutfit({ outfitId: 'builtin:codex-unico' }));
         await petWin.waitForTimeout(950);
         await petWin.evaluate(() => {
             window.__UNISTUDY_DESKPET__?.closeComposer?.();
             window.__UNISTUDY_DESKPET__?.setDockPill?.();
-            window.__UNISTUDY_DESKPET__?.showPreviewBubble?.('已换装为刻晴精灵！支持沿任务栏溜达、贴边与抛掷落地～', 'excited');
+            window.__UNISTUDY_DESKPET__?.showPreviewBubble?.('已换成 Unico 精灵动画！支持沿任务栏溜达、贴边与抛掷落地～', 'excited');
         });
         await petWin.waitForTimeout(450);
         const petSpriteChecks = await petWin.evaluate(() => window.__UNISTUDY_DESKPET__?.getState?.() || null);
-        console.log('[verify:ui] VCPChat DeskPet Codex Sprite (Keqing) Checks:', JSON.stringify(petSpriteChecks));
+        console.log('[verify:ui] VCPChat DeskPet Unico Sprite Checks:', JSON.stringify(petSpriteChecks));
         if (
             !petSpriteChecks
-            || petSpriteChecks.outfitId !== 'builtin:codex-keqing'
+            || petSpriteChecks.outfitId !== 'builtin:codex-unico'
             || petSpriteChecks.backendKind !== 'sprite'
             || !petSpriteChecks.bounds
             || petSpriteChecks.bounds.width < 40
         ) {
             throw new Error(`DeskPet Codex Sprite invariant failed: ${JSON.stringify(petSpriteChecks)}`);
         }
-        await petWin.screenshot({ path: path.join(OUT_DIR, '11c_deskpet_codex_keqing.png') });
+        await petWin.screenshot({ path: path.join(OUT_DIR, '11c_deskpet_codex_unico.png') });
 
         // Close DeskPet cleanly and restore Nova Chibi default outfit before exiting
         await win.evaluate(async () => {

@@ -93,8 +93,9 @@ test('petAssets lists all built-in VCPChat outfits, blocks path traversal, and i
         const ids = outfits.map((o) => o.id);
 
         assert.ok(ids.includes('builtin:nova-chibi'), 'expected built-in Nova Chibi');
-        assert.ok(ids.includes('builtin:codex-keqing'), 'expected built-in Keqing sprite');
-        assert.ok(ids.includes('builtin:codex-rana'), 'expected built-in Rana sprite');
+        assert.ok(ids.includes('builtin:codex-unico'), 'expected built-in Unico sprite');
+        assert.ok(!ids.some((id) => /keqing|rana/.test(id)), 'retired sprites are gone');
+        assert.equal(assets.pickOutfit(outfits, 'builtin:codex-keqing').id, 'builtin:codex-unico', 'old choice moves to Unico');
         assert.ok(ids.includes('builtin:unico-study'), 'expected built-in Unico portrait');
         assert.ok(ids.includes('builtin:agent-avatar'), 'expected fallback agent avatar');
 

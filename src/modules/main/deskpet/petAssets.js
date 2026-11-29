@@ -32,6 +32,12 @@ const MIME_BY_EXT = Object.freeze({
     '.woff2': 'font/woff2',
 });
 
+// Sprite outfits that were removed; a saved choice moves to the Unico sprite.
+const RETIRED_OUTFIT_IDS = Object.freeze({
+    'builtin:codex-keqing': 'builtin:codex-unico',
+    'builtin:codex-rana': 'builtin:codex-unico',
+});
+
 function sanitizeOutfitSlug(name) {
     const cleaned = String(name || '')
         .trim()
@@ -168,10 +174,9 @@ function createPetAssets({ srcRoot, dataRoot }) {
             });
         }
 
-        // 2. Built-in VCPChat Codex Sprites (Keqing & Rana)
+        // 2. Built-in Unico sprite animation (Codex 8x9 spritesheet layout)
         for (const [slug, fallbackName, order] of [
-            ['keqing', '刻晴', 2],
-            ['rana', '乐奈', 3],
+            ['unico', 'Unico 动画', 2],
         ]) {
             const dir = path.join(builtinDeskpetRoot, 'codex', slug);
             const sheetFile = path.join(dir, 'spritesheet.webp');
@@ -182,7 +187,7 @@ function createPetAssets({ srcRoot, dataRoot }) {
                 outfits.push({
                     id: `builtin:codex-${slug}`,
                     name: meta.name || petJson.name || fallbackName,
-                    description: meta.description || `VCPChat 内置 Codex 精灵动画（9 种待机/行走/工作/跳跃动作）`,
+                    description: meta.description || '内置精灵动画（9 种待机/行走/工作/跳跃动作）',
                     kind: 'sprite',
                     builtin: true,
                     order,
@@ -256,7 +261,8 @@ function createPetAssets({ srcRoot, dataRoot }) {
     function pickOutfit(outfits, requestedId) {
         if (!Array.isArray(outfits) || !outfits.length) return null;
         if (requestedId) {
-            const exact = outfits.find((item) => item.id === requestedId);
+            const wanted = RETIRED_OUTFIT_IDS[requestedId] || requestedId;
+            const exact = outfits.find((item) => item.id === wanted);
             if (exact) return exact;
         }
         return outfits[0];
