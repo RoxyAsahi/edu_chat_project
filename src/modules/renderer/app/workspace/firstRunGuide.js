@@ -3,6 +3,8 @@
  * 纯逻辑 + HTML 字符串构建，不读写 document/window，便于 JSDOM 与 node:test 直接单测。
  */
 
+import { buildProfileChipsHtml } from './onboardingProfile.js';
+
 export const FIRST_RUN_GUIDE_DISMISS_KEY = 'unistudy.firstRunGuide.dismissed';
 
 const LOCAL_HOST_PATTERN = /^(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\]|::1|[^.]+\.local)$/i;
@@ -111,7 +113,7 @@ const MISSING_HINT = {
     key: '还没有填写 API Key，AI 暂时无法回答。',
 };
 
-export function buildFirstRunGuideHtml({ readiness = { ready: false, missing: 'endpoint' }, canCheck = false } = {}) {
+export function buildFirstRunGuideHtml({ readiness = { ready: false, missing: 'endpoint' }, canCheck = false, profile = null } = {}) {
     const ready = Boolean(readiness?.ready);
     const stepOneStatus = ready
         ? '<span class="first-run-guide__status is-ready" data-first-run-status aria-live="polite">已填好，可点「测试连接」确认能用</span>'
@@ -149,7 +151,8 @@ export function buildFirstRunGuideHtml({ readiness = { ready: false, missing: 'e
     <li class="first-run-guide__step">
       <div class="first-run-guide__step-body">
         <span class="first-run-guide__step-title">先测一测，再开始学</span>
-        <span class="first-run-guide__step-desc">几道小题摸清你的起点，之后的讲解会按你的水平来。</span>
+        <span class="first-run-guide__step-desc">几道小题摸清你的起点，之后的讲解会按你的水平来。选一下年级和科目，题目会更贴近你。</span>
+        ${buildProfileChipsHtml(profile || {})}
       </div>
       <button type="button" class="first-run-guide__action" data-first-run-action="pretest"${ready ? '' : ' disabled title="请先接好模型服务"'}>开始</button>
     </li>

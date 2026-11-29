@@ -26,6 +26,8 @@
  * wires to the composer and `chatAPI.dshFsrsRecordCard`.
  */
 
+import { attachPretestSummary, markPretestCard, pretestDotTone } from './pretestSummary.js';
+
 export const INLINE_QUEST_FENCE_REGEX = /```quest-card[^\S\n]*\n([\s\S]*?)```/g;
 export const INLINE_QUEST_DRAFT_EVENT = 'unistudy:inline-quest-draft';
 export const INLINE_QUEST_FSRS_EVENT = 'unistudy:inline-quest-fsrs';
@@ -81,8 +83,18 @@ export function allowsChoiceRetry(card) {
 // as one numbered line under a shared header so the learner sends once.
 export const PRETEST_DRAFT_HEADER = '【前测结果】请根据下面的结果判断我的起点，再安排讲解顺序（全部做完再发送）';
 
-export function buildPretestRequest() {
-    return '我刚开始学一个新话题，请先给我做个前测：出 3–5 道从易到难的小题，覆盖不同知识点，先别讲解。我猜错也没关系，做完会把结果发给你。我想学的是：';
+const PRETEST_GRADES = ['小学', '初中', '高中', '大学', '自学'];
+
+/** profile = { grade, subject } from the onboarding chips; both optional. */
+export function buildPretestRequest(profile = {}) {
+    const grade = PRETEST_GRADES.includes(profile?.grade) ? profile.grade : '';
+    const subject = typeof profile?.subject === 'string' ? profile.subject.trim().slice(0, 12) : '';
+    const about = [
+        grade ? (grade === '自学' ? '我是自学' : `我是${grade}${grade === '大学' ? '生' : '学生'}`) : '',
+        subject ? `科目是${subject}` : '',
+    ].filter(Boolean).join('，');
+    const level = grade ? '，难度按我的学段来' : '';
+    return `我刚开始学一个新话题${about ? `（${about}）` : ''}，请先给我做个前测：出 3–5 道从易到难的小题，覆盖不同知识点${level}，先别讲解。我猜错也没关系，做完会把结果发给你。我想学的是：`;
 }
 
 /** One result line for a finished pretest card. Pure for testing. */
@@ -504,6 +516,7 @@ function bindCard(root, card) {
             if (card.pretest) {
                 const line = buildPretestLine(card, { isCorrect, confidence });
                 emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card, isCorrect, confidence });
+                markPretestCard(root, pretestDotTone({ type: card.type, isCorrect, confidence }));
             } else {
                 emit(documentObj, INLINE_QUEST_DRAFT_EVENT, {
                     text: buildChoiceDraftText(card, optionId, { confidence, attempts, firstWrongOptionId }),
@@ -556,6 +569,7 @@ function bindCard(root, card) {
             if (card.pretest) {
                 const line = buildPretestLine(card, { confidence, rating });
                 emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: line, pretestLine: line, card, rating, confidence });
+                markPretestCard(root, pretestDotTone({ type: card.type, rating, confidence }));
                 setFeedback(
                     root,
                     `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}<div class="unistudy-quest-card__note">已记进前测结果，全部做完再发送。</div>`,
@@ -580,6 +594,7 @@ function bindCard(root, card) {
 export function mountInlineQuestCards(container) {
     if (!container?.querySelectorAll) return 0;
     let mounted = 0;
+    const pretestRoots = [];
     container.querySelectorAll('.unistudy-quest-card-placeholder[data-quest-card]').forEach((el) => {
         let card = null;
         try {
@@ -596,7 +611,12 @@ export function mountInlineQuestCards(container) {
         el.removeAttribute('data-quest-card');
         el.innerHTML = buildInlineQuestCardHtml(card);
         bindCard(el, card);
+        if (card.pretest) {
+            el.dataset.pretestTitle = card.title || '';
+            pretestRoots.push(el);
+        }
         mounted += 1;
     });
+    if (pretestRoots.length) attachPretestSummary(container, pretestRoots);
     return mounted;
 }

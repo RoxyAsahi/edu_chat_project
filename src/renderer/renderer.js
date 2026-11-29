@@ -66,6 +66,18 @@ import {
     resolveChatDefaultProvider,
     shouldShowFirstRunGuide,
 } from '../modules/renderer/app/workspace/firstRunGuide.js';
+import {
+    readOnboardingProfile,
+    saveOnboardingProfile,
+    toggleProfileField,
+    effectiveOnboardingProfile,
+} from '../modules/renderer/app/workspace/onboardingProfile.js';
+import {
+    PRETEST_COMPLETE_EVENT,
+    countDueByTomorrow,
+    buildTomorrowLine,
+    fillPretestTomorrow,
+} from '../modules/renderer/pretestSummary.js';
 import { createAppBootstrap, initializeAppRuntime as initializeBootstrapRuntime } from '../modules/renderer/app/bootstrap.js';
 import {
     createMarkdownFragmentRenderer,
@@ -1573,6 +1585,25 @@ function getFirstRunStorage() {
     }
 }
 
+function currentOnboardingProfile() {
+    const item = getSessionSlice().currentSelectedItem;
+    return effectiveOnboardingProfile(
+        readOnboardingProfile(getFirstRunStorage()),
+        item?.config?.name || item?.name || '',
+    );
+}
+
+function updateProfileChip(stage, btn) {
+    const field = btn.getAttribute('data-profile-field');
+    const value = btn.getAttribute('data-profile-value');
+    const next = saveOnboardingProfile(getFirstRunStorage(), toggleProfileField(currentOnboardingProfile(), field, value));
+    stage.querySelectorAll(`[data-profile-field="${field}"]`).forEach((chip) => {
+        const on = chip.getAttribute('data-profile-value') === next[field];
+        chip.classList.toggle('is-selected', on);
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+}
+
 function renderFirstRunGuideSlot(stage) {
     const slot = stage?.querySelector?.('[data-first-run-slot]');
     if (!slot) return;
@@ -1580,7 +1611,8 @@ function renderFirstRunGuideSlot(stage) {
     const dismissed = isFirstRunGuideDismissed(getFirstRunStorage());
     const visible = shouldShowFirstRunGuide({ readiness, dismissed });
     const canCheck = typeof chatAPI?.checkModelServiceProvider === 'function';
-    slot.innerHTML = visible ? buildFirstRunGuideHtml({ readiness, canCheck }) : '';
+    const profile = currentOnboardingProfile();
+    slot.innerHTML = visible ? buildFirstRunGuideHtml({ readiness, canCheck, profile }) : '';
     slot.dataset.modelReady = readiness.ready ? 'true' : 'false';
 }
 
@@ -1629,9 +1661,11 @@ function mountFirstRunGuide(stage) {
             el.importTopicKnowledgeBaseFilesBtn?.click();
         } else if (action === 'pretest') {
             if (!el.messageInput) return;
-            el.messageInput.value = buildPretestRequest();
+            el.messageInput.value = buildPretestRequest(currentOnboardingProfile());
             el.messageInput.focus();
             el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (action === 'profile') {
+            updateProfileChip(stage, btn);
         } else if (action === 'check') {
             runFirstRunConnectionCheck(stage, btn);
         } else if (action === 'dismiss') {
@@ -1677,7 +1711,7 @@ async function renderCurrentHistory() {
   <p class="chat-empty-stage__desc">右侧资料库可随时拖入课本、讲义或图片；输入 <code>/</code> 唤起快捷指令，输入 <code>@</code> 精准引用资料。</p>
   <div class="chat-empty-stage__guide" data-first-run-slot></div>
   <div class="chat-empty-stage__chips">
-    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="${buildPretestRequest()}">先测一测再学</button>
+    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="${buildPretestRequest()}" data-empty-pretest="true">先测一测再学</button>
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="请帮我按「核心概念 → 易错点 → 练习题」梳理这个主题的重点">梳理重点框架</button>
     <button type="button" class="chat-empty-stage__chip" data-empty-action="upload">上传本学科资料</button>
     <button type="button" class="chat-empty-stage__chip" data-empty-prompt="/goal ">设定学习目标</button>
@@ -1687,7 +1721,9 @@ async function renderCurrentHistory() {
             mountFirstRunGuide(el.chatMessages.querySelector('.chat-empty-stage'));
             el.chatMessages.querySelectorAll('[data-empty-prompt]').forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    const prompt = btn.getAttribute('data-empty-prompt') || '';
+                    const prompt = btn.hasAttribute('data-empty-pretest')
+                        ? buildPretestRequest(currentOnboardingProfile())
+                        : (btn.getAttribute('data-empty-prompt') || '');
                     if (!el.messageInput) return;
                     el.messageInput.value = prompt;
                     el.messageInput.focus();
@@ -2333,13 +2369,31 @@ function bindShellEvents() {
         el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
     document.addEventListener(LEARNING_EVENT, (event) => recordLearningEvent(event.detail));
+    // The latest inline card write, so the pretest summary counts after it lands.
+    let lastInlineFsrsRecord = Promise.resolve();
     document.addEventListener(INLINE_QUEST_FSRS_EVENT, async (event) => {
         const card = event.detail?.card;
         if (!card?.front) return;
+        const pending = (async () => recordFsrsCard(card, { defaultTitle: '对话回忆卡', allowedCardIds: getPlannedCardIds() }))();
+        lastInlineFsrsRecord = pending.catch(() => {});
         try {
-            await recordFsrsCard(card, { defaultTitle: '对话回忆卡', allowedCardIds: getPlannedCardIds() });
+            await pending;
         } catch (_err) {
             // Non-blocking FSRS sync
+        }
+    });
+    document.addEventListener(PRETEST_COMPLETE_EVENT, async (event) => {
+        const summaryEl = event.detail?.summaryEl;
+        if (!summaryEl || typeof chatAPI?.dshGetFsrsDashboard !== 'function') {
+            fillPretestTomorrow(summaryEl, '做完了，把结果发给老师吧。');
+            return;
+        }
+        await lastInlineFsrsRecord;
+        try {
+            const dashboard = unwrapDshIpc(await chatAPI.dshGetFsrsDashboard({ excludeDemo: true })) || {};
+            fillPretestTomorrow(summaryEl, buildTomorrowLine(countDueByTomorrow(dashboard.allCards || [])));
+        } catch (_err) {
+            fillPretestTomorrow(summaryEl, '做完了，把结果发给老师吧。');
         }
     });
     const inlineLabTelemetry = createLabTelemetryThrottle({

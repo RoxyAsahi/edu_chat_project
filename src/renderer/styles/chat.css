@@ -5269,3 +5269,135 @@ body.dark-theme .cog-recall-item__signals span {
   margin-top: 4px;
   color: var(--dsw-alias-label-tertiary);
 }
+
+/* 新手引导：年级 / 科目选择 */
+.first-run-guide__profile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.first-run-guide__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.first-run-guide__chips-label {
+  flex: none;
+  width: 32px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.first-run-guide__chip {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.first-run-guide__chip:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.first-run-guide__chip.is-selected {
+  background: var(--dsw-alias-button-primary-fill);
+  border-color: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+.first-run-guide__chip:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+/* 前测结果色点 */
+.unistudy-pretest-summary {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.unistudy-pretest-summary__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.unistudy-pretest-summary__title {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+.unistudy-pretest-summary__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.unistudy-pretest-summary__dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  border: 2px solid var(--dsw-alias-border-l3);
+}
+
+.unistudy-pretest-summary__dot.is-solid {
+  background: var(--dsw-alias-state-success-primary);
+  border-color: var(--dsw-alias-state-success-primary);
+}
+
+.unistudy-pretest-summary__dot.is-shaky {
+  background: var(--dsw-alias-state-warn-label);
+  border-color: var(--dsw-alias-state-warn-label);
+}
+
+.unistudy-pretest-summary__dot.is-gap {
+  background: var(--dsw-alias-state-error-primary);
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+/* 「以为会了」用空心红圈，和「要学」在形状上也能分开 */
+.unistudy-pretest-summary__dot.is-blind {
+  background: transparent;
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+.unistudy-pretest-summary__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.unistudy-pretest-summary__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.unistudy-pretest-summary__key .unistudy-pretest-summary__dot {
+  width: 9px;
+  height: 9px;
+}
+
+.unistudy-pretest-summary__next {
+  margin: 6px 0 0;
+  color: var(--dsw-alias-label-secondary);
+}
