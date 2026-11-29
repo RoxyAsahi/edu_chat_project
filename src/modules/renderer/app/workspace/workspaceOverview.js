@@ -51,12 +51,14 @@ function stripMarkdownForPreview(value, maxChars = 120) {
 function buildStreakMilestoneMarkup(streakDays) {
     const milestone = pickStreakMilestone(streakDays);
     if (!milestone) return '';
+    // 只在刚达成的当天和第二天庆祝，之后不再常驻。
     const days = Math.floor(Number(streakDays) || 0);
-    const tail = days > milestone ? `，已经 ${days} 天了` : '';
+    if (days - milestone > 1) return '';
+    const lead = days === milestone ? '今天' : '';
     return `
             <div class="home-milestone">
                 ${unicoArtHtml('streak', 'xs')}
-                <span><strong>连续学习满 ${milestone} 天</strong>${tail}，保持住！</span>
+                <span>${lead}<strong>连续学习满 ${milestone} 天</strong>，保持住！</span>
             </div>`;
 }
 

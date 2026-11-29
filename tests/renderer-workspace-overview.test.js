@@ -187,6 +187,8 @@ test('streak milestones pick the highest step reached and the home status shows 
         selectedAgentId: 'math',
         learningMetrics: { streakDays: days },
     }));
+    assert.match(markup(7), /今天<strong>连续学习满 7 天/);
     assert.match(markup(8), /连续学习满 7 天/);
+    assert.doesNotMatch(markup(9), /home-milestone/);
     assert.doesNotMatch(markup(1), /home-milestone/);
 });
