@@ -27,6 +27,7 @@
 | `src/modules/main/utils/speechTranscription.js` | 语音口述转文字：沿用当前聊天 Provider 的地址与密钥，调用 OpenAI 兼容 `/audio/transcriptions`（默认模型 `whisper-1`，可用设置 `speechTranscriptionModel` 或请求参数覆盖），校验格式与 25MB 上限并返回中文错误 | `transcribeAudio`, `resolveTranscriptionExecution`, `buildTranscriptionEndpointFromChat` |
 | `src/modules/main/utils/mainProcessLogger.js` | 主进程带缓冲与按体积轮转的文件日志器（防同步 IO 阻塞） | `createMainProcessLogger`, `DEFAULT_FLUSH_INTERVAL_MS`, `DEFAULT_MAX_FILE_BYTES` |
 | `src/modules/main/utils/rendererRecovery.js` | 主窗口页面进程崩溃后自动重新加载；短时间内连续崩溃超过上限才弹中文对话框（“点此恢复”/“退出”），避免无限重载 | `attachRendererRecovery`, `RECOVERY_DIALOG` |
+| `src/modules/main/utils/pdfPoppler.js` | 只在 Windows / macOS 加载 `pdf-poppler`（它在其他系统一被 require 就会 `process.exit(1)` 关掉整个应用）；其他系统抛带 `PDF_POPPLER_UNSUPPORTED` 的中文错误，调用方改走文字解析或不显示预览 | `loadPdfPoppler`, `isPdfPopplerSupported`, `isPdfPopplerUnsupportedError` |
 | `src/modules/main/utils/diagnosticsReport.js` | 生成可发给老师或开发者的纯文本诊断包：版本与系统、数据目录、隐藏了密钥/令牌/密码的设置、主进程日志末尾（日志里的 sk-/Bearer/URL 密钥也会隐藏） | `collectDiagnostics`, `buildDiagnosticsReport`, `redactSettings`, `hideInlineSecrets`, `readLogTail`, `defaultDiagnosticsFileName` |
 
 ## 核心契约

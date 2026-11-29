@@ -2,7 +2,7 @@
 
 ## 概览
 
-`scripts/` 包含 UniStudy 的全部工程自动化工具（19 个脚本，含 `scripts/lib/` 共享库），覆盖：Preload 构建与一致性校验、仓库治理门禁、Electron 启动与打包、DSH 运行时同步、端到端 UI 自动化回归、知识库联调验证与性能/竞赛基准压测。
+`scripts/` 包含 UniStudy 的全部工程自动化工具（20 个脚本，含 `scripts/lib/` 共享库），覆盖：Preload 构建与一致性校验、仓库治理门禁、Electron 启动与打包、DSH 运行时同步、端到端 UI 自动化回归、知识库联调验证与性能/竞赛基准压测。
 
 ## 快速定位
 
@@ -15,7 +15,7 @@
 | `scripts/verify-governance.js` | `npm run verify:governance` | 校验全仓模块 `AGENTS.md` 完整性、100% 源码文件覆盖、断链检查与三进程依赖边界 |
 | `scripts/launch-electron.js` | `npm start` | 构建检查并拉起本地 Electron 运行应用 |
 | `scripts/package-electron.js` | `npm run pack` / `npm run dist` | 调用 `electron-builder` 执行目录版或安装包构建 |
-| `scripts/after-pack-win.js` | `build.afterPack` 钩子 | Windows 打包后校验与产物整理 |
+| `scripts/after-pack-win.js` | `build.afterPack` 钩子 | Windows 打包后校验与产物整理：用 rcedit 写入图标和版本信息，rcedit 由 `scripts/lib/rcedit-path.js` 查找 |
 | `scripts/sync-dsh-runtime.js` | `npm run sync:dsh` | 从外部 DSH 工作区同步依赖到 `vendor/dsh-runtime/` |
 
 ### 共享脚本库 (`scripts/lib/`)
@@ -25,6 +25,7 @@
 | `scripts/lib/electron-binary.js` | 跨平台解析本地 Electron 可执行文件路径 | `resolveElectronBinary`, `resolveElectronBinaryRelativePath` |
 | `scripts/lib/preload-bundles.js` | Preload 源码打包与内容生成核心实现 | `RUNTIME_DIR`, `buildBundleSource`, `buildPreloadBundles` |
 | `scripts/lib/runtime-data-roots.js` | 为 smoke/E2E 创建隔离临时数据目录并从夹具填充 | `resolveFixtureDataRoot`, `ensureFixtureDataRoot`, `seedDataRootFromFixture`, `createTempDataRootFromFixture` |
+| `scripts/lib/rcedit-path.js` | 查找 rcedit.exe：`UNISTUDY_RCEDIT`、`electron-winstaller/vendor`、`rcedit` 包、electron-builder 的 winCodeSign 缓存；都找不到时列出查过的路径和修复办法 | `resolveRceditPath`, `describeMissingRcedit` |
 
 ### 端到端回归、知识库验证与压测脚本
 

@@ -24,7 +24,7 @@
 | `src/modules/main/knowledge-base/guideService.js` | 文档自动导读生成与分段摘要结构化 | `createGuideService`, `buildGuidePrompt`, `buildGuideSegments` |
 | `src/modules/main/knowledge-base/readerProjection.js` | 将解析后的 Markdown/HTML/纯文本投影为右侧阅读器段落视图与高亮锚点 | `buildReaderViewFromParsedDocument`, `splitReaderParagraphs` |
 | `src/modules/main/knowledge-base/embeddingStatus.js` | 找出用之前的（或没记下的）向量模型整理的已完成资料，供资料列表标“需重新处理”，并经 `kb:reprocess-stale-documents` 一键把它们重新排队处理；没设向量模型时什么也不做 | `findStaleEmbeddingDocuments`, `createEmbeddingStatusService` |
-| `src/modules/main/knowledge-base/thumbnailService.js` | PDF 首页与图片缩略图生成（`sharp` / `pdf-poppler`）及本地缓存 | `createKnowledgeBaseThumbnailService` |
+| `src/modules/main/knowledge-base/thumbnailService.js` | PDF 首页与图片缩略图生成（`sharp` / `pdf-poppler`，经 `utils/pdfPoppler.js` 加载；不支持的系统上 PDF 直接返回无预览）及本地缓存 | `createKnowledgeBaseThumbnailService` |
 | `src/modules/main/knowledge-base/constants.js` | 检索默认超参、模型默认名与错误码常量 | `DEFAULT_KB_EMBEDDING_MODEL`, `DEFAULT_KB_RERANK_MODEL`, `KB_UNSUPPORTED_OCR_ERROR` 等 |
 | `src/modules/main/knowledge-base/helpers.js` | ID 生成、数值归一化、分数取整与片段截断工具 | `makeId`, `toNumber`, `roundScore`, `buildSnippet`, `normalizeWhitespace` |
 
