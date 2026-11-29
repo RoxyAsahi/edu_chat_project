@@ -5,6 +5,16 @@ const { pathToFileURL } = require('url');
 const { createClient } = require('@libsql/client');
 const { createChatHistoryStore } = require('../chat-history/store');
 
+const SEED_STATE_FILE = '.seed-state.json';
+const SEED_TARGETS = [
+    'Agents',
+    'UserData',
+    path.join('KnowledgeBase', 'files'),
+    'Notes',
+    'StudyLogs',
+    'StudyDiary',
+];
+
 const KNOWLEDGE_BASE_SCHEMA = [
     `CREATE TABLE IF NOT EXISTS knowledge_base (
         id TEXT PRIMARY KEY,
@@ -504,14 +514,7 @@ async function seedDefaultDataRoot({ dataRoot, seedRoot }) {
         };
     }
 
-    const seedTargets = [
-        'Agents',
-        'UserData',
-        path.join('KnowledgeBase', 'files'),
-        'Notes',
-        'StudyLogs',
-        'StudyDiary',
-    ];
+    const seedTargets = SEED_TARGETS;
 
     let copiedFiles = 0;
     let skippedFiles = 0;
@@ -549,7 +552,74 @@ async function seedDefaultDataRoot({ dataRoot, seedRoot }) {
     };
 }
 
+function statKey(stat) {
+    return stat ? `${stat.isDirectory() ? 'd' : 'f'}:${stat.size}:${Math.round(stat.mtimeMs)}` : '-';
+}
+
+/** Changes when the app version or the bundled seed data changes. */
+async function computeSeedFingerprint({ seedRoot, appVersion = '' }) {
+    const parts = [String(appVersion), path.resolve(seedRoot)];
+    for (const name of [...SEED_TARGETS, path.join('KnowledgeBase', 'knowledge-base.db')]) {
+        parts.push(`${name}=${statKey(await getSourceStat(path.join(seedRoot, name)))}`);
+    }
+    return parts.join('|');
+}
+
+async function readSeedState(dataRoot) {
+    try {
+        return await fs.readJson(path.join(dataRoot, SEED_STATE_FILE));
+    } catch (_error) {
+        return null;
+    }
+}
+
+/**
+ * Seeding walks the whole seed folder and opens both knowledge-base databases,
+ * and it ran on every launch before the window could load. It now runs only
+ * when the seed fingerprint changed (new version or new seed data) or a seeded
+ * folder is missing from the data root. Legacy history.json files in the data
+ * root are still migrated on every launch.
+ */
+async function seedDefaultDataRootIfChanged({ dataRoot, seedRoot, appVersion = '' }) {
+    if (!dataRoot || !seedRoot || !await sourcePathExists(seedRoot)) {
+        return seedDefaultDataRoot({ dataRoot, seedRoot });
+    }
+    const fingerprint = await computeSeedFingerprint({ seedRoot, appVersion });
+    const previous = await readSeedState(dataRoot);
+    let complete = previous?.fingerprint === fingerprint;
+    for (const name of [...SEED_TARGETS, path.join('KnowledgeBase', 'knowledge-base.db')]) {
+        if (!complete) break;
+        if (await sourcePathExists(path.join(seedRoot, name)) && !await fs.pathExists(path.join(dataRoot, name))) {
+            complete = false;
+        }
+    }
+
+    if (!complete) {
+        const result = await seedDefaultDataRoot({ dataRoot, seedRoot });
+        await fs.outputJson(path.join(dataRoot, SEED_STATE_FILE), { fingerprint, seededAt: Date.now() }, { spaces: 2 })
+            .catch(() => {}); // without the marker the next launch simply seeds again
+        return { ...result, skipped: false };
+    }
+
+    const historyPaths = await collectHistoryJsonPaths(path.join(dataRoot, 'UserData'));
+    const migrated = historyPaths.length
+        ? await importSeedChatHistories({ dataRoot, seedRoot: null, historyPaths })
+        : { importedHistories: 0, hydratedHistories: 0 };
+    return {
+        copiedFiles: 0,
+        skippedFiles: 0,
+        hydratedHistories: migrated.hydratedHistories || 0,
+        chatHistoryImports: migrated.importedHistories || 0,
+        knowledgeBaseImports: { knowledgeBases: 0, documents: 0, chunks: 0 },
+        seedRootMissing: false,
+        skipped: true,
+    };
+}
+
 module.exports = {
+    SEED_STATE_FILE,
+    computeSeedFingerprint,
+    seedDefaultDataRootIfChanged,
     copyMissingTree,
     hydrateHistoryAttachmentPaths,
     importSeedChatHistories,

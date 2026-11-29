@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self';"
+  />
+  <title>UniStudy</title>
+  <!-- Shown while the main process starts; same look as the boot screen in index.html. -->
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/chat.css" />
+</head>
+<body class="light-theme unistudy-shell">
+  <div class="app-boot-loading" aria-live="polite">
+    <div class="app-boot-loading__stage">
+      <div class="app-boot-loading__brand">
+        <div class="app-boot-loading__logo-wrap" aria-hidden="true">
+          <div class="app-boot-loading__orbit"></div>
+          <img class="app-boot-loading__logo" src="../assets/logo.png" alt="" />
+          <div class="app-boot-loading__pulse"></div>
+          <div class="app-boot-loading__pulse app-boot-loading__pulse--delayed"></div>
+        </div>
+        <img class="app-boot-loading__wordmark" src="../assets/UniStudy.png" alt="" />
+        <div class="app-boot-loading__subtitle">正在准备学习工作台</div>
+        <div class="app-boot-loading__hint">
+          <span class="app-boot-loading__dot"></span>
+          <span class="app-boot-loading__dot"></span>
+          <span class="app-boot-loading__dot"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

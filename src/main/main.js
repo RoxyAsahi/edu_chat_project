@@ -148,7 +148,7 @@ const { attachPermissionPolicy } = require('../modules/main/utils/permissionPoli
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
 const { shouldSeedDefaultDataRoot } = require('../modules/main/utils/bootstrapSettings');
-const { seedDefaultDataRoot } = require('../modules/main/utils/defaultDataSeeder');
+const { seedDefaultDataRootIfChanged } = require('../modules/main/utils/defaultDataSeeder');
 const { PRELOAD_ROLES, resolveProjectPreload } = require('../modules/main/services/preloadPaths');
 const appUpdater = require('../modules/main/services/appUpdater');
 
@@ -282,9 +282,10 @@ async function bootstrapIndependentDataRoot() {
     const seedingEnabled = shouldSeedDefaultDataRoot(process.env);
     const seedRoot = resolveDefaultDataSeedRoot();
     const seedResult = seedingEnabled
-        ? await seedDefaultDataRoot({
+        ? await seedDefaultDataRootIfChanged({
             dataRoot: DATA_ROOT,
             seedRoot,
+            appVersion: app.getVersion(),
         })
         : {
             copiedFiles: 0,
@@ -589,6 +590,10 @@ function createWindow() {
         themeHandlers.broadcastThemeUpdate(nativeTheme.shouldUseDarkColors ? 'dark' : 'light');
     });
     mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+        // -3 (ERR_ABORTED): a load replaced by the next one, such as the startup splash.
+        if (errorCode === -3) {
+            return;
+        }
         console.error('[UniStudyWindow] did-fail-load:', {
             errorCode,
             errorDescription,
@@ -827,6 +832,19 @@ async function bootstrap() {
     await registerDomainIpc();
 }
 
+// The loading screen shows while the main process starts its services, so the
+// window appears at once instead of after bootstrap (it used to stay hidden,
+// then blank, until every service was ready). loadMainWindow replaces it.
+function showStartupSplash() {
+    const win = getMainWindow();
+    if (!win || win.isDestroyed()) {
+        return;
+    }
+    win.loadFile(path.join(SRC_ROOT, 'renderer', 'splash.html')).catch(() => {
+        // Replaced by the main page before it finished loading: nothing to do.
+    });
+}
+
 async function loadMainWindow() {
     const win = getMainWindow();
     if (!win || win.isDestroyed()) {
@@ -856,11 +874,15 @@ app.whenReady().then(async () => {
         attachPermissionPolicy(session.defaultSession, {
             isMainWindowContents: (contents) => Boolean(contents && mainWindow && !mainWindow.isDestroyed() && contents === mainWindow.webContents),
         });
+        const startedAt = Date.now();
         createWindow();
+        showStartupSplash();
         await bootstrap();
+        const bootstrapMs = Date.now() - startedAt;
         const windowLoadPromise = loadMainWindow();
         startDeferredServices();
         await windowLoadPromise;
+        console.log(`[UniStudyBootstrap] Window ready: services ${bootstrapMs} ms, page ${Date.now() - startedAt - bootstrapMs} ms.`);
     } catch (error) {
         console.error('[UniStudyBootstrap] Startup failed:', error);
         const win = getMainWindow();
