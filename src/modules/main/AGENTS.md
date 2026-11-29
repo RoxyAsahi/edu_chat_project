@@ -22,6 +22,7 @@
 | `src/modules/main/chat-history/store.js` | `chat-history/` | 基于 `@libsql/client` 的聊天历史持久化、分页查询与全文检索，同时兼容 `history.json` | `createChatHistoryStore`, `extractContentText` |
 | `src/modules/main/emoticons/bundledCatalog.js` | `emoticons/` | 内置学习表情包目录扫描、伪路径映射与表情提示词构建 | `loadBundledEmoticonCatalog`, `loadBundledEmoticonPromptData`, `DEFAULT_EMOTICON_PROMPT` |
 | `src/modules/main/services/appUpdater.js` | `services/` | 封装 `electron-updater` 检查更新、下载进度广播与安装重启 | `UPDATE_CHANNELS`, `initialize`, `getInfo`, `checkForUpdates`, `downloadUpdate`, `quitAndInstall` |
+| `src/modules/main/services/studyReminder.js` | `services/` | 每日复习提醒：读取 `studyReminderEnabled`/`studyReminderTime`/`launchAtLogin`，到点且有到期卡时发一次系统通知（“今天 N 张该复习，约 M 分钟”，每卡约 40 秒），托盘菜单模板、开机自启参数与 `--hidden` 托盘启动判断；纯逻辑加可注入时钟的调度器 | `createStudyReminder`, `readReminderSettings`, `reminderNotification`, `estimateReviewMinutes`, `isReminderDue`, `buildTrayMenuTemplate`, `loginItemOptions`, `isHiddenLaunch` |
 | `src/modules/main/services/preloadPaths.js` | `services/` | 解析并校验 `lite`/`viewer`/`deskpet` 三类预构建 preload bundle 路径 | `PRELOAD_ROLES`, `resolveProjectPreload`, `resolveAppPreload`, `resolveValidatedPreload` |
 
 ### 独立治理的 6 大主进程子域
@@ -56,5 +57,5 @@
 ## 验证
 
 ```bash
-node --test tests/chat-client.test.js tests/chat-history-store.test.js tests/model-usage-tracker.test.js tests/app-updater-service.test.js tests/preload-paths.test.js tests/emoticon-handlers.test.js
+node --test tests/chat-client.test.js tests/chat-history-store.test.js tests/model-usage-tracker.test.js tests/app-updater-service.test.js tests/preload-paths.test.js tests/emoticon-handlers.test.js tests/study-reminder.test.js
 ```
