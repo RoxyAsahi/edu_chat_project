@@ -15,9 +15,9 @@
 | `src/modules/main/knowledge-base/documentStore.js` | 文档文件落盘到 `<DATA_ROOT>/KnowledgeBase/files/`、去重与入队编排 | `createDocumentStore` |
 | `src/modules/main/knowledge-base/processingQueue.js` | 串行/受控异步处理队列、启动时恢复未完成任务与完成后触发导读 | `createProcessingQueue` |
 | `src/modules/main/knowledge-base/documentProcessor.js` | 单文档处理管线（解析/图片转写 → 切片 → 批量 Embedding → 写库与状态更新） | `createDocumentProcessor` |
-| `src/modules/main/knowledge-base/parserAdapter.js` | MIME 推断与多格式解析适配（PDF `pdf-parse`、DOCX `mammoth`、纯文本/Markdown/HTML/代码、图片） | `parseKnowledgeBaseDocument`, `inferMimeType`, `isImageMimeType`, `resolveDocumentContentType` |
+| `src/modules/main/knowledge-base/parserAdapter.js` | MIME 推断与多格式解析适配（PDF `pdf-parse`、DOCX `mammoth`、PPTX `utils/pptxText.js`（存成 `type: 'docx', format: 'pptx'` 的结构，每页一个章节；一页字都没有时报“没有读得出的文字”）、纯文本/Markdown/HTML/代码、图片） | `parseKnowledgeBaseDocument`, `inferMimeType`, `isImageMimeType`, `resolveDocumentContentType` |
 | `src/modules/main/knowledge-base/imageDocumentTranscriber.js` | 图片资料调用视觉模型转写为可检索文本 | `createImageDocumentTranscriber`, `buildImageTranscriptionPrompt`, `resolveVisionExecution` |
-| `src/modules/main/knowledge-base/chunking.js` | 文档分段与重叠切片、HTML 转结构化章节 | `chunkText`, `htmlToSections` |
+| `src/modules/main/knowledge-base/chunking.js` | 文档分段与重叠切片、HTML 转结构化章节；PPT 每页一段、段首写「第 N 页：标题」，页码作为引用位置 | `chunkText`, `htmlToSections` |
 | `src/modules/main/knowledge-base/embeddings.js` | Embedding 端点归一化、批量向量请求与余弦相似度计算 | `normalizeEmbeddingEndpoint`, `requestEmbeddings`, `cosineSimilarity`, `resolveRetrievalConfig` |
 | `src/modules/main/knowledge-base/rerank.js` | 可选 Rerank 端点归一化与重排请求 | `normalizeRerankEndpoint`, `resolveRerankConfig`, `requestRerank` |
 | `src/modules/main/knowledge-base/retrievalService.js` | 按 Topic 绑定资料集合检索、Embedding 缓存、重排融合与上下文片段格式化；逐段比对向量模型和维度（标为 `unknown` 的旧段一律算过期，单独提示“没有记下向量模型”），提示有几段对不上并列出需要重新处理的资料；资料库没变（指纹相同）时复用内存里的段落行（总量不超过 Embedding 缓存上限），同一问题的查询向量也复用，不再每问一次都把全部文字和向量读出来 | `createRetrievalService`, `createEmbeddingCache`, `createChunkRowsCache`, `createQueryEmbeddingCache`, `buildContextText`, `formatRetrievalRef`, `describeEmbeddingMismatch`, `isStaleChunk` |

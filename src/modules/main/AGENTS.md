@@ -12,7 +12,7 @@
 |------|------|----------|
 | `src/modules/main/chatClient.js` | OpenAI-compatible 模型请求客户端、SSE 流式解析、重试、中断控制与错误归一化 | `initialize`, `send`, `interrupt`, `buildRequestHeaders`, `getActiveRequestCount` |
 | `src/modules/main/contextSanitizer.js` | 发送给大模型前的消息数组清洗（多模态内容、角色字段、空块过滤） | `contextSanitizer` |
-| `src/modules/main/fileManager.js` | 附件集中落盘到 `UserData/attachments/`、哈希去重、Base64 与文本读取（扫描版 PDF 转图经 `utils/pdfPoppler.js`，Linux 上退回文字） | `initializeFileManager`, `storeFile`, `getFileAsBase64`, `getTextContent` |
+| `src/modules/main/fileManager.js` | 附件集中落盘到 `UserData/attachments/`、哈希去重、Base64 与文本读取（.pptx 按页读出标题、正文和讲者备注；扫描版 PDF 转图经 `utils/pdfPoppler.js`，Linux 上退回文字） | `initializeFileManager`, `storeFile`, `getFileAsBase64`, `getTextContent` |
 | `src/modules/main/modelUsageTracker.js` | 模型调用频次、热门模型与收藏模型持久化（写入 `<DATA_ROOT>`） | `initializeModelUsageTracker`, `recordModelUsage`, `getHotModels`, `toggleFavoriteModel` |
 
 ### 轻量业务子域（由本知识库统一治理）
