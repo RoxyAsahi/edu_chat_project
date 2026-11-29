@@ -450,6 +450,7 @@ function createNotesDom(deps = {}) {
             sourceCount > 0 ? `${sourceCount} 个来源` : '当前学习材料',
         ];
         pendingCard.className = 'note-card note-card--studio note-card--pending note-card--quiz-pending note-card--active';
+        pendingCard.setAttribute('aria-busy', 'true');
         pendingCard.innerHTML = `
             <div class="note-card__studio-main">
                 <div class="note-card__studio-icon note-card__quiz-icon note-card__quiz-icon--pending">
@@ -481,6 +482,7 @@ function createNotesDom(deps = {}) {
             sourceCount > 0 ? `${sourceCount} 个来源` : '当前学习材料',
         ];
         pendingCard.className = 'note-card note-card--studio note-card--flashcard-entry note-card--pending note-card--active';
+        pendingCard.setAttribute('aria-busy', 'true');
         pendingCard.innerHTML = `
             <div class="note-card__studio-main">
                 <div class="note-card__studio-icon note-card__flashcard-icon note-card__flashcard-icon--pending">
