@@ -3,6 +3,7 @@ const {
     roundScore,
     toNumber,
     toOptionalNumber,
+    UNKNOWN_EMBEDDING_MODEL,
 } = require('./helpers');
 
 const DEFAULT_EMBEDDING_CACHE_MAX = 8000;
@@ -151,7 +152,7 @@ function buildContextText(finalItems) {
  * Returns null when all is well, else what is wrong and a notice in Chinese.
  */
 function describeEmbeddingMismatch({
-    kb = null, currentModel = '', queryDim = 0, staleChunks = 0, totalChunks = 0, staleDocuments = [], staleModel = '',
+    kb = null, currentModel = '', queryDim = 0, staleChunks = 0, totalChunks = 0, staleDocuments = [], staleModel = '', unknownChunks = 0,
 } = {}) {
     const storedModel = String(staleModel || kb?.embeddingModel || '');
     const storedDim = Number(kb?.embeddingDim) || 0;
@@ -175,13 +176,18 @@ function describeEmbeddingMismatch({
         staleChunks,
         totalChunks,
         staleDocuments: docs,
-        notice: `这个资料库有资料是用另一个向量模型整理的${share ? `（${share}对不上）` : ''}，换模型后检索会不准。请在资料库里重新处理${which}。`,
+        unknownChunks,
+        notice: unknownChunks > 0 && unknownChunks >= staleChunks
+            ? `这个资料库有资料整理时没有记下用的是哪个向量模型${share ? `（${share}）` : ''}，检索可能不准。请在资料库里把${which}重新处理一次。`
+            : `这个资料库有资料是用另一个向量模型整理的${share ? `（${share}对不上）` : ''}，换模型后检索会不准。请在资料库里重新处理${which}。`,
     };
 }
 
 /** A chunk is stale when its vector size differs from the query, or the model it was made with is not the current one. */
 function isStaleChunk(row, vector, { queryDim = 0, currentModel = '', fallbackModel = '' } = {}) {
     if (queryDim && vector?.length && vector.length !== queryDim) return true;
+    // Saved before the model was recorded per chunk: reprocess once to be sure.
+    if (row?.embedding_model === UNKNOWN_EMBEDDING_MODEL) return true;
     const model = String(row?.embedding_model || fallbackModel || '');
     return Boolean(model && currentModel && model !== currentModel);
 }
@@ -260,6 +266,7 @@ function createRetrievalService(deps = {}) {
         // Old chunks carry no model of their own; the library's value stands in.
         const fallbackModel = String(kb?.embeddingModel || '');
         let staleChunks = 0;
+        let unknownChunks = 0;
         const staleDocuments = new Map();
         const staleModels = new Map();
         for (const row of chunkRows) {
@@ -269,7 +276,8 @@ function createRetrievalService(deps = {}) {
                 const docKey = String(row.document_id || row.document_name || '');
                 if (!staleDocuments.has(docKey)) staleDocuments.set(docKey, String(row.document_name || ''));
                 const model = String(row.embedding_model || fallbackModel || '');
-                if (model) staleModels.set(model, (staleModels.get(model) || 0) + 1);
+                if (model === UNKNOWN_EMBEDDING_MODEL) unknownChunks += 1;
+                else if (model) staleModels.set(model, (staleModels.get(model) || 0) + 1);
             }
             const vectorScore = cosineSimilarity(queryEmbedding, vector);
             if (vectorScore >= scoreThreshold) scored.push({ row, vectorScore });
@@ -281,6 +289,7 @@ function createRetrievalService(deps = {}) {
             staleChunks,
             totalChunks: chunkRows.length,
             staleDocuments: [...staleDocuments.values()],
+            unknownChunks,
             staleModel: [...staleModels.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '',
         });
         scored.sort((a, b) => b.vectorScore - a.vectorScore);

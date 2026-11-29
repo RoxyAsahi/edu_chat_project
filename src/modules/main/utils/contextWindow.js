@@ -15,6 +15,9 @@ const LOCAL_PRESET_IDS = new Set(['ollama', 'lm-studio']);
 const LOCAL_MODEL_PORTS = new Set(['11434', '1234', '8080', '8000', '1337', '5000', '5001']);
 // A gateway on this computer that forwards to cloud models is not a local model.
 const GATEWAY_PRESET_IDS = new Set(['oneapi-compatible']);
+// Cloud presets are never guessed local. For the rest the port is only a guess:
+// 8000/8080/5000 are also common for proxies such as LiteLLM.
+const CLOUD_PRESET_IDS = new Set(['openai', 'openrouter', 'deepseek', 'siliconflow', 'dashscope-compatible']);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
 
 function normalizeContextWindow(value) {
@@ -23,21 +26,38 @@ function normalizeContextWindow(value) {
     return Math.min(MAX_CONTEXT_WINDOW, Math.max(MIN_CONTEXT_WINDOW, n));
 }
 
-/** True for a model server on this computer (by preset, or by a known local model server port). */
-function isLocalModelEndpoint(endpoint = '', provider = null) {
-    if (LOCAL_PRESET_IDS.has(String(provider?.presetId || ''))) return true;
-    if (GATEWAY_PRESET_IDS.has(String(provider?.presetId || ''))) return false;
-    const raw = String(endpoint || provider?.apiBaseUrl || '').trim();
-    if (!raw) return false;
+/** True when the address is this computer on a port local model servers use. */
+function looksLikeLocalModelPort(raw = '') {
+    const text = String(raw || '').trim();
+    if (!text) return false;
     let url;
     try {
-        url = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : `http://${raw}`);
+        url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `http://${text}`);
     } catch {
         return false;
     }
     const host = url.hostname.toLowerCase();
     const local = LOCAL_HOSTS.has(host) || host.startsWith('127.');
     return local && LOCAL_MODEL_PORTS.has(url.port);
+}
+
+/**
+ * Whether a provider runs the model on this computer, and why:
+ * `user` (set in settings), `preset` (Ollama / LM Studio / a gateway), `port` (a guess), or `none`.
+ */
+function describeModelLocality(endpoint = '', provider = null) {
+    if (typeof provider?.runsLocally === 'boolean') return { local: provider.runsLocally, source: 'user' };
+    const presetId = String(provider?.presetId || '');
+    if (LOCAL_PRESET_IDS.has(presetId)) return { local: true, source: 'preset' };
+    if (GATEWAY_PRESET_IDS.has(presetId)) return { local: false, source: 'preset' };
+    if (CLOUD_PRESET_IDS.has(presetId)) return { local: false, source: 'preset' };
+    if (looksLikeLocalModelPort(endpoint || provider?.apiBaseUrl || '')) return { local: true, source: 'port' };
+    return { local: false, source: 'none' };
+}
+
+/** True for a model server on this computer (see describeModelLocality). */
+function isLocalModelEndpoint(endpoint = '', provider = null) {
+    return describeModelLocality(endpoint, provider).local;
 }
 
 /**
@@ -61,6 +81,7 @@ module.exports = {
     LOCAL_CONTEXT_WINDOW,
     MIN_CONTEXT_WINDOW,
     isLocalModelEndpoint,
+    describeModelLocality,
     normalizeContextWindow,
     resolveContextWindow,
 };

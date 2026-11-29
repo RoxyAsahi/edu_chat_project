@@ -1,6 +1,7 @@
 const fs = require('fs-extra');
 const path = require('path');
 const { createClient } = require('@libsql/client');
+const { UNKNOWN_EMBEDDING_MODEL } = require('./helpers');
 
 let dbClient = null;
 let dbPath = null;
@@ -13,10 +14,11 @@ async function getTableColumns(tableName) {
 async function ensureColumn(tableName, columnName, definition) {
     const columns = await getTableColumns(tableName);
     if (columns.has(columnName)) {
-        return;
+        return false;
     }
 
     await dbClient.execute(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${definition}`);
+    return true;
 }
 
 async function initializeDatabase(rootDir) {
@@ -107,8 +109,13 @@ async function initializeDatabase(rootDir) {
     await ensureColumn('kb_chunk', 'page_number', 'INTEGER');
     await ensureColumn('kb_chunk', 'paragraph_index', 'INTEGER');
     // Which embedding model made this chunk's vector. A library can mix models
-    // when documents were processed at different times; empty on old rows.
-    await ensureColumn('kb_chunk', 'embedding_model', 'TEXT');
+    // when documents were processed at different times.
+    if (await ensureColumn('kb_chunk', 'embedding_model', 'TEXT')) {
+        // Chunks saved before this column: the library-wide model may already
+        // have been overwritten by a later document, so it cannot be trusted
+        // for them. Mark them unknown, which asks for one reprocessing.
+        await dbClient.execute(`UPDATE kb_chunk SET embedding_model = '${UNKNOWN_EMBEDDING_MODEL}' WHERE embedding_model IS NULL AND embedding IS NOT NULL AND embedding NOT IN ('', '[]', 'null')`);
+    }
 
     await dbClient.execute(`
         UPDATE kb_document

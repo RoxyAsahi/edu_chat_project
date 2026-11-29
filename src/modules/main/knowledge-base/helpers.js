@@ -60,7 +60,11 @@ function pickFirstNonEmptyString(...values) {
     return '';
 }
 
+// Set on chunks whose embedding model was never recorded (saved before it was).
+const UNKNOWN_EMBEDDING_MODEL = 'unknown';
+
 module.exports = {
+    UNKNOWN_EMBEDDING_MODEL,
     makeId,
     toNumber,
     toOptionalNumber,

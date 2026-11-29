@@ -141,3 +141,29 @@ test('common local model servers are recognised by port, a local gateway preset 
     assert.equal(isLocalModelEndpoint('http://127.0.0.1:8080/v1', { presetId: 'oneapi-compatible' }), false);
     assert.equal(isLocalModelEndpoint('https://api.deepseek.com/v1'), false);
 });
+
+test('chunks whose model was never recorded ask for one reprocessing', async () => {
+    const legacy = (id, doc) => ({ ...row(id, [1, 0]), embedding_model: 'unknown', document_id: doc, document_name: '旧讲义' });
+    const result = await makeService({
+        kb: { embeddingModel: 'm2', embeddingDim: 2 },
+        rows: [legacy('a', 'd1'), { ...row('b', [1, 0]), embedding_model: 'm2', document_id: 'd2', document_name: '新课本' }],
+        queryVector: [1, 0],
+        currentModel: 'm2',
+    }).retrieveKnowledgeBaseContext({ kbId: 'kb', query: '导数' });
+    assert.equal(result.embeddingMismatch.staleChunks, 1);
+    assert.equal(result.embeddingMismatch.unknownChunks, 1);
+    assert.deepEqual(result.embeddingMismatch.staleDocuments, ['旧讲义']);
+    assert.match(result.embeddingMismatch.notice, /没有记下.*重新处理一次/);
+});
+
+test('a provider the learner marked wins over the preset and the port guess', () => {
+    const { describeModelLocality } = require('../src/modules/main/utils/contextWindow');
+    // 8000 is also a common proxy port: only a guess, and only for a custom provider.
+    assert.deepEqual(describeModelLocality('', { presetId: 'custom-openai-compatible', apiBaseUrl: 'http://127.0.0.1:8000' }), { local: true, source: 'port' });
+    assert.deepEqual(describeModelLocality('', { presetId: 'custom-openai-compatible', apiBaseUrl: 'http://127.0.0.1:8000', runsLocally: false }), { local: false, source: 'user' });
+    assert.deepEqual(describeModelLocality('', { presetId: 'openai', apiBaseUrl: 'http://127.0.0.1:8080' }), { local: false, source: 'preset' });
+    assert.deepEqual(describeModelLocality('', { presetId: 'ollama', apiBaseUrl: 'http://10.0.0.2:11434', runsLocally: false }), { local: false, source: 'user' });
+    assert.equal(isLocalModelEndpoint('', { presetId: 'oneapi-compatible', apiBaseUrl: 'http://127.0.0.1:3000', runsLocally: true }), true);
+    const service = normalizeModelService({ providers: [{ id: 'p', presetId: 'custom-openai-compatible', apiBaseUrl: 'http://127.0.0.1:8000', runsLocally: false }] });
+    assert.equal(service.providers.find((p) => p.id === 'p').runsLocally, false);
+});

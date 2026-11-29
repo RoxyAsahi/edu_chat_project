@@ -709,6 +709,8 @@ function normalizeProviderConfig(provider = {}, options = {}) {
         apiKeys: normalizeApiKeys(provider?.apiKeys),
         extraHeaders: normalizeExtraHeaders(provider?.extraHeaders),
         models: mergeProviderModels(provider?.models),
+        // true / false when the learner said where the model runs; null = guess.
+        runsLocally: typeof provider?.runsLocally === 'boolean' ? provider.runsLocally : null,
     };
 }
 

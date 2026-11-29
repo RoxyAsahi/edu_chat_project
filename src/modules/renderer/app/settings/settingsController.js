@@ -1,5 +1,5 @@
 import { normalizeSubjectCardEmoji, resolveSubjectCardEmoji } from '../workspace/subjectEmoji.js';
-import { planLowCostHybrid } from './lowCostHybridPreset.js';
+import { buildLocalityHint, planLowCostHybrid } from './lowCostHybridPreset.js';
 
 const SETTINGS_MODAL_META = Object.freeze({
     profile: {
@@ -619,6 +619,8 @@ function normalizeModelServiceProvider(provider = {}, index = 0) {
             )
             : {},
         models: mergeModelServiceModels(provider.models),
+        // true / false when the learner said where the model runs; null = guess.
+        runsLocally: typeof provider.runsLocally === 'boolean' ? provider.runsLocally : null,
     };
 
     if (!normalized.id) {
@@ -2678,6 +2680,14 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                 <div class="model-service-popup-help dsh-provider-editor__endpoint">
                   ${escapeHtml(apiPreview || '只填写 Base URL，具体接口路径会自动补全为 /v1/chat/completions。')}
                 </div>
+                <div class="model-service-help-row dsh-provider-editor__hint dsh-provider-editor__locality">
+                  <span>${escapeHtml(buildLocalityHint(provider))}</span>
+                  <select class="model-service-control dsh-models-input" data-model-service-provider-field="runsLocally" aria-label="模型运行在哪里">
+                    <option value="auto" ${typeof provider.runsLocally !== 'boolean' ? 'selected' : ''}>自动判断</option>
+                    <option value="local" ${provider.runsLocally === true ? 'selected' : ''}>本机模型</option>
+                    <option value="cloud" ${provider.runsLocally === false ? 'selected' : ''}>云端或转发服务</option>
+                  </select>
+                </div>
               </section>
             </div>
         `;
@@ -4672,6 +4682,19 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
 
         el.modelServiceProviderDetail?.addEventListener('change', (event) => {
             const providerField = event.target.dataset?.modelServiceProviderField;
+            if (providerField === 'runsLocally') {
+                const value = event.target.value;
+                updateModelService((currentService) => ({
+                    ...currentService,
+                    providers: (currentService.providers || []).map((provider) => (
+                        provider.id === modelServiceUiState.selectedProviderId
+                            ? { ...provider, runsLocally: value === 'local' ? true : value === 'cloud' ? false : null }
+                            : provider
+                    )),
+                }));
+                renderModelServiceProviderDetail();
+                return;
+            }
             if (providerField === 'enabled') {
                 updateModelService((currentService) => ({
                     ...currentService,

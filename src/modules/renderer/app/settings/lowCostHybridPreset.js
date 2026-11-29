@@ -11,6 +11,9 @@ const LOCAL_PRESET_IDS = new Set(['ollama', 'lm-studio']);
 // Keep in step with LOCAL_MODEL_PORTS in main/utils/contextWindow.js.
 export const LOCAL_PORTS = Object.freeze(new Set(['11434', '1234', '8080', '8000', '1337', '5000', '5001']));
 const GATEWAY_PRESET_IDS = new Set(['oneapi-compatible']);
+// Cloud presets are never guessed local; for the rest the port is only a guess
+// (8000/8080/5000 are common for proxies too).
+const CLOUD_PRESET_IDS = new Set(['openai', 'openrouter', 'deepseek', 'siliconflow', 'dashscope-compatible']);
 const EMBEDDING_NAME_RE = /embed|bge|e5-|gte-|nomic|rerank/i;
 
 export const LOW_COST_SLOT_LABELS = Object.freeze({
@@ -19,17 +22,41 @@ export const LOW_COST_SLOT_LABELS = Object.freeze({
     sourceGuide: '来源指南',
 });
 
-export function isLocalProvider(provider = {}) {
-    if (!provider || provider.enabled === false) return false;
-    if (LOCAL_PRESET_IDS.has(String(provider.presetId || ''))) return true;
-    if (GATEWAY_PRESET_IDS.has(String(provider.presetId || ''))) return false;
+function looksLikeLocalPort(apiBaseUrl = '') {
     try {
-        const url = new URL(String(provider.apiBaseUrl || ''));
+        const url = new URL(String(apiBaseUrl || ''));
         const host = url.hostname.toLowerCase();
         return (host === 'localhost' || host === '::1' || host === '[::1]' || host === '0.0.0.0' || host.startsWith('127.')) && LOCAL_PORTS.has(url.port);
     } catch {
         return false;
     }
+}
+
+/**
+ * Where a provider's model runs, and why: `user` (set in settings), `preset`,
+ * `port` (a guess from the address), or `none`. Mirrors describeModelLocality in main.
+ */
+export function describeProviderLocality(provider = {}) {
+    if (typeof provider?.runsLocally === 'boolean') return { local: provider.runsLocally, source: 'user' };
+    const presetId = String(provider?.presetId || '');
+    if (LOCAL_PRESET_IDS.has(presetId)) return { local: true, source: 'preset' };
+    if (GATEWAY_PRESET_IDS.has(presetId) || CLOUD_PRESET_IDS.has(presetId)) return { local: false, source: 'preset' };
+    if (looksLikeLocalPort(provider?.apiBaseUrl)) return { local: true, source: 'port' };
+    return { local: false, source: 'none' };
+}
+
+/** The line under the address that says how the provider is treated. */
+export function buildLocalityHint(provider = {}) {
+    const { local, source } = describeProviderLocality(provider);
+    if (source === 'user') return local ? '你已设为本机模型。' : '你已设为云端或转发服务。';
+    if (source === 'port') return '已按本机模型处理，可修改。';
+    if (source === 'preset') return local ? '这是本机模型。' : '按云端模型处理。';
+    return '按云端模型处理，可修改。';
+}
+
+export function isLocalProvider(provider = {}) {
+    if (!provider || provider.enabled === false) return false;
+    return describeProviderLocality(provider).local;
 }
 
 function isChatModel(model = {}) {

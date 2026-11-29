@@ -58,3 +58,13 @@ test('a local server on a common port counts as local, a local gateway does not'
     assert.equal(isLocalProvider({ presetId: 'oneapi-compatible', apiBaseUrl: 'http://127.0.0.1:8080' }), false);
     assert.equal(isLocalProvider({ presetId: 'custom-openai-compatible', apiBaseUrl: 'http://192.168.1.5:8080' }), false);
 });
+
+test('the settings line says when a provider is only guessed to be local', async () => {
+    const { buildLocalityHint, describeProviderLocality } = await import('../src/modules/renderer/app/settings/lowCostHybridPreset.js');
+    const guessed = { presetId: 'custom-openai-compatible', apiBaseUrl: 'http://127.0.0.1:8000' };
+    assert.equal(describeProviderLocality(guessed).source, 'port');
+    assert.equal(buildLocalityHint(guessed), '已按本机模型处理，可修改。');
+    assert.equal(isLocalProvider({ ...guessed, runsLocally: false }), false);
+    assert.equal(buildLocalityHint({ ...guessed, runsLocally: false }), '你已设为云端或转发服务。');
+    assert.equal(isLocalProvider({ presetId: 'openai', apiBaseUrl: 'http://127.0.0.1:8080' }), false);
+});
