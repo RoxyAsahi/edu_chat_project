@@ -26,7 +26,7 @@
 
 ## 约定与不变量
 
-- 主进程直接注册的 IPC 通道：`renderer:fatal-error`、`watcher:start`、`watcher:stop`、`export-topic-as-markdown`、`app:get-update-info`、`app:check-for-updates`、`app:download-update`、`app:quit-and-install`、`app:export-diagnostics`（设置 → 关于里的“导出诊断包”，存成 .txt 并在文件夹中显示）。
+- 主进程直接注册的 IPC 通道：`renderer:fatal-error`、`watcher:start`、`watcher:stop`、`export-topic-as-markdown`、`app:get-update-info`、`app:check-for-updates`、`app:download-update`、`app:quit-and-install`、`app:export-diagnostics`（设置 → 关于里的“导出诊断包”，存成 .txt 并在文件夹中显示）、`app:capture-screen-region`（输入框“截图提问”，经 `screenSnip.js` 调系统截图工具，返回 PNG base64）。
 - 历史文件监听器 `fileWatcher` 使用 2000ms `INTERNAL_SAVE_WINDOW_MS` 防抖与 `isEditingInProgress` 保护，防止自身保存触发渲染层重载。
 - `app.on('before-quit')` 必须对称释放 `deskpetService`、`fileWatcher`、`settingsManager`、`agentConfigManager`、`dshBridge`、`chatHandlers`、`knowledgeBase` 与 `mainProcessLogger`。
 

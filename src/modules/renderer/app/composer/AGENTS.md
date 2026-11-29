@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/renderer/app/composer/` 负责聊天输入区的全部交互与发送编排（6 个文件）：文本输入与快捷键、附件粘贴/拖拽/上传、发送锁与流式中断、历史消息归一化、DSH 斜杠指令 `/` 与 `@` 资料/工具提及触发菜单状态机，以及苏格拉底/伴学等学习模式切换。本模块是 `appStore` 中 `composer` slice 的唯一写入归属者。
+`src/modules/renderer/app/composer/` 负责聊天输入区的全部交互与发送编排（7 个文件）：文本输入与快捷键、附件粘贴/拖拽/上传、发送锁与流式中断、历史消息归一化、DSH 斜杠指令 `/` 与 `@` 资料/工具提及触发菜单状态机，以及苏格拉底/伴学等学习模式切换。本模块是 `appStore` 中 `composer` slice 的唯一写入归属者。
 
 ## 快速定位
 
@@ -14,6 +14,7 @@
 | `src/modules/renderer/app/composer/dshTriggerCore.js` | `/` 与 `@` 触发词解析、候选分组与键盘导航菜单状态机（纯逻辑） | `activeAtToken`, `formatMentionToken`, `detectTrigger`, `MENU_CLOSED`, `seedGroups`, `menuReduce` |
 | `src/modules/renderer/app/composer/studyModeModel.js` | 学习模式档位归一化、按话题持久化读写（学科类助手的话题默认开启引导学，翻译、写作、闲聊类助手默认关闭）、「看完整解析」时找回题目原文（当前消息太短就取上一条够长的提问）与中文辅导规则临时指令构造（情绪优先、先问理由、按水平调整、低投入降门槛；`unlocked` 表示学生点了「看完整解析」的那一轮）（纯逻辑） | `STUDY_MODE_LEVELS`, `normalizeStudyModeLevel`, `buildStudyModeTopicKey`, `readPersistedStudyMode`, `writePersistedStudyMode`, `looksLikeSubjectAgent`, `pickUnlockQuestion`, `buildSocraticStudyModeTemporaryMessages` |
 | `src/modules/renderer/app/composer/requestErrorGuide.js` | 请求失败时的中文引导卡：把错误分成没配模型、密钥失效、额度/限流、超时、断网几类，在出错的回复下面放一张带「去设置」按钮的卡片（打开设置的模型服务分区）；其他错误不出卡，仍只走提示条 | `classifyRequestError`, `describeRequestError`, `showRequestErrorGuide` |
+| `src/modules/renderer/app/composer/screenshotQuestion.js` | 「截图提问」纯逻辑：优先用框选截图，没有截图工具时才退回剪贴板里的图（放弃或超时不拿旧图顶替），失败时的中文提示，草稿为空时填入“先别直接给答案，先问我的思路”的引导式提问 | `SCREENSHOT_GUIDED_PROMPT`, `screenshotDraft`, `pickScreenshotImage`, `needsClipboardFallback`, `screenshotFailureMessage` |
 
 ## 核心契约
 
@@ -27,6 +28,7 @@
 - 仅允许 `composerController.js` 写入 `composer` store slice；其他控制器只读。
 - 输入法组合输入期间（`event.isComposing`）按回车不得误触发发送。
 - 粘贴图片或拖拽文件必须先经主进程 `handleFilePaste` / `handleFileDrop` 集中落盘，历史记录只存返回的受控附件对象。
+- 「截图提问」按钮 `#screenshotAskBtn` 由 `composerController.js` 绑定：`chatAPI.captureScreenRegion()` 取图（不可用时 `readImageFromClipboard()`），经 `handleFilePaste` 落盘成附件；只在草稿为空时填引导式提问，不自动发送，也不改引导学开关。
 
 ## 反模式
 

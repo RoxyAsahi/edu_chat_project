@@ -30,6 +30,7 @@
 | `src/modules/main/utils/pdfPoppler.js` | 只在 Windows / macOS 加载 `pdf-poppler`（它在其他系统一被 require 就会 `process.exit(1)` 关掉整个应用）；其他系统抛带 `PDF_POPPLER_UNSUPPORTED` 的中文错误，调用方改走文字解析或不显示预览 | `loadPdfPoppler`, `isPdfPopplerSupported`, `isPdfPopplerUnsupportedError` |
 | `src/modules/main/utils/diagnosticsReport.js` | 生成可发给老师或开发者的纯文本诊断包：版本与系统、数据目录、隐藏了密钥/令牌/密码的设置、主进程日志末尾（日志里的 sk-/Bearer/URL 密钥也会隐藏）；`DIAGNOSTICS_NOTICE` 是保存前的提示框文案（“诊断包可能含提问内容”），文件开头也写同样提醒 | `collectDiagnostics`, `buildDiagnosticsReport`, `redactSettings`, `hideInlineSecrets`, `readLogTail`, `defaultDiagnosticsFileName`, `DIAGNOSTICS_NOTICE` |
 | `src/modules/main/utils/quitFlush.js` | 退出时先拦下第一次 `before-quit`，等正在写的学习记录异步保存完（最多 3 秒，失败或超时也照样退出），再次 `app.quit()` 时放行常规清理 | `createQuitFlusher` |
+| `src/modules/main/utils/screenSnip.js` | 「截图提问」用系统自带的截图工具框选区域：Windows 打开 `ms-screenclip:` 后盯剪贴板等新图（旧图不算，默认 60 秒超时），macOS 跑 `screencapture -i -c` 退出后读剪贴板，其他系统返回 `unsupported`；系统调用全部注入，不引入 Electron | `snipCommand`, `imageSignature`, `captureScreenRegion` |
 
 ## 核心契约
 
