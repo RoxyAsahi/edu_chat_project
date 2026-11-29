@@ -8368,6 +8368,23 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
   color: var(--dsw-alias-label-primary);
 }
 
+.fsrs-weekly__focus ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+}
+
+.fsrs-weekly__focus small {
+  margin-right: 6px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 /* 错题本 (mistakeBookView.js) */
 .fsrs-mistake {
   display: flex;
@@ -13374,6 +13391,36 @@ body.dark-theme .fsrs-concept-search {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.focus-summary__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.focus-summary__note-row {
+  display: flex;
+  gap: 6px;
+}
+
+.focus-summary__note-row input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+}
+
+.focus-summary__note-row input:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
 }
 
 /* Exam dates on the review page */

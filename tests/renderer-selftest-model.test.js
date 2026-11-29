@@ -196,3 +196,41 @@ test('pausing and resuming on the island is written to the record once per chang
     const updates = f.calls.filter((c) => c[0] === 'update').map((c) => c[1].status);
     assert.deepEqual(updates, ['paused', 'running']);
 });
+
+test('the focus summary card saves a one-line note, and closing saves what was typed', async () => {
+    const { JSDOM } = require('jsdom');
+    const { createFocusController } = await loadFocus();
+    const dom = new JSDOM('<body></body>');
+    const f = fakeFocusDeps({
+        chatAPI: {
+            dshEndFocus: async (p) => {
+                f.calls.push(['end', p]);
+                return { success: true, session: { id: 'f1', result: { minutes: 25, note: p.note ?? '', selfRating: p.selfRating || '' } } };
+            },
+        },
+    });
+    const ctrl = createFocusController({ ...f.deps, documentObj: dom.window.document });
+    ctrl.showSummary({ id: 'f1', plannedMinutes: 25, goal: '导数', result: { minutes: 25, note: '' } });
+    const doc = dom.window.document;
+    const input = doc.querySelector('[data-focus-note]');
+    assert.ok(input);
+    input.value = '链式法则还是会漏';
+    doc.querySelector('[data-focus-action="note"]').click();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(f.calls.at(-1), ['end', { focusId: 'f1', note: '链式法则还是会漏' }]);
+    assert.match(f.toasts.at(-1), /周报/);
+
+    // Unchanged note: closing does not save again.
+    const before = f.calls.length;
+    doc.querySelector('[data-focus-action="close"]').click();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(f.calls.length, before);
+    assert.equal(doc.querySelector('.focus-summary'), null);
+
+    ctrl.showSummary({ id: 'f1', result: { minutes: 25, note: '' } });
+    doc.querySelector('[data-focus-note]').value = '<b>x</b>';
+    doc.querySelector('[data-focus-action="close"]').click();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(f.calls.at(-1), ['end', { focusId: 'f1', note: '<b>x</b>' }]);
+    dom.window.close();
+});

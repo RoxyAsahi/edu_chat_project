@@ -39,6 +39,18 @@ function buildConceptList(title, items) {
         </div>`;
 }
 
+function buildFocusBlock(focus) {
+    if (!focus?.rounds) return '';
+    const notes = Array.isArray(focus.notes) ? focus.notes.filter((n) => n?.note) : [];
+    return `
+        <div class="fsrs-weekly__concepts fsrs-weekly__focus">
+            <h4>专注 ${Number(focus.rounds) || 0} 轮 · ${Number(focus.minutes) || 0} 分钟</h4>
+            ${notes.length ? `<ul>${notes.map((n) => `
+                <li><small>${escapeWeeklyHtml(n.day)}${n.goal ? ` · ${escapeWeeklyHtml(n.goal)}` : ''}</small>${escapeWeeklyHtml(n.note)}</li>`).join('')}
+            </ul>` : '<p>每轮结束时写一句小结，会出现在这里。</p>'}
+        </div>`;
+}
+
 export function buildWeeklyReportMarkup(dashboard = {}) {
     const report = dashboard?.weeklyReport;
     if (!report || report.empty) return '';
@@ -60,6 +72,7 @@ export function buildWeeklyReportMarkup(dashboard = {}) {
             <ol class="fsrs-weekly__days" aria-label="每天做题数">${buildDayBars(report.days)}</ol>
             ${buildConceptList('错得最多', report.weakSpots)}
             ${buildConceptList('练得最稳', report.strongest)}
+            ${buildFocusBlock(report.focus)}
             ${report.prompt ? `
             <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-weekly-plan title="把这句话填进输入框，确认后再发送">
                 <span>让老师排下周计划</span>

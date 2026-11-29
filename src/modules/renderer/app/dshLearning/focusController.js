@@ -134,9 +134,30 @@ export function createFocusController(deps = {}) {
         card = null;
     }
 
-    function showSummary(session) {
+    function noteInput() {
+        return card?.querySelector?.('[data-focus-note]') || null;
+    }
+
+    // The one-line note goes into the weekly report; saving twice is harmless.
+    async function saveNote(session, { quiet = false } = {}) {
+        const input = noteInput();
+        if (!input) return session;
+        const note = String(input.value || '').trim();
+        if (note === String(session.result?.note || '')) return session;
+        try {
+            const res = await call('dshEndFocus', { focusId: session.id, note });
+            if (!quiet) toast(note ? '记下了，周报里能看到。' : '这一轮的小结已清空。', 'success');
+            return res.session || session;
+        } catch (_error) {
+            toast('这句小结没有保存成功。', 'error');
+            return session;
+        }
+    }
+
+    function showSummary(session, { draftNote } = {}) {
         closeCard();
         const summary = buildFocusSummary(session);
+        const noteValue = draftNote ?? summary.note;
         card = documentObj.createElement('section');
         card.className = 'focus-summary';
         card.setAttribute('role', 'dialog');
@@ -151,6 +172,14 @@ export function createFocusController(deps = {}) {
                 <span>${session.goal ? '这一轮的目标' : '这一轮'}完成得怎么样？</span>
                 <div class="selftest-chips" role="group" aria-label="自评">${ratings}</div>
             </div>
+            <div class="focus-summary__note">
+                <label for="focusSummaryNote">一句话记下这一轮（会出现在周报里）</label>
+                <div class="focus-summary__note-row">
+                    <input id="focusSummaryNote" type="text" maxlength="80" data-focus-note
+                        placeholder="比如：导数题还是会漏乘内层" value="${escapeHtml(noteValue)}" />
+                    <button type="button" class="selftest-btn" data-focus-action="note">记下</button>
+                </div>
+            </div>
             <div class="focus-summary__actions">
                 <button type="button" class="selftest-btn" data-focus-action="again">再来一轮</button>
                 <button type="button" class="selftest-btn selftest-btn--primary" data-focus-action="close">好的</button>
@@ -160,18 +189,30 @@ export function createFocusController(deps = {}) {
             if (!button) return;
             const rating = button.getAttribute('data-focus-rating');
             if (rating) {
+                const draft = noteInput()?.value;
                 void call('dshEndFocus', { focusId: session.id, selfRating: rating })
-                    .then((res) => showSummary(res.session || session))
+                    .then((res) => showSummary(res.session || session, { draftNote: draft }))
                     .catch(() => toast('自评没有保存成功。', 'error'));
                 return;
             }
             const action = button.getAttribute('data-focus-action');
+            if (action === 'note') {
+                void saveNote(session).then((next) => { session = next; });
+                return;
+            }
             if (action === 'again') {
+                void saveNote(session, { quiet: true });
                 closeCard();
                 void start({ minutes: session.plannedMinutes || lastRound.minutes, goal: session.goal || lastRound.goal });
             } else if (action === 'close') {
+                void saveNote(session, { quiet: true });
                 closeCard();
             }
+        });
+        card.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || !event.target?.matches?.('[data-focus-note]')) return;
+            event.preventDefault();
+            card.querySelector('[data-focus-action="note"]')?.click();
         });
         documentObj.body.appendChild(card);
         card.querySelector('[data-focus-action="close"]')?.focus?.();

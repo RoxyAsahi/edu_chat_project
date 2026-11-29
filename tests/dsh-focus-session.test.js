@@ -183,3 +183,19 @@ test('ending twice records once and can add the self-rating afterwards (F-24)', 
     const saved = await readSaved(root);
     assert.equal(saved.telemetryLog.filter((e) => e.type === 'focus.finished').length, 1);
 });
+
+test('the one-line note is saved with the round and can be rewritten later', async () => {
+    const { root, mem } = await fresh();
+    const { session } = await mem.startFocus({ minutes: 25, goal: '导数' });
+    const reopened = await backdate(root, session.id, 20);
+    const first = await reopened.endFocus({ focusId: session.id, note: '  链式法则\n还是会漏  ' });
+    assert.equal(first.session.result.note, '链式法则 还是会漏');
+    const later = await reopened.endFocus({ focusId: session.id, note: 'x'.repeat(120) });
+    assert.equal(later.session.result.note.length, 80);
+    const kept = await reopened.endFocus({ focusId: session.id, selfRating: 'done' });
+    assert.equal(kept.session.result.note.length, 80);
+    const dashboard = await reopened.getFsrsDashboard({});
+    assert.equal(dashboard.weeklyReport.focus.rounds, 1);
+    assert.equal(dashboard.weeklyReport.focus.notes.length, 1);
+    assert.equal(dashboard.weeklyReport.empty, false);
+});

@@ -1248,6 +1248,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 reviewLog: s.reviewLog,
                 cards: filteredCards,
                 keepEntry: weeklyEntryFilter(s.cards, filteredCards, subjectFilter),
+                // Focus rounds have no subject: they show on every subject's page.
+                focusSessions: focusList(s),
                 now,
             }),
             mistakeBook: buildMistakeBook({
@@ -2003,7 +2005,11 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return { questions, correct };
     }
 
-    function finishFocus(s, session, { reason = 'done', selfRating = '', now = Date.now() } = {}) {
+    function cleanFocusNote(value) {
+        return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    }
+
+    function finishFocus(s, session, { reason = 'done', selfRating = '', note = '', now = Date.now() } = {}) {
         const endAt = reason === 'timeout' ? Math.min(now, Number(session.endsAt) || now) : now;
         const minutes = focusedMinutes(session, endAt);
         const { questions, correct } = countFocusQuestions(s, Number(session.startedAt), endAt);
@@ -2016,6 +2022,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             accuracy: questions ? Math.round((correct / questions) * 100) : null,
             reason,
             selfRating: ['done', 'partial', 'none'].includes(selfRating) ? selfRating : '',
+            note: cleanFocusNote(note),
             studyDay: focusCountsAsStudyDay(minutes),
         };
         // A focus that crosses midnight counts for the day it started.
@@ -2096,16 +2103,23 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         if (!session) throw new Error('没有找到这次专注。');
         if (session.status === 'finished') {
             // Rating after the fact only fills in the self-rating.
+            let changed = false;
             if (params.selfRating && session.result && !session.result.selfRating) {
                 session.result.selfRating = ['done', 'partial', 'none'].includes(params.selfRating) ? params.selfRating : '';
-                await saveState();
+                changed = true;
             }
+            // The one-line note can be written or rewritten after the round.
+            if (typeof params.note === 'string' && session.result) {
+                session.result.note = cleanFocusNote(params.note);
+                changed = true;
+            }
+            if (changed) await saveState();
             session.summarySeen = true;
             return { alreadyEnded: true, session: publicFocus(session) };
         }
         if (session.status === 'replaced') return { alreadyEnded: true, session: publicFocus(session) };
         const reason = params.reason === 'timeout' ? 'timeout' : (params.reason === 'reset' ? 'reset' : 'done');
-        finishFocus(s, session, { reason, selfRating: params.selfRating });
+        finishFocus(s, session, { reason, selfRating: params.selfRating, note: params.note });
         session.summarySeen = true;
         await saveState();
         return { alreadyEnded: false, session: publicFocus(session) };

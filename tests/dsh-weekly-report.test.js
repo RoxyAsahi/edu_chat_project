@@ -73,3 +73,32 @@ test('the review page draws the week and hides it when empty', async () => {
     const text = html.replace(/<[^>]+>/g, ' ');
     assert.doesNotMatch(text, /FSRS|review|lapses/i);
 });
+
+test('focus rounds this week add their minutes and notes to the report and the plan draft', async () => {
+    const { buildWeeklyReport } = await load('src/modules/main/dsh/weeklyReport.mjs');
+    const { buildWeeklyReportMarkup } = await load('src/modules/renderer/app/dshLearning/weeklyReportView.js');
+    const round = (daysAgo, minutes, note, extra = {}) => ({
+        status: 'finished', goal: '导数', endedAt: NOW - daysAgo * DAY, result: { minutes, note }, ...extra,
+    });
+    const focusSessions = [
+        round(0, 25, '链式法则还是会漏'),
+        round(2, 30, ''),
+        round(9, 40, '上周的'),
+        round(1, 20, '没结束', { status: 'running' }),
+    ];
+    const onlyFocus = buildWeeklyReport({ focusSessions, now: NOW });
+    assert.equal(onlyFocus.empty, false);
+    assert.deepEqual({ rounds: onlyFocus.focus.rounds, minutes: onlyFocus.focus.minutes }, { rounds: 2, minutes: 55 });
+    assert.deepEqual(onlyFocus.focus.notes, [{ day: '今天', goal: '导数', note: '链式法则还是会漏' }]);
+    assert.equal(onlyFocus.headline, '这周专注了 2 轮、共 55 分钟，还没开始复习。');
+    assert.match(onlyFocus.prompt, /每轮结束时我记下的：「链式法则还是会漏」/);
+
+    const withReviews = buildWeeklyReport({ reviewLog: [entry('a', 0, 3)], cards, focusSessions, now: NOW });
+    assert.match(withReviews.headline, /专注了 2 轮、共 55 分钟。$/);
+    const html = buildWeeklyReportMarkup({ weeklyReport: withReviews });
+    assert.match(html, /专注 2 轮 · 55 分钟/);
+    assert.match(html, /链式法则还是会漏/);
+
+    assert.equal(buildWeeklyReport({ focusSessions: [], now: NOW }).empty, true);
+    assert.equal(buildWeeklyReport({ reviewLog: [entry('a', 0, 3)], cards, now: NOW }).focus.rounds, 0);
+});

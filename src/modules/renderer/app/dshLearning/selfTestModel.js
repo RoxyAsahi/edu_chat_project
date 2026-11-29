@@ -221,6 +221,7 @@ export function buildFocusSummary(session = {}) {
         detail: parts.join(''),
         selfRating: result.selfRating || '',
         selfRatingText: SELF_RATING_TEXT[result.selfRating] || '',
+        note: String(result.note || ''),
     };
 }
 
