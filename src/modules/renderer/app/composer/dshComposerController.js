@@ -27,6 +27,7 @@ import {
     writePersistedStudyMode,
 } from './studyModeModel.js';
 import { buildDailySessionPlan, buildDailySessionRequest } from '../dshLearning/dailySession.js';
+import { upcomingExam, dailyOptionsForExam, examStage, EXAM_STAGE, formatExamCountdown } from '../dshLearning/examCountdown.js';
 import { rememberPlannedCardIds } from '../dshLearning/fsrsCardRecorder.js';
 
 function escapeHtml(value = '') {
@@ -712,13 +713,24 @@ export function createDshComposerController(deps = {}) {
             } catch (_err) {
                 dashboard = {};
             }
-            const plan = buildDailySessionPlan(dashboard);
+            const exam = upcomingExam(store?.getState?.()?.settings?.settings?.examPlans, {
+                subject: ctxParams.agentName || '',
+            });
+            const plan = buildDailySessionPlan(dashboard, { ...dailyOptionsForExam(exam), exam });
             rememberPlannedCardIds(plan.reviews.map((r) => r.cardId));
             if (el?.messageInput) {
                 el.messageInput.value = buildDailySessionRequest(plan);
                 autoResizeTextarea(el.messageInput);
                 el.messageInput.focus?.();
                 el.messageInput.dispatchEvent?.(new Event('input', { bubbles: true }));
+            }
+            if (exam && examStage(exam.days) === EXAM_STAGE.SPRINT) {
+                // Last three days: a closed-book self-test first; the weak-spot plan waits in the composer.
+                documentObj.dispatchEvent(new CustomEvent('unistudy:open-selftest', {
+                    detail: { subject: ctxParams.agentName || '', args: '' },
+                }));
+                showToast(`${formatExamCountdown(exam)}，先做一套闭卷自测；补薄弱点的请求已填好`, 'info');
+                return true;
             }
             showToast(plan.isEmpty ? '今天没有到期复习，已填好“先摸底”的请求' : `今日学习已排好（约 ${plan.minutes} 分钟），确认后发送`, 'info');
             return true;

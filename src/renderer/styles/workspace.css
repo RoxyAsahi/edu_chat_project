@@ -13291,3 +13291,96 @@ body.dark-theme .fsrs-concept-search {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* Exam dates on the review page */
+.exam-planner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.exam-planner__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+
+.exam-planner__countdown {
+  color: var(--dsw-alias-state-business-primary);
+  font-size: 16px;
+}
+
+.exam-planner__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.exam-planner__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exam-planner__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.exam-planner__form input[type="text"],
+.exam-planner__form input[type="date"] {
+  padding: 4px 8px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+}
+
+.exam-planner__form input[type="text"] {
+  width: 9em;
+}
+
+.exam-planner__scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* Countdown chip in the chat header */
+.exam-countdown-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-state-business-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.exam-countdown-chip:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.exam-countdown-chip--sprint {
+  color: var(--dsw-alias-state-warn-label);
+}

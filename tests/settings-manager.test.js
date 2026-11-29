@@ -15,6 +15,7 @@ test('validateSettings normalizes unknown keys, types, and bounds', () => {
         sidebarWidth: 9999,
         layoutLeftWidth: 'wide',
         networkNotesPaths: 'bad',
+        examPlans: [{ id: 'e1', title: '期中', subject: '物理', date: '2026-12-09' }, { date: 'tomorrow' }],
         combinedItemOrder: {},
         agentOrder: 'broken',
         userName: 'Alice',
@@ -27,6 +28,7 @@ test('validateSettings normalizes unknown keys, types, and bounds', () => {
     assert.equal(validated.sidebarWidth, DEFAULT_SETTINGS.sidebarWidth);
     assert.equal(validated.layoutLeftWidth, DEFAULT_SETTINGS.layoutLeftWidth);
     assert.deepEqual(validated.networkNotesPaths, []);
+    assert.deepEqual(validated.examPlans, [{ id: 'e1', title: '期中', subject: '物理', date: '2026-12-09' }]);
     assert.deepEqual(validated.combinedItemOrder, []);
     assert.deepEqual(validated.agentOrder, []);
     assert.equal(validated.thinkingChatReasoningEffort, DEFAULT_SETTINGS.thinkingChatReasoningEffort);

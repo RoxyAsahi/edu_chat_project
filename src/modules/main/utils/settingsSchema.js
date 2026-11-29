@@ -198,6 +198,8 @@ const DEFAULT_SETTINGS = Object.freeze({
     chatLogUrl: '',
     chatLogKey: '',
     networkNotesPaths: [],
+    // Exams the student set on the review page: [{ id, title, subject, date: 'YYYY-MM-DD' }].
+    examPlans: [],
     enableRenderingPrompt: true,
     enableEmoticonPrompt: true,
     enableReadAloud: false,
@@ -331,6 +333,23 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
     if (!Array.isArray(validated.networkNotesPaths)) {
         validated.networkNotesPaths = [];
         hasIssues = true;
+    }
+
+    if (!Array.isArray(validated.examPlans)) {
+        validated.examPlans = [];
+        hasIssues = true;
+    } else {
+        const examPlans = validated.examPlans
+            .filter((plan) => plan && typeof plan === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(plan.date || '')))
+            .slice(0, 12)
+            .map((plan) => ({
+                id: String(plan.id || '').slice(0, 40),
+                title: String(plan.title || '').slice(0, 20),
+                subject: String(plan.subject || '').slice(0, 40),
+                date: String(plan.date),
+            }));
+        if (examPlans.length !== validated.examPlans.length) hasIssues = true;
+        validated.examPlans = examPlans;
     }
 
     const normalizedThinkingChatReasoningEffort = typeof validated.thinkingChatReasoningEffort === 'string'

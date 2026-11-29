@@ -42,6 +42,14 @@ import { createInspectorModalController } from './inspectorModalView.js';
 import { buildRecoveryNoticeMarkup, dismissRecoveryNotice } from './recoveryNotice.js';
 import { buildReviewInsightsMarkup } from './reviewInsightsView.js';
 import { buildWeeklyReportMarkup } from './weeklyReportView.js';
+import {
+    buildExamPlannerMarkup,
+    dropPastExams,
+    formatExamCountdown,
+    removeExamPlan,
+    upcomingExam,
+    upsertExamPlan,
+} from './examCountdown.js';
 
 export function createDshLearningController(deps = {}) {
     const {
@@ -55,6 +63,8 @@ export function createDshLearningController(deps = {}) {
         openSubjectWorkspace = () => {},
         openFsrsTab = () => {},
         sendChatPrompt = null,
+        getSettings = () => ({}),
+        mergeSettingsPatch = () => {},
     } = deps;
 
     let stageMode = 'chat'; // 'chat' | 'quest' | 'split'
@@ -178,6 +188,66 @@ export function createDshLearningController(deps = {}) {
 
     function showToast(msg, type = 'info') {
         ui?.showToastNotification?.(msg, type, 3200);
+    }
+
+    // -------------------------------------------------------------------------
+    // Exam dates: the countdown chip in the header and the planner on the review page.
+    // -------------------------------------------------------------------------
+    function currentExamPlans() {
+        return getSettings?.()?.examPlans || [];
+    }
+
+    function updateExamCountdownChip() {
+        const chip = getEl('examCountdownChip');
+        if (!chip) return;
+        const exam = upcomingExam(currentExamPlans(), { subject: getActiveContextParams().agentName });
+        const text = formatExamCountdown(exam);
+        chip.textContent = text;
+        chip.title = exam ? `${exam.subject || '全部学科'} · ${exam.date}` : '';
+        chip.classList.toggle('hidden', !text);
+        chip.classList.toggle('exam-countdown-chip--sprint', Boolean(exam && exam.days <= 3));
+    }
+
+    async function saveExamPlans(plans) {
+        const examPlans = dropPastExams(plans);
+        const result = await chatAPI?.saveSettings?.({ examPlans });
+        if (result && result.success === false) {
+            showToast(`考试安排没保存上：${result.error || '请稍后再试'}`, 'error');
+            return false;
+        }
+        mergeSettingsPatch?.({ examPlans });
+        updateExamCountdownChip();
+        return true;
+    }
+
+    function bindExamPlanner(panel) {
+        panel.querySelector('[data-exam-form]')?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const date = String(form.elements?.date?.value || '');
+            if (!date) {
+                showToast('先选考试日期', 'warning');
+                return;
+            }
+            const subject = form.elements?.thisSubject?.checked ? getActiveContextParams().agentName : '';
+            const plan = {
+                id: `exam_${Date.now().toString(36)}`,
+                title: String(form.elements?.title?.value || '').trim() || '考试',
+                subject,
+                date,
+            };
+            if (await saveExamPlans(upsertExamPlan(currentExamPlans(), plan))) {
+                showToast(`已添加：${formatExamCountdown(upcomingExam([plan], { subject })) || plan.title}`, 'success');
+                renderFsrsCognitivePanel();
+            }
+        });
+        panel.querySelectorAll('[data-exam-remove]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                if (await saveExamPlans(removeExamPlan(currentExamPlans(), btn.getAttribute('data-exam-remove')))) {
+                    renderFsrsCognitivePanel();
+                }
+            });
+        });
     }
 
     function computeLabMetrics(radius, height, showCylinder, baseVol = 7.07) {
@@ -1504,6 +1574,7 @@ export function createDshLearningController(deps = {}) {
         panel.innerHTML = `
             <div class="fsrs-dashboard">
                 ${buildRecoveryNoticeMarkup(fsrsDashboard.lastRecovery, recoveryStorage, escapeHtml)}
+                ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
                 <div class="fsrs-kpi-strip">
                     <div class="fsrs-kpi-card">
                         <span>待复习</span>
@@ -1641,6 +1712,7 @@ export function createDshLearningController(deps = {}) {
             </div>
         `;
 
+        bindExamPlanner(panel);
         panel.querySelector('[data-fsrs-recovery-dismiss]')?.addEventListener('click', (event) => {
             dismissRecoveryNotice(fsrsDashboard?.lastRecovery, recoveryStorage);
             event.currentTarget.closest('.fsrs-recovery-notice')?.remove();
@@ -2091,7 +2163,7 @@ export function createDshLearningController(deps = {}) {
         const host = getEl('studioInteractiveDeck');
         if (!host) return;
 
-        const dueCount = fsrsDashboard?.summary?.dueCount ?? 2;
+        const dueCount = fsrsDashboard?.summary?.dueCount ?? 0;
         const badgeEl = getEl('studioFsrsDueBadge');
         if (badgeEl) {
             if (dueCount > 0) {
@@ -2337,6 +2409,13 @@ export function createDshLearningController(deps = {}) {
     }
 
     function bindEvents() {
+        updateExamCountdownChip();
+        // The day changes while the app stays open; a minute is plenty for a day count.
+        windowObj?.setInterval?.(updateExamCountdownChip, 60_000);
+        getEl('examCountdownChip')?.addEventListener('click', () => {
+            openFsrsTab?.();
+            void loadFsrsCognitivePanel();
+        });
         getEl('stageBackToChatBtn')?.addEventListener('click', () => void setStageMode('chat'));
         getEl('stageModeChatBtn')?.addEventListener('click', () => void setStageMode('chat'));
         getEl('stageModeQuestBtn')?.addEventListener('click', () => void setStageMode('quest'));
@@ -2466,6 +2545,7 @@ export function createDshLearningController(deps = {}) {
 
     function onSessionChanged() {
         syncComposerSourceBadge();
+        updateExamCountdownChip();
         if (stageMode === 'quest' || stageMode === 'split') {
             void loadTopicQuest({ force: true });
         }
@@ -2484,5 +2564,6 @@ export function createDshLearningController(deps = {}) {
         closeGuideModal,
         launchDemoCase,
         onSessionChanged,
+        updateExamCountdownChip,
     };
 }

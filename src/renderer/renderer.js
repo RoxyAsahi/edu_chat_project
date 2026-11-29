@@ -502,6 +502,8 @@ dshLearningController = createDshLearningController({
     openSubjectWorkspace: () => workspaceController?.showSubjectWorkspace?.(),
     openFsrsTab: () => setManualNotesLibraryPanel('fsrs'),
     sendChatPrompt: async (prompt) => composerController?.sendMessage?.(prompt),
+    getSettings: () => store.getState()?.settings?.settings || {},
+    mergeSettingsPatch: (patch) => mergeSettingsPatch(patch),
 });
 dshComposerController = createDshComposerController({
     store,

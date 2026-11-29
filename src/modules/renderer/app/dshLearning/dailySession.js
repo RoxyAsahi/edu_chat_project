@@ -1,10 +1,14 @@
 /**
  * "开始今日学习": turns the FSRS dashboard into one short, interleaved session.
+ * With an exam coming up, the caller passes the exam and its options so the
+ * mix leans toward review (see examCountdown.js).
  *
  * Pure helpers only (no DOM, no IPC) so the plan can be tested in Node. The
  * plan comes from scheduling data the main process computed (due cards,
  * concept mastery, next steps); the model only runs the session it is given.
  */
+
+import { examPlanLine, examStage, EXAM_STAGE } from './examCountdown.js';
 
 export const DAILY_SESSION_HEADER = '【今日学习】';
 export const DAILY_SESSION_DEFAULTS = Object.freeze({
@@ -13,6 +17,7 @@ export const DAILY_SESSION_DEFAULTS = Object.freeze({
     minutesPerReview: 1.5,
     minutesPerFocus: 5,
     minutesForNew: 8,
+    allowNew: true,
 });
 
 function clean(value) {
@@ -52,6 +57,9 @@ export function interleaveByConcept(cards = []) {
 
 /**
  * @param {object} dashboard getFsrsDashboard() result
+ * @param {object} options DAILY_SESSION_DEFAULTS overrides; `exam` is the
+ *   upcoming exam from examCountdown.upcomingExam (its options come from
+ *   dailyOptionsForExam and are passed in by the caller)
  * @returns {{ reviews: object[], focus: object[], advance: object|null, minutes: number, isEmpty: boolean }}
  */
 export function buildDailySessionPlan(dashboard = {}, options = {}) {
@@ -73,28 +81,41 @@ export function buildDailySessionPlan(dashboard = {}, options = {}) {
         .filter((s) => !reviewConcepts.has(clean(s.label)))
         .slice(0, cfg.maxFocus)
         .map((s) => ({ label: clean(s.label), kind: s.kind, reason: clean(s.reason) }));
-    const advanceStep = steps.find((s) => s?.kind === 'advance' && clean(s.label));
+    const advanceStep = cfg.allowNew === false ? null : steps.find((s) => s?.kind === 'advance' && clean(s.label));
     const advance = advanceStep ? { label: clean(advanceStep.label), reason: clean(advanceStep.reason) } : null;
 
     const minutes = Math.round(reviews.length * cfg.minutesPerReview
         + focus.length * cfg.minutesPerFocus
         + (advance ? cfg.minutesForNew : 0));
+    const exam = cfg.exam && Number.isFinite(cfg.exam.days) && cfg.exam.days >= 0
+        ? { title: clean(cfg.exam.title) || '考试', subject: clean(cfg.exam.subject), days: cfg.exam.days, date: clean(cfg.exam.date) }
+        : null;
     return {
         reviews,
         focus,
         advance,
         minutes,
+        exam,
         isEmpty: reviews.length === 0 && focus.length === 0 && !advance,
     };
 }
 
 /** Composer text for the session; the learner reviews it and decides to send. */
 export function buildDailySessionRequest(plan) {
+    const examLine = plan?.exam ? examPlanLine(plan.exam) : '';
+    if (plan && plan.isEmpty && examLine) {
+        return `${DAILY_SESSION_HEADER}${examLine}今天没有到期的复习，也还没有记录到薄弱知识点。请先出几道考试常见题摸一下我的水平，再按我错的地方讲。`;
+    }
     if (!plan || plan.isEmpty) {
         return `${DAILY_SESSION_HEADER}今天没有到期的复习，也还没有记录到薄弱知识点。请先问我想学什么，再用一两道小题摸一下我的起点。`;
     }
     const lines = [`${DAILY_SESSION_HEADER}按下面的顺序带我学，大约 ${plan.minutes} 分钟：`];
+    if (examLine) lines.splice(1, 0, examLine);
     let n = 1;
+    if (plan.exam && examStage(plan.exam.days) === EXAM_STAGE.SPRINT) {
+        lines.push(`${n}. 我先做完闭卷自测，交卷后把错题和没把握的题告诉你，你从最薄弱的讲起。`);
+        n += 1;
+    }
     if (plan.reviews.length) {
         lines.push(`${n}. 复习 ${plan.reviews.length} 道（已按知识点交错排好，按这个顺序来）：`);
         plan.reviews.forEach((r, i) => {
