@@ -28,6 +28,7 @@
 | `src/modules/renderer/app/store/appStore.js` | `store/` | 7-Slice 轻量发布-订阅状态容器与 `createInitialAppState()` |
 | `src/modules/renderer/app/dom/collectRootElements.js` | `dom/` | 集中采集 `index.html` 全部核心 DOM 节点引用表（`el`） |
 | `src/modules/renderer/app/dom/positionFloatingElement.js` | `dom/` | 悬浮菜单/气泡视口边界防溢出定位工具 |
+| `src/modules/renderer/app/dom/unicoArt.js` | `dom/` | Unico 插画 `<img>` 片段（空状态、完成提示），图在 `src/assets/illustrations/unico/` |
 | `src/modules/renderer/app/runtime/rendererRuntimeHelpers.js` | `runtime/` | Marked 初始化、Markdown 片段安全渲染器、Prompt 文本提取与 Topic 归一化 |
 | `src/modules/renderer/app/workspace/workspaceController.js` | `workspace/` | Agent 学科空间与 Topic 话题切换、历史局部 diff 同步、话题 CRUD 与导出 |
 | `src/modules/renderer/app/workspace/workspaceOverview.js` | `workspace/` | 首页学科总览卡片与收藏视图 HTML 构建 |
