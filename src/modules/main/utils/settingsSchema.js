@@ -193,6 +193,8 @@ const DEFAULT_SETTINGS = Object.freeze({
     kbTopK: DEFAULT_KB_TOP_K,
     kbCandidateTopK: DEFAULT_KB_CANDIDATE_TOP_K,
     kbScoreThreshold: DEFAULT_KB_SCORE_THRESHOLD,
+    // Token window of a model served on this computer; 0 = 8192 (see contextWindow.js).
+    localContextWindow: 0,
     chatLogUrl: '',
     chatLogKey: '',
     networkNotesPaths: [],

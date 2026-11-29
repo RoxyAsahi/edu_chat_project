@@ -43,6 +43,16 @@ function normalizeEmbeddingEndpoint(baseUrl) {
     return url.toString();
 }
 
+/** The embedding model id that requestEmbeddings would use, or ''. */
+function resolveEmbeddingModelId(settings = {}) {
+    try {
+        const execution = resolveExecutionConfig(settings, { purpose: 'embedding' });
+        return String(execution?.model?.id || settings?.kbEmbeddingModel || '').trim();
+    } catch (_error) {
+        return String(settings?.kbEmbeddingModel || '').trim();
+    }
+}
+
 async function requestEmbeddings(settings, inputs) {
     if (!Array.isArray(inputs) || inputs.length === 0) {
         return [];
@@ -151,6 +161,7 @@ function resolveRetrievalConfig(settings, overrides = {}) {
 module.exports = {
     normalizeEmbeddingEndpoint,
     requestEmbeddings,
+    resolveEmbeddingModelId,
     cosineSimilarity,
     resolveRetrievalConfig,
 };

@@ -13,6 +13,7 @@ function createDocumentProcessor(deps = {}) {
     const inferMimeType = deps.inferMimeType || ((document) => document?.mimeType || '');
     const chunkText = deps.chunkText;
     const requestEmbeddings = deps.requestEmbeddings;
+    const resolveEmbeddingModelId = deps.resolveEmbeddingModelId || (() => '');
     const KB_UNSUPPORTED_OCR_ERROR = deps.KB_UNSUPPORTED_OCR_ERROR;
     const isImageMimeType = deps.isImageMimeType || (() => false);
 
@@ -77,6 +78,10 @@ function createDocumentProcessor(deps = {}) {
             const embeddings = await requestEmbeddings(settings, chunkInputs);
 
             await repository.deleteDocumentChunks(documentId);
+            if (typeof repository.setKnowledgeBaseEmbedding === 'function') {
+                const dim = (Array.isArray(embeddings) ? embeddings : []).find((v) => v && v.length)?.length || 0;
+                await repository.setKnowledgeBaseEmbedding(document.kbId, { model: resolveEmbeddingModelId(settings), dim });
+            }
 
             const createdAt = Date.now();
             const chunkRecords = chunks.map((chunk, index) => ({

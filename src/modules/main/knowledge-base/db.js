@@ -79,6 +79,9 @@ async function initializeDatabase(rootDir) {
     }
 
     await ensureColumn('knowledge_base', 'kind', "TEXT NOT NULL DEFAULT 'source'");
+    // Which embedding model and vector size the library's chunks were made with.
+    await ensureColumn('knowledge_base', 'embedding_model', 'TEXT');
+    await ensureColumn('knowledge_base', 'embedding_dim', 'INTEGER');
     await dbClient.execute(`
         UPDATE knowledge_base
         SET kind = 'source'

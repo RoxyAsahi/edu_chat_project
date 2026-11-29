@@ -21,6 +21,8 @@ const {
     parseToolRequests,
     stripToolArtifacts,
 } = require('../study/toolProtocol');
+const { resolveContextWindow, MIN_CONTEXT_WINDOW } = require('../utils/contextWindow');
+const { resolveExecutionConfig } = require('../utils/modelService');
 
 const MOUNTED_PLUGINS = [
     '@deepseek-ai/cordis',
@@ -1147,8 +1149,22 @@ export async function createUnistudyDshRuntime(options = {}) {
         return { goal: null, cleared: true, sessionId: String(handle.agent.id) };
     }
 
-    async function getContextMetrics({ agentId, topicId, historyMessages = [], contextWindow = 128000 } = {}) {
-        const windowSize = Math.max(8000, Number(contextWindow) || 128000);
+    // The chat model's window when the caller gives none (a local model gets a small one).
+    async function defaultContextWindow() {
+        try {
+            const settings = typeof options.settingsManager?.readSettings === 'function'
+                ? (await options.settingsManager.readSettings()) || {}
+                : {};
+            const exec = resolveExecutionConfig(settings, { purpose: 'chat' });
+            return resolveContextWindow({ model: exec?.model, provider: exec?.provider, endpoint: exec?.endpoint, settings }).contextWindow;
+        } catch {
+            return resolveContextWindow().contextWindow;
+        }
+    }
+
+    async function getContextMetrics({ agentId, topicId, historyMessages = [], contextWindow } = {}) {
+        const requested = Number(contextWindow) || await defaultContextWindow();
+        const windowSize = Math.max(MIN_CONTEXT_WINDOW, requested);
         const sid = agentId && topicId ? buildTopicSessionId(agentId, topicId) : '';
         const liveHandle = sid ? agentHandles.get(sid) : null;
 
@@ -1274,7 +1290,7 @@ export async function createUnistudyDshRuntime(options = {}) {
         return { todos, sessionId: sid };
     }
 
-    async function compactSession({ agentId, topicId, endpoint = '', apiKey = '', model = '', contextWindow = 128000 } = {}) {
+    async function compactSession({ agentId, topicId, endpoint = '', apiKey = '', model = '', contextWindow } = {}) {
         if (!agentId || !topicId) {
             throw new Error('请先选择学习话题后再压缩上下文。');
         }

@@ -145,6 +145,29 @@ function buildContextText(finalItems) {
     ].join('\n\n');
 }
 
+/**
+ * Chunks made with another embedding model cannot be compared with the query
+ * (a different vector size scores 0; the same size gives meaningless scores).
+ * Returns null when all is well, else what is wrong and a notice in Chinese.
+ */
+function describeEmbeddingMismatch({ kb = null, currentModel = '', queryDim = 0, staleChunks = 0, totalChunks = 0 } = {}) {
+    const storedModel = String(kb?.embeddingModel || '');
+    const storedDim = Number(kb?.embeddingDim) || 0;
+    const modelChanged = Boolean(storedModel && currentModel && storedModel !== currentModel);
+    const dimChanged = Boolean(storedDim && queryDim && storedDim !== queryDim);
+    if (!modelChanged && !dimChanged && staleChunks === 0) return null;
+    const share = totalChunks > 0 && staleChunks > 0 ? `其中 ${staleChunks}/${totalChunks} 段` : '';
+    return {
+        storedModel,
+        currentModel: String(currentModel || ''),
+        storedDim,
+        queryDim: Number(queryDim) || 0,
+        staleChunks,
+        totalChunks,
+        notice: `这个资料库是用另一个向量模型整理的${share ? `（${share}对不上）` : ''}，换模型后检索会不准。请在资料库里重新处理这些资料。`,
+    };
+}
+
 function createRetrievalService(deps = {}) {
     const runtime = deps.runtime;
     const repository = deps.repository;
@@ -153,6 +176,7 @@ function createRetrievalService(deps = {}) {
     const resolveRetrievalConfig = deps.resolveRetrievalConfig;
     const resolveRerankConfig = deps.resolveRerankConfig;
     const cosineSimilarity = deps.cosineSimilarity;
+    const resolveEmbeddingModelId = deps.resolveEmbeddingModelId || (() => '');
     const embeddingCache = deps.embeddingCache || createEmbeddingCache(deps.embeddingCacheMaxEntries);
 
     async function rankKnowledgeBaseChunks(payload = {}) {
@@ -213,10 +237,21 @@ function createRetrievalService(deps = {}) {
         // Score every row first and build the full candidate only for rows that
         // pass the threshold, so a large library does not allocate an object per chunk.
         const scored = [];
+        const queryDim = queryEmbedding?.length || 0;
+        let staleChunks = 0;
         for (const row of chunkRows) {
-            const vectorScore = cosineSimilarity(queryEmbedding, parseChunkEmbedding(row, embeddingCache));
+            const vector = parseChunkEmbedding(row, embeddingCache);
+            if (queryDim && vector?.length && vector.length !== queryDim) staleChunks += 1;
+            const vectorScore = cosineSimilarity(queryEmbedding, vector);
             if (vectorScore >= scoreThreshold) scored.push({ row, vectorScore });
         }
+        const embeddingMismatch = describeEmbeddingMismatch({
+            kb,
+            currentModel: resolveEmbeddingModelId(settings),
+            queryDim,
+            staleChunks,
+            totalChunks: chunkRows.length,
+        });
         scored.sort((a, b) => b.vectorScore - a.vectorScore);
         const vectorCandidates = scored.map(({ row, vectorScore }) => mapChunkRowToCandidate(row, vectorScore));
 
@@ -289,6 +324,7 @@ function createRetrievalService(deps = {}) {
             rerankModel,
             rerankApplied,
             rerankFallbackReason,
+            embeddingMismatch,
             vectorCandidates: vectorCandidates.map((item) => ({
                 ...formatRetrievalRef(kbId, {
                     ...item,
@@ -312,6 +348,8 @@ function createRetrievalService(deps = {}) {
             refs: result.refs,
             contextText: result.contextText,
             itemCount: result.itemCount,
+            chunks: result.finalItems || [],
+            ...(result.embeddingMismatch ? { embeddingMismatch: result.embeddingMismatch } : {}),
         };
     }
 
@@ -326,6 +364,7 @@ function createRetrievalService(deps = {}) {
             useRerank: result.useRerank,
             rerankApplied: result.rerankApplied,
             rerankFallbackReason: result.rerankFallbackReason,
+            ...(result.embeddingMismatch ? { embeddingMismatch: result.embeddingMismatch } : {}),
         };
     }
 
@@ -366,5 +405,6 @@ module.exports = {
     mapChunkRowToCandidate,
     formatRetrievalRef,
     buildContextText,
+    describeEmbeddingMismatch,
     createRetrievalService,
 };

@@ -13760,3 +13760,22 @@ body.dark-theme .cog-anchor-chip {
     height: 340px;
   }
 }
+
+/* 低成本混合：一键把后台小任务交给本机模型 */
+.model-service-low-cost .dsh-settings-row {
+  align-items: center;
+}
+
+.model-service-low-cost__status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.model-service-low-cost__status--ok {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.model-service-low-cost__status--warn {
+  color: var(--dsw-alias-state-warn-label);
+}

@@ -399,7 +399,7 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
             },
             render: (_args, value) => {
                 if (!value.hits || value.hits.length === 0) {
-                    return [{ type: 'text', text: '当前知识库未检索到直接匹配的原文片段。' }];
+                    return [{ type: 'text', text: value.note || '当前知识库未检索到直接匹配的原文片段。' }];
                 }
                 const lines = value.hits.map((hit, idx) => (
                     `[来源${idx + 1}] 《${hit.documentName || '学习资料'}》${hit.page ? ` 第${hit.page}页` : ''}：${hit.snippet}`
@@ -424,7 +424,7 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
                     kbId,
                     query: args.query,
                     topK: Math.min(8, Math.max(1, Number(args.topK || 4))),
-                    selectedDocumentIds,
+                    ...(selectedDocumentIds && selectedDocumentIds.length ? { documentIds: selectedDocumentIds } : {}),
                 });
                 const rawChunks = Array.isArray(result?.chunks)
                     ? result.chunks
@@ -436,7 +436,8 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
                     score: Number(item.score || 0),
                     snippet: String(item.content || item.text || '').slice(0, 420),
                 }));
-                return { hits, sourceCount: hits.length };
+                const notice = result?.embeddingMismatch?.notice;
+                return notice ? { hits, sourceCount: hits.length, note: notice } : { hits, sourceCount: hits.length };
             } catch (error) {
                 return { hits: [], sourceCount: 0, error: error.message };
             }

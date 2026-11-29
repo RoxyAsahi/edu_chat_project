@@ -1,7 +1,7 @@
 const fs = require('fs-extra');
 const { pathToFileURL } = require('url');
 const { chunkText } = require('./chunking');
-const { requestEmbeddings, cosineSimilarity, resolveRetrievalConfig } = require('./embeddings');
+const { requestEmbeddings, resolveEmbeddingModelId, cosineSimilarity, resolveRetrievalConfig } = require('./embeddings');
 const { requestRerank, resolveRerankConfig } = require('./rerank');
 const { parseKnowledgeBaseDocument, isImageMimeType, inferMimeType } = require('./parserAdapter');
 const { KB_UNSUPPORTED_OCR_ERROR } = require('./constants');
@@ -31,6 +31,7 @@ const processor = createDocumentProcessor({
     inferMimeType,
     chunkText,
     requestEmbeddings,
+    resolveEmbeddingModelId,
     KB_UNSUPPORTED_OCR_ERROR,
     isImageMimeType,
 });
@@ -55,6 +56,7 @@ const retrievalService = createRetrievalService({
     runtime,
     repository,
     requestEmbeddings,
+    resolveEmbeddingModelId,
     requestRerank,
     resolveRetrievalConfig,
     resolveRerankConfig,

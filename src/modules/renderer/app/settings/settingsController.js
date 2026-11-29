@@ -1,4 +1,5 @@
 import { normalizeSubjectCardEmoji, resolveSubjectCardEmoji } from '../workspace/subjectEmoji.js';
+import { planLowCostHybrid } from './lowCostHybridPreset.js';
 
 const SETTINGS_MODAL_META = Object.freeze({
     profile: {
@@ -1287,6 +1288,7 @@ function createSettingsController(deps = {}) {
         collapsedGroups: {},
         providerStatus: null,
         popup: null,
+        lowCostMessage: null,
     };
     let modelServiceDialogHost = null;
     let appUpdateEventsBound = false;
@@ -2897,7 +2899,21 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             `;
         };
 
-        el.modelServiceDefaultSelectors.innerHTML = taskGroups.map((group) => `
+        const lowCost = modelServiceUiState.lowCostMessage;
+        const lowCostBar = `
+            <section class="dsh-settings-block dsh-settings-block--compact model-service-low-cost">
+              <div class="dsh-settings-row settings-row">
+                <div class="dsh-settings-row__main settings-row__main">
+                  <strong>低成本混合</strong>
+                  <span>主聊天继续用现在的模型，追问、话题命名、来源指南交给本机模型（Ollama / LM Studio），省下这部分费用。</span>
+                </div>
+                <button class="model-service-button dsh-models-btn" type="button" data-model-service-action="apply-low-cost-hybrid">一键套用</button>
+              </div>
+              ${lowCost ? `<p class="model-service-low-cost__status model-service-low-cost__status--${lowCost.ok ? 'ok' : 'warn'}" role="status">${escapeHtml(lowCost.text)}</p>` : ''}
+            </section>
+        `;
+
+        el.modelServiceDefaultSelectors.innerHTML = lowCostBar + taskGroups.map((group) => `
             <section class="dsh-settings-block dsh-settings-block--compact">
               <div class="dsh-settings-block__head">
                 <h4>${escapeHtml(group.title)}</h4>
@@ -4975,6 +4991,20 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             }
             modelServiceUiState.providerMenuId = '';
             renderModelServiceProviderList();
+        });
+
+        el.modelServiceDefaultSelectors?.addEventListener('click', (event) => {
+            const button = event.target.closest?.('[data-model-service-action="apply-low-cost-hybrid"]');
+            if (!button) {
+                return;
+            }
+            const plan = planLowCostHybrid(normalizeModelService(getNormalizedModelService()));
+            modelServiceUiState.lowCostMessage = { ok: plan.ok, text: plan.message };
+            if (plan.ok && plan.changes.length > 0) {
+                updateModelService(() => plan.service);
+            } else {
+                renderModelServiceDefaultSelectors();
+            }
         });
 
         el.modelServiceDefaultSelectors?.addEventListener('change', (event) => {

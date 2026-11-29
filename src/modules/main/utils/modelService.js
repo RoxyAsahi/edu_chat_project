@@ -619,7 +619,7 @@ function normalizeModelConfig(model = {}, defaults = {}) {
         model?.name || model?.id || defaults?.name || defaults?.id || ''
     );
 
-    return {
+    const normalized = {
         id,
         name: name || id,
         group: resolveModelGroup(model, capabilities),
@@ -627,6 +627,10 @@ function normalizeModelConfig(model = {}, defaults = {}) {
         enabled: model?.enabled !== false,
         source,
     };
+    // Optional token window, e.g. a local model run with a small context.
+    const contextWindow = Math.floor(Number(model?.contextWindow ?? defaults?.contextWindow));
+    if (Number.isFinite(contextWindow) && contextWindow > 0) normalized.contextWindow = contextWindow;
+    return normalized;
 }
 
 function mergeProviderModels(models = []) {

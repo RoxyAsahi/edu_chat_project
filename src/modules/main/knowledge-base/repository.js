@@ -103,7 +103,7 @@ function createKnowledgeBaseRepository(deps = {}) {
     async function getKnowledgeBaseById(kbId) {
         const db = getDbImpl();
         const result = await db.execute({
-            sql: 'SELECT id, name, kind, created_at, updated_at FROM knowledge_base WHERE id = ? LIMIT 1',
+            sql: 'SELECT id, name, kind, created_at, updated_at, embedding_model, embedding_dim FROM knowledge_base WHERE id = ? LIMIT 1',
             args: [kbId],
         });
 
@@ -118,6 +118,8 @@ function createKnowledgeBaseRepository(deps = {}) {
             kind: normalizeKnowledgeBaseKind(row.kind),
             createdAt: toNumber(row.created_at, 0),
             updatedAt: toNumber(row.updated_at, 0),
+            embeddingModel: row.embedding_model ? String(row.embedding_model) : '',
+            embeddingDim: toNumber(row.embedding_dim, 0),
         };
     }
 
@@ -168,6 +170,14 @@ function createKnowledgeBaseRepository(deps = {}) {
             name,
             updatedAt,
         };
+    }
+
+    async function setKnowledgeBaseEmbedding(kbId, { model = '', dim = 0 } = {}) {
+        const db = getDbImpl();
+        await db.execute({
+            sql: 'UPDATE knowledge_base SET embedding_model = ?, embedding_dim = ? WHERE id = ?',
+            args: [String(model || '') || null, Number(dim) > 0 ? Math.floor(Number(dim)) : null, kbId],
+        });
     }
 
     async function touchKnowledgeBase(kbId, timestamp = Date.now()) {
@@ -784,6 +794,7 @@ function createKnowledgeBaseRepository(deps = {}) {
         mapDocumentRow,
         listKnowledgeBases,
         getKnowledgeBaseById,
+        setKnowledgeBaseEmbedding,
         createKnowledgeBase,
         updateKnowledgeBase,
         touchKnowledgeBase,
