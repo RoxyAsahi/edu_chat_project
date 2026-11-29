@@ -84,6 +84,7 @@ function collectRootElements(rootDocument = document) {
         chatModelModeMenu: rootDocument.getElementById('chatModelModeMenu'),
         sendMessageBtn: rootDocument.getElementById('sendMessageBtn'),
         attachFileBtn: rootDocument.getElementById('attachFileBtn'),
+        screenshotAskBtn: rootDocument.getElementById('screenshotAskBtn'),
         emoticonTriggerBtn: rootDocument.getElementById('emoticonTriggerBtn'),
         composerQuickNewTopicBtn: rootDocument.getElementById('composerQuickNewTopicBtn'),
         hiddenFileInput: rootDocument.getElementById('hiddenFileInput'),

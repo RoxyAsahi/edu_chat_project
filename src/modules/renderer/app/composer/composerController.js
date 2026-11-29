@@ -10,6 +10,7 @@ import {
 } from './composerUtils.js';
 import { pickUnlockQuestion } from './studyModeModel.js';
 import { showRequestErrorGuide } from './requestErrorGuide.js';
+import { needsClipboardFallback, pickScreenshotImage, screenshotDraft } from './screenshotQuestion.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -156,6 +157,7 @@ function createComposerController(deps = {}) {
     const persistHistory = deps.persistHistory || (async () => {});
     const resolveLivePrompt = deps.resolveLivePrompt || (async () => '');
     const autoResizeTextarea = deps.autoResizeTextarea || (() => {});
+    let screenshotBusy = false;
     const decorateChatMessages = deps.decorateChatMessages || (() => {});
     const generateFollowUpsForAssistantMessage = deps.generateFollowUpsForAssistantMessage || (async () => []);
     const updateCurrentChatHistory = deps.updateCurrentChatHistory || (() => []);
@@ -296,6 +298,9 @@ function createComposerController(deps = {}) {
 
         el.messageInput.disabled = availability.disableInput;
         el.attachFileBtn.disabled = availability.disableAttachments;
+        if (el.screenshotAskBtn) {
+            el.screenshotAskBtn.disabled = availability.disableAttachments || screenshotBusy;
+        }
         el.emoticonTriggerBtn.disabled = availability.disableEmoticons;
         el.composerQuickNewTopicBtn.disabled = availability.disableQuickNewTopic;
         el.sendMessageBtn.disabled = availability.disableSend;
@@ -614,6 +619,52 @@ function createComposerController(deps = {}) {
 
         appendStoredAttachments(attachments);
         summarizeAttachmentErrors(entries);
+    }
+
+    // "截图提问": box the question on screen, attach it, and draft a guided ask.
+    async function askWithScreenshot() {
+        const context = getComposerContext();
+        if (!context || screenshotBusy) {
+            return;
+        }
+        screenshotBusy = true;
+        if (el.screenshotAskBtn) el.screenshotAskBtn.disabled = true;
+        try {
+            let snip = null;
+            if (typeof chatAPI.captureScreenRegion === 'function') {
+                ui.showToastNotification('框选题目所在的区域，截好后会自动加进来。', 'info', 3000);
+                snip = await chatAPI.captureScreenRegion();
+            }
+            const clip = needsClipboardFallback(snip) && typeof chatAPI.readImageFromClipboard === 'function'
+                ? await chatAPI.readImageFromClipboard()
+                : null;
+            const picked = pickScreenshotImage(snip, clip);
+            if (!picked.image) {
+                ui.showToastNotification(picked.message, 'warning', 4500);
+                return;
+            }
+            const result = await chatAPI.handleFilePaste(context.agentId, context.topicId, {
+                type: 'base64',
+                data: picked.image.data,
+                extension: picked.image.extension,
+            });
+            if (!result?.success || !result.attachment) {
+                ui.showToastNotification(`截图没能加进来：${result?.error || '请再试一次'}`, 'error');
+                return;
+            }
+            appendStoredAttachments([result.attachment]);
+            const draft = screenshotDraft(el.messageInput?.value);
+            if (draft && el.messageInput) {
+                el.messageInput.value = draft;
+                autoResizeTextarea(el.messageInput);
+            }
+            el.messageInput?.focus?.();
+        } catch (error) {
+            ui.showToastNotification(`截图提问失败：${error?.message || error}`, 'error');
+        } finally {
+            screenshotBusy = false;
+            syncComposerAvailability();
+        }
     }
 
     function materializeAttachments() {
@@ -1401,6 +1452,10 @@ function createComposerController(deps = {}) {
     function bindEvents() {
         el.attachFileBtn?.addEventListener('click', async () => {
             await addFiles([], 'picker');
+        });
+
+        el.screenshotAskBtn?.addEventListener('click', () => {
+            void askWithScreenshot();
         });
 
         el.messageInput?.addEventListener('keydown', async (event) => {

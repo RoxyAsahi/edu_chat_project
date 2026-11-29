@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage, session, Tray, Notification, powerMonitor } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage, session, Tray, Notification, powerMonitor, clipboard } = require('electron');
 const fs = require('fs-extra');
 const path = require('path');
 const chokidar = require('chokidar');
@@ -156,6 +156,7 @@ const { attachNavigationGuard } = require('../modules/main/utils/navigationGuard
 const { attachRendererRecovery, RECOVERY_DIALOG } = require('../modules/main/utils/rendererRecovery');
 const { collectDiagnostics, defaultDiagnosticsFileName, DIAGNOSTICS_NOTICE } = require('../modules/main/utils/diagnosticsReport');
 const { createQuitFlusher } = require('../modules/main/utils/quitFlush');
+const { captureScreenRegion } = require('../modules/main/utils/screenSnip');
 const { attachPermissionPolicy } = require('../modules/main/utils/permissionPolicy');
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
@@ -531,6 +532,23 @@ function registerUpdaterHandlers() {
         // The updater closes windows before quitting; do not hide them to the tray.
         isQuitting = true;
         return invokeUpdater('quit and install', appUpdater.quitAndInstall);
+    });
+    // "截图提问": the system snipping tool puts the region on the clipboard.
+    ipcMain.handle('app:capture-screen-region', async () => {
+        try {
+            const execFileAsync = util.promisify(require('child_process').execFile);
+            return await captureScreenRegion({
+                readClipboardPng: () => {
+                    const image = clipboard.readImage();
+                    return image && !image.isEmpty() ? image.toPNG() : null;
+                },
+                openUrl: (url) => shell.openExternal(url),
+                runCommand: (file, args) => execFileAsync(file, args, { timeout: 120_000 }),
+            });
+        } catch (error) {
+            console.error('[UniStudySnip] capture failed:', error);
+            return { success: false, reason: 'failed', error: error?.message || String(error) };
+        }
     });
     ipcMain.handle('app:export-diagnostics', async () => {
         try {

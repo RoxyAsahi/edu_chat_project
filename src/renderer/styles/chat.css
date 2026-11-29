@@ -3947,7 +3947,8 @@ body.dark-theme .v3-floating-stage-switch .dsh-stage-switch__btn--active {
 }
 
 .v3-composer-mode-chip.dsh-plan-mode-btn,
-.v3-composer-mode-chip.dsh-study-mode-btn {
+.v3-composer-mode-chip.dsh-study-mode-btn,
+.v3-composer-mode-chip.screenshot-ask-btn {
   display: inline-flex;
   align-items: center;
   height: 28px;
@@ -3965,7 +3966,8 @@ body.dark-theme .v3-floating-stage-switch .dsh-stage-switch__btn--active {
 }
 
 .v3-composer-mode-chip.dsh-plan-mode-btn:hover:not(:disabled),
-.v3-composer-mode-chip.dsh-study-mode-btn:hover:not(:disabled) {
+.v3-composer-mode-chip.dsh-study-mode-btn:hover:not(:disabled),
+.v3-composer-mode-chip.screenshot-ask-btn:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
@@ -5456,4 +5458,9 @@ body.dark-theme .cog-recall-item__signals span {
 
 .request-error-guide__action:hover {
   filter: brightness(1.05);
+}
+
+.v3-composer-mode-chip.screenshot-ask-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

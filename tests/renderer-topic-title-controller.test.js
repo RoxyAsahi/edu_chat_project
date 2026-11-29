@@ -42,6 +42,10 @@ async function loadTopicTitleControllerModule() {
         /from\s+['"]\.\/requestErrorGuide\.js['"]/,
         `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/requestErrorGuide.js')).href}'`
     );
+    source = source.replace(
+        /from\s+['"]\.\/screenshotQuestion\.js['"]/,
+        `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/screenshotQuestion.js')).href}'`
+    );
     return import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`);
 }
 
@@ -107,6 +111,10 @@ async function loadComposerControllerModule() {
     source = source.replace(
         /from\s+['"]\.\/requestErrorGuide\.js['"]/,
         `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/requestErrorGuide.js')).href}'`
+    );
+    source = source.replace(
+        /from\s+['"]\.\/screenshotQuestion\.js['"]/,
+        `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/screenshotQuestion.js')).href}'`
     );
     return import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`);
 }

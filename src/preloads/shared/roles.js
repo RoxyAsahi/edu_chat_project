@@ -32,6 +32,7 @@ const SHELL_KEYS = [
     'downloadUpdate',
     'quitAndInstallUpdate',
     'exportDiagnostics',
+    'captureScreenRegion',
     'onUpdateChecking',
     'onUpdateAvailable',
     'onUpdateNotAvailable',

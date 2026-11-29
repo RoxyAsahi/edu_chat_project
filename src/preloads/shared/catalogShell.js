@@ -48,6 +48,7 @@ function createShellCatalog(ops) {
         downloadUpdate: query(() => ops.invoke('app:download-update')),
         quitAndInstallUpdate: query(() => ops.invoke('app:quit-and-install')),
         exportDiagnostics: query(() => ops.invoke('app:export-diagnostics')),
+        captureScreenRegion: query(() => ops.invoke('app:capture-screen-region')),
         onUpdateChecking: subscription(ops.subscribe('app:update-checking', (_event, data) => data)),
         onUpdateAvailable: subscription(ops.subscribe('app:update-available', (_event, data) => data)),
         onUpdateNotAvailable: subscription(ops.subscribe('app:update-not-available', (_event, data) => data)),
