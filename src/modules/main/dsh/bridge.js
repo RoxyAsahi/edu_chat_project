@@ -67,6 +67,12 @@ function abortTurn(requestId) {
     return runtimeInstance.abortTurn(requestId);
 }
 
+// Waits for a save already being written, then writes one still waiting.
+// Used to hold the first quit briefly (see utils/quitFlush.js).
+async function flush() {
+    await runtimeInstance?.memory?.flush?.();
+}
+
 // Called from before-quit, which cannot wait: writes learning progress that
 // was waiting to be saved (answers are saved in batches) before the app exits.
 function flushSync() {
@@ -94,6 +100,7 @@ module.exports = {
     runChatTurn,
     abortTurn,
     dispose,
+    flush,
     flushSync,
     resolveDefaultSessionsDir(dataRoot) {
         return path.join(dataRoot, 'DshSessions');

@@ -8,6 +8,14 @@ const path = require('path');
  */
 
 const HIDDEN = '[已隐藏]';
+
+/** Shown before saving: logs can quote what the student asked. */
+const DIAGNOSTICS_NOTICE = Object.freeze({
+    title: '导出诊断包',
+    message: '诊断包可能含提问内容',
+    detail: '密钥、令牌和密码会自动隐藏，但日志里可能记下了你问过的问题或资料名。发给别人之前，可以先打开看一眼。',
+    buttons: ['继续导出', '取消'],
+});
 // apiKey / apiKeys / kbApiKey / token / accessToken / secret / password ...
 const SECRET_KEY_PATTERN = /(api_?keys?|token|secret|password|passwd|authorization|cookie)$/i;
 const DEFAULT_LOG_TAIL_BYTES = 256 * 1024;
@@ -74,7 +82,7 @@ function buildDiagnosticsReport({ appInfo = {}, settings = null, logs = [], gene
         .map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : value}`)
         .join('\n');
     const parts = [
-        `UniStudy 诊断信息\n生成时间：${generatedAt.toISOString()}\n这份文件里的密钥、令牌和密码都已隐藏。\n`,
+        `UniStudy 诊断信息\n生成时间：${generatedAt.toISOString()}\n这份文件里的密钥、令牌和密码都已隐藏，但日志里可能含提问内容，发出前请先看一眼。\n`,
         section('版本与系统', info),
         section('设置（已隐藏密钥）', settings ? JSON.stringify(redactSettings(settings), null, 2) : ''),
     ];
@@ -119,4 +127,5 @@ module.exports = {
     buildDiagnosticsReport,
     defaultDiagnosticsFileName,
     collectDiagnostics,
+    DIAGNOSTICS_NOTICE,
 };

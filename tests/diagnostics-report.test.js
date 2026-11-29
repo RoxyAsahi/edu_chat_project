@@ -10,6 +10,7 @@ const {
     readLogTail,
     collectDiagnostics,
     defaultDiagnosticsFileName,
+    DIAGNOSTICS_NOTICE,
 } = require('../src/modules/main/utils/diagnosticsReport');
 
 test('every key, token and password in the settings is hidden; the rest is kept', () => {
@@ -69,6 +70,10 @@ test('the report holds versions, hidden settings and both logs, even when settin
 
     const withoutSettings = await collectDiagnostics({ readSettings: async () => { throw new Error('broken'); }, logDir: dir });
     assert.match(withoutSettings, /this run/);
+
+    assert.match(report, /可能含提问内容/);
+    assert.match(DIAGNOSTICS_NOTICE.message, /可能含提问内容/);
+    assert.equal(DIAGNOSTICS_NOTICE.buttons[0], '继续导出');
 
     assert.match(defaultDiagnosticsFileName(new Date(2026, 10, 29, 9, 5)), /^UniStudy-诊断-20261129-0905\.txt$/);
 });

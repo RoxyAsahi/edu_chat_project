@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage, session, Tray, Notification } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, nativeTheme, dialog, shell, screen, Menu, nativeImage, globalShortcut, protocol, net, safeStorage, session, Tray, Notification, powerMonitor } = require('electron');
 const fs = require('fs-extra');
 const path = require('path');
 const chokidar = require('chokidar');
@@ -154,7 +154,8 @@ const SettingsManager = require('../modules/main/utils/appSettingsManager');
 const { createSecretFieldCodec, createSafeStorageCipher } = require('../modules/main/utils/secretFieldCodec');
 const { attachNavigationGuard } = require('../modules/main/utils/navigationGuard');
 const { attachRendererRecovery, RECOVERY_DIALOG } = require('../modules/main/utils/rendererRecovery');
-const { collectDiagnostics, defaultDiagnosticsFileName } = require('../modules/main/utils/diagnosticsReport');
+const { collectDiagnostics, defaultDiagnosticsFileName, DIAGNOSTICS_NOTICE } = require('../modules/main/utils/diagnosticsReport');
+const { createQuitFlusher } = require('../modules/main/utils/quitFlush');
 const { attachPermissionPolicy } = require('../modules/main/utils/permissionPolicy');
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
@@ -533,6 +534,17 @@ function registerUpdaterHandlers() {
     });
     ipcMain.handle('app:export-diagnostics', async () => {
         try {
+            const notice = await dialog.showMessageBox(mainWindow || undefined, {
+                type: 'info',
+                ...DIAGNOSTICS_NOTICE,
+                buttons: [...DIAGNOSTICS_NOTICE.buttons],
+                defaultId: 0,
+                cancelId: 1,
+                noLink: true,
+            });
+            if (notice.response === 1) {
+                return ok({ canceled: true });
+            }
             const report = await collectDiagnostics({
                 appInfo: {
                     应用版本: app.getVersion(),
@@ -1078,6 +1090,7 @@ app.whenReady().then(async () => {
         startDeferredServices();
         await windowLoadPromise;
         startStudyReminder();
+        powerMonitor?.on?.('shutdown', flushForSystemShutdown);
         console.log(`[UniStudyBootstrap] Window ready: services ${bootstrapMs} ms, page ${Date.now() - startedAt - bootstrapMs} ms.`);
     } catch (error) {
         console.error('[UniStudyBootstrap] Startup failed:', error);
@@ -1111,8 +1124,27 @@ app.on('window-all-closed', () => {
     }
 });
 
-app.on('before-quit', () => {
+// Learning progress being written when the student quits gets up to 3 s to finish.
+const quitFlusher = createQuitFlusher({
+    flushAsync: () => dshBridge.flush?.(),
+    timeoutMs: 3000,
+});
+
+// Windows shutdown or sign-out may end the app without before-quit finishing.
+function flushForSystemShutdown() {
+    try {
+        dshBridge.flushSync?.();
+    } finally {
+        mainProcessLogger.flushSync();
+    }
+}
+app.on('session-end', flushForSystemShutdown);
+
+app.on('before-quit', (event) => {
     isQuitting = true;
+    if (!quitFlusher.shouldProceed(event, () => app.quit())) {
+        return;
+    }
     studyReminder?.stop();
     if (appTray && !appTray.isDestroyed?.()) {
         appTray.destroy();
