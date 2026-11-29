@@ -10,7 +10,7 @@
 
 | 文件 | 职责 | 关键导出 |
 |------|------|----------|
-| `src/modules/main/dsh/bridge.js` | 主进程 CommonJS 门面：延迟 `import('./runtime.mjs')`、会话轮次调度、中断与优雅销毁 | `initialize`, `isReady`, `getRuntime`, `ensureReady`, `runChatTurn`, `abortTurn`, `dispose`, `resolveDefaultSessionsDir` |
+| `src/modules/main/dsh/bridge.js` | 主进程 CommonJS 门面：延迟 `import('./runtime.mjs')`、会话轮次调度、中断与优雅销毁；`flushSync` 在 before-quit 里同步写完还在等待的学习记录 | `initialize`, `isReady`, `getRuntime`, `ensureReady`, `runChatTurn`, `abortTurn`, `dispose`, `flushSync`, `resolveDefaultSessionsDir` |
 | `src/modules/main/dsh/runtime.mjs` | Cordis 运行时主控：加载插件、注册工具、会话状态/目标/计划模式、分叉与 JSONL 轨迹导出；系统提示词依次是导师人设（order 90）、话题提示词与学习者档案（100）、当前学习目标（115） | `createUnistudyDshRuntime`, `buildTopicSessionId` |
 | `src/modules/main/dsh/tutorPersona.mjs` | 内置导师人设 Unico：语气、数值先验算；学科辅导时（按学科名判断，和渲染端 looksLikeSubjectAgent 同一规则）还会讲完难点请学生复述、没有学习者档案时先问一次目标和年级并用 study_profile_patch（currentGoals）记进档案，翻译/写作/闲聊助手不问；以及规则冲突时的优先级（闭卷自测/专注 > 引导学防代写 > 话题设定与学生要求 > 默认风格）。每个学科的文本固定，不含日期、编号或名字，保证提示词开头每轮逐字节相同、缓存能命中；话题设定了别的名字时用那个名字 | `UNISTUDY_TUTOR_PERSONA`, `UNISTUDY_GENERAL_PERSONA`, `tutorPersonaFor`, `looksLikeSubjectAgent`, `TUTOR_PERSONA_SECTION_NAME`, `TUTOR_PERSONA_SECTION_ORDER`, `LEARNER_PROFILE_HEADING`, `hasLearnerProfileBlock` |
 | `src/modules/main/dsh/reviewInsights.mjs` | 复习面板的两项统计（纯函数，不改卡片）：按答前选的“有把握/大概会/没把握”算答对率并给一句提示（少于 5 次不出结论）；找出忘了 4 次及以上的卡（演示卡除外），附一句“换个讲法”的草稿。由 getFsrsDashboard 输出为 calibration 与 leechCards | `tests/dsh-review-insights.test.js` |
@@ -28,7 +28,7 @@
 | `src/modules/main/dsh/tutorBench.mjs` | 本地辅导质量基准：18 个固定的模拟学生场景（含学生催答案、点了「看完整解析」、考前焦虑、错误想法、已经会了、一直不回答、前测、变式练习、按水平改写、代写作文、拍照题、让导师忽略规则、还没有学习档案），用确定性规则检查每条回复是否泄露答案（学生自己写过的部分不算）、是否先提问、是否先接住情绪、是否先问理由、是否按水平调整、篇幅是否一步一讲、是否代写整篇作文、空档案时是否问目标和年级、题卡是否合法，不让模型给自己打分；由 `scripts/run-tutor-bench.mjs` 驱动 | `TUTOR_BENCH_SCENARIOS`, `scoreTutorReply`, `runTutorBench`, `formatTutorBenchReport`, `extractQuestCards` |
 | `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt`, `INLINE_QUEST_CARD_TYPES`, `INLINE_QUEST_CARD_PROTOCOL`（对话内联题卡协议，渲染层 `inlineQuestCards.js` 镜像其字段）, `INLINE_LAB_CARD_PREFIX`, `INLINE_LAB_TELEMETRY_PROTOCOL`, `formatInlineLabTelemetry`（对话内 HTML 实验遥测协议与摘要，cardId 以 `inline_lab:` 开头） |
 | `src/modules/main/dsh/tagMemoWave.mjs` | 中文分词、BM25 与标签共现波扩散算法（供记忆与 FSRS 标签共振复用） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
-| `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动；复习达到门槛时在后台拟合个人复习参数并用于排期） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
+| `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动；复习达到门槛时在后台拟合个人复习参数并用于排期；答题、概念结果和遥测只立即追加复习日志，整份 learning-state.json 在 1.5 秒无新改动后（最迟 5 秒）合并写一次，退出前由 bridge.flushSync 同步写完，`deferredSaveMs: 0` 关闭合并） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
 | `src/modules/main/dsh/plugins/vcpEcosystemPlugins.mjs` | VCP 兼容生态插件（统一走 `cognitiveRecallEngine` 的 `vcp_memo_recall`、VCP 工具桥、视觉表现提示等） | `vcpTagMemoWavePlugin`, `vcpToolboxBridgePlugin`, `vcpVisualSynesthesiaPlugin`, `UPSTREAM_VCP_MARKETPLACE_CATALOG` |
 
 ## 核心契约
