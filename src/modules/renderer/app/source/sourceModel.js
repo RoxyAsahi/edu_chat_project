@@ -89,6 +89,13 @@ function getKnowledgeBaseDocumentVisual(documentItem = {}) {
     }
 
     if (
+        mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        || name.endsWith('.pptx')
+    ) {
+        return { icon: 'slideshow', tone: 'doc', spinning: false };
+    }
+
+    if (
         contentType === 'docx-text'
         || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         || name.endsWith('.docx')

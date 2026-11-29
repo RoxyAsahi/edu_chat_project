@@ -11,6 +11,7 @@ const SUPPORTED_TEXT_MIME_PREFIX = 'text/';
 const SUPPORTED_MIME_TYPES = new Set([
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'application/json',
     'application/xml',
     'text/plain',

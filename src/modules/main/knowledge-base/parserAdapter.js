@@ -10,6 +10,7 @@ const {
     SUPPORTED_TEXT_MIME_PREFIX,
 } = require('./constants');
 const { htmlToSections } = require('./chunking');
+const { PPTX_MIME_TYPE, parsePptx, pptxSlidesToParagraphs } = require('../utils/pptxText');
 
 function inferMimeType(document) {
     const mimeType = String(document?.mimeType || '').trim();
@@ -42,6 +43,8 @@ function inferMimeType(document) {
             return 'application/pdf';
         case '.docx':
             return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        case '.pptx':
+            return PPTX_MIME_TYPE;
         case '.png':
             return 'image/png';
         case '.jpg':
@@ -81,7 +84,8 @@ function resolveDocumentContentType(mimeType) {
         return 'pdf-text';
     }
 
-    if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || mimeType === PPTX_MIME_TYPE) {
+        // Slides are stored like a Word file whose sections are the slides.
         return 'docx-text';
     }
 
@@ -227,6 +231,23 @@ async function parseDocxStructure(storedPath) {
     };
 }
 
+async function parsePptxStructure(storedPath) {
+    const { slides } = parsePptx(await require('fs-extra').readFile(storedPath));
+    const paragraphs = pptxSlidesToParagraphs(slides);
+    if (!paragraphs.length) {
+        throw new Error('这份 PPT 里没有读得出的文字，可能每页都是图片。');
+    }
+    return {
+        text: paragraphs.map((paragraph) => paragraph.text).join('\n\n').trim(),
+        structure: {
+            type: 'docx',
+            format: 'pptx',
+            totalSlides: slides.length,
+            paragraphs,
+        },
+    };
+}
+
 async function parseKnowledgeBaseDocument(document) {
     const mimeType = inferMimeType(document);
     if (!isSupportedMimeType(mimeType)) {
@@ -254,6 +275,8 @@ async function parseKnowledgeBaseDocument(document) {
         parsed = await parsePdfStructure(document.storedPath);
     } else if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
         parsed = await parseDocxStructure(document.storedPath);
+    } else if (mimeType === PPTX_MIME_TYPE) {
+        parsed = await parsePptxStructure(document.storedPath);
     } else {
         const result = await fileManager.getTextContent(document.storedPath, mimeType);
         if (Array.isArray(result?.imageFrames) && result.imageFrames.length > 0) {

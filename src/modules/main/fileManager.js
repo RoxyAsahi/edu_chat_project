@@ -195,6 +195,9 @@ async function getTextContent(internalFilePath, fileType) {
             case '.docx':
                 effectiveFileType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
                 break;
+            case '.pptx':
+                effectiveFileType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+                break;
         }
     }
 
@@ -256,6 +259,15 @@ async function getTextContent(internalFilePath, fileType) {
             return { text: result.value };
         } catch (error) {
             console.error(`[FileManager] Error parsing DOCX content for ${cleanPath}:`, error);
+            return { text: null };
+        }
+    } else if (effectiveFileType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation') {
+        try {
+            const { parsePptx, pptxSlidesToText } = require('./utils/pptxText');
+            const { slides } = parsePptx(await fs.readFile(cleanPath));
+            return { text: pptxSlidesToText(slides) || null };
+        } catch (error) {
+            console.error(`[FileManager] Error parsing PPTX content for ${cleanPath}:`, error);
             return { text: null };
         }
     }

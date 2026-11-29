@@ -38,12 +38,13 @@ function isReaderSupportedDocument(documentItem = {}) {
 
     if (mimeType === 'application/pdf'
         || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        || mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
         || mimeType === 'application/xml') {
         return true;
     }
 
     const name = String(documentItem.name || '').trim().toLowerCase();
-    return /\.(md|markdown|txt|html|htm|pdf|docx)$/i.test(name);
+    return /\.(md|markdown|txt|html|htm|pdf|docx|pptx)$/i.test(name);
 }
 
 function getReaderLocatorLabel(ref = {}) {

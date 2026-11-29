@@ -396,6 +396,37 @@ function chunkStructuredDocx(structure, size, overlap) {
     return buildChunksFromParagraphEntries(entries, size, overlap, 'docx-text');
 }
 
+// Slides (.pptx): one entry per slide that starts with its own heading, so a
+// chunk holding several slides still names each one; the slide number is the
+// page locator.
+function chunkStructuredSlides(structure, size, overlap) {
+    const bySlide = new Map();
+    const paragraphs = Array.isArray(structure?.paragraphs) ? structure.paragraphs : [];
+    paragraphs.forEach((paragraph) => {
+        const slideNumber = Number(paragraph?.slideNumber) || null;
+        const key = slideNumber ?? `section:${paragraph?.sectionTitle || ''}`;
+        if (!bySlide.has(key)) {
+            bySlide.set(key, {
+                slideNumber,
+                heading: paragraph?.sectionTitle || '',
+                paragraphIndex: paragraph?.index ?? null,
+                lines: [],
+            });
+        }
+        const text = String(paragraph?.text || '').trim();
+        const slide = bySlide.get(key);
+        // A title-only slide repeats its title as the one paragraph.
+        if (text && text !== slide.heading && !slide.heading.endsWith(`：${text}`)) slide.lines.push(text);
+    });
+    const entries = [...bySlide.values()].map((slide) => ({
+        text: [slide.heading, ...slide.lines].filter(Boolean).join('\n'),
+        pageNumber: slide.slideNumber,
+        paragraphIndex: slide.paragraphIndex,
+        sectionTitle: null,
+    }));
+    return buildChunksFromParagraphEntries(entries, size, overlap, 'docx-text');
+}
+
 function chunkText(text, options = {}) {
     const size = Number(options.size) > 0 ? Number(options.size) : DEFAULT_CHUNK_SIZE;
     const overlap = Number(options.overlap) >= 0 ? Number(options.overlap) : DEFAULT_CHUNK_OVERLAP;
@@ -404,6 +435,10 @@ function chunkText(text, options = {}) {
 
     if (contentType === 'pdf-text' && structure?.type === 'pdf') {
         return chunkStructuredPdf(structure, size, overlap);
+    }
+
+    if (contentType === 'docx-text' && structure?.type === 'docx' && structure?.format === 'pptx') {
+        return chunkStructuredSlides(structure, size, overlap);
     }
 
     if (contentType === 'docx-text' && structure?.type === 'docx') {
