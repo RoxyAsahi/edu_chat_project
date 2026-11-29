@@ -6,6 +6,7 @@
  * 完成度用 weeklyReport（dsh/weeklyReport.mjs）里最近 7 天的数字。
  * 纯逻辑 + HTML 字符串构建，不读写 document/window。
  */
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 export const WEEKLY_GOAL_FIELDS = Object.freeze([
     { key: 'days', label: '天在练', unit: '天', max: 7 },
@@ -128,6 +129,10 @@ export function buildWeeklyGoalsMarkup({ goals = {}, report = {}, editing = fals
     }
     const rows = weeklyGoalProgress(g, report);
     const metCount = rows.filter((r) => r.met).length;
+    const allMet = rows.length > 0 && metCount === rows.length;
+    const cheer = allMet
+        ? `<div class="weekly-goals__cheer">${unicoArtHtml('trophy', 'xs')}<span>这 7 天的目标全部达成，太棒了！</span></div>`
+        : '';
     return `
         <div class="weekly-goals" data-weekly-goals>
             <div class="weekly-goals__head">
@@ -142,6 +147,7 @@ export function buildWeeklyGoalsMarkup({ goals = {}, report = {}, editing = fals
                     <span class="weekly-goals__count">${row.done}/${row.target}${row.met ? ' ✓' : ''}</span>
                 </li>`).join('')}
             </ul>
+            ${cheer}
         </div>`;
 }
 

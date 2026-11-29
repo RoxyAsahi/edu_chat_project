@@ -1,5 +1,5 @@
 import { resolveSubjectCardEmoji } from './subjectEmoji.js';
-import { unicoArtHtml } from '../dom/unicoArt.js';
+import { pickStreakMilestone, unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -46,6 +46,18 @@ function stripMarkdownForPreview(value, maxChars = 120) {
     }
 
     return source.length > maxChars ? `${source.slice(0, maxChars).trim()}…` : source;
+}
+
+function buildStreakMilestoneMarkup(streakDays) {
+    const milestone = pickStreakMilestone(streakDays);
+    if (!milestone) return '';
+    const days = Math.floor(Number(streakDays) || 0);
+    const tail = days > milestone ? `，已经 ${days} 天了` : '';
+    return `
+            <div class="home-milestone">
+                ${unicoArtHtml('streak', 'xs')}
+                <span><strong>连续学习满 ${milestone} 天</strong>${tail}，保持住！</span>
+            </div>`;
 }
 
 function buildDiaryCardsMarkup({ diaryCards = [] } = {}) {
@@ -455,6 +467,7 @@ function buildSubjectOverviewMarkup({
                 <div><span>待整理</span><strong>${totalUnread}</strong></div>
                 <div><span>${streakDays > 0 ? '连续' : (totalLearningDays > 0 ? '累计' : '连续')}</span><strong>${streakDays > 0 ? streakDays : totalLearningDays}<small>天</small></strong></div>
             </div>
+            ${buildStreakMilestoneMarkup(streakDays)}
             ${trendMarkup}
         </section>
     `;

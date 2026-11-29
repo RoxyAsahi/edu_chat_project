@@ -171,3 +171,22 @@ test('buildSubjectOverviewMarkup shows cumulative learning days when streak is 0
     assert.match(result.gridMarkup, /<span>累计<\/span><strong>5<small>天<\/small><\/strong>/);
     assert.match(result.gridMarkup, /活跃度 4/);
 });
+
+test('streak milestones pick the highest step reached and the home status shows it', async () => {
+    const artPath = path.resolve(__dirname, '..', 'src/modules/renderer/app/dom/unicoArt.js');
+    const { pickStreakMilestone } = await import(pathToFileURL(artPath).href);
+    assert.equal(pickStreakMilestone(0), 0);
+    assert.equal(pickStreakMilestone(2), 0);
+    assert.equal(pickStreakMilestone(3), 3);
+    assert.equal(pickStreakMilestone(9), 7);
+    assert.equal(pickStreakMilestone(400), 365);
+    const { buildSubjectOverviewMarkup } = await loadOverviewModule();
+    const markup = (days) => JSON.stringify(buildSubjectOverviewMarkup({
+        agents: [{ id: 'math', name: '数学' }],
+        statsByAgent: { math: { topicCount: 1, unreadCount: 0 } },
+        selectedAgentId: 'math',
+        learningMetrics: { streakDays: days },
+    }));
+    assert.match(markup(8), /连续学习满 7 天/);
+    assert.doesNotMatch(markup(1), /home-milestone/);
+});

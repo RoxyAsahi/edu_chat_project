@@ -1619,3 +1619,37 @@ body:not(.light-theme) .unico-art {
 @media (prefers-reduced-motion: reduce) {
   .unico-art { animation: none; }
 }
+
+/* 成就：连续学习里程碑、7 天目标全部达成 */
+.home-milestone,
+.weekly-goals__cheer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 14px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.home-milestone strong,
+.weekly-goals__cheer span {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+.home-milestone .unico-art,
+.weekly-goals__cheer .unico-art {
+  animation-name: unico-art-cheer;
+  animation-duration: 2.4s;
+}
+
+@keyframes unico-art-cheer {
+  0%, 70%, 100% { transform: translateY(0) rotate(0); }
+  78% { transform: translateY(-5px) rotate(-4deg); }
+  86% { transform: translateY(0) rotate(3deg); }
+}

@@ -49,3 +49,12 @@ test('weekly report keeps its old output without goals and shows goals on an emp
     assert.match(empty, /0\/30/);
     assert.match(buildWeeklyReportMarkup({ weeklyReport: { empty: true } }, { goals: {}, editingGoals: true }), /data-weekly-goals-form/);
 });
+
+test('weekly goals show the Unico cheer only when every goal is met', async () => {
+    const { buildWeeklyGoalsMarkup } = await loadGoals();
+    const allMet = buildWeeklyGoalsMarkup({ goals: { days: 3, reviews: 0, focusMinutes: 0 }, report: { activeDays: 5 } });
+    const notMet = buildWeeklyGoalsMarkup({ goals: { days: 7, reviews: 0, focusMinutes: 0 }, report: { activeDays: 2 } });
+    assert.match(allMet, /weekly-goals__cheer/);
+    assert.match(allMet, /illustrations\/unico\/trophy\.webp/);
+    assert.doesNotMatch(notMet, /weekly-goals__cheer/);
+});
