@@ -50,6 +50,7 @@ import {
     computeItemWaveEnergy,
 } from '../tagMemoWave.mjs';
 import { buildTagsForFsrsCard } from './vcpEcosystemPlugins.mjs';
+import { findLeechCards, summarizeCalibration } from '../reviewInsights.mjs';
 import {
     computeConceptMastery,
     conceptIdForLabel,
@@ -1102,6 +1103,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             allCards,
             concepts,
             nextSteps: recommendNextSteps(stepPool, { limit: 3 }),
+            calibration: summarizeCalibration(filteredCards),
+            leechCards: findLeechCards(filteredCards, { isDemo: isDemoCard }),
             recentTelemetry: (s.telemetryLog || []).slice(-18).reverse(),
             lastRecovery: s.lastRecovery || null,
             fsrsFit: describeFsrsFit(s.fsrsFit, countFitReviews(s.reviewLog)),

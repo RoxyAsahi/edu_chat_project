@@ -573,7 +573,7 @@ function bindCard(root, card) {
                 markPretestCard(root, pretestDotTone({ type: card.type, rating, confidence }));
                 setFeedback(
                     root,
-                    `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}<div class="unistudy-quest-card__note">已记进前测结果，全部做完再发送。</div>`,
+                    `已加入复习，到时间会提醒你。${cappedNote}${calibrationHtml(confidence, rating >= 3)}<div class="unistudy-quest-card__note">已记进前测结果，全部做完再发送。</div>`,
                     'success',
                 );
                 focusFeedbackOrVariant(root);
@@ -583,7 +583,7 @@ function bindCard(root, card) {
             if (draft) emit(documentObj, INLINE_QUEST_DRAFT_EVENT, { text: draft, card });
             setFeedback(
                 root,
-                `已加入 FSRS 复习队列。${cappedNote}${calibrationHtml(confidence, rating >= 3)}${draft ? '<div class="unistudy-quest-card__note">已把追问填进输入框，可修改后再发送。</div>' : ''}`,
+                `已加入复习，到时间会提醒你。${cappedNote}${calibrationHtml(confidence, rating >= 3)}${draft ? '<div class="unistudy-quest-card__note">已把追问填进输入框，可修改后再发送。</div>' : ''}`,
                 'success',
             );
             focusFeedbackOrVariant(root);

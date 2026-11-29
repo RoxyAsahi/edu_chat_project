@@ -40,6 +40,7 @@ import {
 } from './labs/stemInteractiveLabs.js';
 import { createInspectorModalController } from './inspectorModalView.js';
 import { buildRecoveryNoticeMarkup, dismissRecoveryNotice } from './recoveryNotice.js';
+import { buildReviewInsightsMarkup } from './reviewInsightsView.js';
 
 export function createDshLearningController(deps = {}) {
     const {
@@ -1529,6 +1530,8 @@ export function createDshLearningController(deps = {}) {
                     ${buildFsrsNextStepsMarkup(fsrsDashboard.nextSteps)}
                 </section>
 
+                ${buildReviewInsightsMarkup(fsrsDashboard)}
+
                 <div class="fsrs-main-grid">
                     <section class="fsrs-card-section">
                         <div class="fsrs-section-header">
@@ -1639,9 +1642,11 @@ export function createDshLearningController(deps = {}) {
             dismissRecoveryNotice(fsrsDashboard?.lastRecovery, recoveryStorage);
             event.currentTarget.closest('.fsrs-recovery-notice')?.remove();
         });
-        panel.querySelectorAll('[data-fsrs-next-step]').forEach((btn) => {
+        panel.querySelectorAll('[data-fsrs-next-step], [data-fsrs-leech]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const step = (fsrsDashboard?.nextSteps || [])[Number(btn.getAttribute('data-fsrs-next-step'))];
+                const step = btn.hasAttribute('data-fsrs-leech')
+                    ? (fsrsDashboard?.leechCards || [])[Number(btn.getAttribute('data-fsrs-leech'))]
+                    : (fsrsDashboard?.nextSteps || [])[Number(btn.getAttribute('data-fsrs-next-step'))];
                 if (!step?.prompt) return;
                 // Only fill the draft: the learner decides whether to send it.
                 openSubjectWorkspace?.();
