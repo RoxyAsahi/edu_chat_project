@@ -2534,6 +2534,13 @@ body.dark-theme .dsh-context-meter__panel {
   margin-left: auto;
 }
 
+.dsh-context-meter__note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .dsh-context-meter__bar {
   display: flex;
   gap: 1.5px;

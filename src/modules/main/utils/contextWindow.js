@@ -2,8 +2,9 @@
 // to take 128K. A model served on this computer (Ollama, LM Studio) usually
 // runs with a much smaller window, and Ollama's OpenAI-compatible endpoint
 // ignores num_ctx: its window is set by OLLAMA_CONTEXT_LENGTH or the Modelfile.
-// So a local model gets a small default unless the model sets `contextWindow`
-// or settings give `localContextWindow`.
+// So a local model gets a small default unless the model sets `contextWindow`,
+// settings give `localContextWindow`, or the server reports the window it runs
+// with (localContextProbe.js passes that in as `detected`).
 
 const CLOUD_CONTEXT_WINDOW = 128000;
 const LOCAL_CONTEXT_WINDOW = 8192;
@@ -62,15 +63,20 @@ function isLocalModelEndpoint(endpoint = '', provider = null) {
 
 /**
  * The window to measure and compact against. Order: the model's own
- * `contextWindow`; for a local model, settings `localContextWindow` or 8192;
- * otherwise 128000.
+ * `contextWindow`; for a local model, settings `localContextWindow`, then the
+ * window the server reports (`detected`), then 8192 (no more than the model's
+ * trained maximum when that is known); otherwise 128000.
  */
-function resolveContextWindow({ model = null, provider = null, endpoint = '', settings = {} } = {}) {
+function resolveContextWindow({ model = null, provider = null, endpoint = '', settings = {}, detected = null } = {}) {
     const own = normalizeContextWindow(model?.contextWindow);
     if (own) return { contextWindow: own, source: 'model', local: isLocalModelEndpoint(endpoint, provider) };
     if (isLocalModelEndpoint(endpoint, provider)) {
         const configured = normalizeContextWindow(settings?.localContextWindow);
-        return { contextWindow: configured || LOCAL_CONTEXT_WINDOW, source: configured ? 'settings' : 'localDefault', local: true };
+        if (configured) return { contextWindow: configured, source: 'settings', local: true };
+        const reported = normalizeContextWindow(detected?.contextWindow);
+        if (reported) return { contextWindow: reported, source: 'detected', local: true };
+        const max = normalizeContextWindow(detected?.maxContextWindow);
+        return { contextWindow: max ? Math.min(max, LOCAL_CONTEXT_WINDOW) : LOCAL_CONTEXT_WINDOW, source: 'localDefault', local: true };
     }
     return { contextWindow: CLOUD_CONTEXT_WINDOW, source: 'default', local: false };
 }

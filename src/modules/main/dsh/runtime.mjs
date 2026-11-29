@@ -26,7 +26,8 @@ const {
     parseToolRequests,
     stripToolArtifacts,
 } = require('../study/toolProtocol');
-const { resolveContextWindow, MIN_CONTEXT_WINDOW } = require('../utils/contextWindow');
+const { resolveContextWindow, isLocalModelEndpoint, MIN_CONTEXT_WINDOW } = require('../utils/contextWindow');
+const { probeLocalContextWindow } = require('../utils/localContextProbe');
 const { resolveExecutionConfig } = require('../utils/modelService');
 
 const MOUNTED_PLUGINS = [
@@ -1161,21 +1162,36 @@ export async function createUnistudyDshRuntime(options = {}) {
         return { goal: null, cleared: true, sessionId: String(handle.agent.id) };
     }
 
-    // The chat model's window when the caller gives none (a local model gets a small one).
+    // The chat model's window when the caller gives none. A local model gets
+    // the window its server reports (Ollama / LM Studio), else a small one.
     async function defaultContextWindow() {
         try {
             const settings = typeof options.settingsManager?.readSettings === 'function'
                 ? (await options.settingsManager.readSettings()) || {}
                 : {};
             const exec = resolveExecutionConfig(settings, { purpose: 'chat' });
-            return resolveContextWindow({ model: exec?.model, provider: exec?.provider, endpoint: exec?.endpoint, settings }).contextWindow;
+            const base = { model: exec?.model, provider: exec?.provider, endpoint: exec?.endpoint, settings };
+            let detected = null;
+            const needsProbe = !exec?.model?.contextWindow
+                && !settings?.localContextWindow
+                && isLocalModelEndpoint(exec?.endpoint, exec?.provider);
+            if (needsProbe) {
+                detected = await probeLocalContextWindow({
+                    endpoint: exec?.endpoint,
+                    provider: exec?.provider,
+                    modelId: exec?.model?.id,
+                    fetchImpl: options.fetchImpl || globalThis.fetch,
+                }).catch(() => null);
+            }
+            return resolveContextWindow({ ...base, detected });
         } catch {
-            return resolveContextWindow().contextWindow;
+            return resolveContextWindow();
         }
     }
 
     async function getContextMetrics({ agentId, topicId, historyMessages = [], contextWindow } = {}) {
-        const requested = Number(contextWindow) || await defaultContextWindow();
+        const resolved = Number(contextWindow) ? null : await defaultContextWindow();
+        const requested = Number(contextWindow) || resolved.contextWindow;
         const windowSize = Math.max(MIN_CONTEXT_WINDOW, requested);
         const sid = agentId && topicId ? buildTopicSessionId(agentId, topicId) : '';
         const liveHandle = sid ? agentHandles.get(sid) : null;
@@ -1235,6 +1251,7 @@ export async function createUnistudyDshRuntime(options = {}) {
             source,
             usedTokens: totalTokens,
             contextWindow: windowSize,
+            windowSource: resolved ? resolved.source : 'caller',
             percent,
             breakdown: {
                 systemTokens,

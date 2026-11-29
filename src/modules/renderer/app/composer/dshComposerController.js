@@ -37,6 +37,13 @@ function escapeHtml(value = '') {
         .replace(/'/g, '&#39;');
 }
 
+// Where the window size in the context panel comes from, for a model on this computer.
+const CONTEXT_WINDOW_SOURCE_NOTES = Object.freeze({
+    detected: '上限是本地模型当前实际运行的长度，已自动读取。',
+    settings: '上限按你在设置中指定的本地模型上下文长度计算。',
+    localDefault: '本地模型没有告诉我们它的上下文长度，先按较小的长度估算；模型加载后再打开这里会更准。',
+});
+
 function unwrapIpc(response) {
     if (!response) return null;
     if (response.ok === true && 'data' in response) return response.data;
@@ -1619,6 +1626,7 @@ export function createDshComposerController(deps = {}) {
                             <span class="dsh-context-meter__percent">${percent}%</span>
                             <span class="dsh-context-meter__figures">~${formatCompactTokens(usedTokens)} / ${formatCompactTokens(contextWindow)}</span>
                         </div>
+                        ${CONTEXT_WINDOW_SOURCE_NOTES[metrics.windowSource] ? `<p class="dsh-context-meter__note">${CONTEXT_WINDOW_SOURCE_NOTES[metrics.windowSource]}</p>` : ''}
                         <div class="dsh-context-meter__bar">
                             ${segSystem > 0 ? `<div class="dsh-context-meter__seg dsh-context-meter__seg--system" style="width:${segSystem.toFixed(2)}%"></div>` : ''}
                             ${segTools > 0 ? `<div class="dsh-context-meter__seg dsh-context-meter__seg--tools" style="width:${segTools.toFixed(2)}%"></div>` : ''}
