@@ -265,6 +265,7 @@ test('diaryWallController opens a dedicated wall, renders cards/details, and fil
     assert.doesNotMatch(documentObj.getElementById('diaryWallCards').textContent, /错因复盘/);
     assert.equal(documentObj.getElementById('diaryWallEditBtn') instanceof dom.window.HTMLButtonElement, true);
     assert.match(documentObj.getElementById('diaryWallDetail').textContent, /选择一张日记卡/);
+    assert.match(documentObj.querySelector('#diaryWallDetail .unico-art').getAttribute('src'), /unico\/point\.webp$/);
     assert.equal(listPayloads[0].scope, 'global');
     assert.equal(detailPayloads.length, 0);
 

@@ -6,6 +6,7 @@ import {
 } from '../source/sourceModel.js';
 import { isReaderSupportedDocument } from '../reader/readerUtils.js';
 import { positionFloatingElement } from '../dom/positionFloatingElement.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function createShelfController(deps = {}) {
     const store = deps.store;
@@ -916,11 +917,14 @@ function createShelfController(deps = {}) {
         return button;
     }
 
-    function renderShelfEmptyState({ icon = 'shelves', title = '', detail = '', actionLabel = '', onAction = null } = {}) {
+    function renderShelfEmptyState({ icon = 'shelves', art = '', title = '', detail = '', actionLabel = '', onAction = null } = {}) {
         const empty = documentObj.createElement('div');
         empty.className = 'source-shelf-empty';
+        const visual = art
+            ? unicoArtHtml(art, 'sm')
+            : `<span class="source-shelf-empty__icon material-symbols-outlined" aria-hidden="true">${escapeHtml(icon)}</span>`;
         empty.innerHTML = `
-            <span class="source-shelf-empty__icon material-symbols-outlined" aria-hidden="true">${escapeHtml(icon)}</span>
+            ${visual}
             <strong>${escapeHtml(title)}</strong>
             <span>${escapeHtml(detail)}</span>
         `;
@@ -1145,6 +1149,7 @@ function createShelfController(deps = {}) {
                 el.sourceShelfDocuments.classList.add('source-shelf-grid--empty');
                 el.sourceShelfDocuments.appendChild(renderShelfEmptyState({
                     icon: 'create_new_folder',
+                    art: 'source',
                     title: '还没有资料分组',
                     detail: '先建一个分组，再把资料放进来。',
                     actionLabel: '新建分组',

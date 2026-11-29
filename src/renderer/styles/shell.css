@@ -1653,3 +1653,7 @@ body:not(.light-theme) .unico-art {
   78% { transform: translateY(-5px) rotate(-4deg); }
   86% { transform: translateY(0) rotate(3deg); }
 }
+
+/* 搜不到 / 待选择状态里的 Unico 插画 */
+.subject-overview-browser-empty > .unico-art,
+.source-shelf-empty > .unico-art { margin-bottom: 4px; }

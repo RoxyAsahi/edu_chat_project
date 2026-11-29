@@ -1,3 +1,8 @@
+// 测试会以 data: URL 方式加载本模块，不能用相对 import，这里内联 Unico 插画标签（与 dom/unicoArt.js 同路径）。
+function diaryArtHtml(scene) {
+    return `<img class="unico-art unico-art--sm" src="../assets/illustrations/unico/${scene}.webp" alt="" aria-hidden="true" draggable="false" loading="lazy" />`;
+}
+
 function escapeHtml(text) {
     return String(text || '')
         .replace(/&/g, '&amp;')
@@ -609,9 +614,10 @@ function createDiaryWallController(deps = {}) {
         const visibleCards = getVisibleCards();
         if (!Array.isArray(visibleCards) || visibleCards.length === 0) {
             el.diaryWallCards.innerHTML = `
-                <div class="empty-list-state">
+                <div class="empty-list-state empty-list-state--art">
+                  ${diaryArtHtml('search')}
                   <strong>当前没有匹配的日记卡</strong>
-                  <span>试试切换范围、清空标签，或者先在聊天里触发一次 DailyNote.create。</span>
+                  <span>试试切换范围、清空标签，或者先在聊天里让助手帮你写一篇日记。</span>
                 </div>
             `;
             return;
@@ -962,7 +968,8 @@ function createDiaryWallController(deps = {}) {
 
     function renderDetail() {
         const emptyMarkup = `
-            <div class="empty-list-state">
+            <div class="empty-list-state empty-list-state--art">
+              ${diaryArtHtml('point')}
               <strong>选择一张日记卡</strong>
               <span>点击卡片后查看简洁详情。</span>
             </div>

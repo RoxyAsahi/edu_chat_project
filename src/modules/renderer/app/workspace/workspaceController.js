@@ -1,5 +1,6 @@
 import { positionFloatingElement } from '../dom/positionFloatingElement.js';
 import { normalizeSubjectCardEmoji, resolveSubjectCardEmoji } from './subjectEmoji.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 const DEFAULT_AGENT_AVATAR = '../assets/brand-logo.png';
 
@@ -1419,7 +1420,7 @@ function createWorkspaceController(deps = {}) {
         if (!agents.length) {
             host.innerHTML = `
                 <div class="subject-overview-browser-empty">
-                    <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+                    ${unicoArtHtml('search', 'sm')}
                     <strong>没有匹配的学科</strong>
                     <p>试试切换筛选条件，或者换个关键词搜索。</p>
                 </div>
