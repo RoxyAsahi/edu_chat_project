@@ -33,6 +33,13 @@ test('the command palette help shows no internal or product names', () => {
     assert.deepEqual(strings.filter((s) => BANNED.test(s)), []);
 });
 
+test('the settings page titles and subtitles show no internal or product names', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app/settings/settingsController.js'), 'utf8');
+    const strings = [...source.matchAll(/(?:subtitle|title):\s*'([^']*)'/g)].map((m) => m[1]);
+    assert.ok(strings.length > 5);
+    assert.deepEqual(strings.filter((s) => BANNED.test(s) || /System Prompt/i.test(s)), []);
+});
+
 // The shared word list in uiCopy.zh.js is stricter: it also bans technology
 // names (FSRS, KaTeX, SVG, BM25 ...) that say how something works instead of
 // what it does for the student.

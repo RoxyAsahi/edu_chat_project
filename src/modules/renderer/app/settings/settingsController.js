@@ -36,11 +36,11 @@ const SETTINGS_MODAL_META = Object.freeze({
     },
     'prompt-advanced': {
         title: '引擎与插件',
-        subtitle: '查看学习引擎运行状态、会话轨迹与 System Prompt 诊断。',
+        subtitle: '查看学习引擎运行状态、会话轨迹与提示词诊断。',
     },
     deskpet: {
         title: '桌面桌宠',
-        subtitle: '管理 VCPChat 风格透明置顶桌宠、内置换装形象、互动偏好与全局快捷键。',
+        subtitle: '管理透明置顶的桌面桌宠、内置换装形象、互动偏好与全局快捷键。',
     },
     updates: {
         title: '关于 UniStudy',
@@ -52,7 +52,7 @@ const SETTINGS_MODAL_META = Object.freeze({
     },
     'knowledge-base': {
         title: '来源管理',
-        subtitle: '统一维护 Source 模型、来源库文档与调试工具。',
+        subtitle: '统一维护资料处理模型、来源库文档与调试工具。',
     },
 });
 
