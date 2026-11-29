@@ -47,6 +47,8 @@ export const UI_COMMANDS = Object.freeze({
     feynman: { group: 'practice', title: '讲给我听', hint: '用自己的话讲一遍，看漏了什么' },
     exam: { group: 'practice', title: '闭卷自测', hint: '限时小卷，答错的明天再练' },
     briefing: { group: 'practice', title: '考前速查', hint: '易错点对比和几道回忆小题' },
+    preview: { group: 'understand', title: '课前预习', hint: '下节课先看十分钟，带着问题去听' },
+    recap: { group: 'review', title: '课后复盘', hint: '刚上完的课先自己回忆，再查漏补题' },
 
     fsrs: { group: 'review', title: '开始复习', hint: '复习快忘的卡，看看会了多少' },
 

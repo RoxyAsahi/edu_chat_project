@@ -27,6 +27,7 @@ import {
     writePersistedStudyMode,
 } from './studyModeModel.js';
 import { buildDailySessionPlan, buildDailySessionRequest } from '../dshLearning/dailySession.js';
+import { buildPreviewRequest, buildRecapRequest, resolveClassTopic, weakConceptLabels } from '../dshLearning/classCards.js';
 import { upcomingExam, dailyOptionsForExam, examStage, EXAM_STAGE, formatExamCountdown } from '../dshLearning/examCountdown.js';
 import { rememberPlannedCardIds } from '../dshLearning/fsrsCardRecorder.js';
 
@@ -202,6 +203,24 @@ const RAW_SLASH_COMMANDS = Object.freeze([
         alias: '/today',
         description: '把到期复习、薄弱点和一点新内容排成一节交错练习，填进输入框',
         icon: 'todo',
+    },
+    {
+        group: 'learning',
+        name: 'preview',
+        title: '课前预习',
+        alias: '/preview',
+        description: '下节课要学的先看十分钟：讲什么、旧知识查漏、带着问题去听',
+        icon: 'companion',
+        acceptsArgs: true,
+    },
+    {
+        group: 'learning',
+        name: 'recap',
+        title: '课后复盘',
+        alias: '/recap',
+        description: '刚上完的课先自己回忆，再查漏补题',
+        icon: 'feynman',
+        acceptsArgs: true,
     },
     {
         group: 'learning',
@@ -733,6 +752,35 @@ export function createDshComposerController(deps = {}) {
                 return true;
             }
             showToast(plan.isEmpty ? '今天没有到期复习，已填好“先摸底”的请求' : `今日学习已排好（约 ${plan.minutes} 分钟），确认后发送`, 'info');
+            return true;
+        }
+        case 'preview':
+        case 'recap': {
+            const subject = ctxParams.agentName || '';
+            const topic = resolveClassTopic(args, getCurrentTopicName?.() || '');
+            const sources = (getTopicDocuments?.() || []).map((doc) => doc?.name || doc?.title || doc?.fileName || '');
+            const exam = upcomingExam(store?.getState?.()?.settings?.settings?.examPlans, { subject });
+            let request;
+            if (name === 'preview') {
+                let dashboard = {};
+                try {
+                    if (typeof chatAPI?.dshGetFsrsDashboard === 'function') {
+                        dashboard = unwrapIpc(await chatAPI.dshGetFsrsDashboard({ subject, excludeDemo: true })) || {};
+                    }
+                } catch (_err) {
+                    dashboard = {};
+                }
+                request = buildPreviewRequest({ topic, sources, weakConcepts: weakConceptLabels(dashboard), exam });
+            } else {
+                request = buildRecapRequest({ topic, sources, exam });
+            }
+            if (el?.messageInput) {
+                el.messageInput.value = request;
+                autoResizeTextarea(el.messageInput);
+                el.messageInput.focus?.();
+                el.messageInput.dispatchEvent?.(new Event('input', { bubbles: true }));
+            }
+            showToast(name === 'preview' ? '课前预习卡已填好，可以改课名后发送' : '课后复盘已填好，确认后发送', 'info');
             return true;
         }
         case 'recall':
