@@ -130,6 +130,7 @@ const SESSION_KEYS = [
     'dshRecordLabTelemetry',
     'dshRequestSocraticHint',
     'dshGetFsrsDashboard',
+    'dshExportMistakeBook',
     'dshReviewFsrsCard',
     'dshFsrsRecordCard',
     'dshRecordLearningEvent',

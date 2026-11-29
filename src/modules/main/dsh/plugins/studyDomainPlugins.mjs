@@ -54,6 +54,14 @@ import { buildTagsForFsrsCard } from './vcpEcosystemPlugins.mjs';
 import { findLeechCards, summarizeCalibration } from '../reviewInsights.mjs';
 import { buildWeeklyReport } from '../weeklyReport.mjs';
 import {
+    buildMistakeBook,
+    buildMistakeBookHtml,
+    describeQuestAnswer,
+    describeSelfTestAnswer,
+    mistakeBookFileName,
+    noteWrongAnswer,
+} from '../mistakeBook.mjs';
+import {
     computeConceptMastery,
     conceptIdForLabel,
     formatNextStepsLine,
@@ -905,6 +913,16 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return newCard;
     }
 
+    // Keeps what the student answered on a wrong attempt, for the mistake notebook.
+    async function recordWrongAnswer(cardId, info = {}) {
+        const s = await ensureLoaded();
+        const card = s.cards.find((c) => c.id === cardId);
+        if (!card) return null;
+        card.lastWrongAnswer = noteWrongAnswer(card, info);
+        await saveStateSoon();
+        return card.lastWrongAnswer;
+    }
+
     async function reviewCard(cardId, rating, meta = {}) {
         const s = await ensureLoaded();
         const reviewed = applyReview(s, cardId, rating, meta);
@@ -1232,9 +1250,26 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 keepEntry: weeklyEntryFilter(s.cards, filteredCards, subjectFilter),
                 now,
             }),
+            mistakeBook: buildMistakeBook({
+                reviewLog: s.reviewLog,
+                cards: filteredCards,
+                keepEntry: weeklyEntryFilter(s.cards, filteredCards, subjectFilter),
+                now,
+            }),
             recentTelemetry: (s.telemetryLog || []).slice(-18).reverse(),
             lastRecovery: s.lastRecovery || null,
             fsrsFit: describeFsrsFit(s.fsrsFit, countFitReviews(s.reviewLog)),
+        };
+    }
+
+    // The printable mistake notebook; main turns it into a PDF.
+    async function getMistakeBookHtml(options = {}) {
+        const dashboard = await getFsrsDashboard({ subject: options.subject, excludeDemo: true });
+        const book = dashboard.mistakeBook;
+        return {
+            html: buildMistakeBookHtml(book, { generatedAt: Date.now() }),
+            count: book.shown,
+            fileName: mistakeBookFileName(new Date()),
         };
     }
 
@@ -1694,6 +1729,10 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             row.cardId = cardId;
         }
         applyReview(s, cardId, rating, { confidence: row.confidence, source: 'selftest' });
+        if (row.status === 'wrong') {
+            const card = s.cards.find((c) => c.id === cardId);
+            if (card) card.lastWrongAnswer = noteWrongAnswer(card, { text: describeSelfTestAnswer(row), source: 'selftest' });
+        }
         row.rating = rating;
         row.gradedAt = Date.now();
         row.applied = true;
@@ -2089,7 +2128,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         flushSync,
         ensureLoaded,
         getFsrsDashboard,
+        getMistakeBookHtml,
         reviewCard,
+        recordWrongAnswer,
         recordStandaloneCard,
         recordLearningEvent,
         deleteCards,
@@ -2826,6 +2867,14 @@ export function unistudyQuestPlugin(ctx, config = {}) {
                 params.topicId,
                 `[UniStudy 错因事件] 学生在「${card.title}」（知识点：${card.conceptLabel}）第 ${attempts} 次作答暴露错因「${evaluation.misconceptionTag || '待诊断'}」。请勿直接剧透标准答案，用苏格拉底提问引导。`,
             );
+        }
+
+        if (!evaluation.isCorrect && fsrsCard?.id && ctx.unistudyMemory.recordWrongAnswer) {
+            await ctx.unistudyMemory.recordWrongAnswer(fsrsCard.id, {
+                text: describeQuestAnswer(card, params.answer),
+                source: 'quest',
+                tag: evaluation.misconceptionTag || '',
+            });
         }
 
         await ctx.unistudyMemory.appendTelemetry('quest.answer', `${evaluation.isCorrect ? '通关' : '待纠错'} · ${card.title}`, {

@@ -1,5 +1,8 @@
-const { ipcMain, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
+const fs = require('fs-extra');
+const path = require('path');
 const { ok, fail } = require('./ipcResult');
+const { renderHtmlToPdf } = require('../utils/htmlToPdf');
 
 let handlersRegistered = false;
 let bridgeRef = null;
@@ -69,6 +72,30 @@ function initialize(context = {}) {
 
     ipcMain.handle('dsh:get-fsrs-dashboard', async (_event, params = {}) => (
         withRuntime('dsh:get-fsrs-dashboard', (rt) => rt.memory.getFsrsDashboard(params))
+    ));
+
+    // Mistake notebook as a PDF: the page is built in main from the learner's
+    // own record, printed in a hidden window, then saved where they choose.
+    ipcMain.handle('dsh:export-mistake-book', async (_event, params = {}) => (
+        withRuntime('dsh:export-mistake-book', async (rt) => {
+            const { html, count, fileName } = await rt.memory.getMistakeBookHtml({ subject: params?.subject || '' });
+            if (!count) return { empty: true };
+            const owner = getMainWindowRef?.() || undefined;
+            const { canceled, filePath } = await dialog.showSaveDialog(owner, {
+                title: '导出错题本',
+                defaultPath: path.join(app.getPath('documents'), fileName),
+                filters: [{ name: 'PDF 文件', extensions: ['pdf'] }],
+            });
+            if (canceled || !filePath) return { canceled: true };
+            const pdf = await renderHtmlToPdf(html, { createWindow: (options) => new BrowserWindow(options) });
+            await fs.writeFile(filePath, pdf);
+            try {
+                shell.showItemInFolder(filePath);
+            } catch (_error) {
+                // Showing the folder is a convenience only.
+            }
+            return { path: filePath, count };
+        })
     ));
 
     ipcMain.handle('dsh:fsrs-record-card', async (_event, params = {}) => (

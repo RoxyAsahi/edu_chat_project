@@ -8368,6 +8368,90 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
   color: var(--dsw-alias-label-primary);
 }
 
+/* 错题本 (mistakeBookView.js) */
+.fsrs-mistake {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fsrs-mistake__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fsrs-mistake__item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-3);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fsrs-mistake__item--fixed {
+  opacity: 0.72;
+}
+
+.fsrs-mistake__question {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+}
+
+.fsrs-mistake__row {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+}
+
+.fsrs-mistake__row span {
+  display: inline-block;
+  min-width: 4.5em;
+  margin-right: 6px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.fsrs-mistake__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fsrs-mistake__foot small,
+.fsrs-mistake__subject h4 small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.fsrs-mistake__all summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.fsrs-mistake__subject h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.fsrs-mistake__subject h5 {
+  margin: 8px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .fsrs-main-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);

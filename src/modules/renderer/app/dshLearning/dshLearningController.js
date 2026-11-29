@@ -42,6 +42,7 @@ import { createInspectorModalController } from './inspectorModalView.js';
 import { buildRecoveryNoticeMarkup, dismissRecoveryNotice } from './recoveryNotice.js';
 import { buildReviewInsightsMarkup } from './reviewInsightsView.js';
 import { buildWeeklyReportMarkup } from './weeklyReportView.js';
+import { buildMistakeBookMarkup, flattenMistakeBook, mistakeAskPrompt } from './mistakeBookView.js';
 import {
     buildExamPlannerMarkup,
     dropPastExams,
@@ -1606,6 +1607,8 @@ export function createDshLearningController(deps = {}) {
 
                 ${buildWeeklyReportMarkup(fsrsDashboard)}
 
+                ${buildMistakeBookMarkup(fsrsDashboard)}
+
                 <div class="fsrs-main-grid">
                     <section class="fsrs-card-section">
                         <div class="fsrs-section-header">
@@ -1717,13 +1720,36 @@ export function createDshLearningController(deps = {}) {
             dismissRecoveryNotice(fsrsDashboard?.lastRecovery, recoveryStorage);
             event.currentTarget.closest('.fsrs-recovery-notice')?.remove();
         });
-        panel.querySelectorAll('[data-fsrs-next-step], [data-fsrs-leech], [data-fsrs-weekly-plan]').forEach((btn) => {
+        panel.querySelector('[data-fsrs-mistake-export]')?.addEventListener('click', async (event) => {
+            const btn = event.currentTarget;
+            if (!chatAPI?.dshExportMistakeBook || btn.disabled) return;
+            btn.disabled = true;
+            try {
+                const res = await chatAPI.dshExportMistakeBook({});
+                const data = unwrapIpc(res);
+                if (data?.path) {
+                    showToast(`错题本已导出（${data.count} 题）`, 'success');
+                } else if (data?.empty) {
+                    showToast('还没有错题可以导出。', 'info');
+                } else if (!data?.canceled) {
+                    showToast('导出没成功，请再试一次。', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        });
+        panel.querySelectorAll('[data-fsrs-next-step], [data-fsrs-leech], [data-fsrs-weekly-plan], [data-fsrs-mistake-ask]').forEach((btn) => {
             btn.addEventListener('click', () => {
+                const mistake = btn.hasAttribute('data-fsrs-mistake-ask')
+                    ? flattenMistakeBook(fsrsDashboard?.mistakeBook)[Number(btn.getAttribute('data-fsrs-mistake-ask'))]
+                    : null;
                 const leech = btn.hasAttribute('data-fsrs-leech')
                     ? (fsrsDashboard?.leechCards || [])[Number(btn.getAttribute('data-fsrs-leech'))]
                     : null;
                 const leechMode = btn.getAttribute('data-fsrs-leech-mode');
-                const step = btn.hasAttribute('data-fsrs-weekly-plan')
+                const step = mistake
+                    ? { prompt: mistakeAskPrompt(mistake) }
+                    : btn.hasAttribute('data-fsrs-weekly-plan')
                     ? fsrsDashboard?.weeklyReport
                     : leech
                         ? { prompt: (leechMode === 'feynman' && leech.feynmanPrompt)

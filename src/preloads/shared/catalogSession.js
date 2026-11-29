@@ -77,6 +77,7 @@ function createSessionCatalog(ops) {
         dshRecordLabTelemetry: query((params) => ops.invoke('dsh:record-lab-telemetry', params)),
         dshRequestSocraticHint: query((params) => ops.invoke('dsh:request-socratic-hint', params)),
         dshGetFsrsDashboard: query((params) => ops.invoke('dsh:get-fsrs-dashboard', params)),
+        dshExportMistakeBook: query((params) => ops.invoke('dsh:export-mistake-book', params)),
         dshReviewFsrsCard: query((params) => ops.invoke('dsh:review-fsrs-card', params)),
         dshFsrsRecordCard: query((params) => ops.invoke('dsh:fsrs-record-card', params)),
         dshRecordLearningEvent: query((params) => ops.invoke('dsh:record-learning-event', params)),
