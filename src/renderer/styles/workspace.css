@@ -11935,7 +11935,7 @@ body.dark-theme .ui-popover__trigger[aria-expanded="true"] {
 .notes-tool-tile--quest .notes-tool-tile__icon { color: #2563eb; }
 .notes-tool-tile--fsrs .notes-tool-tile__icon { color: #7c3aed; }
 .notes-tool-tile--analysis .notes-tool-tile__icon { color: #059669; }
-.notes-tool-tile--quiz .notes-tool-tile__icon { color: #d97706; }
+.notes-tool-tile--quiz .notes-tool-tile__icon { color: var(--dsw-alias-state-warn-label); }
 .notes-tool-tile--flashcards .notes-tool-tile__icon { color: #e11d48; }
 .notes-tool-tile--pomodoro .notes-tool-tile__icon { color: #475569; }
 

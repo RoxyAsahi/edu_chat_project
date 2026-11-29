@@ -8065,7 +8065,7 @@ body.dark-theme .v3-vault-tab--active {
   border: 0.5px solid transparent;
 }
 
-.kb-file-badge--pdf { background: rgba(239, 68, 68, 0.12); color: #dc2626; border-color: rgba(239, 68, 68, 0.22); }
+.kb-file-badge--pdf { background: rgba(239, 68, 68, 0.12); color: var(--dsw-alias-state-error-primary); border-color: rgba(239, 68, 68, 0.22); }
 .kb-file-badge--doc { background: rgba(59, 130, 246, 0.12); color: #2563eb; border-color: rgba(59, 130, 246, 0.22); }
 .kb-file-badge--md,
 .kb-file-badge--txt { background: rgba(100, 116, 139, 0.12); color: #475569; border-color: rgba(100, 116, 139, 0.20); }
@@ -12058,7 +12058,7 @@ body.dark-theme .v3-artifact-header {
 
 .v3-studio-feed-row__icon--audio {
   background: color-mix(in srgb, #f59e0b 15%, transparent);
-  color: #d97706;
+  color: var(--dsw-alias-state-warn-label);
 }
 
 .v3-studio-feed-row__icon--briefing {
@@ -12700,7 +12700,7 @@ body.dark-theme .dsh-feynman-badge {
 .dsh-feynman-meter__pct.is-mastered { color: var(--dsw-alias-state-success-primary); }
 .dsh-feynman-meter__pct.is-progress { color: var(--dsw-alias-state-business-primary); }
 .dsh-feynman-meter__pct.is-gaps,
-.dsh-feynman-meter__pct.is-warming { color: #d97706; }
+.dsh-feynman-meter__pct.is-warming { color: var(--dsw-alias-state-warn-label); }
 
 .dsh-feynman-meter__track {
   height: 6px;
