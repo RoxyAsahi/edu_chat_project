@@ -5,6 +5,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const sharp = require('sharp');
 const { inferMimeType, isImageMimeType } = require('./parserAdapter');
+const { loadPdfPoppler, isPdfPopplerSupported } = require('../utils/pdfPoppler');
 
 function createKnowledgeBaseThumbnailService(deps = {}) {
     const runtime = deps.runtime;
@@ -14,7 +15,9 @@ function createKnowledgeBaseThumbnailService(deps = {}) {
     const osImpl = deps.os || os;
     const sharpImpl = deps.sharp || sharp;
     const cryptoImpl = deps.crypto || crypto;
-    const popplerFactory = deps.popplerFactory || (() => require('pdf-poppler'));
+    const popplerFactory = deps.popplerFactory || (() => loadPdfPoppler());
+    // An injected poppler (tests) is trusted; the real one only exists on Windows and macOS.
+    const canRenderPdf = deps.canRenderPdf || (deps.popplerFactory ? () => true : () => isPdfPopplerSupported());
 
     function getPreviewRoot() {
         const dataRoot = runtime.getState()?.dataRoot;
@@ -115,6 +118,10 @@ function createKnowledgeBaseThumbnailService(deps = {}) {
         }
 
         if (mimeType === 'application/pdf') {
+            // Without Poppler (Linux) the card simply shows no preview.
+            if (!canRenderPdf()) {
+                return { documentId, thumbnailUrl: '', kind: 'none' };
+            }
             const previewPath = await createPdfThumbnail(document, buildPreviewPath(document));
             return {
                 documentId,

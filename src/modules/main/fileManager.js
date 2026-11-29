@@ -3,6 +3,7 @@ const fs = require('fs-extra');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto'); // 引入 crypto 模块
+const { loadPdfPoppler } = require('./utils/pdfPoppler');
 // const { exec } = require('child_process'); // For potential future use with textract or other CLI tools
 
 // Base directory for all user-specific data, including attachments.
@@ -282,7 +283,7 @@ async function _convertPdfToImages(pdfPath) {
             page: null // Convert all pages
         };
 
-        const poppler = require('pdf-poppler'); // Lazy load
+        const poppler = loadPdfPoppler(); // Lazy load; refuses on systems without Poppler
         await poppler.convert(pdfPath, opts);
 
         const files = await fs.readdir(tempDir);

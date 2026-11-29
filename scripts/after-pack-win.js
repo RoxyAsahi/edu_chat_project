@@ -1,6 +1,7 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { resolveRceditPath, describeMissingRcedit } = require('./lib/rcedit-path');
 
 module.exports = async function afterPackWin(context) {
   if (context.electronPlatformName !== 'win32') {
@@ -13,9 +14,13 @@ module.exports = async function afterPackWin(context) {
   const version = context.packager.appInfo.version;
   const exePath = path.join(context.appOutDir, `${productFilename}.exe`);
   const iconPath = path.join(projectDir, 'build-resources', 'icon.ico');
-  const rceditPath = path.join(projectDir, 'node_modules', 'electron-winstaller', 'vendor', 'rcedit.exe');
+  const rcedit = resolveRceditPath({ projectDir });
+  if (!rcedit.path) {
+    throw new Error(describeMissingRcedit(rcedit.searched));
+  }
+  const rceditPath = rcedit.path;
 
-  for (const requiredPath of [exePath, iconPath, rceditPath]) {
+  for (const requiredPath of [exePath, iconPath]) {
     if (!fs.existsSync(requiredPath)) {
       throw new Error(`Missing Windows packaging resource: ${requiredPath}`);
     }
