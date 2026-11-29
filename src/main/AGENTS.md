@@ -14,10 +14,10 @@
 
 ### 启动序列（严格顺序，不可颠倒）
 1. **顶层协议预注册**：在 `app.whenReady()` 之前调用 `protocol.registerSchemesAsPrivileged([{ scheme: DESKPET_SCHEME }])`（桌面宠物自定义协议 `deskpet://`）。
-2. **日志防崩溃接管**：`installSafeConsoleWrite()` 接管 `console.*` 并写入 `<DATA_ROOT>/.tmp/main-process.log`，屏蔽 `EPIPE` 断管异常。
-3. **窗口创建**：`createWindow()` 强制 `contextIsolation: true, nodeIntegration: false, sandbox: true`，加载 `PRELOAD_ROLES.LITE` bundle。所有 webContents 在 `web-contents-created` 时挂上 `navigationGuard`：页面内链接不能把窗口跳走，http(s)/mailto 改由系统浏览器打开。
+2. **日志防崩溃接管**：`installSafeConsoleWrite()` 接管 `console.*` 并写入 `<DATA_ROOT>/.tmp/main-process.log`，屏蔽 `EPIPE` 断管异常；`unhandledRejection` 与 `uncaughtExceptionMonitor` 也写进这份日志（后者只记录，不改变默认的崩溃行为）。
+3. **窗口创建**：`createWindow()` 强制 `contextIsolation: true, nodeIntegration: false, sandbox: true`，加载 `PRELOAD_ROLES.LITE` bundle，并挂上 `rendererRecovery`：页面进程崩溃会自动重新加载，连续崩溃才询问学生。所有 webContents 在 `web-contents-created` 时挂上 `navigationGuard`：页面内链接不能把窗口跳走，http(s)/mailto 改由系统浏览器打开。
 4. **核心服务初始化**：`initializeCoreServices()` 解析 `DATA_ROOT`、按需执行默认种子数据拷贝、启动 `SettingsManager`（含自动备份）、`AgentConfigManager`、`fileManager`、`modelUsageTracker`。
-5. **核心 IPC 注册**：`registerCoreIpc()` 注册窗口控制、历史文件 watcher、Markdown 导出、`renderer:fatal-error` 与 `appUpdater` 通道（8 个 `ipcMain.handle` 通道）。
+5. **核心 IPC 注册**：`registerCoreIpc()` 注册窗口控制、历史文件 watcher、Markdown 导出、`renderer:fatal-error` 与 `appUpdater` 与诊断包导出通道（9 个 `ipcMain.handle` 通道）。
 6. **领域 IPC 注册**：`registerDomainIpc()` 依次初始化 `emoticonHandlers`、`settingsHandlers`、`modelServiceHandlers`、`fileDialogHandlers`、`agentHandlers`、`deskpetService`、`chatHandlers`、`dshHandlers`、`dshBridge`（非阻塞）、`knowledgeBaseHandlers`、`notesHandlers`、`studyHandlers`、`promptHandlers`、`themeHandlers`。
 7. **延迟服务预热**：`startDeferredServices()` 异步启动 `knowledgeBase.initializeKnowledgeBase()`，避免阻塞首屏加载。
 
@@ -26,7 +26,7 @@
 
 ## 约定与不变量
 
-- 主进程直接注册的 IPC 通道：`renderer:fatal-error`、`watcher:start`、`watcher:stop`、`export-topic-as-markdown`、`app:get-update-info`、`app:check-for-updates`、`app:download-update`、`app:quit-and-install`。
+- 主进程直接注册的 IPC 通道：`renderer:fatal-error`、`watcher:start`、`watcher:stop`、`export-topic-as-markdown`、`app:get-update-info`、`app:check-for-updates`、`app:download-update`、`app:quit-and-install`、`app:export-diagnostics`（设置 → 关于里的“导出诊断包”，存成 .txt 并在文件夹中显示）。
 - 历史文件监听器 `fileWatcher` 使用 2000ms `INTERNAL_SAVE_WINDOW_MS` 防抖与 `isEditingInProgress` 保护，防止自身保存触发渲染层重载。
 - `app.on('before-quit')` 必须对称释放 `deskpetService`、`fileWatcher`、`settingsManager`、`agentConfigManager`、`dshBridge`、`chatHandlers`、`knowledgeBase` 与 `mainProcessLogger`。
 

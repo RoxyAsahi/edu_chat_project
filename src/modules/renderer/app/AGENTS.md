@@ -37,7 +37,7 @@
 | `src/modules/renderer/app/layout/layoutController.js` | `layout/` | 左右栏拖拽调宽、左栏拖拽调高、右栏折叠与持久化 |
 | `src/modules/renderer/app/layout/mobileWorkspaceController.js` | `layout/` | 窄屏/分屏（`<= 920px`）三栏 Tab 切换控制 |
 | `src/modules/renderer/app/settings/lowCostHybridPreset.js` | `settings/` | 「低成本混合」一键套用的纯函数：把追问、话题命名、来源指南交给本机模型，主聊天不动；本机端口表 `LOCAL_PORTS` 与主进程 `LOCAL_MODEL_PORTS` 保持一致，本机转发网关预设不算本机模型；`describeProviderLocality` / `buildLocalityHint` 给服务商设置页一行说明（如“已按本机模型处理，可修改”）和“自动判断 / 本机模型 / 云端或转发服务”选择 |
-| `src/modules/renderer/app/settings/settingsController.js` | `settings/` | 设置面板全套表单绑定（模型服务、主动记忆开关、Prompt、渲染偏好、桌宠换装） |
+| `src/modules/renderer/app/settings/settingsController.js` | `settings/` | 设置面板全套表单绑定（模型服务、主动记忆开关、Prompt、渲染偏好、桌宠换装）；“关于”页的软件更新与“导出诊断包”按钮 |
 | `src/modules/renderer/app/chat/chatSearchController.js` | `chat/` | 话题内搜索栏与跨话题全文检索交互控制 |
 | `src/modules/renderer/app/chat/chatSearchUtils.js` | `chat/` | 纯函数文本提取、命中片段摘要、计数与 DOM 文本节点高亮 |
 | `src/modules/renderer/app/deskpet/deskpetMainBridge.js` | `deskpet/` | 主窗口与桌宠窗口的事件同步桥（上下文切换、消息代发、中断流与打开设置） |
