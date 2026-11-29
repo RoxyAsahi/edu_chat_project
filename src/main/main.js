@@ -1078,6 +1078,10 @@ async function loadMainWindow() {
 
 // The installed app runs one copy; a second launch (say, while hidden in the
 // tray) shows the first. Dev and test runs may still start several.
+// Windows only shows toasts for an app with an AppUserModelID; it must match build.appId.
+if (process.platform === 'win32') {
+    app.setAppUserModelId('com.unistudy.desktop');
+}
 const hasInstanceLock = app.isPackaged ? app.requestSingleInstanceLock() : true;
 if (!hasInstanceLock) {
     app.quit();
