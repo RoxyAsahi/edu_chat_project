@@ -143,6 +143,8 @@ function createSourceController(deps = {}) {
         actions.push({ key: 'rename', label: '重命名', icon: 'edit', disabled: false });
         if (documentItem.status === 'failed') {
             actions.push({ key: 'retry', label: '重试导入', icon: 'refresh', disabled: false });
+        } else if (documentItem.embeddingStale && documentItem.status === 'done') {
+            actions.push({ key: 'retry', label: '重新处理', icon: 'refresh', disabled: false });
         }
         if (actions.length === 0) {
             actions.push({ key: 'empty', label: '暂无可用操作', icon: 'hourglass_top', disabled: true });
@@ -183,6 +185,23 @@ function createSourceController(deps = {}) {
             await getFacade().loadKnowledgeBaseDocuments(state.selectedKnowledgeBaseId, { silent: true });
             await getFacade().loadCurrentTopicKnowledgeBaseDocuments({ silent: true, reuseSelected: false });
             await getFacade().loadKnowledgeBases({ silent: true });
+        },
+        onReprocessStaleDocuments: async (kbId) => {
+            if (typeof chatAPI.reprocessStaleKnowledgeBaseDocuments !== 'function') return;
+            const result = await chatAPI.reprocessStaleKnowledgeBaseDocuments(kbId);
+            if (!result?.success) {
+                ui.showToastNotification(`重新处理失败：${result?.error || '未知错误'}`, 'error');
+                return;
+            }
+            ui.showToastNotification(
+                result.count ? `已开始重新处理 ${result.count} 份资料。` : '这些资料已经是最新的了。',
+                'success',
+            );
+            state.knowledgeBaseDebugResult = null;
+            await getFacade().loadCurrentTopicKnowledgeBaseDocuments({ silent: true, reuseSelected: false });
+            if (state.selectedKnowledgeBaseId) {
+                await getFacade().loadKnowledgeBaseDocuments(state.selectedKnowledgeBaseId, { silent: true });
+            }
         },
     });
 

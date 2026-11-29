@@ -22,6 +22,7 @@ const EXPECTED_EXPORT_KEYS = [
     'deleteKnowledgeBaseDocument',
     'renameKnowledgeBaseDocument',
     'retryKnowledgeBaseDocument',
+    'reprocessStaleKnowledgeBaseDocuments',
     'retrieveKnowledgeBaseContext',
     'searchKnowledgeBase',
     'getKnowledgeBaseRetrievalDebug',

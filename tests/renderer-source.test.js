@@ -519,6 +519,68 @@ test('topic source file menu includes rename action', async () => {
     assert.match(renameAction.textContent, /重命名/);
 });
 
+test('documents made with an earlier embedding model show a notice that reprocesses them', async () => {
+    const { createSourceController } = await loadSourceModule();
+    const { window, document, el } = createDomElements();
+    const staleDocument = { id: 'doc-1', name: 'old.pdf', status: 'done', contentType: 'pdf-text', mimeType: 'application/pdf', embeddingStale: true };
+    const freshDocument = { id: 'doc-2', name: 'new.pdf', status: 'done', contentType: 'pdf-text', mimeType: 'application/pdf' };
+
+    const state = createBaseState({
+        session: {
+            currentSelectedItem: { id: 'agent-1', name: '数学' },
+            currentTopicId: 'topic-1',
+            topics: [{ id: 'topic-1', name: '函数', knowledgeBaseId: 'kb-topic' }],
+        },
+        source: {
+            knowledgeBases: [],
+            knowledgeBaseDocuments: [],
+            topicKnowledgeBaseDocuments: [staleDocument, freshDocument],
+            knowledgeBaseDebugResult: null,
+            selectedKnowledgeBaseId: null,
+            activeSourceFileMenu: null,
+        },
+    });
+    const store = createStore(state);
+    const ui = createUiStub();
+    const calls = [];
+    const controller = createSourceController({
+        store,
+        el,
+        chatAPI: {
+            async reprocessStaleKnowledgeBaseDocuments(kbId) {
+                calls.push(['reprocess', kbId]);
+                return { success: true, count: 1, documentIds: ['doc-1'] };
+            },
+            async listKnowledgeBaseDocuments(kbId) {
+                calls.push(['list', kbId]);
+                return { success: true, items: [{ ...staleDocument, embeddingStale: false }, freshDocument] };
+            },
+        },
+        ui,
+        windowObj: window,
+        documentObj: document,
+    });
+
+    controller.renderTopicKnowledgeBaseFiles();
+    const notice = el.topicKnowledgeBaseFiles.querySelector('.kb-stale-notice');
+    assert.ok(notice);
+    assert.match(notice.textContent, /有 1 份资料/);
+    assert.match(el.topicKnowledgeBaseFiles.textContent, /需重新处理/);
+
+    el.topicKnowledgeBaseFiles.querySelector('[data-doc-menu-button]').click();
+    const retryAction = el.sourceFileActionMenu.querySelector('[data-source-file-action="retry"]');
+    assert.ok(retryAction);
+    assert.match(retryAction.textContent, /重新处理/);
+
+    notice.querySelector('[data-reprocess-stale]').click();
+    for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+
+    assert.deepEqual(calls[0], ['reprocess', 'kb-topic']);
+    assert.ok(calls.some((call) => call[0] === 'list'));
+    assert.match(ui.toasts.at(-1).message, /已开始重新处理 1 份资料/);
+    assert.equal(el.topicKnowledgeBaseFiles.querySelector('.kb-stale-notice'), null);
+});
+
 test('topic source menu can add documents to the shelf and open the linked shelf group', async () => {
     const { createSourceController } = await loadSourceModule();
     const { window, document, el } = createDomElements();

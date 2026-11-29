@@ -785,6 +785,29 @@ function createKnowledgeBaseRepository(deps = {}) {
         return [row.n, row.s, row.m, row.u, row.docs].map((value) => String(value ?? 0)).join(':');
     }
 
+    /**
+     * Which embedding models each finished document's chunks were made with,
+     * without reading chunk text or vectors. Rows: { documentId, documentName,
+     * embeddingModel ('' when not recorded), chunks }.
+     */
+    async function listDocumentEmbeddingModels(kbId) {
+        const db = getDbImpl();
+        const result = await db.execute({
+            sql: `SELECT c.document_id AS document_id, d.name AS document_name, COALESCE(c.embedding_model, '') AS embedding_model, COUNT(*) AS chunks
+                FROM kb_chunk c
+                JOIN kb_document d ON d.id = c.document_id
+                WHERE c.kb_id = ? AND d.status = 'done'
+                GROUP BY c.document_id, d.name, COALESCE(c.embedding_model, '')`,
+            args: [kbId],
+        });
+        return (result.rows || []).map((row) => ({
+            documentId: String(row.document_id || ''),
+            documentName: String(row.document_name || ''),
+            embeddingModel: String(row.embedding_model || ''),
+            chunks: Number(row.chunks) || 0,
+        }));
+    }
+
     async function listStoredPathsByKnowledgeBase(kbId) {
         const db = getDbImpl();
         const result = await db.execute({
@@ -841,6 +864,7 @@ function createKnowledgeBaseRepository(deps = {}) {
         markDocumentPendingAfterRecovery,
         listChunkRowsByKnowledgeBase,
         getChunkRowsSignature,
+        listDocumentEmbeddingModels,
         listStoredPathsByKnowledgeBase,
         countDocumentsByStoredPath,
         deleteKnowledgeBaseData,

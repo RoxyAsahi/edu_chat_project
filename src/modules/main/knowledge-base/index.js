@@ -16,6 +16,7 @@ const { createGuideService } = require('./guideService');
 const { createKnowledgeBaseThumbnailService } = require('./thumbnailService');
 const { buildReaderViewFromParsedDocument } = require('./readerProjection');
 const { createImageDocumentTranscriber } = require('./imageDocumentTranscriber');
+const { createEmbeddingStatusService } = require('./embeddingStatus');
 
 const runtime = createKnowledgeBaseRuntime();
 const repository = createKnowledgeBaseRepository();
@@ -71,6 +72,12 @@ guideService = createGuideService({
 const thumbnailService = createKnowledgeBaseThumbnailService({
     runtime,
     repository,
+});
+const embeddingStatus = createEmbeddingStatusService({
+    runtime,
+    repository,
+    resolveEmbeddingModelId,
+    retryDocument: processingQueue.retryKnowledgeBaseDocument,
 });
 const DEFAULT_SHELF_GROUP_NAME = '未归类';
 
@@ -326,15 +333,19 @@ async function moveKnowledgeBaseDocumentToShelfGroup(documentId, targetKbId) {
 
 async function listKnowledgeBaseDocuments(kbId) {
     const documents = await repository.listKnowledgeBaseDocuments(kbId);
+    // Documents made with another embedding model are marked so the list can
+    // offer to process them again. A failed check leaves the list as it was.
+    const staleIds = await embeddingStatus.listStaleDocumentIds(kbId).catch(() => new Set());
     return Promise.all(documents.map(async (document) => {
         const thumbnail = await thumbnailService.getExistingKnowledgeBaseDocumentThumbnail(document).catch(() => null);
+        const item = staleIds.has(String(document.id)) ? { ...document, embeddingStale: true } : document;
         return thumbnail?.thumbnailUrl
             ? {
-                ...document,
+                ...item,
                 thumbnailUrl: thumbnail.thumbnailUrl,
                 thumbnailKind: thumbnail.kind,
             }
-            : document;
+            : item;
     }));
 }
 
@@ -377,6 +388,7 @@ module.exports = {
     deleteKnowledgeBaseDocument,
     renameKnowledgeBaseDocument: repository.renameKnowledgeBaseDocument,
     retryKnowledgeBaseDocument: processingQueue.retryKnowledgeBaseDocument,
+    reprocessStaleKnowledgeBaseDocuments: embeddingStatus.reprocessStaleDocuments,
     retrieveKnowledgeBaseContext: retrievalService.retrieveKnowledgeBaseContext,
     searchKnowledgeBase: retrievalService.searchKnowledgeBase,
     getKnowledgeBaseRetrievalDebug: retrievalService.getKnowledgeBaseRetrievalDebug,

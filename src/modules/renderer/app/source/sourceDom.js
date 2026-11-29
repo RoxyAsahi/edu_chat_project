@@ -1,6 +1,7 @@
 import { positionFloatingElement } from '../dom/positionFloatingElement.js';
 import { isReaderSupportedDocument } from '../reader/readerUtils.js';
 import {
+    buildStaleEmbeddingNotice,
     escapeHtml,
     formatDocumentStatus,
     getKnowledgeBaseDocumentVisual,
@@ -24,6 +25,7 @@ function createSourceDom(deps = {}) {
     const getSourceListScrollTop = deps.getSourceListScrollTop || (() => 0);
     const setSourceListScrollTop = deps.setSourceListScrollTop || (() => {});
     const onRetryDocument = deps.onRetryDocument || (async () => {});
+    const onReprocessStaleDocuments = deps.onReprocessStaleDocuments || (async () => {});
     const getFacade = deps.getFacade || (() => ({}));
     const scheduleFrame = deps.scheduleFrame || ((callback) => setTimeout(callback, 0));
 
@@ -263,6 +265,29 @@ function createSourceDom(deps = {}) {
             : (selectedCount === allIds.length ? `依据 ${allIds.length} 份资料` : `依据 ${selectedCount}/${allIds.length} 份资料`);
     }
 
+    function renderStaleEmbeddingNotice(documents = [], kbId = '') {
+        const text = buildStaleEmbeddingNotice(documents);
+        if (!text || !kbId) return null;
+        const notice = documentObj.createElement('div');
+        notice.className = 'kb-stale-notice';
+        notice.setAttribute('role', 'status');
+        notice.innerHTML = `
+            <span class="kb-stale-notice__text">${escapeHtml(text)}</span>
+            <button class="kb-stale-notice__action" type="button" data-reprocess-stale>全部重新处理</button>
+        `;
+        const button = notice.querySelector('[data-reprocess-stale]');
+        button?.addEventListener('click', async (event) => {
+            event.stopPropagation();
+            button.disabled = true;
+            try {
+                await onReprocessStaleDocuments(kbId);
+            } finally {
+                button.disabled = false;
+            }
+        });
+        return notice;
+    }
+
     function renderSelectAllTopicSourcesRow(documents = []) {
         const selectedSet = getSelectedTopicDocumentIdSet();
         const allIds = documents.map((item) => item.id).filter(Boolean);
@@ -350,6 +375,7 @@ function createSourceDom(deps = {}) {
             </div>
             <div class="kb-document-row__body ${readable ? 'kb-document-row__body--readable' : ''}">
                 <strong>${escapeHtml(documentItem.name)}</strong>
+                ${documentItem.embeddingStale ? '<span class="kb-document-row__stale" title="用之前的向量模型整理，检索不准">需重新处理</span>' : ''}
             </div>
         `;
 
@@ -609,6 +635,8 @@ function createSourceDom(deps = {}) {
         }
 
         syncGroundingScopePill(state.topicKnowledgeBaseDocuments);
+        const staleNotice = renderStaleEmbeddingNotice(state.topicKnowledgeBaseDocuments, kbId);
+        if (staleNotice) el.topicKnowledgeBaseFiles.appendChild(staleNotice);
         el.topicKnowledgeBaseFiles.appendChild(renderSelectAllTopicSourcesRow(state.topicKnowledgeBaseDocuments));
 
         const nowMs = Date.now();

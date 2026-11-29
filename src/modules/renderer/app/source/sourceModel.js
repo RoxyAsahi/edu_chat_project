@@ -43,7 +43,24 @@ function formatDocumentStatus(documentItem = {}) {
         detailParts.push(`尝试 ${documentItem.attemptCount}`);
     }
 
+    if (documentItem.embeddingStale) {
+        detailParts.push('需重新处理');
+    }
+
     return detailParts.join(' · ');
+}
+
+/** Documents made with an earlier embedding model (marked by the main process). */
+function listStaleEmbeddingDocuments(documents = []) {
+    return (Array.isArray(documents) ? documents : [])
+        .filter((item) => item?.embeddingStale === true && item.status === 'done');
+}
+
+/** The line above the file list when some documents need processing again. */
+function buildStaleEmbeddingNotice(documents = []) {
+    const stale = listStaleEmbeddingDocuments(documents);
+    if (!stale.length) return '';
+    return `有 ${stale.length} 份资料是用之前的向量模型整理的，现在检索不到或不准。重新处理一次即可，会再调用一次向量模型。`;
 }
 
 function isImageDocument(documentItem = {}) {
@@ -123,11 +140,13 @@ function shouldPollKnowledgeBaseItems({
 
 export {
     TOPIC_SOURCE_FILE_LIMIT,
+    buildStaleEmbeddingNotice,
     buildTopicSourceName,
     canReuseSelectedKnowledgeBaseDocuments,
     escapeHtml,
     formatDocumentStatus,
     getKnowledgeBaseDocumentVisual,
     isImageDocument,
+    listStaleEmbeddingDocuments,
     shouldPollKnowledgeBaseItems,
 };

@@ -105,6 +105,10 @@ function initialize(context = {}) {
         ok({ item: await knowledgeBase.retryKnowledgeBaseDocument(documentId) })
     ), { item: null }));
 
+    registerHandle(['kb:reprocess-stale-documents'], withKnowledgeBaseReady(async (_event, kbId) => (
+        ok(await knowledgeBase.reprocessStaleKnowledgeBaseDocuments(kbId))
+    ), { count: 0, documentIds: [] }));
+
     registerHandle(['rename-knowledge-base-document', 'kb:rename-document'], withKnowledgeBaseReady(async (_event, documentId, payload) => (
         ok({ item: await knowledgeBase.renameKnowledgeBaseDocument(documentId, payload) })
     ), { item: null }));

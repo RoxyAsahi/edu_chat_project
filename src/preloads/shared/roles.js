@@ -177,6 +177,7 @@ const CONTENT_KEYS = [
     'moveKnowledgeBaseDocumentToShelfGroup',
     'listKnowledgeBaseDocuments',
     'retryKnowledgeBaseDocument',
+    'reprocessStaleKnowledgeBaseDocuments',
     'renameKnowledgeBaseDocument',
     'deleteKnowledgeBaseDocument',
     'setTopicKnowledgeBase',

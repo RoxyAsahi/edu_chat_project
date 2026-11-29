@@ -8048,6 +8048,56 @@ body.dark-theme .v3-vault-tab--active {
   color: var(--dsw-alias-label-primary);
 }
 
+/* Documents made with an earlier embedding model: a tag on the row and one
+   notice above the list with a button that processes them again. */
+.kb-document-row__stale {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dsw-alias-state-warn-label);
+  white-space: nowrap;
+}
+
+.kb-stale-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 2px 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.kb-stale-notice__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.kb-stale-notice__action {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-state-warn-label);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kb-stale-notice__action:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.kb-stale-notice__action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Crisp Grokbot-style File Extension Badge Icons */
 .kb-file-badge {
   width: 24px;
