@@ -4109,8 +4109,35 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         if (nextSection === 'updates') {
             void refreshAppUpdateInfo();
         }
+        if (nextSection === 'ai-memory') {
+            void refreshFsrsFitStatus();
+        }
         if (nextSection === 'deskpet') {
             documentObj.dispatchEvent(new CustomEvent('unistudy:deskpet-settings-shown'));
+        }
+    }
+
+    // Read-only line in 对话与记忆 showing whether review intervals have been
+    // fitted to this learner's own reviews (main/dsh/fsrsFitting.mjs).
+    async function refreshFsrsFitStatus() {
+        const textEl = documentObj.getElementById('fsrsFitStatusText');
+        const detailEl = documentObj.getElementById('fsrsFitStatusDetail');
+        if (!textEl) return;
+        if (typeof chatAPI?.dshGetFsrsDashboard !== 'function') {
+            textEl.textContent = '当前版本暂不支持查看。';
+            return;
+        }
+        try {
+            const res = await chatAPI.dshGetFsrsDashboard({});
+            const data = res && (res.ok === true || res.success === true) && 'data' in res ? res.data : res;
+            const fit = data?.fsrsFit;
+            textEl.textContent = fit?.text || '复习间隔用的是默认设置。';
+            if (detailEl) {
+                detailEl.textContent = fit?.detail || '';
+                detailEl.classList.toggle('hidden', !fit?.detail);
+            }
+        } catch (_error) {
+            textEl.textContent = '暂时读不到复习记录，稍后再打开看看。';
         }
     }
 

@@ -7,8 +7,16 @@ import {
     scheduleReview,
     previewAllRatings,
     rankCognitiveMemories,
+    DEFAULT_FSRS_CONFIG,
     FSRS_VERSION,
 } from '../fsrsEngine.mjs';
+import {
+    countFitReviews,
+    describeFsrsFit,
+    runFsrsFit,
+    sanitizeFittedWeights,
+    shouldRunFsrsFit,
+} from '../fsrsFitting.mjs';
 import {
     buildSelfTestPaper,
     stripPaperForRenderer,
@@ -794,6 +802,47 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return reviewed;
     }
 
+    // The scheduler settings with this learner's fitted weights, if a fit was
+    // adopted (fsrsFitting.mjs). Kept as one object per weights array so the
+    // engine's per-config scheduler cache keeps hitting.
+    let fittedConfig = null;
+    let fittedConfigFor = null;
+    function schedulerConfig(s) {
+        const stored = s?.fsrsFit?.weights;
+        if (!stored) return DEFAULT_FSRS_CONFIG;
+        if (fittedConfigFor !== stored) {
+            const weights = sanitizeFittedWeights(stored);
+            fittedConfigFor = stored;
+            fittedConfig = weights ? Object.freeze({ ...DEFAULT_FSRS_CONFIG, weights: Object.freeze(weights) }) : DEFAULT_FSRS_CONFIG;
+        }
+        return fittedConfig;
+    }
+
+    // A fit runs in the background once enough new recall attempts are logged;
+    // it yields between evaluations and saves the outcome when done.
+    let fsrsFitJob = null;
+    const yieldToLoop = () => new Promise((resolve) => setImmediate(resolve));
+    function maybeScheduleFsrsFit(s) {
+        if (fsrsFitJob || !s) return null;
+        if (!shouldRunFsrsFit(s.fsrsFit, countFitReviews(s.reviewLog))) return null;
+        const log = s.reviewLog.slice();
+        fsrsFitJob = (async () => {
+            await yieldToLoop();
+            const result = await runFsrsFit(log, { previous: s.fsrsFit || null, now: Date.now(), yieldFn: yieldToLoop });
+            if (state !== s) return;
+            s.fsrsFit = result;
+            if (result.lastResult === 'adopted') {
+                pushTelemetry(s, 'fsrs.fit', `复习间隔已按 ${result.fittedReviewCount} 次复习记录调整`, {
+                    stage: result.stage,
+                    reviewCount: result.fittedReviewCount,
+                    validation: result.validation,
+                });
+            }
+            await saveState();
+        })().catch(() => {}).finally(() => { fsrsFitJob = null; });
+        return fsrsFitJob;
+    }
+
     function applyReview(s, cardId, rating, meta = {}) {
         const idx = s.cards.findIndex((c) => c.id === cardId);
         if (idx === -1) {
@@ -802,8 +851,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         const now = Date.now();
         const confidence = normalizeConfidence(meta.confidence);
         const before = s.cards[idx];
-        const scheduled = scheduleReview(before, Number(rating), now);
+        const scheduled = scheduleReview(before, Number(rating), now, schedulerConfig(s));
         appendReviewLog(s, buildReviewLogEntry(before, Number(rating), now, { source: meta.source, confidence }));
+        maybeScheduleFsrsFit(s);
         if (confidence) {
             // Pre-answer confidence next to the outcome, for calibration views.
             const log = Array.isArray(scheduled.card.confidenceLog) ? scheduled.card.confidenceLog : [];
@@ -1033,7 +1083,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             isDue: Number(card.dueAt || 0) <= now,
             sourceCitation: formatSourceCitation(card.sourceRef),
             demo: isDemoCard(card),
-            ratingPreviews: previewAllRatings(card, now),
+            ratingPreviews: previewAllRatings(card, now, schedulerConfig(s)),
         });
 
         const allCards = filteredCards.map(enrich);
@@ -1054,6 +1104,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             nextSteps: recommendNextSteps(stepPool, { limit: 3 }),
             recentTelemetry: (s.telemetryLog || []).slice(-18).reverse(),
             lastRecovery: s.lastRecovery || null,
+            fsrsFit: describeFsrsFit(s.fsrsFit, countFitReviews(s.reviewLog)),
         };
     }
 
@@ -1932,6 +1983,10 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         },
         async getRawState() {
             return ensureLoaded();
+        },
+        /** Waits for a background FSRS fit, if one is running (tests, shutdown). */
+        async waitForFsrsFit() {
+            await fsrsFitJob;
         },
         async addXp(delta, comboUpdate = null) {
             const s = await ensureLoaded();
