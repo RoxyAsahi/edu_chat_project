@@ -77,6 +77,10 @@ async function loadComposerControllerModule() {
         /from\s+['"]\.\/studyModeModel\.js['"]/,
         `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/studyModeModel.js')).href}'`
     );
+    source = source.replace(
+        /from\s+['"]\.\/requestErrorGuide\.js['"]/,
+        `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/requestErrorGuide.js')).href}'`
+    );
     return import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`);
 }
 
@@ -539,4 +543,76 @@ test('composerController sends thinking mode as thinkingChat purpose', async (t)
     assert.equal(requestPayload?.modelConfig?.model, undefined);
     assert.equal(requestPayload?.context?.chatModelMode, 'thinking');
     assert.equal(requestPayload?.context?.modelPurpose, 'thinkingChat');
+});
+
+test('a request that fails because no model is set up shows a guide card that opens the model settings', async (t) => {
+    const { createComposerController } = await loadComposerControllerModule();
+    const harness = createComposerHarness();
+    t.after(() => harness.dom.window.close());
+    const doc = harness.dom.window.document;
+    const chatMessages = doc.createElement('div');
+    chatMessages.id = 'chatMessages';
+    doc.body.appendChild(chatMessages);
+    harness.el.chatMessages = chatMessages;
+
+    const toasts = [];
+    const opened = [];
+    const addBubble = (message) => {
+        const item = doc.createElement('div');
+        item.className = 'message-item';
+        item.dataset.messageId = message.id;
+        item.innerHTML = '<div class="md-content"></div>';
+        chatMessages.appendChild(item);
+    };
+    const controller = createComposerController({
+        store: harness.store,
+        el: harness.el,
+        chatAPI: {
+            async getActiveSystemPrompt() { return { success: false, systemPrompt: '' }; },
+            async retrieveKnowledgeBaseContext() { return { success: true, refs: [], contextText: '' }; },
+            async sendChatRequest() {
+                return { error: '模型服务地址（endpoint）未配置，请先在设置中配置模型服务。' };
+            },
+        },
+        ui: {
+            updateAttachmentPreview() {},
+            showToastNotification(message, type) { toasts.push({ message, type }); },
+            scrollToBottom() {},
+        },
+        windowObj: harness.dom.window,
+        documentObj: doc,
+        interruptRequest: async () => ({ success: true }),
+        openSettingsModal: (section, trigger) => opened.push({ section, trigger }),
+        messageRendererApi: {
+            async renderMessage(message) { addBubble(message); },
+            async startStreamingMessage(message) { addBubble(message); },
+            async finalizeStreamedMessage() {},
+        },
+        createId: createIdFactory(),
+        getCurrentTopic: () => ({ id: 'topic-1', name: 'Topic One', knowledgeBaseId: '' }),
+        buildTopicContext: () => ({ agentId: 'agent-1', topicId: 'topic-1' }),
+        updateCurrentChatHistory: (updater) => {
+            harness.state.session.currentChatHistory = updater(harness.state.session.currentChatHistory);
+            return harness.state.session.currentChatHistory;
+        },
+        getCurrentSelectedItem: () => harness.state.session.currentSelectedItem,
+        getCurrentTopicId: () => harness.state.session.currentTopicId,
+        getCurrentChatHistory: () => harness.state.session.currentChatHistory,
+        getGlobalSettings: () => harness.state.settings.settings,
+    });
+
+    harness.el.messageInput.value = '解释二次函数';
+    await controller.handleSend();
+
+    const card = chatMessages.querySelector('.message-item[data-message-id="assistant_2"] .request-error-guide');
+    assert.ok(card, 'the failed reply carries a guide card');
+    assert.equal(card.dataset.kind, 'no-model');
+    assert.match(card.textContent, /还没有接好模型服务/);
+    assert.equal(chatMessages.querySelectorAll('.request-error-guide').length, 1);
+    // The old toast is still shown.
+    assert.ok(toasts.some((toast) => /请求失败/.test(toast.message)));
+
+    card.querySelector('.request-error-guide__action').click();
+    assert.equal(opened.length, 1);
+    assert.equal(opened[0].section, 'services');
 });

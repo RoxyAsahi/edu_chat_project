@@ -5408,3 +5408,52 @@ body.dark-theme .cog-recall-item__signals span {
   margin: 6px 0 0;
   color: var(--dsw-alias-label-secondary);
 }
+
+/* 请求失败时的中文引导卡（requestErrorGuide.js） */
+.request-error-guide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  text-align: left;
+}
+
+.request-error-guide__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.request-error-guide__title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary);
+}
+
+.request-error-guide__hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.request-error-guide__action {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: none;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.request-error-guide__action:hover {
+  filter: brightness(1.05);
+}

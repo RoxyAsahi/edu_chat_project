@@ -1,0 +1,111 @@
+/**
+ * 请求失败时，在出错的那条回复下面放一张中文引导卡：说清楚是哪一类问题，
+ * 并给出「去设置」按钮。只处理学生自己能修的几类（没配模型、密钥不对、超时、
+ * 网络断开）；其他错误仍只走原来的提示条。
+ */
+
+const GUIDES = Object.freeze({
+    'no-model': {
+        title: '还没有接好模型服务',
+        hint: '先到设置里填好模型服务的地址和 API Key，再回来重新发送。',
+        action: '去设置',
+    },
+    auth: {
+        title: 'API Key 不对或已失效',
+        hint: '模型服务拒绝了这个密钥。请到设置里换一个有效的 API Key，或换一个服务。',
+        action: '去设置',
+    },
+    quota: {
+        title: '额度用完了或请求太频繁',
+        hint: '稍等一会儿再试；如果一直这样，请到设置里换一个密钥或备用模型。',
+        action: '去设置',
+    },
+    timeout: {
+        title: '模型太久没有回应',
+        hint: '可能是网络慢或服务繁忙。可以稍后重发，或到设置里换一个更快的模型。',
+        action: '去设置',
+    },
+    network: {
+        title: '连不上模型服务',
+        hint: '请检查网络是否正常、服务地址有没有填错；也可以到设置里切换备用模型。',
+        action: '去设置',
+    },
+});
+
+function text(value) {
+    return typeof value === 'string' ? value : (value?.message ? String(value.message) : String(value || ''));
+}
+
+/**
+ * classifyRequestError(error, { timedOut }) -> 'no-model' | 'auth' | 'quota' | 'timeout' | 'network' | ''
+ */
+export function classifyRequestError(error, { timedOut = false } = {}) {
+    const raw = text(error).trim();
+    if (/(endpoint|服务地址|接口地址).{0,12}未配置|未配置.{0,12}(模型|服务)|no model|model.{0,10}not configured|请先在设置中配置模型/i.test(raw)) {
+        return 'no-model';
+    }
+    if (/HTTP 40[13]\b|invalid[_ ]api[_ ]?key|incorrect api key|unauthori[sz]ed|authentication|api key.{0,20}(missing|invalid|required)|密钥(无效|错误)|鉴权失败/i.test(raw)) {
+        return 'auth';
+    }
+    if (/HTTP 429\b|rate.?limit|quota|insufficient[_ ]balance|余额不足|额度/i.test(raw)) {
+        return 'quota';
+    }
+    if (timedOut || /timed? ?out|timeout|响应超时|超时/i.test(raw)) {
+        return 'timeout';
+    }
+    if (/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ECONNRESET|ETIMEDOUT|fetch failed|network|getaddrinfo|socket hang up|网络连接意外断开|暂时不可达|网关暂时不可用/i.test(raw)) {
+        return 'network';
+    }
+    return '';
+}
+
+export function describeRequestError(error, options = {}) {
+    const kind = classifyRequestError(error, options);
+    return kind ? { kind, ...GUIDES[kind] } : null;
+}
+
+/**
+ * 把引导卡放到 messageId 那条回复里。找不到消息或不属于可引导的错误时什么都不做。
+ * onOpenSettings(trigger) 由调用方接到设置页的「模型服务」分区。
+ */
+export function showRequestErrorGuide({ container, messageId, error, timedOut = false, onOpenSettings, documentObj } = {}) {
+    const guide = describeRequestError(error, { timedOut });
+    if (!guide || !container || !messageId) return null;
+    const doc = documentObj || container.ownerDocument;
+    const item = Array.from(container.querySelectorAll('.message-item[data-message-id]'))
+        .find((node) => node.dataset.messageId === String(messageId));
+    if (!item || !doc) return null;
+    item.querySelector('.request-error-guide')?.remove();
+
+    const card = doc.createElement('div');
+    card.className = 'request-error-guide';
+    card.dataset.kind = guide.kind;
+    card.setAttribute('role', 'note');
+
+    const body = doc.createElement('div');
+    body.className = 'request-error-guide__body';
+    const title = doc.createElement('div');
+    title.className = 'request-error-guide__title';
+    title.textContent = guide.title;
+    const hint = doc.createElement('div');
+    hint.className = 'request-error-guide__hint';
+    hint.textContent = guide.hint;
+    body.append(title, hint);
+
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'request-error-guide__action';
+    button.textContent = guide.action;
+    button.addEventListener('click', () => {
+        onOpenSettings?.(button);
+    });
+
+    card.append(body, button);
+    const content = item.querySelector('.md-content');
+    if (content?.parentNode) {
+        content.parentNode.insertBefore(card, content.nextSibling);
+    } else {
+        item.appendChild(card);
+    }
+    return card;
+}

@@ -9,6 +9,7 @@ import {
     resolveComposerSendAction,
 } from './composerUtils.js';
 import { pickUnlockQuestion } from './studyModeModel.js';
+import { showRequestErrorGuide } from './requestErrorGuide.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -166,6 +167,23 @@ function createComposerController(deps = {}) {
     const onTodoUpdate = deps.onTodoUpdate || null;
     const onPlanModeUpdate = deps.onPlanModeUpdate || null;
     const onTurnComplete = deps.onTurnComplete || null;
+    const openSettingsModal = deps.openSettingsModal || null;
+
+    // 没配模型、密钥失效、超时、断网时，在出错的回复下面给出中文引导和「去设置」。
+    function showErrorGuide(messageId, error, { timedOut = false } = {}) {
+        try {
+            showRequestErrorGuide({
+                container: el.chatMessages || documentObj.getElementById?.('chatMessages') || documentObj.body,
+                messageId,
+                error,
+                timedOut,
+                documentObj,
+                onOpenSettings: openSettingsModal ? (trigger) => openSettingsModal('services', trigger) : null,
+            });
+        } catch (_error) {
+            // 引导卡只是辅助，出问题时保留原来的提示条即可。
+        }
+    }
     const buildStudyModeTemporaryMessages = deps.buildStudyModeTemporaryMessages || (() => []);
     const defaultSendButtonHtml = deps.defaultSendButtonHtml ?? (el.sendMessageBtn?.innerHTML || '');
     const interruptSendButtonHtml = deps.interruptSendButtonHtml || `
@@ -1132,6 +1150,7 @@ function createComposerController(deps = {}) {
                 });
                 decorateChatMessages();
                 await persistHistory();
+                showErrorGuide(assistantMessage.id, errorMessage);
                 ui.showToastNotification(`请求准备失败：${errorMessage}`, 'error');
                 return;
             }
@@ -1146,6 +1165,7 @@ function createComposerController(deps = {}) {
             });
             state.activeRequestId = null;
             updateSendButtonState();
+            showErrorGuide(assistantMessage.id, response.error);
             ui.showToastNotification(`请求失败：${response.error}`, 'error');
             return;
         }
@@ -1370,6 +1390,7 @@ function createComposerController(deps = {}) {
             updateSendButtonState();
             await persistHistory();
             onTurnComplete?.(eventData);
+            showErrorGuide(requestId, errorLabel, { timedOut: Boolean(timedOut) });
             ui.showToastNotification(
                 recoveredPartial ? `${errorLabel}（已保留部分内容）` : (error || '流式输出错误'),
                 timedOut || recoveredPartial ? 'warning' : 'error',

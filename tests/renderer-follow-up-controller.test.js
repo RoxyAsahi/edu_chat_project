@@ -40,6 +40,10 @@ async function loadFollowUpControllerModule() {
         /from\s+['"]\.\/studyModeModel\.js['"]/,
         `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/studyModeModel.js')).href}'`
     );
+    source = source.replace(
+        /from\s+['"]\.\/requestErrorGuide\.js['"]/,
+        `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/requestErrorGuide.js')).href}'`
+    );
     return import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`);
 }
 
@@ -90,6 +94,10 @@ async function loadComposerControllerModule() {
     source = source.replace(
         /from\s+['"]\.\/studyModeModel\.js['"]/,
         `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/studyModeModel.js')).href}'`
+    );
+    source = source.replace(
+        /from\s+['"]\.\/requestErrorGuide\.js['"]/,
+        `from '${require('url').pathToFileURL(path.resolve(__dirname, '../src/modules/renderer/app/composer/requestErrorGuide.js')).href}'`
     );
     return import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`);
 }

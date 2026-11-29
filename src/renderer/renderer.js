@@ -243,6 +243,7 @@ composerController = createComposerController({
     documentObj: document,
     interruptRequest,
     messageRendererApi: messageRenderer,
+    openSettingsModal,
     createId: makeId,
     getCurrentSelectedItem: () => getSessionSlice().currentSelectedItem,
     getCurrentTopicId: () => getSessionSlice().currentTopicId,
