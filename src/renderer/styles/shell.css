@@ -1657,3 +1657,22 @@ body:not(.light-theme) .unico-art {
 /* 搜不到 / 待选择状态里的 Unico 插画 */
 .subject-overview-browser-empty > .unico-art,
 .source-shelf-empty > .unico-art { margin-bottom: 4px; }
+
+.dsh-models-empty > .unico-art { align-self: center; }
+
+/* 空话题：聊天区还没有任何消息时，Unico 等你开口 */
+.chat-messages:empty::before {
+  content: "想学点什么？直接问我吧";
+  display: block;
+  margin: 12vh auto 0;
+  padding-top: 132px;
+  width: 220px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--dsw-alias-label-secondary);
+  background: url("../../assets/illustrations/unico/chat.webp") center top / 120px 120px no-repeat;
+  pointer-events: none;
+}
+body:not(.light-theme) .chat-messages:empty::before {
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 45%, transparent));
+}

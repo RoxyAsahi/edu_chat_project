@@ -1,5 +1,6 @@
 import { normalizeSubjectCardEmoji, resolveSubjectCardEmoji } from '../workspace/subjectEmoji.js';
 import { buildLocalityHint, planLowCostHybrid } from './lowCostHybridPreset.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 const SETTINGS_MODAL_META = Object.freeze({
     profile: {
@@ -2380,9 +2381,10 @@ function createSettingsController(deps = {}) {
                             </span>
                           </article>
                         `).join('') : `
-                          <div class="empty-list-state">
+                          <div class="empty-list-state empty-list-state--art">
+                            ${unicoArtHtml('search', 'sm')}
                             <strong>没有匹配的模型</strong>
-                            <span>可以直接添加一个手动模型，或者先回主界面拉取 /models。</span>
+                            <span>可以直接手动添加一个模型，或者先回上一页拉取服务商的模型列表。</span>
                           </div>
                         `}
                       </div>
@@ -2519,10 +2521,17 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         });
 
         if (providers.length === 0) {
-            el.modelServiceProviderList.innerHTML = `
+            el.modelServiceProviderList.innerHTML = query ? `
                 <div class="dsh-models-empty">
+                  ${unicoArtHtml('search', 'sm')}
                   <strong>没有匹配的服务商</strong>
                   <span>试试调整搜索词，或点击下方「添加服务商」新建一条连接。</span>
+                </div>
+            ` : `
+                <div class="dsh-models-empty">
+                  ${unicoArtHtml('settings', 'sm')}
+                  <strong>还没有连接模型服务</strong>
+                  <span>点击下方「添加服务商」，填好地址和密钥后就能开始对话。</span>
                 </div>
             `;
             return;
