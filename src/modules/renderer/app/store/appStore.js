@@ -116,6 +116,7 @@ const DEFAULT_SETTINGS = Object.freeze({
         timezone: 'Asia/Shanghai',
     },
     promptVariables: {},
+    examPlans: [],
     studyLogPolicy: {
         enabled: true,
         enableDailyNotePromptVariables: true,
