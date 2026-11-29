@@ -140,7 +140,9 @@ class AgentConfigManager extends EventEmitter {
             if (error.code === 'ENOENT' && allowDefault) {
                 const defaultConfig = {
                     name: id,
-                    systemPrompt: `你是 ${id}。`,
+                    // Empty: the built-in tutor persona (dsh/tutorPersona.mjs) covers a missing config,
+                    // and an id such as agent_123 makes a poor name.
+                    systemPrompt: '',
                     model: '',
                     topics: [buildDefaultPlaceholderTopic()]
                 };

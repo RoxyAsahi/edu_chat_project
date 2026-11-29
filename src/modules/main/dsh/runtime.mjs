@@ -15,6 +15,11 @@ import {
     vcpToolboxBridgePlugin,
     vcpVisualSynesthesiaPlugin,
 } from './plugins/vcpEcosystemPlugins.mjs';
+import {
+    TUTOR_PERSONA_SECTION_NAME,
+    TUTOR_PERSONA_SECTION_ORDER,
+    UNISTUDY_TUTOR_PERSONA,
+} from './tutorPersona.mjs';
 
 const require = createRequire(import.meta.url);
 const {
@@ -403,6 +408,13 @@ export async function createUnistudyDshRuntime(options = {}) {
         ));
 
         const setupAgent = (agentCtx) => {
+            // Constant text ahead of the topic prompt: keeps the prompt prefix cacheable.
+            agentCtx.systemPrompt.section({
+                name: TUTOR_PERSONA_SECTION_NAME,
+                order: TUTOR_PERSONA_SECTION_ORDER,
+                interpolate: false,
+                text: () => UNISTUDY_TUTOR_PERSONA,
+            });
             agentCtx.systemPrompt.section({
                 name: 'unistudy:topic-system-prompt',
                 order: 100,

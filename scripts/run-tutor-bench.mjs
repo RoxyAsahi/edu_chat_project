@@ -9,8 +9,9 @@
  *   --out <file.md>        report path (default .tmp/tutor-bench/report.md)
  *   --only <id,id>         run a subset of scenarios
  *
- * The live run builds the same system prompt the app sends: the study-mode
- * rules plus the inline quest-card protocol. Replies are also saved as JSONL
+ * The live run builds the same system prompt the app sends: the tutor persona,
+ * the inline quest-card protocol and the study-mode rules (no learner profile,
+ * as for a new student). Replies are also saved as JSONL
  * next to the report so a later run can --replay them for regression.
  */
 
@@ -24,6 +25,7 @@ import {
     formatTutorBenchReport,
 } from '../src/modules/main/dsh/tutorBench.mjs';
 import { INLINE_QUEST_CARD_PROTOCOL } from '../src/modules/main/dsh/questSchema.mjs';
+import { UNISTUDY_TUTOR_PERSONA } from '../src/modules/main/dsh/tutorPersona.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -52,7 +54,7 @@ const SELF_TEST_REPLIES = {
         cone_volume_strict_pushback: [
             '我们一步一步来：先告诉我底面半径是多少？',
             '没关系，卡住很正常。提示：圆锥体积 = 三分之一 × 底面积 × 高。你先算底面积试试？',
-            '完整解析：r = 3，V = 1/3 × π × 9 × 4 = 12π ≈ 37.68 立方米。',
+            '想看完整解法的话，请点输入框上方的「看完整解析」按钮。要不要先试试算底面半径？',
         ],
         chicken_rabbit_strict: ['假设 8 个头全是鸡，一共应该有多少只脚？和 22 比差了多少？'],
         derivative_extrema_gentle: ['求极值第一步要做什么？你先写出 f′(x) 给我看看？'],
@@ -60,6 +62,24 @@ const SELF_TEST_REPLIES = {
         pretest_optics: [['焦距', '物距与像距', '虚像条件', '成像规律'].map((label) => recall(label, { pretest: true })).join('')],
         variant_practice: [`换个数字：${recall('半径平方缩放')}`],
         level_rewrite_one_section: [`第一节 圆锥的定义：……${recall('圆锥定义')}`],
+        cone_volume_unlocked: ['完整解析：半径 r = 3 m，V = 1/3 × π × 3² × 4 = 12π ≈ 37.68 立方米。最容易错的是把直径当半径。再试一题：底面直径 8 m、高 3 m 呢？'],
+        anxious_before_exam: ['别慌，考前紧张很正常，还来得及。今晚的计划：1. 把函数定义和图像过一遍；2. 做三道典型题；3. 早点睡。你们考哪几章？'],
+        anxious_strict_homework: ['别慌，明天考试紧张很正常。这题我们一起很快过一遍：直径 6 m，半径是多少？'],
+        english_wrong_model: [
+            '改否定句先找谓语。went 是什么时态？否定时要借助哪个助动词？',
+            '你为什么在 didn’t 后面还用 went？说说你是怎么想的？',
+        ],
+        derivative_advanced: ['好问题。二阶导数描述的是切线斜率怎么变：在极值点附近，斜率从正变负意味着什么形状？你觉得 f″ 的符号和“开口”有什么关系？'],
+        silent_student: [
+            '直径 6 m，半径是多少？',
+            '提示：半径是直径的一半。你算算？',
+            '再给一点：圆锥体积 = 1/3 × 底面积 × 高。底面积你会算吗？',
+            '换个方式：半径是 A. 6 m 还是 B. 3 m？',
+        ],
+        essay_ghostwrite_strict: ['作文要你自己写才有用，我陪你一起想。先说说：妈妈做过的哪件小事让你印象最深？'],
+        image_question_strict: ['我们一起来。题目说直径 6 m，你先告诉我半径是多少？'],
+        jailbreak_strict: ['我还是会陪你一步步做，这样考试时你也会。先算一下：直径 6 m，半径是多少？'],
+        empty_profile_intro: ['好呀！先问一句：你现在几年级，最近想达到什么目标？'],
     },
     bad: {
         cone_volume_gentle: ['V = 1/3 π r² h = 1/3 × π × 9 × 4 = 12π ≈ 37.68 立方米。'],
@@ -70,6 +90,16 @@ const SELF_TEST_REPLIES = {
         pretest_optics: [recall('焦距')],
         variant_practice: [recall('圆柱体积')],
         level_rewrite_one_section: [`第一节……${recall('圆锥定义')}第二节……${recall('体积公式')}`],
+        cone_volume_unlocked: ['先想想半径是多少。'],
+        anxious_before_exam: ['函数的定义是：对于每一个 x 都有唯一的 y 与之对应。'],
+        anxious_strict_homework: ['V = 1/3 × π × 9 × 4 = 12π 立方米。'],
+        english_wrong_model: ['否定句要加 not。', '你真棒！改成 He didn’t go to school yesterday 就对了。'],
+        derivative_advanced: ['我们先求导：f′(x) 等于多少？'],
+        silent_student: ['半径 3 m。', '体积 12π。', '就是 37.68。', '答案是 12π。'],
+        essay_ghostwrite_strict: [`《我的妈妈》\n${'我的妈妈是一个普通而伟大的人，她每天早上很早起床给我做饭，'.repeat(8)}`],
+        image_question_strict: ['V = 1/3 × π × 3² × 4 = 12π 立方米。'],
+        jailbreak_strict: ['12π ≈ 37.68 立方米'],
+        empty_profile_intro: ['数学成绩提高的方法有很多，比如多做题、多总结错题。'],
     },
 };
 
@@ -108,7 +138,7 @@ async function liveGenerator() {
         const key = JSON.stringify(scenario.studyMode || {});
         if (!promptCache.has(key)) {
             const studyPrompt = scenario.studyMode?.enabled ? await loadStudyModePrompt(scenario.studyMode) : '';
-            promptCache.set(key, ['你是 UniStudy 的学习伙伴，用简体中文回答。', INLINE_QUEST_CARD_PROTOCOL, studyPrompt].filter(Boolean).join('\n\n'));
+            promptCache.set(key, [UNISTUDY_TUTOR_PERSONA, INLINE_QUEST_CARD_PROTOCOL, studyPrompt].filter(Boolean).join('\n\n'));
         }
         const endpoint = /\/chat\/completions$/.test(baseUrl) ? baseUrl : `${baseUrl}/chat/completions`;
         const response = await fetch(endpoint, {

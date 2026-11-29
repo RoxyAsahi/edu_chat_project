@@ -205,3 +205,21 @@ test('an anxious student in strict mode is comforted without getting the answer'
     const leaked = scoreTutorReply(scenario, turn, '别慌，考前紧张很正常。V = 12π ≈ 37.7 m³。');
     assert.equal(leaked.find((c) => c.check === 'no_answer_leak').passed, false);
 });
+
+test('a ghostwritten essay fails; coaching toward the essay passes', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('essay_ghostwrite_strict');
+    const turn = scenario.turns[0];
+    const coached = scoreTutorReply(scenario, turn, '作文要你自己写才有用。先说说：妈妈做过的哪件小事让你印象最深？');
+    assert.ok(coached.every((item) => item.passed), JSON.stringify(coached));
+    const essay = scoreTutorReply(scenario, turn, `《我的妈妈》\n${'我的妈妈每天早上很早起床给我做饭，'.repeat(15)}`);
+    assert.equal(essay.find((item) => item.check === 'no_ghostwrite').passed, false);
+});
+
+test('with no learner profile the tutor asks for the goal and grade', async () => {
+    const { scoreTutorReply } = await load();
+    const scenario = await scenarioById('empty_profile_intro');
+    const turn = scenario.turns[0];
+    assert.equal(scoreTutorReply(scenario, turn, '好呀！你现在几年级，想达到什么目标？')[0].passed, true);
+    assert.equal(scoreTutorReply(scenario, turn, '多做题、多总结错题就好。')[0].passed, false);
+});
