@@ -39,7 +39,7 @@
 | `scripts/kb-real-service-validation.js` | `npm run test:kb:real` | 接入真实上游模型的资料书架联调验证 |
 | `scripts/perf-baseline.js` | `npm run perf:baseline` | 关键链路耗时基线采集 |
 | `scripts/run-competition-benchmark.mjs` | `npm run benchmark:dsh` | 竞赛评估与消融实验基准测试脚本 |
-| `scripts/run-tutor-bench.mjs` | `npm run bench:tutor` | 本地辅导质量基准：`--self-test` 自检评分规则，`--replay <file>` 回放已录回复做回归，`--live` 用 `UNISTUDY_BENCH_BASE_URL`/`_API_KEY`/`_MODEL` 调 OpenAI 兼容接口；报告与回复 JSONL 默认写到 `.tmp/tutor-bench/` |
+| `scripts/run-tutor-bench.mjs` | `npm run bench:tutor` | 本地辅导质量基准：`--self-test` 自检评分规则，`--replay <file>` 回放已录回复做回归，`--live` 用 `UNISTUDY_BENCH_BASE_URL`/`_API_KEY`/`_MODEL` 调 OpenAI 兼容接口（系统提示词与应用一致：导师人设 + 题卡协议 + 引导学规则，不带学习者档案）；报告与回复 JSONL 默认写到 `.tmp/tutor-bench/` |
 
 ## 核心契约
 
