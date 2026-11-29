@@ -78,9 +78,12 @@ function createDocumentProcessor(deps = {}) {
             const embeddings = await requestEmbeddings(settings, chunkInputs);
 
             await repository.deleteDocumentChunks(documentId);
+            // The model is recorded on each chunk; the library-wide value is only
+            // the latest one, kept as a fallback for chunks saved before that.
+            const embeddingModel = resolveEmbeddingModelId(settings);
             if (typeof repository.setKnowledgeBaseEmbedding === 'function') {
                 const dim = (Array.isArray(embeddings) ? embeddings : []).find((v) => v && v.length)?.length || 0;
-                await repository.setKnowledgeBaseEmbedding(document.kbId, { model: resolveEmbeddingModelId(settings), dim });
+                await repository.setKnowledgeBaseEmbedding(document.kbId, { model: embeddingModel, dim });
             }
 
             const createdAt = Date.now();
@@ -90,6 +93,7 @@ function createDocumentProcessor(deps = {}) {
                 chunkIndex: index,
                 content: chunk.content,
                 embedding: embeddings[index],
+                embeddingModel,
                 createdAt,
                 contentType: chunk.contentType || contentType,
                 charLength: toNumber(chunk.charLength, chunk.content.length),

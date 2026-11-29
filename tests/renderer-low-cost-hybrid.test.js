@@ -50,3 +50,11 @@ test('without a local model the preset explains the next step', () => {
     assert.equal(empty.ok, false);
     assert.match(empty.message, /拉取模型/);
 });
+
+test('a local server on a common port counts as local, a local gateway does not', () => {
+    for (const port of ['8080', '8000', '1337', '5000', '5001']) {
+        assert.equal(isLocalProvider({ presetId: 'custom-openai-compatible', apiBaseUrl: `http://localhost:${port}/v1` }), true, port);
+    }
+    assert.equal(isLocalProvider({ presetId: 'oneapi-compatible', apiBaseUrl: 'http://127.0.0.1:8080' }), false);
+    assert.equal(isLocalProvider({ presetId: 'custom-openai-compatible', apiBaseUrl: 'http://192.168.1.5:8080' }), false);
+});

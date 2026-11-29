@@ -150,13 +150,23 @@ function buildContextText(finalItems) {
  * (a different vector size scores 0; the same size gives meaningless scores).
  * Returns null when all is well, else what is wrong and a notice in Chinese.
  */
-function describeEmbeddingMismatch({ kb = null, currentModel = '', queryDim = 0, staleChunks = 0, totalChunks = 0 } = {}) {
-    const storedModel = String(kb?.embeddingModel || '');
+function describeEmbeddingMismatch({
+    kb = null, currentModel = '', queryDim = 0, staleChunks = 0, totalChunks = 0, staleDocuments = [], staleModel = '',
+} = {}) {
+    const storedModel = String(staleModel || kb?.embeddingModel || '');
     const storedDim = Number(kb?.embeddingDim) || 0;
-    const modelChanged = Boolean(storedModel && currentModel && storedModel !== currentModel);
-    const dimChanged = Boolean(storedDim && queryDim && storedDim !== queryDim);
+    // With chunks counted one by one, the library-wide value (only the latest
+    // document's model) must not flag the whole library.
+    const counted = totalChunks > 0;
+    const modelChanged = !counted && Boolean(storedModel && currentModel && storedModel !== currentModel);
+    const dimChanged = !counted && Boolean(storedDim && queryDim && storedDim !== queryDim);
     if (!modelChanged && !dimChanged && staleChunks === 0) return null;
-    const share = totalChunks > 0 && staleChunks > 0 ? `其中 ${staleChunks}/${totalChunks} 段` : '';
+    const share = counted && staleChunks > 0 ? `其中 ${staleChunks}/${totalChunks} 段` : '';
+    const docs = (Array.isArray(staleDocuments) ? staleDocuments : []).filter(Boolean);
+    const shown = docs.slice(0, 3).map((name) => `《${name}》`).join('');
+    const which = docs.length === 0
+        ? '这些资料'
+        : `${shown}${docs.length > 3 ? ` 等 ${docs.length} 篇` : ''}`;
     return {
         storedModel,
         currentModel: String(currentModel || ''),
@@ -164,8 +174,16 @@ function describeEmbeddingMismatch({ kb = null, currentModel = '', queryDim = 0,
         queryDim: Number(queryDim) || 0,
         staleChunks,
         totalChunks,
-        notice: `这个资料库是用另一个向量模型整理的${share ? `（${share}对不上）` : ''}，换模型后检索会不准。请在资料库里重新处理这些资料。`,
+        staleDocuments: docs,
+        notice: `这个资料库有资料是用另一个向量模型整理的${share ? `（${share}对不上）` : ''}，换模型后检索会不准。请在资料库里重新处理${which}。`,
     };
+}
+
+/** A chunk is stale when its vector size differs from the query, or the model it was made with is not the current one. */
+function isStaleChunk(row, vector, { queryDim = 0, currentModel = '', fallbackModel = '' } = {}) {
+    if (queryDim && vector?.length && vector.length !== queryDim) return true;
+    const model = String(row?.embedding_model || fallbackModel || '');
+    return Boolean(model && currentModel && model !== currentModel);
 }
 
 function createRetrievalService(deps = {}) {
@@ -238,19 +256,32 @@ function createRetrievalService(deps = {}) {
         // pass the threshold, so a large library does not allocate an object per chunk.
         const scored = [];
         const queryDim = queryEmbedding?.length || 0;
+        const currentModel = resolveEmbeddingModelId(settings);
+        // Old chunks carry no model of their own; the library's value stands in.
+        const fallbackModel = String(kb?.embeddingModel || '');
         let staleChunks = 0;
+        const staleDocuments = new Map();
+        const staleModels = new Map();
         for (const row of chunkRows) {
             const vector = parseChunkEmbedding(row, embeddingCache);
-            if (queryDim && vector?.length && vector.length !== queryDim) staleChunks += 1;
+            if (isStaleChunk(row, vector, { queryDim, currentModel, fallbackModel })) {
+                staleChunks += 1;
+                const docKey = String(row.document_id || row.document_name || '');
+                if (!staleDocuments.has(docKey)) staleDocuments.set(docKey, String(row.document_name || ''));
+                const model = String(row.embedding_model || fallbackModel || '');
+                if (model) staleModels.set(model, (staleModels.get(model) || 0) + 1);
+            }
             const vectorScore = cosineSimilarity(queryEmbedding, vector);
             if (vectorScore >= scoreThreshold) scored.push({ row, vectorScore });
         }
         const embeddingMismatch = describeEmbeddingMismatch({
             kb,
-            currentModel: resolveEmbeddingModelId(settings),
+            currentModel,
             queryDim,
             staleChunks,
             totalChunks: chunkRows.length,
+            staleDocuments: [...staleDocuments.values()],
+            staleModel: [...staleModels.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '',
         });
         scored.sort((a, b) => b.vectorScore - a.vectorScore);
         const vectorCandidates = scored.map(({ row, vectorScore }) => mapChunkRowToCandidate(row, vectorScore));
@@ -406,5 +437,6 @@ module.exports = {
     formatRetrievalRef,
     buildContextText,
     describeEmbeddingMismatch,
+    isStaleChunk,
     createRetrievalService,
 };

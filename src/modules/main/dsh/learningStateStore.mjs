@@ -99,6 +99,42 @@ export async function listStateBackups(backupDir) {
         .map((name) => path.join(backupDir, name));
 }
 
+const REVIEW_LOG_BACKUP_PREFIX = 'review-log-';
+const REVIEW_LOG_BACKUP_RE = /^review-log-(\d{8}-\d{6})(?:-\d+)?\.jsonl$/;
+
+export async function listReviewLogBackups(backupDir) {
+    let names;
+    try {
+        names = await fs.readdir(backupDir);
+    } catch (error) {
+        if (error?.code === 'ENOENT') return [];
+        throw error;
+    }
+    return names
+        .filter((name) => REVIEW_LOG_BACKUP_RE.test(name))
+        .sort()
+        .reverse()
+        .map((name) => path.join(backupDir, name));
+}
+
+/** Copies the review log next to the state backups; keeps the newest `keep`. */
+export async function rotateReviewLogBackup(logFile, backupDir, { now = Date.now(), keep = MAX_STATE_BACKUPS } = {}) {
+    try {
+        await fs.access(logFile);
+    } catch (_error) {
+        return null;
+    }
+    await fs.mkdir(backupDir, { recursive: true });
+    stampNonce += 1;
+    const target = path.join(backupDir, `${REVIEW_LOG_BACKUP_PREFIX}${stamp(now)}-${stampNonce}.jsonl`);
+    await fs.copyFile(logFile, target);
+    const all = await listReviewLogBackups(backupDir);
+    for (const old of all.slice(keep)) {
+        await fs.unlink(old).catch(() => {});
+    }
+    return target;
+}
+
 export async function latestBackupTime(backupDir) {
     const [newest] = await listStateBackups(backupDir);
     if (!newest) return 0;

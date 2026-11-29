@@ -106,6 +106,9 @@ async function initializeDatabase(rootDir) {
     await ensureColumn('kb_chunk', 'section_title', 'TEXT');
     await ensureColumn('kb_chunk', 'page_number', 'INTEGER');
     await ensureColumn('kb_chunk', 'paragraph_index', 'INTEGER');
+    // Which embedding model made this chunk's vector. A library can mix models
+    // when documents were processed at different times; empty on old rows.
+    await ensureColumn('kb_chunk', 'embedding_model', 'TEXT');
 
     await dbClient.execute(`
         UPDATE kb_document

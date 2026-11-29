@@ -47,6 +47,8 @@ function isDemoCardLike(card, cardId = '') {
 export function buildReviewLogEntry(cardBefore, rating, now = Date.now(), { source, confidence } = {}) {
     const last = Number(cardBefore?.lastReviewAt) || 0;
     const entry = {
+        // So a line appended twice (a retried save) is read once.
+        id: `rv-${Number(now).toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
         cardId: String(cardBefore?.id || ''),
         conceptId: String(cardBefore?.conceptId || ''),
         at: Number(now),
@@ -164,6 +166,7 @@ export function reviewLogDeleteLine(cardIds, at = Date.now()) {
  */
 export function parseReviewLogJsonl(text) {
     const entries = [];
+    const seen = new Set();
     for (const line of String(text || '').split(/\r?\n/)) {
         if (!line.trim()) continue;
         let item;
@@ -182,7 +185,12 @@ export function parseReviewLogJsonl(text) {
             }
             continue;
         }
-        if (typeof item.cardId === 'string' && Number.isFinite(Number(item.rating))) entries.push(item);
+        if (typeof item.cardId !== 'string' || !Number.isFinite(Number(item.rating))) continue;
+        if (item.id) {
+            if (seen.has(item.id)) continue;
+            seen.add(item.id);
+        }
+        entries.push(item);
     }
     return entries;
 }

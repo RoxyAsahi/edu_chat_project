@@ -101,3 +101,43 @@ test('retrieval counts chunks whose vector size differs from the query and retur
     assert.equal(stale.embeddingMismatch.staleChunks, 2);
     assert.equal(stale.embeddingMismatch.currentModel, 'm2');
 });
+
+test('the embedding model is checked per chunk, so one reprocessed document does not hide the others', async () => {
+    const rowWith = (id, model, doc) => ({ ...row(id, [1, 0]), embedding_model: model, document_id: doc, document_name: doc === 'd1' ? '课本' : '讲义' });
+    // The library value says m2 (the last document processed), but d2 was made with m1.
+    const mixed = await makeService({
+        kb: { embeddingModel: 'm2', embeddingDim: 2 },
+        rows: [rowWith('a', 'm2', 'd1'), rowWith('b', 'm1', 'd2'), rowWith('c', 'm1', 'd2')],
+        queryVector: [1, 0],
+        currentModel: 'm2',
+    }).retrieveKnowledgeBaseContext({ kbId: 'kb', query: '导数' });
+    assert.equal(mixed.embeddingMismatch.staleChunks, 2);
+    assert.deepEqual(mixed.embeddingMismatch.staleDocuments, ['讲义']);
+    assert.equal(mixed.embeddingMismatch.storedModel, 'm1');
+    assert.match(mixed.embeddingMismatch.notice, /2\/3 段/);
+    assert.match(mixed.embeddingMismatch.notice, /重新处理《讲义》/);
+
+    // All chunks match the current model even though the library value is older: no notice.
+    const fine = await makeService({
+        kb: { embeddingModel: 'm1', embeddingDim: 2 },
+        rows: [rowWith('a', 'm2', 'd1'), rowWith('b', 'm2', 'd2')],
+        queryVector: [1, 0],
+        currentModel: 'm2',
+    }).retrieveKnowledgeBaseContext({ kbId: 'kb', query: '导数' });
+    assert.equal(fine.embeddingMismatch, undefined);
+});
+
+test('more than three stale documents are summed up', () => {
+    const many = describeEmbeddingMismatch({ currentModel: 'm2', staleChunks: 4, totalChunks: 4, staleDocuments: ['甲', '乙', '丙', '丁'] });
+    assert.match(many.notice, /《甲》《乙》《丙》 等 4 篇/);
+});
+
+test('common local model servers are recognised by port, a local gateway preset is not', () => {
+    for (const port of ['8080', '8000', '1337', '5000', '5001']) {
+        assert.equal(isLocalModelEndpoint(`http://127.0.0.1:${port}/v1`), true, port);
+    }
+    assert.equal(isLocalModelEndpoint('http://0.0.0.0:8080/v1'), true);
+    assert.equal(isLocalModelEndpoint('http://192.168.1.5:8080/v1'), false);
+    assert.equal(isLocalModelEndpoint('http://127.0.0.1:8080/v1', { presetId: 'oneapi-compatible' }), false);
+    assert.equal(isLocalModelEndpoint('https://api.deepseek.com/v1'), false);
+});

@@ -175,7 +175,9 @@ test('a state from before the log is backfilled from telemetry and confidence hi
 test('entries are built from the card before review and grouped by card in time order', async () => {
     const { buildReviewLogEntry, groupReviewLogByCard, selectReviewLog } = await import('../src/modules/main/dsh/reviewLog.mjs');
     const entry = buildReviewLogEntry({ id: 'x', conceptId: 'k', state: 'review', lastReviewAt: 1000 }, 3, 1000 + 86400000 * 1.5, { source: 'selftest' });
-    assert.deepEqual(entry, { cardId: 'x', conceptId: 'k', at: 1000 + 86400000 * 1.5, rating: 3, state: 'review', elapsedDays: 1.5, source: 'selftest' });
+    assert.match(entry.id, /^rv-[0-9a-z]+-[0-9a-z]+$/);
+    const { id: _id, ...rest } = entry;
+    assert.deepEqual(rest, { cardId: 'x', conceptId: 'k', at: 1000 + 86400000 * 1.5, rating: 3, state: 'review', elapsedDays: 1.5, source: 'selftest' });
     const groups = groupReviewLogByCard(selectReviewLog([
         { cardId: 'a', at: 5, source: 'review' },
         { cardId: 'a', at: 2, source: 'review' },
@@ -194,4 +196,52 @@ test('saves made at the same time are coalesced and none of their changes is los
     assert.equal(saved.reviewLog, undefined);
     assert.equal((await readLogLines(root)).length, 12);
     for (const card of cards) assert.ok(saved.cards.some((c) => c.id === card.id));
+});
+
+test('a line appended twice by a retried save is read once', async () => {
+    const { parseReviewLogJsonl, buildReviewLogEntry } = await import('../src/modules/main/dsh/reviewLog.mjs');
+    const a = buildReviewLogEntry({ id: 'c1', state: 0 }, 3, 1000);
+    const b = buildReviewLogEntry({ id: 'c1', state: 0 }, 3, 1000);
+    assert.ok(a.id && b.id && a.id !== b.id);
+    const line = (e) => `${JSON.stringify(e)}\n`;
+    const old = { cardId: 'c0', at: 1, rating: 2 };
+    const parsed = parseReviewLogJsonl(line(old) + line(old) + line(a) + line(a) + line(b));
+    // Old lines without an id are all kept; lines with the same id once.
+    assert.equal(parsed.length, 4);
+    assert.equal(parsed.filter((e) => e.id === a.id).length, 1);
+});
+
+test('the review log is backed up with the state and brought back when its file is gone', async () => {
+    const store = await import('../src/modules/main/dsh/learningStateStore.mjs');
+    const root = await tmp();
+    const dir = path.join(root, 'DshLearningState');
+    const backupDir = path.join(dir, 'backups');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(stateFile(root), JSON.stringify({ version: 3, cards: [], concepts: [], studyDays: [], telemetryLog: [] }));
+    const entries = [
+        { id: 'rv-1', cardId: 'c1', at: 1, rating: 3, source: 'review' },
+        { id: 'rv-2', cardId: 'c1', at: 2, rating: 4, source: 'review' },
+    ];
+    await fs.writeFile(logFile(root), entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
+    // The first save backs up the log next to the state.
+    const mem = await makePlugin(root);
+    await mem.addXp(5);
+    assert.equal((await store.listReviewLogBackups(backupDir)).length, 1);
+    assert.equal((await store.listStateBackups(backupDir)).length, 1);
+    // The log file is lost: the next start restores it from that backup.
+    await fs.unlink(logFile(root));
+    const again = await makePlugin(root);
+    assert.deepEqual((await again.getReviewLog()).map((e) => e.id), ['rv-1', 'rv-2']);
+    assert.equal((await readLogLines(root)).length, 2);
+});
+
+test('callers waiting on the first load all get the state with its log attached', async () => {
+    const root = await tmp();
+    const dir = path.join(root, 'DshLearningState');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(stateFile(root), JSON.stringify({ version: 3, cards: [], concepts: [], studyDays: [], telemetryLog: [] }));
+    await fs.writeFile(logFile(root), `${JSON.stringify({ id: 'rv-1', cardId: 'c1', at: 1, rating: 3, source: 'review' })}\n`);
+    const mem = await makePlugin(root);
+    const logs = await Promise.all(Array.from({ length: 6 }, () => mem.getReviewLog()));
+    assert.ok(logs.every((log) => log.length === 1));
 });

@@ -398,8 +398,8 @@ function createKnowledgeBaseRepository(deps = {}) {
     function buildCloneDocumentChunkStatement(row, targetKbId, targetDocumentId) {
         return {
             sql: `INSERT INTO kb_chunk
-                (id, kb_id, document_id, chunk_index, content, embedding, created_at, content_type, char_length, section_title, page_number, paragraph_index)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                (id, kb_id, document_id, chunk_index, content, embedding, created_at, content_type, char_length, section_title, page_number, paragraph_index, embedding_model)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 makeId('kbchunk'),
                 targetKbId,
@@ -413,6 +413,7 @@ function createKnowledgeBaseRepository(deps = {}) {
                 row.section_title || null,
                 row.page_number ?? null,
                 row.paragraph_index ?? null,
+                row.embedding_model || null,
             ],
         };
     }
@@ -672,8 +673,8 @@ function createKnowledgeBaseRepository(deps = {}) {
     function buildInsertDocumentChunkStatement(payload = {}) {
         return {
             sql: `INSERT INTO kb_chunk
-                (id, kb_id, document_id, chunk_index, content, embedding, created_at, content_type, char_length, section_title, page_number, paragraph_index)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                (id, kb_id, document_id, chunk_index, content, embedding, created_at, content_type, char_length, section_title, page_number, paragraph_index, embedding_model)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 makeId('kbchunk'),
                 payload.kbId,
@@ -687,6 +688,7 @@ function createKnowledgeBaseRepository(deps = {}) {
                 payload.sectionTitle || null,
                 payload.pageNumber ?? null,
                 payload.paragraphIndex ?? null,
+                payload.embeddingModel || null,
             ],
         };
     }
@@ -753,7 +755,7 @@ function createKnowledgeBaseRepository(deps = {}) {
             ? ` AND c.document_id IN (${filteredDocumentIds.map(() => '?').join(', ')})`
             : '';
         const result = await db.execute({
-            sql: `SELECT c.id, c.document_id, c.chunk_index, c.content, c.embedding, c.content_type, c.char_length, c.section_title, c.page_number, c.paragraph_index, d.name AS document_name
+            sql: `SELECT c.id, c.document_id, c.chunk_index, c.content, c.embedding, c.content_type, c.char_length, c.section_title, c.page_number, c.paragraph_index, c.embedding_model, d.name AS document_name
                 FROM kb_chunk c
                 JOIN kb_document d ON d.id = c.document_id
                 WHERE c.kb_id = ? AND d.status = 'done'${documentFilter}`,

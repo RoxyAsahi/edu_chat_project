@@ -10,7 +10,11 @@ const LOCAL_CONTEXT_WINDOW = 8192;
 const MIN_CONTEXT_WINDOW = 2048;
 const MAX_CONTEXT_WINDOW = 2000000;
 const LOCAL_PRESET_IDS = new Set(['ollama', 'lm-studio']);
-const LOCAL_MODEL_PORTS = new Set(['11434', '1234']);
+// Ollama 11434, LM Studio 1234, llama.cpp server / LocalAI 8080, vLLM 8000,
+// Jan 1337, text-generation-webui 5000, KoboldCpp 5001.
+const LOCAL_MODEL_PORTS = new Set(['11434', '1234', '8080', '8000', '1337', '5000', '5001']);
+// A gateway on this computer that forwards to cloud models is not a local model.
+const GATEWAY_PRESET_IDS = new Set(['oneapi-compatible']);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
 
 function normalizeContextWindow(value) {
@@ -19,9 +23,10 @@ function normalizeContextWindow(value) {
     return Math.min(MAX_CONTEXT_WINDOW, Math.max(MIN_CONTEXT_WINDOW, n));
 }
 
-/** True for a model server on this computer (Ollama or LM Studio ports). */
+/** True for a model server on this computer (by preset, or by a known local model server port). */
 function isLocalModelEndpoint(endpoint = '', provider = null) {
     if (LOCAL_PRESET_IDS.has(String(provider?.presetId || ''))) return true;
+    if (GATEWAY_PRESET_IDS.has(String(provider?.presetId || ''))) return false;
     const raw = String(endpoint || provider?.apiBaseUrl || '').trim();
     if (!raw) return false;
     let url;
@@ -51,6 +56,7 @@ function resolveContextWindow({ model = null, provider = null, endpoint = '', se
 }
 
 module.exports = {
+    LOCAL_MODEL_PORTS,
     CLOUD_CONTEXT_WINDOW,
     LOCAL_CONTEXT_WINDOW,
     MIN_CONTEXT_WINDOW,

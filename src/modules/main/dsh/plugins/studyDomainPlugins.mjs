@@ -58,6 +58,8 @@ import {
     readLearningStateFile,
     restoreFromBackups,
     rotateStateBackup,
+    listReviewLogBackups,
+    rotateReviewLogBackup,
 } from '../learningStateStore.mjs';
 import {
     appendReviewLog,
@@ -491,8 +493,13 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         try {
             text = await fs.readFile(reviewLogFile, 'utf8');
         } catch (error) {
-            if (error?.code === 'ENOENT') return null;
-            throw error;
+            if (error?.code !== 'ENOENT') throw error;
+            // The log file is gone but a backup of it is not: bring that back.
+            const [backup] = await listReviewLogBackups(backupDir).catch(() => []);
+            if (!backup) return null;
+            await fs.mkdir(stateDir, { recursive: true });
+            await fs.copyFile(backup, reviewLogFile);
+            text = await fs.readFile(reviewLogFile, 'utf8');
         }
         // A line cut short by a crash: end it, so the next append starts clean.
         if (text && !text.endsWith('\n')) await fs.appendFile(reviewLogFile, '\n', 'utf8');
@@ -517,8 +524,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     }
 
     // Appends new log lines, then writes the state without the log.
-    async function persistState() {
-        const log = Array.isArray(state.reviewLog) ? state.reviewLog : [];
+    async function persistState(target = state) {
+        const log = Array.isArray(target.reviewLog) ? target.reviewLog : [];
         // Entries added while the append runs wait for the next save.
         const end = log.length;
         if (end > persistedReviewCount || pendingReviewDeletes.length) {
@@ -542,7 +549,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 throw error;
             }
         }
-        await writeJsonAtomic(stateFile, { ...state, reviewLog: undefined });
+        await writeJsonAtomic(stateFile, { ...target, reviewLog: undefined });
     }
 
     async function ensureLoaded() {
@@ -551,6 +558,9 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             loadPromise = (async () => {
                 const read = await readLearningStateFile(stateFile);
                 let recovery = null;
+                // Built here and published only when complete, so no caller sees
+                // a state whose review log is not attached yet.
+                let s;
                 let loaded = read.status === 'ok' ? read.data : null;
                 if (read.status === 'corrupt') {
                     // Never write over a damaged file: copy it aside, then try the backups.
@@ -566,64 +576,65 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 }
                 lastBackupAt = await latestBackupTime(backupDir);
                 if (!loaded) {
-                    state = buildInitialState();
-                    if (recovery) state.lastRecovery = recovery;
-                    await attachReviewLog(state);
-                    await persistState();
+                    s = buildInitialState();
+                    if (recovery) s.lastRecovery = recovery;
+                    await attachReviewLog(s);
+                    await persistState(s);
                 } else {
-                    state = loaded;
+                    s = loaded;
                     let dirty = Boolean(recovery);
-                    if (recovery) state.lastRecovery = recovery;
-                    if (migrateLearningState(state)) dirty = true;
-                    if (!Array.isArray(state.concepts)) state.concepts = [];
-                    if (await attachReviewLog(state)) dirty = true;
+                    if (recovery) s.lastRecovery = recovery;
+                    if (migrateLearningState(s)) dirty = true;
+                    if (!Array.isArray(s.concepts)) s.concepts = [];
+                    if (await attachReviewLog(s)) dirty = true;
                     const seedCards = buildDemoSeedCards(Date.now());
                     const seedConcepts = defaultConceptNodes();
                     // States written before seed tracking had every seed merged on
                     // each load; treat those seeds as already offered.
-                    if (!Array.isArray(state.seededCardIds)) {
-                        state.seededCardIds = seedCards.map((c) => c.id);
+                    if (!Array.isArray(s.seededCardIds)) {
+                        s.seededCardIds = seedCards.map((c) => c.id);
                         dirty = true;
                     }
-                    if (!Array.isArray(state.seededConceptIds)) {
-                        state.seededConceptIds = seedConcepts.map((c) => c.id);
+                    if (!Array.isArray(s.seededConceptIds)) {
+                        s.seededConceptIds = seedConcepts.map((c) => c.id);
                         dirty = true;
                     }
                     if (!skipSeed) {
                         // Merge only seeds introduced after this learner's state was made.
                         for (const sc of seedCards) {
-                            if (state.seededCardIds.includes(sc.id)) continue;
-                            state.seededCardIds.push(sc.id);
-                            if (!state.cards.some((c) => c.id === sc.id)) state.cards.push(sc);
+                            if (s.seededCardIds.includes(sc.id)) continue;
+                            s.seededCardIds.push(sc.id);
+                            if (!s.cards.some((c) => c.id === sc.id)) s.cards.push(sc);
                             dirty = true;
                         }
                         for (const node of seedConcepts) {
-                            if (state.seededConceptIds.includes(node.id)) continue;
-                            state.seededConceptIds.push(node.id);
-                            if (!state.concepts.some((c) => c.id === node.id)) state.concepts.push(node);
+                            if (s.seededConceptIds.includes(node.id)) continue;
+                            s.seededConceptIds.push(node.id);
+                            if (!s.concepts.some((c) => c.id === node.id)) s.concepts.push(node);
                             dirty = true;
                         }
                     }
                     // States from before demo tagging: a seed concept that was never
                     // practised for real is still the example, so mark it.
-                    for (const node of state.concepts) {
+                    for (const node of s.concepts) {
                         if (DEMO_CONCEPT_IDS.has(node?.id) && node.demo === undefined && !node.lastPracticedAt) {
                             node.demo = true;
                             dirty = true;
                         }
                     }
                     if (dirty) {
-                        await persistState();
+                        await persistState(s);
                     }
                 }
                 if (recovery) {
                     const summary = recovery.restoredFrom
                         ? `学习记录文件损坏，已从备份 ${recovery.restoredFrom} 恢复；损坏的文件另存为 ${recovery.corruptFile}`
                         : `学习记录文件损坏且没有可用备份，已重新开始；损坏的文件另存为 ${recovery.corruptFile}`;
-                    state.telemetryLog = Array.isArray(state.telemetryLog) ? state.telemetryLog : [];
-                    state.telemetryLog.push({ id: `evt-${Date.now()}-recovered`, ts: Date.now(), type: 'state.recovered', summary, payload: recovery });
-                    await persistState();
+                    s.telemetryLog = Array.isArray(s.telemetryLog) ? s.telemetryLog : [];
+                    s.telemetryLog.push({ id: `evt-${Date.now()}-recovered`, ts: Date.now(), type: 'state.recovered', summary, payload: recovery });
+                    await persistState(s);
                 }
+                state = s;
                 return state;
             })().catch((error) => {
                 // Let a later call retry instead of caching the failure.
@@ -663,6 +674,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             // Back up the last good file before replacing it.
             lastBackupAt = now;
             await rotateStateBackup(stateFile, backupDir, { now }).catch(() => {});
+            await rotateReviewLogBackup(reviewLogFile, backupDir, { now }).catch(() => {});
         }
         await persistState();
     }

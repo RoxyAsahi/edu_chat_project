@@ -7,7 +7,10 @@
 export const LOW_COST_HELPER_SLOTS = Object.freeze(['followUp', 'topicTitle', 'sourceGuide']);
 
 const LOCAL_PRESET_IDS = new Set(['ollama', 'lm-studio']);
-const LOCAL_PORTS = new Set(['11434', '1234']);
+// Ollama, LM Studio, llama.cpp / LocalAI, vLLM, Jan, text-generation-webui, KoboldCpp.
+// Keep in step with LOCAL_MODEL_PORTS in main/utils/contextWindow.js.
+export const LOCAL_PORTS = Object.freeze(new Set(['11434', '1234', '8080', '8000', '1337', '5000', '5001']));
+const GATEWAY_PRESET_IDS = new Set(['oneapi-compatible']);
 const EMBEDDING_NAME_RE = /embed|bge|e5-|gte-|nomic|rerank/i;
 
 export const LOW_COST_SLOT_LABELS = Object.freeze({
@@ -19,10 +22,11 @@ export const LOW_COST_SLOT_LABELS = Object.freeze({
 export function isLocalProvider(provider = {}) {
     if (!provider || provider.enabled === false) return false;
     if (LOCAL_PRESET_IDS.has(String(provider.presetId || ''))) return true;
+    if (GATEWAY_PRESET_IDS.has(String(provider.presetId || ''))) return false;
     try {
         const url = new URL(String(provider.apiBaseUrl || ''));
         const host = url.hostname.toLowerCase();
-        return (host === 'localhost' || host === '::1' || host === '[::1]' || host.startsWith('127.')) && LOCAL_PORTS.has(url.port);
+        return (host === 'localhost' || host === '::1' || host === '[::1]' || host === '0.0.0.0' || host.startsWith('127.')) && LOCAL_PORTS.has(url.port);
     } catch {
         return false;
     }
