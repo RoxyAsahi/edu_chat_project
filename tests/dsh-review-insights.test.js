@@ -46,6 +46,10 @@ test('leech cards are forgotten at least four times, most first, demo cards left
     assert.deepEqual(leeches.map((c) => c.id), ['d', 'b']);
     assert.equal(leeches[1].label, '圆锥体积');
     assert.match(leeches[0].prompt, /凸透镜成像.*6 次/);
+    // Two more ways out of a leech: explain it yourself, or practise variants.
+    assert.match(leeches[0].feynmanPrompt, /用自己的话.*凸透镜成像/);
+    assert.match(leeches[0].feynmanPrompt, /先别直接给标准答案/);
+    assert.match(leeches[0].variantPrompt, /3 道变式题.*一次只出一道/);
 });
 
 test('review page shows nothing new without data, and both parts with data', async () => {
@@ -63,4 +67,17 @@ test('review page shows nothing new without data, and both parts with data', asy
     assert.doesNotMatch(html, /大概会/);
     const visibleText = html.replace(/<[^>]+>/g, '');
     assert.doesNotMatch(visibleText, /FSRS|leech|lapses/i);
+});
+
+test('a leech card offers re-explain, explain-it-yourself and variant practice', async () => {
+    const { buildReviewInsightsMarkup } = await load('src/modules/renderer/app/dshLearning/reviewInsightsView.js');
+    const html = buildReviewInsightsMarkup({
+        leechCards: [{ id: 'd', label: '凸透镜', lapses: 6, prompt: 'x', feynmanPrompt: 'f', variantPrompt: 'v' }],
+    });
+    assert.match(html, /换个讲法/);
+    assert.match(html, /data-fsrs-leech-mode="feynman"[\s\S]*我来讲一遍/);
+    assert.match(html, /data-fsrs-leech-mode="variant"[\s\S]*做变式题/);
+    // Older dashboards without the new drafts keep just the one button.
+    const plain = buildReviewInsightsMarkup({ leechCards: [{ id: 'd', label: '凸透镜', lapses: 6, prompt: 'x' }] });
+    assert.doesNotMatch(plain, /data-fsrs-leech-mode/);
 });

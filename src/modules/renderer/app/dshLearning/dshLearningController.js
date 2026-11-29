@@ -1647,10 +1647,16 @@ export function createDshLearningController(deps = {}) {
         });
         panel.querySelectorAll('[data-fsrs-next-step], [data-fsrs-leech], [data-fsrs-weekly-plan]').forEach((btn) => {
             btn.addEventListener('click', () => {
+                const leech = btn.hasAttribute('data-fsrs-leech')
+                    ? (fsrsDashboard?.leechCards || [])[Number(btn.getAttribute('data-fsrs-leech'))]
+                    : null;
+                const leechMode = btn.getAttribute('data-fsrs-leech-mode');
                 const step = btn.hasAttribute('data-fsrs-weekly-plan')
                     ? fsrsDashboard?.weeklyReport
-                    : btn.hasAttribute('data-fsrs-leech')
-                        ? (fsrsDashboard?.leechCards || [])[Number(btn.getAttribute('data-fsrs-leech'))]
+                    : leech
+                        ? { prompt: (leechMode === 'feynman' && leech.feynmanPrompt)
+                            || (leechMode === 'variant' && leech.variantPrompt)
+                            || leech.prompt }
                         : (fsrsDashboard?.nextSteps || [])[Number(btn.getAttribute('data-fsrs-next-step'))];
                 if (!step?.prompt) return;
                 // Only fill the draft: the learner decides whether to send it.

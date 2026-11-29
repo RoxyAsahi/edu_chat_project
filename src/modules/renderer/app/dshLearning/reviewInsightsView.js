@@ -45,11 +45,19 @@ function buildLeechMarkup(leechCards) {
             <div class="fsrs-next-step__body">
                 <span class="fsrs-next-step__kind">忘了 ${Number(card.lapses) || 0} 次</span>
                 <strong>${escapeInsightHtml(card.label)}</strong>
-                <p>照原样再背效果不大，换个讲法重新弄懂它。</p>
+                <p>照原样再背效果不大：换个讲法、自己讲一遍，或做几道变式题。</p>
             </div>
-            <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-leech="${idx}" title="把这句话填进输入框，确认后再发送">
-                <span>换个讲法</span>
-            </button>
+            <div class="fsrs-leech-actions">
+                <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-leech="${idx}" title="把这句话填进输入框，确认后再发送">
+                    <span>换个讲法</span>
+                </button>
+                ${card.feynmanPrompt ? `<button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-leech="${idx}" data-fsrs-leech-mode="feynman" title="填进输入框：你来讲，Unico 找漏洞">
+                    <span>我来讲一遍</span>
+                </button>` : ''}
+                ${card.variantPrompt ? `<button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-leech="${idx}" data-fsrs-leech-mode="variant" title="填进输入框：同一知识点换个题型再练">
+                    <span>做变式题</span>
+                </button>` : ''}
+            </div>
         </li>`).join('');
     return `
         <div class="fsrs-leeches">

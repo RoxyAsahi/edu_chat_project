@@ -68,6 +68,7 @@ export function findLeechCards(cards = [], { threshold = LEECH_LAPSE_THRESHOLD, 
             const label = String(card.conceptLabel || card.title || '').trim();
             const front = String(card.front || '').trim();
             const lapses = Number(card.lapses || 0);
+            const topic = front || label;
             return {
                 id: card.id,
                 label: label || front.slice(0, 24),
@@ -76,6 +77,12 @@ export function findLeechCards(cards = [], { threshold = LEECH_LAPSE_THRESHOLD, 
                 lapses,
                 prompt: `「${front || label}」这张卡我已经忘了 ${lapses} 次。别再照原样讲：先找出我可能卡在哪一步，`
                     + '换一个生活里的例子重新讲一遍，最后出一道变式题让我试。',
+                // 费曼：学生先用自己的话讲，AI 只找漏洞、追问，不直接给标准讲解。
+                feynmanPrompt: `我想用自己的话把「${topic}」讲一遍（这张卡我已经忘了 ${lapses} 次）。`
+                    + '请你扮演一个没学过的同学：先等我讲完，再指出我讲漏或讲错的地方，用追问帮我补上，先别直接给标准答案。',
+                // 变式题：同一个知识点换数字、换情境，一次一道，答完再讲评。
+                variantPrompt: `「${topic}」这张卡我已经忘了 ${lapses} 次。请围绕同一个知识点出 3 道变式题，`
+                    + '换数字或换情境，从易到难，一次只出一道；等我作答后再讲评并出下一道。',
             };
         });
 }
