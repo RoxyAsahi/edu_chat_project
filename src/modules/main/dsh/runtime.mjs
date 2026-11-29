@@ -18,7 +18,7 @@ import {
 import {
     TUTOR_PERSONA_SECTION_NAME,
     TUTOR_PERSONA_SECTION_ORDER,
-    UNISTUDY_TUTOR_PERSONA,
+    tutorPersonaFor,
 } from './tutorPersona.mjs';
 
 const require = createRequire(import.meta.url);
@@ -247,6 +247,8 @@ export async function createUnistudyDshRuntime(options = {}) {
     // Live handles keyed by SessionId string
     const agentHandles = new Map();
     const agentSystemPromptOverrides = new Map();
+    // Agent name per topic session: picks the tutor or the general persona.
+    const topicAgentNames = new Map();
     const activeTurnMap = new Map();
     const activeSessionStreamTargets = new Map();
     const pendingUserQuestions = new Map();
@@ -414,7 +416,7 @@ export async function createUnistudyDshRuntime(options = {}) {
                 name: TUTOR_PERSONA_SECTION_NAME,
                 order: TUTOR_PERSONA_SECTION_ORDER,
                 interpolate: false,
-                text: () => UNISTUDY_TUTOR_PERSONA,
+                text: () => tutorPersonaFor(topicAgentNames.get(sidString) || ''),
             });
             agentCtx.systemPrompt.section({
                 name: 'unistudy:topic-system-prompt',
@@ -522,6 +524,7 @@ export async function createUnistudyDshRuntime(options = {}) {
             selectedKnowledgeBaseDocumentIds,
         };
 
+        if (context?.agentName) topicAgentNames.set(buildTopicSessionId(agentId, topicId), String(context.agentName));
         const handle = await getOrCreateTopicHandle({
             agentId,
             topicId,

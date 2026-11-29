@@ -8,6 +8,10 @@
 
 const CLOUD_CONTEXT_WINDOW = 128000;
 const LOCAL_CONTEXT_WINDOW = 8192;
+// Ollama runs a model with 4096 tokens unless OLLAMA_CONTEXT_LENGTH or the
+// Modelfile says otherwise, so when it reports only the trained maximum the
+// real window is that default, not 8192.
+const OLLAMA_DEFAULT_CONTEXT_WINDOW = 4096;
 const MIN_CONTEXT_WINDOW = 2048;
 const MAX_CONTEXT_WINDOW = 2000000;
 const LOCAL_PRESET_IDS = new Set(['ollama', 'lm-studio']);
@@ -64,10 +68,11 @@ function isLocalModelEndpoint(endpoint = '', provider = null) {
 /**
  * The window to measure and compact against. Order: the model's own
  * `contextWindow`; for a local model, settings `localContextWindow`, then the
- * window the server reports (`detected`), then 8192 (no more than the model's
- * trained maximum when that is known); otherwise 128000.
+ * window the server reports (`detected`), then 8192 (for Ollama, which then
+ * runs with its own default: OLLAMA_CONTEXT_LENGTH or 4096), never more than
+ * the model's trained maximum when that is known; otherwise 128000.
  */
-function resolveContextWindow({ model = null, provider = null, endpoint = '', settings = {}, detected = null } = {}) {
+function resolveContextWindow({ model = null, provider = null, endpoint = '', settings = {}, detected = null, env = process.env } = {}) {
     const own = normalizeContextWindow(model?.contextWindow);
     if (own) return { contextWindow: own, source: 'model', local: isLocalModelEndpoint(endpoint, provider) };
     if (isLocalModelEndpoint(endpoint, provider)) {
@@ -76,7 +81,10 @@ function resolveContextWindow({ model = null, provider = null, endpoint = '', se
         const reported = normalizeContextWindow(detected?.contextWindow);
         if (reported) return { contextWindow: reported, source: 'detected', local: true };
         const max = normalizeContextWindow(detected?.maxContextWindow);
-        return { contextWindow: max ? Math.min(max, LOCAL_CONTEXT_WINDOW) : LOCAL_CONTEXT_WINDOW, source: 'localDefault', local: true };
+        const fallback = detected?.server === 'ollama'
+            ? (normalizeContextWindow(env?.OLLAMA_CONTEXT_LENGTH) || OLLAMA_DEFAULT_CONTEXT_WINDOW)
+            : LOCAL_CONTEXT_WINDOW;
+        return { contextWindow: max ? Math.min(max, fallback) : fallback, source: 'localDefault', local: true };
     }
     return { contextWindow: CLOUD_CONTEXT_WINDOW, source: 'default', local: false };
 }
@@ -85,6 +93,7 @@ module.exports = {
     LOCAL_MODEL_PORTS,
     CLOUD_CONTEXT_WINDOW,
     LOCAL_CONTEXT_WINDOW,
+    OLLAMA_DEFAULT_CONTEXT_WINDOW,
     MIN_CONTEXT_WINDOW,
     isLocalModelEndpoint,
     describeModelLocality,

@@ -108,3 +108,17 @@ test('a window the user or the model sets wins over the reported one', () => {
     // A cloud model never uses a reported local window.
     assert.equal(resolveContextWindow({ endpoint: 'https://api.deepseek.com/v1', detected }).contextWindow, 128000);
 });
+
+test('Ollama with only a trained maximum runs at its own default, not 8192', () => {
+    const endpoint = 'http://127.0.0.1:11434/v1';
+    const detected = { contextWindow: 0, maxContextWindow: 131072, how: 'max-only', server: 'ollama' };
+    assert.equal(resolveContextWindow({ endpoint, detected, env: {} }).contextWindow, 4096);
+    assert.equal(resolveContextWindow({ endpoint, detected, env: { OLLAMA_CONTEXT_LENGTH: '16384' } }).contextWindow, 16384);
+    // Never above the trained maximum, and junk in the variable is ignored.
+    assert.equal(resolveContextWindow({ endpoint, detected: { ...detected, maxContextWindow: 2048 }, env: { OLLAMA_CONTEXT_LENGTH: '16384' } }).contextWindow, 2048);
+    assert.equal(resolveContextWindow({ endpoint, detected, env: { OLLAMA_CONTEXT_LENGTH: 'big' } }).contextWindow, 4096);
+    // LM Studio and unknown servers keep the 8192 default.
+    const lm = { contextWindow: 0, maxContextWindow: 131072, how: 'max-only', server: 'lm-studio' };
+    assert.equal(resolveContextWindow({ endpoint: 'http://127.0.0.1:1234/v1', detected: lm, env: {} }).contextWindow, 8192);
+    assert.equal(resolveContextWindow({ endpoint, env: {} }).contextWindow, 8192);
+});

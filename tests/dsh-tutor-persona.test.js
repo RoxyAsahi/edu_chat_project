@@ -103,3 +103,26 @@ test('the system prompt is byte-identical across turns with different questions 
         await fs.rm(tmpRoot, { recursive: true, force: true });
     }
 });
+
+test('only subject tutors ask for the grade and for a recap; the goal goes into the profile', async () => {
+    const { tutorPersonaFor, UNISTUDY_TUTOR_PERSONA, UNISTUDY_GENERAL_PERSONA } = await loadPersona();
+    assert.match(UNISTUDY_TUTOR_PERSONA, /study_profile_patch（section=currentGoals）/);
+    assert.match(UNISTUDY_TUTOR_PERSONA, /复述/);
+    assert.doesNotMatch(UNISTUDY_GENERAL_PERSONA, /学习目标和年级|复述|study_profile_patch/);
+    assert.match(UNISTUDY_GENERAL_PERSONA, /数值先核算/);
+    assert.match(UNISTUDY_GENERAL_PERSONA, /规则冲突/);
+    assert.equal(tutorPersonaFor('初三数学'), UNISTUDY_TUTOR_PERSONA);
+    assert.equal(tutorPersonaFor('英文翻译助手'), UNISTUDY_GENERAL_PERSONA);
+    assert.equal(tutorPersonaFor('写作润色'), UNISTUDY_GENERAL_PERSONA);
+    // Unknown or missing names keep the tutor version.
+    assert.equal(tutorPersonaFor('小明'), UNISTUDY_TUTOR_PERSONA);
+    assert.equal(tutorPersonaFor(''), UNISTUDY_TUTOR_PERSONA);
+});
+
+test('main and renderer agree on which agents are subject tutors', async () => {
+    const main = await loadPersona();
+    const renderer = await import('../src/modules/renderer/app/composer/studyModeModel.js');
+    for (const name of ['初三数学', '高考物理导师', 'English tutor', '英文翻译助手', '闲聊', '小明', '', '写作', '数学写作助手']) {
+        assert.equal(main.looksLikeSubjectAgent(name), renderer.looksLikeSubjectAgent(name), name);
+    }
+});
