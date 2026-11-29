@@ -9,8 +9,8 @@
 | 文件 | 层级 | 职责 |
 |------|------|------|
 | `src/modules/renderer/app/source/sourceController.js` | Controller | 轻量协调器：对外暴露控制器接口、装配 Dom/Model/Operations 与事件绑定 |
-| `src/modules/renderer/app/source/sourceModel.js` | Model | 资料状态计算、勾选集合推导、处理进度与分组过滤纯逻辑 |
-| `src/modules/renderer/app/source/sourceDom.js` | Dom | 文档卡片列表、状态徽章、空态与勾选复选框 DOM 渲染 |
+| `src/modules/renderer/app/source/sourceModel.js` | Model | 资料状态计算、勾选集合推导、处理进度与分组过滤纯逻辑；`listStaleEmbeddingDocuments` / `buildStaleEmbeddingNotice` 生成“换了向量模型需重新处理”的提示文字 |
+| `src/modules/renderer/app/source/sourceDom.js` | Dom | 文档卡片列表、状态徽章、空态与勾选复选框 DOM 渲染；旧向量模型资料行上的“需重新处理”标签和“全部重新处理”提示条 |
 | `src/modules/renderer/app/source/sourceOperations.js` | Operations | 与主进程 `knowledgeBase` IPC 交互（导入、重试、重命名、删除、绑定话题资料、检索预览） |
 
 ## 核心契约
