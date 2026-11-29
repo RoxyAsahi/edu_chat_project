@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/renderer/app/composer/` 负责聊天输入区的全部交互与发送编排（5 个文件）：文本输入与快捷键、附件粘贴/拖拽/上传、发送锁与流式中断、历史消息归一化、DSH 斜杠指令 `/` 与 `@` 资料/工具提及触发菜单状态机，以及苏格拉底/伴学等学习模式切换。本模块是 `appStore` 中 `composer` slice 的唯一写入归属者。
+`src/modules/renderer/app/composer/` 负责聊天输入区的全部交互与发送编排（6 个文件）：文本输入与快捷键、附件粘贴/拖拽/上传、发送锁与流式中断、历史消息归一化、DSH 斜杠指令 `/` 与 `@` 资料/工具提及触发菜单状态机，以及苏格拉底/伴学等学习模式切换。本模块是 `appStore` 中 `composer` slice 的唯一写入归属者。
 
 ## 快速定位
 
@@ -13,11 +13,13 @@
 | `src/modules/renderer/app/composer/dshComposerController.js` | 增强输入区：斜杠命令面板、引用/工具提及补全、计划/目标快捷条与学习模式 UI 绑定 | `createDshComposerController` |
 | `src/modules/renderer/app/composer/dshTriggerCore.js` | `/` 与 `@` 触发词解析、候选分组与键盘导航菜单状态机（纯逻辑） | `activeAtToken`, `formatMentionToken`, `detectTrigger`, `MENU_CLOSED`, `seedGroups`, `menuReduce` |
 | `src/modules/renderer/app/composer/studyModeModel.js` | 学习模式档位归一化、按话题持久化读写（学科类助手的话题默认开启引导学，翻译、写作、闲聊类助手默认关闭）、「看完整解析」时找回题目原文（当前消息太短就取上一条够长的提问）与中文辅导规则临时指令构造（情绪优先、先问理由、按水平调整、低投入降门槛；`unlocked` 表示学生点了「看完整解析」的那一轮）（纯逻辑） | `STUDY_MODE_LEVELS`, `normalizeStudyModeLevel`, `buildStudyModeTopicKey`, `readPersistedStudyMode`, `writePersistedStudyMode`, `looksLikeSubjectAgent`, `pickUnlockQuestion`, `buildSocraticStudyModeTemporaryMessages` |
+| `src/modules/renderer/app/composer/requestErrorGuide.js` | 请求失败时的中文引导卡：把错误分成没配模型、密钥失效、额度/限流、超时、断网几类，在出错的回复下面放一张带「去设置」按钮的卡片（打开设置的模型服务分区）；其他错误不出卡，仍只走提示条 | `classifyRequestError`, `describeRequestError`, `showRequestErrorGuide` |
 
 ## 核心契约
 
 - 发送前通过 `composerController.js` 统一走 `chatAPI.sendChatRequest(...)`，并将流式事件分发到 `streamManager`（含 `memory_recall` 召回事件、`tool_*` 工具事件、`reasoning` 与正文 chunk）。
 - `dshTriggerCore.js` 与 `studyModeModel.js` 保持纯函数设计，供单测直接验证触发状态机与模式切换逻辑。
+- 请求失败（准备失败、`response.error`、流式 `type === 'error'`）时，`composerController.js` 在原有提示条之外调用 `showRequestErrorGuide`，按钮经 `deps.openSettingsModal('services', trigger)` 打开模型服务设置；引导卡只放在界面上，不写进对话历史。
 - 发送态切换时同步更新 `window.updateSendButtonState` 并协调 `deskpetMainBridge` 的思考/空闲状态。
 
 ## 约定与不变量
@@ -34,5 +36,5 @@
 ## 验证
 
 ```bash
-node --test tests/renderer-composer.test.js tests/renderer-composer-send.test.js tests/renderer-dsh-trigger-core.test.js tests/renderer-study-mode.test.js
+node --test tests/renderer-composer.test.js tests/renderer-composer-send.test.js tests/renderer-dsh-trigger-core.test.js tests/renderer-study-mode.test.js tests/renderer-request-error-guide.test.js
 ```
