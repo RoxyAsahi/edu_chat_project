@@ -12,6 +12,7 @@
 |------|------|----------|
 | `src/renderer/index.html` | 主窗口三栏工作台 DOM 骨架、模态框与样式表加载顺序 | 新增 DOM 节点需同步更新 `collectRootElements.js` |
 | `src/renderer/renderer.js` | 渲染层外壳装配：创建 `appStore`、收集 DOM、初始化全部控制器、订阅 slice 变更与维护 3 个受控全局桥接 | 严禁继续堆砌业务细节，优先拆到 `src/modules/renderer/app/` |
+| `src/renderer/splash.html` | 启动时主进程准备服务期间先显示的加载页，复用 `chat.css` 的 `app-boot-loading` 样式，随后被 `index.html` 替换 | 由 `main.js` 的 `showStartupSplash` 加载；只放静态标记，不加脚本 |
 | `src/renderer/lucide-adapter.js` | 将离线图标占位映射为内联 SVG（支持无外网离线显示） | 与 `index.html` 图标标识配合 |
 | `src/renderer/styles/tokens.css` | 全局设计令牌（浅色 `:root` 与暗色 `body.dark-theme`，含 `--dsh-bg-surface` 等核心变量） | 新增视觉颜色必须走 CSS 变量 |
 | `src/renderer/styles/shell.css` | 窗口标题栏、顶栏导航、按钮与主壳层布局 | 适配无边框窗口拖拽区 `-webkit-app-region` |

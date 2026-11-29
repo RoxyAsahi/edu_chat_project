@@ -8,7 +8,7 @@
 
 | 文件 | 职责 | 关键符号 / 区域 |
 |------|------|-----------------|
-| `src/main/main.js` | Electron 主进程入口、10 步启动序列、窗口管理、文件监听、退出清理 | `installSafeConsoleWrite()`, `ensureDataRootPaths()`, `createWindow()`, `initializeCoreServices()`, `registerCoreIpc()`, `registerDomainIpc()`, `startDeferredServices()`, `bootstrap()` |
+| `src/main/main.js` | Electron 主进程入口、10 步启动序列、窗口管理、文件监听、退出清理 | `installSafeConsoleWrite()`, `ensureDataRootPaths()`, `createWindow()`, `initializeCoreServices()`, `registerCoreIpc()`, `registerDomainIpc()`, `startDeferredServices()`, `bootstrap()`, `showStartupSplash()`（服务启动期间先显示 `renderer/splash.html`，并在日志记录启动耗时） |
 
 ## 核心契约
 
