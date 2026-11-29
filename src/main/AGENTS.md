@@ -51,3 +51,4 @@ node --test tests/preload-paths.test.js tests/data-root-resolver.test.js tests/d
 - Windows 复习提醒通知能弹出（依赖 `app.setAppUserModelId('com.unistudy.desktop')`，须与 `package.json` 的 `build.appId` 一致）。
 - 关窗后缩到托盘、托盘菜单的待复习数、开机自启（`--hidden` 启动不弹窗）。
 - “截图提问”在 Windows 安装版能拉起系统截图（`ms-screenclip:`），截完自动加进输入框。
+- 复习页“错题本 · 导出 PDF”：另存为对话框、中文字体正常、导出后在文件夹里定位到文件。
