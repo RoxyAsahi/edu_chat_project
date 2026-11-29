@@ -160,7 +160,8 @@ test('a focus that crosses midnight counts for the day it started (F-23)', async
     const saved = await readSaved(root);
     const s = saved.focusSessions[0];
     const lateEvening = new Date();
-    lateEvening.setDate(lateEvening.getDate() - 1);
+    // 用前天晚上：若用昨晚，在 00:00–00:20 之间跑测试时这段专注还没结束。
+    lateEvening.setDate(lateEvening.getDate() - 2);
     lateEvening.setHours(23, 50, 0, 0);
     s.startedAt = lateEvening.getTime();
     s.endsAt = s.startedAt + 30 * 60000;
