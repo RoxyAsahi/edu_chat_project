@@ -28,6 +28,7 @@
 | 文件 | 职责 | 关键导出 / 作用 |
 |------|------|-----------------|
 | `src/modules/renderer/visibilityOptimizer.js` | 长对话可见性优化：离开视口时暂停动画/媒体/Canvas/Three.js 并回收资源 | `createVisibilityOptimizer`, `initializeVisibilityOptimizer`, `observeMessage`, `pauseMessageAnimations`, `resumeMessageAnimations` |
+| `src/modules/renderer/vendorLazyLoader.js` | 大体积 vendor 脚本按需加载：three.min.js 在需要 3D 时加载（消息里的内联代码用到全局 THREE 也会先加载），emoji-picker 在打开表情选择前加载、启动空闲后预取；同一脚本只加载一次，失败可重试 | `createVendorLoader`, `installVendorLoader`, 挂到 `window.UniStudyLazyVendor`（`ensureThree`, `ensureEmojiPicker`） |
 | `src/modules/renderer/animation.js` | 消息进出场与内容内嵌动画调度及销毁清理 | `processAnimationsInContent`, `cleanupAnimationsInContent`, `animateMessageIn`, `animateMessageOut` |
 | `src/modules/renderer/messageCitations.js` | 资料书架引用徽章注入、悬浮预览与点击跳转阅读器 | 引用编号与原文片段定位 |
 | `src/modules/renderer/messageContextMenu.js` | 聊天气泡右键菜单模型（复制/编辑/重发/收藏笔记/删除等） | `buildChatContextMenuModel` |
