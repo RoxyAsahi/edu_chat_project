@@ -14,6 +14,7 @@
 | `src/modules/main/utils/settingsSchema.js` | 全局设置默认值、字段规范化与校验（含模型服务、学习画像、学习日志策略、`cognitiveMemory` 配置、考试安排 `examPlans`、每日复习提醒 `studyReminderEnabled`/`studyReminderTime`（`HH:MM`，默认 20:00）与开机自启 `launchAtLogin`（默认关）等） | `DEFAULT_SETTINGS`, `DEFAULT_STUDY_LOG_POLICY`, `DEFAULT_STUDY_PROFILE`, `DEFAULT_AGENT_BUBBLE_THEME_PROMPT`, `stabilizeBubbleThemePromptTime`（把旧的逐秒时间行改成末尾的日期行，保住前缀缓存）等 |
 | `src/modules/main/utils/appSettingsManager.js` | `settings.json` 原子读写、Schema 补全、定期备份与损坏恢复；API Key 经 `secretCodec` 加密落盘 | `SettingsManager` |
 | `src/modules/main/utils/htmlToPdf.js` | 把一页自带样式的 HTML 打成 PDF：写临时文件，在隐藏、禁用脚本、沙箱的窗口里 `loadFile` 后 `printToPDF`（A4），结束后总是关窗并删临时文件；窗口由调用方传入 `createWindow`，本文件不引 Electron，可用假窗口测试。错题本导出在用 | `renderHtmlToPdf`, `PDF_OPTIONS`, `HIDDEN_WINDOW_OPTIONS`；`tests/dsh-mistake-book.test.js` |
+| `src/modules/main/utils/printRichText.js` | 打印用的富文本：把题目/答案里的 Markdown（行内代码、加粗、斜体、行首标题和列表符号、换行）和 LaTeX（`$..$`、`$$..$$`、`\(..\)`、`\[..\]`）在主进程里用随包的 `vendor/katex.min.js` 渲染成静态 HTML，其余一律转义；`createPrintRichText()` 同时给出字体指向随包 `vendor/fonts` 的 KaTeX 样式；错题本 PDF 导出时交给 `buildMistakeBookHtml`（`tests/print-rich-text.test.js`） |
 | `src/modules/main/utils/secretFieldCodec.js` | 把 settings.json 里所有 `*apiKey(s)` 字段用注入的系统钥匙串（Electron safeStorage）加密为 `enc:v1:`，内存与 IPC 中仍是明文；不引入 electron | `createSecretFieldCodec`、`createSafeStorageCipher`、`PLAINTEXT_CODEC` |
 | `src/modules/main/utils/navigationGuard.js` | 所有窗口禁止被页面内链接跳走、禁止弹新窗口；http(s)/mailto 链接改用系统浏览器打开；由 `src/main/main.js` 在 `web-contents-created` 时挂上，不引入 electron | `attachNavigationGuard` |
 | `src/modules/main/utils/externalLinkPolicy.js` | 渲染端请求“在外部打开”时的白名单：http(s)/mailto 交给系统浏览器；file: 只在是已存在的文档/图片/音视频文件时用 `shell.openPath` 打开；程序、脚本、快捷方式、网络路径、其它协议一律拒绝；不引入 electron | `classifyExternalLink`、`openExternalLinkSafely`、`OPENABLE_FILE_EXTENSIONS` |
@@ -31,7 +32,7 @@
 | `src/modules/main/utils/pdfPoppler.js` | 只在 Windows / macOS 加载 `pdf-poppler`（它在其他系统一被 require 就会 `process.exit(1)` 关掉整个应用）；其他系统抛带 `PDF_POPPLER_UNSUPPORTED` 的中文错误，调用方改走文字解析或不显示预览 | `loadPdfPoppler`, `isPdfPopplerSupported`, `isPdfPopplerUnsupportedError` |
 | `src/modules/main/utils/diagnosticsReport.js` | 生成可发给老师或开发者的纯文本诊断包：版本与系统、数据目录、隐藏了密钥/令牌/密码的设置、主进程日志末尾（日志里的 sk-/Bearer/URL 密钥也会隐藏）；`DIAGNOSTICS_NOTICE` 是保存前的提示框文案（“诊断包可能含提问内容”），文件开头也写同样提醒 | `collectDiagnostics`, `buildDiagnosticsReport`, `redactSettings`, `hideInlineSecrets`, `readLogTail`, `defaultDiagnosticsFileName`, `DIAGNOSTICS_NOTICE` |
 | `src/modules/main/utils/quitFlush.js` | 退出时先拦下第一次 `before-quit`，等正在写的学习记录异步保存完（最多 3 秒，失败或超时也照样退出），再次 `app.quit()` 时放行常规清理 | `createQuitFlusher` |
-| `src/modules/main/utils/screenSnip.js` | 「截图提问」用系统自带的截图工具框选区域：Windows 打开 `ms-screenclip:` 后盯剪贴板等新图（旧图不算，默认 60 秒超时），macOS 跑 `screencapture -i -c` 退出后读剪贴板，其他系统返回 `unsupported`；系统调用全部注入，不引入 Electron | `snipCommand`, `imageSignature`, `captureScreenRegion` |
+| `src/modules/main/utils/screenSnip.js` | 「截图提问」用系统自带的截图工具框选区域：Windows 打开 `ms-screenclip:` 后盯剪贴板等新图（旧图不算，默认 60 秒超时），macOS 跑 `screencapture -i -c` 退出后读剪贴板，其他系统返回 `unsupported`；系统调用全部注入，不引入 Electron | `snipCommand`, `imageSignature`, `captureScreenRegion`；`singleFlight` 让主进程同一时间只开一次截图，截图进行中的重复请求共用第一次的结果 |
 
 ## 核心契约
 
