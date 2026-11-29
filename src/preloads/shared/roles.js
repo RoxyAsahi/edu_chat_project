@@ -31,6 +31,7 @@ const SHELL_KEYS = [
     'checkForUpdates',
     'downloadUpdate',
     'quitAndInstallUpdate',
+    'exportDiagnostics',
     'onUpdateChecking',
     'onUpdateAvailable',
     'onUpdateNotAvailable',

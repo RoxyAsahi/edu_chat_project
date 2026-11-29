@@ -1412,6 +1412,32 @@ function createSettingsController(deps = {}) {
         el.appUpdateBadge.dataset.tone = tone || 'neutral';
     }
 
+    async function exportDiagnostics() {
+        const button = el.appExportDiagnosticsBtn;
+        if (typeof chatAPI?.exportDiagnostics !== 'function' || button?.disabled) {
+            return;
+        }
+        if (button) button.disabled = true;
+        try {
+            const result = await chatAPI.exportDiagnostics();
+            if (!result?.success) {
+                ui?.showToastNotification?.(`导出诊断包失败：${result?.error || '未知错误'}`, 'error');
+                return;
+            }
+            if (result.canceled) {
+                return;
+            }
+            if (el.appDiagnosticsStatus && result.path) {
+                el.appDiagnosticsStatus.textContent = `已保存到 ${result.path}`;
+            }
+            ui?.showToastNotification?.('诊断包已导出。', 'success');
+        } catch (error) {
+            ui?.showToastNotification?.(`导出诊断包失败：${error?.message || error}`, 'error');
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
     function renderAppUpdatePanel() {
         const info = appUpdateState.info || {};
         const status = inferAppUpdateStatus(info);
@@ -4535,6 +4561,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         });
         el.appUpdateInstallBtn?.addEventListener('click', () => {
             void installAppUpdate();
+        });
+        el.appExportDiagnosticsBtn?.addEventListener('click', () => {
+            void exportDiagnostics();
         });
         el.saveAgentSettingsBtn?.addEventListener('click', () => {
             void saveAgentSettings();

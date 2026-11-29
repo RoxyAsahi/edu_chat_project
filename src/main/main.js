@@ -124,6 +124,15 @@ function installSafeConsoleWrite() {
 
 installSafeConsoleWrite();
 
+// Errors nobody caught still land in main-process.log, so a diagnostics export can show them.
+process.on('unhandledRejection', (reason) => {
+    console.error('[UniStudyMain] unhandledRejection:', reason);
+});
+process.on('uncaughtExceptionMonitor', (error, origin) => {
+    console.error(`[UniStudyMain] uncaughtException (${origin}):`, error);
+    mainProcessLogger.flushSync();
+});
+
 const settingsHandlers = require('../modules/main/ipc/settingsHandlers');
 const modelServiceHandlers = require('../modules/main/ipc/modelServiceHandlers');
 const fileDialogHandlers = require('../modules/main/ipc/fileDialogHandlers');
@@ -144,6 +153,8 @@ const modelUsageTracker = require('../modules/main/modelUsageTracker');
 const SettingsManager = require('../modules/main/utils/appSettingsManager');
 const { createSecretFieldCodec, createSafeStorageCipher } = require('../modules/main/utils/secretFieldCodec');
 const { attachNavigationGuard } = require('../modules/main/utils/navigationGuard');
+const { attachRendererRecovery, RECOVERY_DIALOG } = require('../modules/main/utils/rendererRecovery');
+const { collectDiagnostics, defaultDiagnosticsFileName } = require('../modules/main/utils/diagnosticsReport');
 const { attachPermissionPolicy } = require('../modules/main/utils/permissionPolicy');
 const AgentConfigManager = require('../modules/main/utils/agentConfigManager');
 const { resolveDataRootPaths } = require('../modules/main/utils/dataRootResolver');
@@ -503,6 +514,43 @@ function registerUpdaterHandlers() {
     ipcMain.handle('app:check-for-updates', () => invokeUpdater('check for updates', appUpdater.checkForUpdates));
     ipcMain.handle('app:download-update', () => invokeUpdater('download update', appUpdater.downloadUpdate));
     ipcMain.handle('app:quit-and-install', () => invokeUpdater('quit and install', appUpdater.quitAndInstall));
+    ipcMain.handle('app:export-diagnostics', async () => {
+        try {
+            const report = await collectDiagnostics({
+                appInfo: {
+                    应用版本: app.getVersion(),
+                    是否打包: app.isPackaged,
+                    Electron: process.versions.electron,
+                    Chrome: process.versions.chrome,
+                    Node: process.versions.node,
+                    系统: `${process.platform} ${process.getSystemVersion?.() || ''} ${process.arch}`.trim(),
+                    系统语言: app.getLocale?.(),
+                    数据目录: DATA_ROOT,
+                    数据目录来源: DATA_ROOT_PATHS?.source,
+                },
+                readSettings: () => settingsManager?.readSettings?.(),
+                logDir: resolveMainProcessLogDir(),
+            });
+            const { canceled, filePath } = await dialog.showSaveDialog(mainWindow || undefined, {
+                title: '导出诊断包',
+                defaultPath: path.join(app.getPath('desktop'), defaultDiagnosticsFileName()),
+                filters: [{ name: '文本文件', extensions: ['txt'] }],
+            });
+            if (canceled || !filePath) {
+                return ok({ canceled: true });
+            }
+            await fs.writeFile(filePath, report, 'utf8');
+            try {
+                shell.showItemInFolder(filePath);
+            } catch (_error) {
+                // Showing the folder is a convenience only.
+            }
+            return ok({ path: filePath });
+        } catch (error) {
+            console.error('[UniStudyDiagnostics] export failed:', error);
+            return fail(error);
+        }
+    });
 
     updaterHandlersRegistered = true;
 }
@@ -601,8 +649,20 @@ function createWindow() {
             isMainFrame,
         });
     });
-    mainWindow.webContents.on('render-process-gone', (_event, details) => {
-        console.error('[UniStudyWindow] render-process-gone:', details);
+    // A dead page reloads by itself; after repeated crashes the student is asked.
+    attachRendererRecovery(mainWindow, {
+        askToRecover: async () => {
+            const { response } = await dialog.showMessageBox({
+                type: 'warning',
+                ...RECOVERY_DIALOG,
+                buttons: [...RECOVERY_DIALOG.buttons],
+                defaultId: 0,
+                cancelId: 0,
+                noLink: true,
+            });
+            return response === 1 ? 'quit' : 'reload';
+        },
+        onQuit: () => app.quit(),
     });
     mainWindow.on('unresponsive', () => {
         console.error('[UniStudyWindow] main window became unresponsive.');

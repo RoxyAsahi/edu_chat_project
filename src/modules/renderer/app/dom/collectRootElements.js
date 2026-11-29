@@ -150,6 +150,8 @@ function collectRootElements(rootDocument = document) {
         appUpdateCheckBtn: rootDocument.getElementById('appUpdateCheckBtn'),
         appUpdateDownloadBtn: rootDocument.getElementById('appUpdateDownloadBtn'),
         appUpdateInstallBtn: rootDocument.getElementById('appUpdateInstallBtn'),
+        appExportDiagnosticsBtn: rootDocument.getElementById('appExportDiagnosticsBtn'),
+        appDiagnosticsStatus: rootDocument.getElementById('appDiagnosticsStatus'),
         appUpdateProgressRow: rootDocument.getElementById('appUpdateProgressRow'),
         appUpdateProgressText: rootDocument.getElementById('appUpdateProgressText'),
         appUpdateProgressBar: rootDocument.getElementById('appUpdateProgressBar'),
