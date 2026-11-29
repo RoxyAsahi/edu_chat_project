@@ -80,7 +80,12 @@ function createDeskpetService({
         await fs.ensureDir(stateDir);
         try {
             if (await fs.pathExists(prefsFile)) {
-                prefs = petPrefs.normalizePrefs(await fs.readJson(prefsFile));
+                const rawPrefs = await fs.readJson(prefsFile);
+                prefs = petPrefs.normalizePrefs(rawPrefs);
+                if (rawPrefs && typeof rawPrefs.outfitId === 'string' && rawPrefs.outfitId.trim() !== prefs.outfitId) {
+                    // a retired outfit id was migrated; write it back so the saved choice matches
+                    await persistPrefs();
+                }
             }
         } catch (error) {
             console.warn('[DeskPet] Failed to load settings.json, using defaults:', error?.message || error);

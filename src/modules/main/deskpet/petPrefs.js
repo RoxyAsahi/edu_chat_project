@@ -33,6 +33,16 @@ const DEFAULT_PREFS = Object.freeze({
     }),
 });
 
+// Sprite outfits that were removed; a saved choice moves to the Unico sprite.
+const RETIRED_OUTFIT_IDS = Object.freeze({
+    'builtin:codex-keqing': 'builtin:codex-unico',
+    'builtin:codex-rana': 'builtin:codex-unico',
+});
+
+function migrateOutfitId(id) {
+    return RETIRED_OUTFIT_IDS[id] || id;
+}
+
 function clamp(value, lo, hi, fallback) {
     const n = Number(value);
     if (!Number.isFinite(n)) return fallback;
@@ -46,7 +56,7 @@ function normalizePrefs(raw = {}) {
     return {
         enabled: src.enabled === true,
         outfitId: typeof src.outfitId === 'string' && src.outfitId.trim()
-            ? src.outfitId.trim()
+            ? migrateOutfitId(src.outfitId.trim())
             : DEFAULT_PREFS.outfitId,
         scale: Math.round(clamp(src.scale, SCALE_MIN, SCALE_MAX, DEFAULT_PREFS.scale) * 100) / 100,
         opacity: Math.round(clamp(src.opacity, OPACITY_MIN, OPACITY_MAX, DEFAULT_PREFS.opacity) * 100) / 100,
@@ -160,6 +170,8 @@ module.exports = {
     FOOT_RESERVE,
     BASE_FIGURE_HEIGHT,
     DEFAULT_PREFS,
+    RETIRED_OUTFIT_IDS,
+    migrateOutfitId,
     normalizePrefs,
     mergePrefs,
     windowSizeForScale,

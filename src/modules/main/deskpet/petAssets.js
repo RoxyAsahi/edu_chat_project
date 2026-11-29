@@ -32,11 +32,7 @@ const MIME_BY_EXT = Object.freeze({
     '.woff2': 'font/woff2',
 });
 
-// Sprite outfits that were removed; a saved choice moves to the Unico sprite.
-const RETIRED_OUTFIT_IDS = Object.freeze({
-    'builtin:codex-keqing': 'builtin:codex-unico',
-    'builtin:codex-rana': 'builtin:codex-unico',
-});
+const { migrateOutfitId } = require('./petPrefs');
 
 function sanitizeOutfitSlug(name) {
     const cleaned = String(name || '')
@@ -261,7 +257,7 @@ function createPetAssets({ srcRoot, dataRoot }) {
     function pickOutfit(outfits, requestedId) {
         if (!Array.isArray(outfits) || !outfits.length) return null;
         if (requestedId) {
-            const wanted = RETIRED_OUTFIT_IDS[requestedId] || requestedId;
+            const wanted = migrateOutfitId(requestedId);
             const exact = outfits.find((item) => item.id === wanted);
             if (exact) return exact;
         }

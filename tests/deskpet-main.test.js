@@ -230,3 +230,10 @@ test('petService registers IPC handlers, updates prefs, and mirrors chat stream 
         await fs.remove(tmpRoot);
     }
 });
+
+test('retired sprite outfit ids are rewritten when prefs are normalized', () => {
+    const petPrefs = require('../src/modules/main/deskpet/petPrefs');
+    assert.equal(petPrefs.normalizePrefs({ outfitId: 'builtin:codex-keqing' }).outfitId, 'builtin:codex-unico');
+    assert.equal(petPrefs.normalizePrefs({ outfitId: 'builtin:codex-rana' }).outfitId, 'builtin:codex-unico');
+    assert.equal(petPrefs.normalizePrefs({ outfitId: 'builtin:nova-chibi' }).outfitId, 'builtin:nova-chibi');
+});
