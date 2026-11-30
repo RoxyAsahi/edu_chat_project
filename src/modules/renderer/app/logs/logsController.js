@@ -1,3 +1,7 @@
+function logsArtHtml(scene) {
+    return `<img class="unico-art unico-art--sm" src="../assets/illustrations/unico/${scene}.webp" alt="" aria-hidden="true" draggable="false" loading="lazy" />`;
+}
+
 function escapeHtml(text) {
     return String(text || '')
         .replace(/&/g, '&amp;')
@@ -157,7 +161,7 @@ function createLogsController(deps = {}) {
         }
 
         if (diagnostics.unavailable) {
-            el.logsStateSummary.textContent = diagnostics.message || 'DailyNote 服务当前不可用。';
+            el.logsStateSummary.textContent = diagnostics.message || '日记功能暂时不可用。';
             return;
         }
 
@@ -178,7 +182,7 @@ function createLogsController(deps = {}) {
             `召回 ${Number(summary.recallCount || 0)} 次`,
             summary.latestNotebookName ? `最新本：[${summary.latestNotebookName}]` : '',
             summary.latestEntryPreview ? `最新：${summary.latestEntryPreview}` : '',
-        ].filter(Boolean).join(' · ') || '这里会显示当前范围内的 DailyNote 条目数、日记卡数量和召回情况。';
+        ].filter(Boolean).join(' · ') || '这里会显示当前范围内的日记条目数、日记卡数量和召回情况。';
     }
 
     function renderDays() {
@@ -187,19 +191,19 @@ function createLogsController(deps = {}) {
         }
 
         if (!state.currentSelectedItem.id) {
-            el.logsDaysList.innerHTML = '<div class="empty-list-state"><strong>请选择学科和话题</strong><span>选中后会显示当前上下文里的 DailyNote 日记卡。</span></div>';
+            el.logsDaysList.innerHTML = '<div class="empty-list-state"><strong>请选择学科和话题</strong><span>选中后会显示这个话题的日记卡。</span></div>';
             el.logsSummaryText.textContent = '当前没有日记卡。';
             return;
         }
 
         if (diagnostics.unavailable) {
-            el.logsDaysList.innerHTML = `<div class="empty-list-state"><strong>Logs 暂不可用</strong><span>${escapeHtml(diagnostics.message)}</span></div>`;
-            el.logsSummaryText.textContent = 'DailyNote 服务当前不可用。';
+            el.logsDaysList.innerHTML = `<div class="empty-list-state empty-list-state--art">${logsArtHtml('oops')}<strong>日记暂时打不开</strong><span>${escapeHtml(diagnostics.message)}</span></div>`;
+            el.logsSummaryText.textContent = '日记功能暂时不可用。';
             return;
         }
 
         if (!Array.isArray(state.days) || state.days.length === 0) {
-            el.logsDaysList.innerHTML = '<div class="empty-list-state"><strong>还没有日志</strong><span>模型触发 DailyNote.create 后，这里会出现按“日记本 + 日期”聚合的日记卡。</span></div>';
+            el.logsDaysList.innerHTML = `<div class="empty-list-state empty-list-state--art">${logsArtHtml('diary')}<strong>还没有日记</strong><span>助手帮你写下学习日记后，这里会按日记本和日期整理成卡片。</span></div>`;
             el.logsSummaryText.textContent = '当前没有日记卡。';
             return;
         }
@@ -227,7 +231,7 @@ function createLogsController(deps = {}) {
         }
 
         if (diagnostics.unavailable) {
-            el.logsEntriesList.innerHTML = '<div class="empty-list-state"><strong>等待日志服务恢复</strong><span>服务恢复后，这里会重新显示逐条 DailyNote 记录。</span></div>';
+            el.logsEntriesList.innerHTML = '<div class="empty-list-state"><strong>等待日记功能恢复</strong><span>服务恢复后，这里会重新显示逐条日记记录。</span></div>';
             el.logsEntrySummary.textContent = '当前未加载到日志条目。';
             return;
         }
@@ -272,11 +276,11 @@ function createLogsController(deps = {}) {
             if (diagnostics.unavailable) {
                 el.logsDetailView.innerHTML = `
                     <div class="empty-list-state">
-                      <strong>Logs 暂不可用</strong>
+                      <strong>日记暂时打不开</strong>
                       <span>${escapeHtml(diagnostics.message)}</span>
                     </div>
                 `;
-                el.logsDetailMeta.textContent = '服务恢复后，这里会显示当前日记卡和逐条 DailyNote 详情。';
+                el.logsDetailMeta.textContent = '服务恢复后，这里会显示当前日记卡和逐条日记详情。';
                 return;
             }
 

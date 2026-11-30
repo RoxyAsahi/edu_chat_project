@@ -423,7 +423,7 @@ function createSourceDom(deps = {}) {
 
         const result = state.knowledgeBaseDebugResult;
         if (!result) {
-            el.knowledgeBaseDebugResults.innerHTML = '<div class="empty-list-state"><strong>还没有调试结果</strong><span>选择一个 Source 并输入 query 后，这里会显示搜索或调试信息。</span></div>';
+            el.knowledgeBaseDebugResults.innerHTML = '<div class="empty-list-state"><strong>还没有检索结果</strong><span>选一份资料并输入想查的内容，这里就会显示找到的段落。</span></div>';
             return;
         }
 

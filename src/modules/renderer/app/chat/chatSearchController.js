@@ -213,7 +213,7 @@ export function createChatSearchController(deps = {}) {
         const topics = Array.isArray(getTopics()) ? getTopics() : [];
         if (!agentId || topics.length === 0) {
             resultsEl.classList.remove('hidden');
-            resultsEl.innerHTML = '<div class="dsh-search-bar__empty">当前学科暂无可搜索的历史话题。</div>';
+            resultsEl.innerHTML = '<div class="dsh-search-bar__empty">这个学科还没有聊过的话题，聊几次之后就能在这里搜了。</div>';
             if (countEl) countEl.textContent = '0 处';
             return;
         }

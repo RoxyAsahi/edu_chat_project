@@ -46,6 +46,7 @@ test('weekly report keeps its old output without goals and shows goals on an emp
     assert.equal(buildWeeklyReportMarkup({ weeklyReport: { empty: true } }, { goals: {} }), '');
     const empty = buildWeeklyReportMarkup({ weeklyReport: { empty: true } }, { goals: { reviews: 30 } });
     assert.match(empty, /这周还没有练习记录/);
+    assert.match(empty, /unico\/week\.webp/);
     assert.match(empty, /0\/30/);
     assert.match(buildWeeklyReportMarkup({ weeklyReport: { empty: true } }, { goals: {}, editingGoals: true }), /data-weekly-goals-form/);
 });

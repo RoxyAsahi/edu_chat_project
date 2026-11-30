@@ -1726,3 +1726,12 @@ body:not(.light-theme) .chat-messages:empty::before {
   align-items: center;
   text-align: center;
 }
+
+/* Batch 10: empty week in the weekly report */
+.fsrs-weekly__empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fsrs-weekly__empty > .unico-art { flex-shrink: 0; }
+.fsrs-weekly__empty > .fsrs-weekly__headline { margin: 0; }

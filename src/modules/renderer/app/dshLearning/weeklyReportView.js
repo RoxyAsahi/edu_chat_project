@@ -7,6 +7,7 @@
  */
 
 import { buildWeeklyGoalsMarkup, hasWeeklyGoals } from './weeklyGoals.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeWeeklyHtml(value) {
     return String(value ?? '')
@@ -68,7 +69,7 @@ export function buildWeeklyReportMarkup(dashboard = {}, { goals = null, editingG
                 <h3 id="fsrsWeeklyTitle">这周学得怎么样</h3>
                 <small class="fsrs-next-steps__hint">最近 7 天</small>
             </div>
-            <p class="fsrs-weekly__headline">这周还没有练习记录。</p>
+            <div class="fsrs-weekly__empty">${unicoArtHtml('week', 'xs')}<p class="fsrs-weekly__headline">这周还没有练习记录，今天做几道题就能点亮第一天。</p></div>
             ${goalsBlock}
         </section>`;
     }

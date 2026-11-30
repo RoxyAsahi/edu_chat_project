@@ -148,7 +148,7 @@ test('logsController degrades quietly when UniStudy is unavailable', async (t) =
     await controller.refreshLogs();
 
     assert.deepEqual(toasts, []);
-    assert.match(documentObj.getElementById('logsDaysList').textContent, /Logs 暂不可用/);
+    assert.match(documentObj.getElementById('logsDaysList').textContent, /日记暂时打不开/);
     assert.match(documentObj.getElementById('logsDetailView').textContent, /Missing dependency @dqbd\/tiktoken/);
     assert.match(documentObj.getElementById('logsStateSummary').textContent, /Missing dependency @dqbd\/tiktoken/);
 });

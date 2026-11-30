@@ -1112,8 +1112,8 @@ function createDiaryWallController(deps = {}) {
         if (typeof chatAPI.listStudyDiaryWallCards !== 'function') {
             el.diaryWallCards.innerHTML = `
                 <div class="empty-list-state">
-                  <strong>AI 主动记忆接口不可用</strong>
-                  <span>当前 preload 还没有暴露独立 AI 主动记忆接口。</span>
+                  <strong>学习日记暂时打不开</strong>
+                  <span>请重启应用后再试一次。</span>
                 </div>
             `;
             return;
