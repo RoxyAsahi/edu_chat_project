@@ -12,6 +12,7 @@ import {
 import { createNotesDom } from './notesDom.js';
 import { createNotesOperations } from './notesOperations.js';
 import { hasStructuredQuiz } from '../quiz/quizUtils.js';
+import { unicoArtSrc } from '../dom/unicoArt.js';
 
 const QUIZ_COUNT_PRESETS = {
     less: 5,
@@ -1072,10 +1073,12 @@ function createNotesController(deps = {}) {
             el.quizPracticeFeedback.classList.toggle('quiz-practice__feedback--correct', answeredCorrectly);
             el.quizPracticeFeedback.classList.toggle('quiz-practice__feedback--incorrect', revealed && !answeredCorrectly);
         }
+        const finishedAll = answeredCorrectly && currentIndex >= quizSet.items.length - 1;
         if (el.quizPracticeResult) {
             el.quizPracticeResult.textContent = !revealed
                 ? '请选择答案'
-                : (answeredCorrectly ? '回答正确' : '回答错误');
+                : (finishedAll ? '回答正确，整套题做完了！' : (answeredCorrectly ? '回答正确' : '回答错误，别灰心'));
+            syncQuizMascot(el.quizPracticeResult, revealed ? (finishedAll ? 'trophy' : (answeredCorrectly ? 'right' : 'oops')) : '');
         }
         if (el.quizPracticeAnswer) {
             el.quizPracticeAnswer.textContent = revealed
@@ -1090,6 +1093,28 @@ function createNotesController(deps = {}) {
         }
         el.quizPracticePrevBtn?.toggleAttribute('disabled', wrongAnswerRevealed ? false : currentIndex <= 0);
         el.quizPracticeNextBtn?.toggleAttribute('disabled', currentIndex >= quizSet.items.length - 1 || !answeredCorrectly);
+    }
+
+    // 答题反馈旁的 Unico：答对竖大拇指、答错打气、最后一题答对举奖杯。
+    function syncQuizMascot(resultEl, scene) {
+        const host = resultEl.parentElement;
+        if (!host) return;
+        let mascot = host.querySelector(':scope > .quiz-practice__mascot');
+        if (!scene) {
+            mascot?.remove();
+            return;
+        }
+        if (!mascot) {
+            mascot = resultEl.ownerDocument.createElement('img');
+            mascot.className = 'unico-art unico-art--xs quiz-practice__mascot';
+            mascot.alt = '';
+            mascot.setAttribute('aria-hidden', 'true');
+            mascot.draggable = false;
+            host.insertBefore(mascot, resultEl);
+        }
+        const src = unicoArtSrc(scene);
+        if (mascot.getAttribute('src') !== src) mascot.setAttribute('src', src);
+        mascot.dataset.scene = scene;
     }
 
     function setQuizPracticeIndex(nextIndex) {

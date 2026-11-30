@@ -1676,3 +1676,9 @@ body:not(.light-theme) .unico-art {
 body:not(.light-theme) .chat-messages:empty::before {
   filter: drop-shadow(0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 45%, transparent));
 }
+
+/* 选择题反馈里的 Unico */
+.quiz-practice__feedback-top:has(> .quiz-practice__mascot) { justify-content: flex-start; }
+.quiz-practice__feedback-top:has(> .quiz-practice__mascot) .quiz-practice__answer { margin-left: auto; }
+.quiz-practice__mascot { flex: 0 0 auto; animation: unico-art-cheer 0.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .quiz-practice__mascot { animation: none; } }
