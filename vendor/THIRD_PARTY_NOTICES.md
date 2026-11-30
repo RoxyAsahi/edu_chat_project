@@ -82,7 +82,7 @@ CC BY-NC-SA 4.0：署名、非商业使用、相同方式共享）的基础上�
 - `src/assets/deskpet/codex/unico/`：Unico 桌宠精灵图（8×9 格，沿用 Codex 精灵图的排布格式）。
   角色是 UniStudy 自己的形象 Unico，以 `src/assets/emoticons/表情包/` 里的 Unico 表情为参考，由作者本机的
   OpenAI Codex CLI 生图后切帧拼成。原先来源不明的刻晴、乐奈精灵图已删除。
-- `src/assets/illustrations/unico/`：空状态、搜不到结果、空聊天、设置页、答题反馈、闪卡过完一轮、完成提示、新手引导、加载状态与成就用的 Unico 小插画，同样由作者本机的 Codex CLI 生成，
+- `src/assets/illustrations/unico/`：空状态、搜不到结果、空聊天、设置页、答题反馈、闪卡过完一轮、实验与学习记录为空、完成提示、新手引导、加载状态与成就用的 Unico 小插画，同样由作者本机的 Codex CLI 生成，
   抠成透明背景的 WebP。
 
 ## 编排运行时的上游许可证
