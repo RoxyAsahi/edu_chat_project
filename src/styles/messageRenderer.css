@@ -1453,19 +1453,26 @@ body:not(.light-theme) .unistudy-tool-result-bubble th {
 }
 
 .mermaid-error {
-    background-color: #ffdddd;
-    border: 1px solid #ff8888;
-    color: #d8000c;
-    padding: 10px;
-    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, transparent);
+    color: var(--dsw-alias-label-primary);
+    padding: 8px 12px;
+    border-radius: 12px;
     margin-bottom: 10px;
     text-align: left;
+    font-size: 13px;
 }
 
-body:not(.light-theme) .mermaid-error {
-    background-color: #3e2727;
-    border-color: #e57373;
-    color: #ef9a9a;
+/* Unico 小插画：图表没画出来时也有个熟悉的面孔 */
+.mermaid-error::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    background: url("../assets/illustrations/unico/oops.webp") center / contain no-repeat;
 }
 
 .mermaid-error pre {
@@ -1598,15 +1605,78 @@ body:not(.light-theme) .mermaid-error {
 
 .unistudy-html-preview-status.is-error,
 .unistudy-html-preview-status.is-blank {
-    border-color: rgba(248, 113, 113, 0.55);
-    background: rgba(69, 10, 10, 0.88);
-    color: #fee2e2;
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 14px;
+    border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent);
+    background: var(--dsw-alias-bg-base);
+    color: var(--dsw-alias-label-primary);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+    white-space: normal;
+    animation: unistudy-preview-status-pop 280ms ease-out both;
+}
+
+.unistudy-html-preview-status.is-error::before,
+.unistudy-html-preview-status.is-blank::before {
+    content: "";
+    grid-row: 1 / span 2;
+    width: 52px;
+    height: 52px;
+    background: url("../assets/illustrations/unico/oops.webp") center / contain no-repeat;
+}
+
+.unistudy-html-preview-status__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dsw-alias-label-primary);
+}
+
+.unistudy-html-preview-status__detail {
+    font-size: 12px;
+    color: var(--dsw-alias-label-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .unistudy-html-preview-status.is-loading {
-    border-color: rgba(56, 189, 248, 0.48);
-    background: rgba(8, 47, 73, 0.82);
-    color: #bae6fd;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, transparent);
+    background: var(--dsw-alias-bg-base);
+    color: var(--dsw-alias-label-secondary);
+}
+
+.unistudy-html-preview-status.is-loading::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    background: url("../assets/illustrations/unico/think.webp") center / contain no-repeat;
+    animation: unistudy-preview-status-bob 1.2s ease-in-out infinite;
+}
+
+@keyframes unistudy-preview-status-pop {
+    from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes unistudy-preview-status-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .unistudy-html-preview-status.is-error,
+    .unistudy-html-preview-status.is-blank,
+    .unistudy-html-preview-status.is-loading::before {
+        animation: none;
+    }
 }
 
 /* 确保预览模式下容器不会因为内容切换而剧烈跳动 */

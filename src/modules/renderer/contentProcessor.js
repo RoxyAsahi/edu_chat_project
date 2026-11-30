@@ -949,12 +949,32 @@ function createIframePreview(preElement, options) {
         container.dataset.previewStatus = status;
         statusEl.hidden = status === 'idle' || status === 'ready';
         statusEl.className = `unistudy-html-preview-status is-${status}`;
-        statusEl.textContent = message || ({
-            loading: '正在加载预览...',
-            error: '预览加载失败',
-            blank: '预览没有产生可见内容',
+        // 出错/空白时先给一句好懂的话，原始信息放在下面的小字和悬停提示里。
+        const friendlyTitle = {
+            error: '这个互动没能顺利跑起来',
+            blank: '这个互动暂时是空白的',
+        }[status];
+        const fallback = {
+            loading: '正在把互动画出来…',
+            error: '可以切到代码看看，或者让我重新生成一次。',
+            blank: '内容已经运行完，但画面里还没有东西。',
             ready: '预览已就绪',
-        }[status] || '');
+        }[status] || '';
+        const text = String(message || fallback);
+        statusEl.replaceChildren();
+        statusEl.removeAttribute('title');
+        if (friendlyTitle) {
+            const titleEl = statusEl.ownerDocument.createElement('span');
+            titleEl.className = 'unistudy-html-preview-status__title';
+            titleEl.textContent = friendlyTitle;
+            const detailEl = statusEl.ownerDocument.createElement('span');
+            detailEl.className = 'unistudy-html-preview-status__detail';
+            detailEl.textContent = text;
+            statusEl.append(titleEl, detailEl);
+            statusEl.title = text;
+        } else {
+            statusEl.textContent = text;
+        }
 
         if (status === 'ready' || status === 'error' || status === 'blank') {
             if (loadTimeout) {
@@ -994,7 +1014,7 @@ function createIframePreview(preElement, options) {
         container.style.minHeight = initialHeight + 'px';
         container.classList.add('preview-mode');
         actionBtn.innerHTML = options.closeLabel || '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>';
-        setPreviewStatus('loading', options.loadingLabel || '正在加载预览...');
+        setPreviewStatus('loading', options.loadingLabel || '正在把互动画出来…');
 
         if (!previewFrame) {
             previewFrame = document.createElement('iframe');
@@ -1031,7 +1051,7 @@ function createIframePreview(preElement, options) {
 
             loadTimeout = setTimeout(() => {
                 if (previewStatus === 'loading') {
-                    setPreviewStatus('error', options.timeoutLabel || '预览加载超时：iframe 没有回传 ready/resize 状态。');
+                    setPreviewStatus('error', options.timeoutLabel || '等了一会儿还没画出来，可能是代码里有地方卡住了。');
                 }
             }, options.loadTimeoutMs || 3000);
 

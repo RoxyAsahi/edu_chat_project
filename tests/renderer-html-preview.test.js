@@ -288,7 +288,11 @@ test('messageRenderer wraps raw doctype HTML into an HTML preview toggle', async
         },
     }));
     await waitFor(() => previewContainer.dataset.previewStatus === 'error');
-    assert.match(previewContainer.querySelector('.unistudy-html-preview-status').textContent, /HTML boom/);
+    const errorStatus = previewContainer.querySelector('.unistudy-html-preview-status');
+    assert.match(errorStatus.textContent, /HTML boom/);
+    assert.equal(errorStatus.querySelector('.unistudy-html-preview-status__title').textContent, '这个互动没能顺利跑起来');
+    assert.equal(errorStatus.querySelector('.unistudy-html-preview-status__detail').textContent, 'HTML boom');
+    assert.equal(errorStatus.title, 'HTML boom');
 
     toggle.click();
     await waitFor(() => !previewContainer.classList.contains('preview-mode') && !previewContainer.querySelector('.unistudy-html-preview-frame'));
@@ -814,4 +818,20 @@ test('visual preview fades in once ready, with reduced-motion off', () => {
     assert.match(css, /\[data-preview-status="ready"\] \.unistudy-html-preview-frame \{\s*animation: unistudy-preview-reveal/);
     assert.match(css, /@keyframes unistudy-preview-glow/);
     assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.unistudy-html-preview-container\[data-preview-status="ready"\],/);
+});
+
+test('preview failures and broken charts show Unico with plain Chinese, not raw errors', () => {
+    const root = path.join(__dirname, '..', 'src');
+    const css = fs.readFileSync(path.join(root, 'styles', 'messageRenderer.css'), 'utf8');
+    assert.match(css, /\.unistudy-html-preview-status\.is-blank::before \{[^}]*unico\/oops\.webp/);
+    assert.match(css, /\.unistudy-html-preview-status\.is-loading::before \{[^}]*unico\/think\.webp/);
+    assert.match(css, /\.mermaid-error::before \{[^}]*unico\/oops\.webp/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.unistudy-html-preview-status\.is-error,/);
+    const processor = fs.readFileSync(path.join(root, 'modules', 'renderer', 'contentProcessor.js'), 'utf8');
+    assert.doesNotMatch(processor, /iframe 没有回传/);
+    for (const file of ['messageRenderer.js', 'text-viewer.js']) {
+        const source = fs.readFileSync(path.join(root, 'modules', 'renderer', file), 'utf8');
+        assert.doesNotMatch(source, /Mermaid \?\?\?\?|Mermaid render error/);
+        assert.doesNotMatch(source, /mermaid-error">[^<]*\$\{error\.message\}/);
+    }
 });

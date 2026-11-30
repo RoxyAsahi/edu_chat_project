@@ -964,7 +964,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     console.error("Error rendering Mermaid diagrams:", error);
                     elementsToRender.forEach(el => {
                         const originalCode = el.textContent;
-                        el.innerHTML = `<div class="mermaid-error">Mermaid render error: ${error.message}</div><pre>${escapeHtml(originalCode)}</pre>`;
+                        el.innerHTML = `<div class="mermaid-error">图表有一处没画出来，下面是原始内容。</div><pre>${escapeHtml(originalCode)}</pre>`;
                     });
                 });
             }

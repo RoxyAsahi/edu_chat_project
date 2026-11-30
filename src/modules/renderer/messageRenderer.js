@@ -342,7 +342,7 @@ async function renderMermaidDiagrams(container) {
                 placeholder.classList.add('mermaid');
             } catch (e) {
                 console.error('Failed to decode mermaid code', e);
-                placeholder.textContent = '[Mermaid ??????]';
+                placeholder.textContent = '图表内容读不出来，请让我重新画一次。';
             }
         }
     });
@@ -376,7 +376,7 @@ async function renderMermaidDiagrams(container) {
             } catch (error) {
                 console.error("Error rendering Mermaid diagram:", error);
                 const originalCode = el.textContent;
-                el.innerHTML = `<div class="mermaid-error">Mermaid ????: ${error.message}</div><pre>${escapeHtml(originalCode)}</pre>`;
+                el.innerHTML = `<div class="mermaid-error">图表有一处没画出来，下面是原始内容。</div><pre>${escapeHtml(originalCode)}</pre>`;
             }
         }
     }
