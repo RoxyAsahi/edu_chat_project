@@ -5570,3 +5570,14 @@ body.dark-theme .cog-recall-item__signals span {
   opacity: 0.5;
   cursor: default;
 }
+
+.emoticon-item-placeholder--art {
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.emoticon-item-placeholder--art .unico-art {
+  width: 56px;
+  height: auto;
+}

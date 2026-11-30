@@ -125,3 +125,10 @@ test('composer labels and toasts avoid method names and token counts', () => {
     const feynman = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app/artifacts/feynmanCoachModel.js'), 'utf8');
     assert.doesNotMatch(feynman, /summary = '[^']*苏格拉底/);
 });
+
+test('emoticon panel empty state shows the sticker Unico and points at the import card', () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'modules', 'renderer', 'emoticonManager.js'), 'utf8');
+    assert.match(src, /illustrations\/unico\/sticker\.webp/);
+    assert.match(src, /还没有表情，点上面的“\+”导入图片。/);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', 'sticker.webp')));
+});

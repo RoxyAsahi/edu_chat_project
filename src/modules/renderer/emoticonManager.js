@@ -220,8 +220,16 @@ const emoticonManager = (() => {
 
         if (visibleEmoticons.length === 0) {
             const placeholder = document.createElement('div');
-            placeholder.className = 'emoticon-item-placeholder';
-            placeholder.textContent = '还没有表情';
+            placeholder.className = 'emoticon-item-placeholder emoticon-item-placeholder--art';
+            const art = document.createElement('img');
+            art.className = 'unico-art unico-art--xs';
+            art.src = '../assets/illustrations/unico/sticker.webp';
+            art.alt = '';
+            art.setAttribute('aria-hidden', 'true');
+            art.draggable = false;
+            const label = document.createElement('span');
+            label.textContent = '还没有表情，点上面的“+”导入图片。';
+            placeholder.append(art, label);
             grid.appendChild(placeholder);
         }
 
