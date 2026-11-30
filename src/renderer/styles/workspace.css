@@ -11862,6 +11862,13 @@ body.dark-theme .home-subjects__intro-visual img {
   opacity: 0.78;
 }
 
+/* Unico 彩色插画不需要线稿的反色处理 */
+body.dark-theme .home-subjects__intro-visual img.home-subjects__intro-unico {
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
 body.dark-theme .home-hero__wordmark {
   filter: brightness(1.95) contrast(1.06) saturate(1.15) drop-shadow(0 1px 6px rgba(147, 197, 253, 0.22));
 }

@@ -1,5 +1,5 @@
 import { resolveSubjectCardEmoji } from './subjectEmoji.js';
-import { pickStreakMilestone, unicoArtHtml } from '../dom/unicoArt.js';
+import { pickStreakMilestone, unicoArtHtml, unicoArtSrc } from '../dom/unicoArt.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -513,7 +513,7 @@ function buildSubjectOverviewMarkup({
             </div>
             <div class="home-subjects__intro">
                 <div class="home-subjects__intro-visual" aria-hidden="true">
-                    <img src="../assets/写作业.svg" alt="" />
+                    <img class="home-subjects__intro-unico" src="${unicoArtSrc('spaces')}" alt="" draggable="false" />
                 </div>
                 <strong>把每个学科当作一个长期学习空间</strong>
                 <p>资料、对话、笔记和复盘都会沉淀在这里。选择下方卡片，继续进入对应学科。</p>
