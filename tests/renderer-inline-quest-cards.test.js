@@ -359,3 +359,15 @@ test('reviewCardId survives normalization and defaults to empty', async () => {
     const without = normalizeInlineQuestCard({ type: 'active_recall', title: 't', front: 'Q', back: 'A' });
     assert.equal(without.card.reviewCardId, '');
 });
+
+test('answer feedback shows Unico (thumbs up when right, thinking otherwise) with reduced-motion off', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles', 'chat.css'), 'utf8');
+    assert.match(css, /\.unistudy-quest-card__feedback\[data-tone\]:not\(\[hidden\]\)::before \{[^}]*unico\/think\.webp/);
+    assert.match(css, /\.unistudy-quest-card__feedback\[data-tone="success"\]:not\(\[hidden\]\)::before \{[^}]*unico\/right\.webp/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.unistudy-quest-card__feedback\[data-tone\]:not\(\[hidden\]\),/);
+    for (const scene of ['think', 'right']) {
+        assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', `${scene}.webp`)));
+    }
+});

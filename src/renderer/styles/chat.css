@@ -5282,6 +5282,80 @@ body.dark-theme .cog-recall-item__signals span {
   line-height: 1.6;
 }
 
+/* 作答反馈：Unico 在左边陪着，答对竖大拇指，没选对就一起想想 */
+.unistudy-quest-card__feedback[data-tone]:not([hidden]) {
+  position: relative;
+  min-height: 52px;
+  padding: 8px 12px 8px 64px;
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2);
+  animation: unistudy-quest-feedback-in 260ms ease-out both;
+}
+
+.unistudy-quest-card__feedback[data-tone]:not([hidden])::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  background: url("../../assets/illustrations/unico/think.webp") center / contain no-repeat;
+}
+
+.unistudy-quest-card__feedback[data-tone="success"]:not([hidden]) {
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, transparent);
+}
+
+.unistudy-quest-card__feedback[data-tone="success"]:not([hidden])::before {
+  background-image: url("../../assets/illustrations/unico/right.webp");
+  animation: unistudy-quest-unico-cheer 520ms ease-out 80ms both;
+}
+
+.unistudy-quest-card__feedback[data-tone="warning"]:not([hidden]) {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-label) 8%, transparent);
+}
+
+.unistudy-quest-card__option.is-chosen.is-correct {
+  animation: unistudy-quest-option-pop 320ms ease-out;
+}
+
+.unistudy-quest-card__option.is-chosen.is-wrong {
+  animation: unistudy-quest-option-nudge 300ms ease-in-out;
+}
+
+@keyframes unistudy-quest-feedback-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes unistudy-quest-unico-cheer {
+  0% { transform: scale(0.6) rotate(-8deg); opacity: 0; }
+  60% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes unistudy-quest-option-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+
+@keyframes unistudy-quest-option-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unistudy-quest-card__feedback[data-tone]:not([hidden]),
+  .unistudy-quest-card__feedback[data-tone="success"]:not([hidden])::before,
+  .unistudy-quest-card__option.is-chosen.is-correct,
+  .unistudy-quest-card__option.is-chosen.is-wrong {
+    animation: none;
+  }
+}
+
 .unistudy-quest-card__feedback[data-tone="success"] strong {
   color: var(--dsw-alias-state-success-primary);
 }
