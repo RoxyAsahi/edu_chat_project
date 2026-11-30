@@ -1704,3 +1704,25 @@ body:not(.light-theme) .chat-messages:empty::before {
   font-weight: 500;
 }
 .flashcards-practice__cheer .unico-art { animation-name: unico-art-cheer; animation-duration: 2.4s; }
+
+/* Batch 8: Unico in palette / inspector / shelf-group empty states */
+.dsh-cmdk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.dsh-empty-card--art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.source-shelf-groups-empty > .unico-art {
+  align-self: center;
+  margin-bottom: 2px;
+}
+.source-shelf-groups-empty {
+  align-items: center;
+  text-align: center;
+}

@@ -1130,7 +1130,7 @@ function createShelfController(deps = {}) {
         if (el.sourceShelfGroups) {
             el.sourceShelfGroups.innerHTML = '';
             if (state.groups.length === 0) {
-                el.sourceShelfGroups.innerHTML = '<div class="source-shelf-groups-empty"><strong>暂无分组</strong><span>新建后即可上传资料。</span></div>';
+                el.sourceShelfGroups.innerHTML = `<div class="source-shelf-groups-empty">${unicoArtHtml('source', 'xs')}<strong>还没有资料分组</strong><span>新建一个分组，就能往里放资料了。</span></div>`;
             } else {
                 el.sourceShelfGroups.appendChild(renderShelfAllGroupsButton());
                 state.groups.forEach((group) => {

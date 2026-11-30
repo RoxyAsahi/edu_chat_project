@@ -10,6 +10,7 @@ import {
     renderInlineRichText,
     unwrapIpc,
 } from './dshLearningConstants.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function formatPct(value) {
     return value == null ? '—' : `${Math.round(value * 100)}%`;
@@ -116,7 +117,7 @@ export function createInspectorModalController({
         if (!modal || !body) return;
         modal.classList.remove('hidden');
         modal.setAttribute('aria-hidden', 'false');
-        body.innerHTML = '<div class="dsh-empty-card">正在读取学习引擎与插件中心…</div>';
+        body.innerHTML = `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('working', 'sm')}<span>正在读取学习状态和插件…</span></div>`;
 
         const [statusRes, pluginsRes] = await Promise.all([
             chatAPI?.dshGetStatus?.(getActiveContextParams()),
@@ -125,7 +126,8 @@ export function createInspectorModalController({
         const status = unwrapIpc(statusRes);
         const pluginCatalog = unwrapIpc(pluginsRes) || status?.vcpPlugins || null;
         if (!status) {
-            body.innerHTML = `<div class="dsh-empty-card">读取失败：${escapeHtml(statusRes?.error || 'dsh runtime 未就绪')}</div>`;
+            body.innerHTML = `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('oops', 'sm')}<span>暂时没读到学习状态，稍等片刻再打开试试。</span></div>`;
+            if (statusRes?.error) console.warn('[inspector] status unavailable:', statusRes.error);
             return;
         }
 

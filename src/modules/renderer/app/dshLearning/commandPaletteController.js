@@ -7,6 +7,7 @@
  */
 
 import { UI_COMMANDS, UI_GROUPS } from './uiCopy.zh.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text = '') {
     return String(text ?? '')
@@ -335,7 +336,7 @@ export function createCommandPaletteController(deps = {}) {
         });
 
         const bodyHtml = filteredItems.length === 0
-            ? '<div class="dsh-cmdk-empty">没有找到匹配的指令或话题</div>'
+            ? `<div class="dsh-cmdk-empty">${unicoArtHtml('search', 'xs')}<span>没有找到匹配的指令或话题，换个词试试</span></div>`
             : groups.map((g) => `
                 <div class="dsh-cmdk-group">
                     <div class="dsh-cmdk-group__title">${escapeHtml(g.title)}</div>

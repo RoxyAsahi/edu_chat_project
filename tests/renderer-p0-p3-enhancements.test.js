@@ -99,4 +99,13 @@ test('commandPaletteController supports Ctrl+K open, fuzzy filtering, keyboard e
     input3.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(toggledTheme, true);
+
+    // No-match state shows the searching mascot
+    palette.openPalette();
+    const input4 = document.getElementById('dshCmdkInput');
+    input4.value = 'zzzz完全不存在的指令qqqq';
+    input4.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    const empty = document.querySelector('.dsh-cmdk-empty');
+    assert.ok(empty, 'empty state rendered');
+    assert.match(empty.querySelector('.unico-art')?.getAttribute('src') || '', /search\.webp$/);
 });
