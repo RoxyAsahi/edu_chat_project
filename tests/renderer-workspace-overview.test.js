@@ -201,3 +201,27 @@ test('streak milestones pick the highest step reached and the home status shows 
     assert.match(markup(365), /整整一年，了不起！/);
     assert.ok(fs.existsSync(path.resolve(__dirname, '..', 'src/assets/illustrations/unico/celebrate.webp')));
 });
+
+test('home hero greets by time of day with a waving Unico and plays the entrance only once', async () => {
+    const { buildSubjectOverviewMarkup, pickHomeGreeting } = await loadOverviewModule();
+    const at = (h) => new Date(2026, 10, 30, h, 0, 0);
+    assert.match(pickHomeGreeting(at(8)), /^早上好！我是 Unico/);
+    assert.match(pickHomeGreeting(at(12)), /^中午好！/);
+    assert.match(pickHomeGreeting(at(15)), /^下午好！/);
+    assert.match(pickHomeGreeting(at(20)), /^晚上好！/);
+    assert.match(pickHomeGreeting(at(2)), /^夜深了/);
+    const build = () => buildSubjectOverviewMarkup({
+        agents: [{ id: 'math', name: '数学' }],
+        statsByAgent: { math: { topicCount: 1, unreadCount: 0 } },
+        selectedAgentId: 'math',
+        now: at(15),
+    }).gridMarkup;
+    const first = build();
+    assert.match(first, /app-home app-home--learning app-home--enter/);
+    assert.match(first, /home-hero__greeting"><img class="unico-art unico-art--xs" src="[^"]*unico\/hello\.webp"[^>]*\/><span>下午好！我是 Unico/);
+    assert.match(first, /class="home-hero__avatar"/);
+    assert.doesNotMatch(build(), /app-home--enter/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '..', 'src/assets/illustrations/unico/hello.webp')));
+    const css = fs.readFileSync(path.resolve(__dirname, '..', 'src/renderer/styles/shell.css'), 'utf8');
+    assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.home-hero__greeting \.unico-art,\s*\.home-hero__visual \.home-hero__avatar,\s*\.app-home--enter/);
+});

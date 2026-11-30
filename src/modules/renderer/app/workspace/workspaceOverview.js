@@ -48,6 +48,19 @@ function stripMarkdownForPreview(value, maxChars = 120) {
     return source.length > maxChars ? `${source.slice(0, maxChars).trim()}…` : source;
 }
 
+// 首页问候按时段变化，演示时第一眼更有“活人感”。
+function pickHomeGreeting(date = new Date()) {
+    const hour = date instanceof Date && !Number.isNaN(date.getTime()) ? date.getHours() : 12;
+    if (hour >= 5 && hour < 11) return '早上好！我是 Unico，你的个人 AI 学习助手';
+    if (hour >= 11 && hour < 13) return '中午好！我是 Unico，你的个人 AI 学习助手';
+    if (hour >= 13 && hour < 18) return '下午好！我是 Unico，你的个人 AI 学习助手';
+    if (hour >= 18 && hour < 23) return '晚上好！我是 Unico，你的个人 AI 学习助手';
+    return '夜深了，我是 Unico，学一会儿记得早点休息';
+}
+
+// 首页各块的依次淡入只在打开应用后的第一次渲染播放，之后刷新数据不再重复。
+let homeEntrancePlayed = false;
+
 function buildStreakMilestoneMarkup(streakDays) {
     const milestone = pickStreakMilestone(streakDays);
     if (!milestone) return '';
@@ -408,8 +421,11 @@ function buildSubjectOverviewMarkup({
     currentTopicName = '',
     learningMetrics = {},
     diaryCards = [],
+    now = new Date(),
 } = {}) {
     const hasAgents = agents.length > 0;
+    const playEntrance = !homeEntrancePlayed;
+    homeEntrancePlayed = true;
     const totalTopics = agents.reduce((sum, agent) => sum + Number(statsByAgent[agent.id]?.topicCount || 0), 0);
     const totalUnread = agents.reduce((sum, agent) => sum + Number(statsByAgent[agent.id]?.unreadCount || 0), 0);
     const currentAgentLabel = selectedAgentName || '还没有创建学科';
@@ -550,16 +566,16 @@ function buildSubjectOverviewMarkup({
         highlightsMarkup: '',
         heroMarkup: '',
         gridMarkup: `
-            <div class="app-home app-home--learning">
+            <div class="app-home app-home--learning${playEntrance ? ' app-home--enter' : ''}">
                 <div class="home-grid home-grid--bento">
                     <div class="home-left">
                         <section class="home-hero">
                             <div class="home-hero__visual" aria-hidden="true">
-                                <img src="../assets/logo.png" alt="" />
+                                <img class="home-hero__avatar" src="../assets/logo.png" alt="" />
                             </div>
                             <div class="home-hero__copy">
                                 <img class="home-hero__wordmark" src="../assets/UniStudy.png" alt="UniStudy" />
-                                <p class="home-hero__greeting">我是 Unico，你的个人 AI 学习助手</p>
+                                <p class="home-hero__greeting">${unicoArtHtml('hello', 'xs')}<span>${pickHomeGreeting(now)}</span></p>
                                 <div class="home-hero__actions">
                                     <button type="button" class="home-primary-action" data-home-action="${primaryAction}">
                                         <span>${primaryActionText}</span>
@@ -587,4 +603,4 @@ function buildSubjectOverviewMarkup({
     };
 }
 
-export { buildSubjectCollectionMarkup, buildSubjectOverviewMarkup };
+export { buildSubjectCollectionMarkup, buildSubjectOverviewMarkup, pickHomeGreeting };

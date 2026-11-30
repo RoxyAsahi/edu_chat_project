@@ -1648,6 +1648,66 @@ body:not(.light-theme) .unico-art {
   animation-duration: 2.4s;
 }
 
+/* 首页问候：挥手的 Unico 小头像 + 按时段变化的问候语 */
+.home-hero__copy .home-hero__greeting {
+  gap: 6px;
+  padding-left: 4px;
+}
+
+.home-hero__greeting .unico-art {
+  width: 30px;
+  height: 30px;
+  margin: -4px 0 -4px -2px;
+  transform-origin: 70% 90%;
+  animation: home-hello-wave 3.2s ease-in-out 0.8s infinite;
+}
+
+@keyframes home-hello-wave {
+  0%, 62%, 100% { transform: rotate(0); }
+  70% { transform: rotate(-9deg); }
+  78% { transform: rotate(6deg); }
+  86% { transform: rotate(-4deg); }
+}
+
+/* 首页 Unico 头像轻轻上下浮动 */
+.home-hero__visual .home-hero__avatar {
+  animation: home-avatar-float 5.6s ease-in-out infinite;
+}
+
+@keyframes home-avatar-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* 打开应用后首页第一次出现：各块依次淡入上移 */
+.app-home--enter .home-left > *,
+.app-home--enter .home-subjects,
+.app-home--enter .home-right > * {
+  animation: home-enter-rise 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-home--enter .home-left > :nth-child(2) { animation-delay: 0.07s; }
+.app-home--enter .home-left > :nth-child(3) { animation-delay: 0.14s; }
+.app-home--enter .home-subjects { animation-delay: 0.12s; }
+.app-home--enter .home-right > :nth-child(1) { animation-delay: 0.2s; }
+.app-home--enter .home-right > :nth-child(2) { animation-delay: 0.27s; }
+.app-home--enter .home-right > :nth-child(n + 3) { animation-delay: 0.32s; }
+
+@keyframes home-enter-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__greeting .unico-art,
+  .home-hero__visual .home-hero__avatar,
+  .app-home--enter .home-left > *,
+  .app-home--enter .home-subjects,
+  .app-home--enter .home-right > * {
+    animation: none;
+  }
+}
+
 /* 满 30 天起的大里程碑：更醒目的横幅和一道缓慢扫过的光 */
 .home-milestone--big {
   position: relative;
