@@ -32,6 +32,14 @@ const GUIDES = Object.freeze({
     },
 });
 
+// 设置类问题配“调设置”的 Unico，连不上/超时配“拔了网线”的 Unico。
+// 这个文件也会被测试以 data: 地址加载，所以直接写图片路径，不引用 unicoArt.js。
+const GUIDE_ART_BASE = '../assets/illustrations/unico/';
+
+export function guideArtScene(kind) {
+    return kind === 'network' || kind === 'timeout' ? 'offline' : 'settings';
+}
+
 function text(value) {
     return typeof value === 'string' ? value : (value?.message ? String(value.message) : String(value || ''));
 }
@@ -118,6 +126,13 @@ export function showRequestErrorGuide({
     card.dataset.kind = guide.kind;
     card.setAttribute('role', 'note');
 
+    const art = doc.createElement('img');
+    art.className = 'unico-art unico-art--xs request-error-guide__art';
+    art.src = `${GUIDE_ART_BASE}${guideArtScene(guide.kind)}.webp`;
+    art.alt = '';
+    art.setAttribute('aria-hidden', 'true');
+    art.draggable = false;
+
     const body = doc.createElement('div');
     body.className = 'request-error-guide__body';
     const title = doc.createElement('div');
@@ -136,7 +151,7 @@ export function showRequestErrorGuide({
         onOpenSettings?.(button);
     });
 
-    card.append(body, button);
+    card.append(art, body, button);
     const content = item.querySelector('.md-content');
     if (content?.parentNode) {
         content.parentNode.insertBefore(card, content.nextSibling);

@@ -1792,3 +1792,9 @@ body:not(.light-theme) .chat-messages:empty::before {
 .focus-summary__head > .unico-art {
   flex: none;
 }
+
+/* Request error guide: small Unico at the start of the card */
+.request-error-guide__art {
+  flex: none;
+  align-self: flex-start;
+}

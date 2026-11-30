@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('assert/strict');
 const path = require('path');
+const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { JSDOM } = require('jsdom');
 
@@ -79,4 +80,18 @@ test('no offline offer when nothing is due, the count fails, or the error is not
     assert.equal(card.offlineReviewReady, undefined);
     card = showRequestErrorGuide({ container, messageId: 'm1', error: '响应超时' });
     assert.equal(card.offlineReviewReady, undefined);
+});
+
+test('the guide card shows Unico: settings art for key problems, offline art for connection problems', async () => {
+    const { showRequestErrorGuide, guideArtScene } = await load();
+    assert.equal(guideArtScene('network'), 'offline');
+    assert.equal(guideArtScene('timeout'), 'offline');
+    assert.equal(guideArtScene('auth'), 'settings');
+    const dom = new JSDOM('<div id="chat"><div class="message-item" data-message-id="m1"><div class="md-content">x</div></div></div>');
+    const container = dom.window.document.getElementById('chat');
+    let card = showRequestErrorGuide({ container, messageId: 'm1', error: 'fetch failed' });
+    assert.match(card.querySelector('.request-error-guide__art').getAttribute('src'), /unico\/offline\.webp$/);
+    card = showRequestErrorGuide({ container, messageId: 'm1', error: 'HTTP 401' });
+    assert.match(card.querySelector('.request-error-guide__art').getAttribute('src'), /unico\/settings\.webp$/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/offline.webp')), 'offline art shipped');
 });
