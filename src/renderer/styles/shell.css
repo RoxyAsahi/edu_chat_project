@@ -1648,6 +1648,35 @@ body:not(.light-theme) .unico-art {
   animation-duration: 2.4s;
 }
 
+/* 满 30 天起的大里程碑：更醒目的横幅和一道缓慢扫过的光 */
+.home-milestone--big {
+  position: relative;
+  overflow: hidden;
+  padding: 8px 16px 8px 8px;
+  font-size: 13.5px;
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, var(--dsw-alias-bg-layer-1));
+}
+
+.home-milestone--big::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 55%, transparent) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: home-milestone-shine 4.8s ease-in-out 0.6s infinite;
+  pointer-events: none;
+}
+
+@keyframes home-milestone-shine {
+  0%, 60% { transform: translateX(-100%); }
+  85%, 100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-milestone--big::after { animation: none; display: none; }
+}
+
 @keyframes unico-art-cheer {
   0%, 70%, 100% { transform: translateY(0) rotate(0); }
   78% { transform: translateY(-5px) rotate(-4deg); }

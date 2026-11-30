@@ -55,10 +55,17 @@ function buildStreakMilestoneMarkup(streakDays) {
     const days = Math.floor(Number(streakDays) || 0);
     if (days - milestone > 1) return '';
     const lead = days === milestone ? '今天' : '';
+    // 满 30 天起是大里程碑：换成撒彩带的 Unico，横幅也更醒目。
+    const big = milestone >= 30;
+    const cheer = milestone >= 365
+        ? '整整一年，了不起！'
+        : milestone >= 30 && milestone < 60
+            ? '一个月没断过，了不起！'
+            : big ? '一路坚持下来，了不起！' : '保持住！';
     return `
-            <div class="home-milestone">
-                ${unicoArtHtml('streak', 'xs')}
-                <span>${lead}<strong>连续学习满 ${milestone} 天</strong>，保持住！</span>
+            <div class="home-milestone${big ? ' home-milestone--big' : ''}">
+                ${big ? unicoArtHtml('celebrate', 'sm') : unicoArtHtml('streak', 'xs')}
+                <span>${lead}<strong>连续学习满 ${milestone} 天</strong>，${cheer}</span>
             </div>`;
 }
 

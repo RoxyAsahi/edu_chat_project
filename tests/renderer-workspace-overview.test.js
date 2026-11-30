@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('assert/strict');
 const path = require('path');
+const fs = require('fs');
 const { pathToFileURL } = require('url');
 
 async function loadOverviewModule() {
@@ -191,4 +192,12 @@ test('streak milestones pick the highest step reached and the home status shows 
     assert.match(markup(8), /连续学习满 7 天/);
     assert.doesNotMatch(markup(9), /home-milestone/);
     assert.doesNotMatch(markup(1), /home-milestone/);
+    assert.match(markup(7), /unico\/streak\.webp/);
+    assert.doesNotMatch(markup(7), /home-milestone--big/);
+    assert.match(markup(30), /home-milestone home-milestone--big/);
+    assert.match(markup(30), /unico\/celebrate\.webp/);
+    assert.match(markup(30), /连续学习满 30 天<\/strong>，一个月没断过，了不起！/);
+    assert.match(markup(100), /一路坚持下来，了不起！/);
+    assert.match(markup(365), /整整一年，了不起！/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '..', 'src/assets/illustrations/unico/celebrate.webp')));
 });
