@@ -17,7 +17,7 @@ const SETTINGS_MODAL_META = Object.freeze({
     },
     retrieval: {
         title: '学习与记忆',
-        subtitle: '管理长期学习日志、资料库 RAG 检索调优与高级提示词模板。',
+        subtitle: '管理长期学习日志、资料库检索设置和高级提示词模板。',
     },
     prompts: {
         title: '学习与记忆',
@@ -29,7 +29,7 @@ const SETTINGS_MODAL_META = Object.freeze({
     },
     'ai-memory': {
         title: '学习与记忆',
-        subtitle: '管理 AI 长期学习记忆、资料库检索（RAG）、视觉渲染与高级提示词模板。',
+        subtitle: '管理 Unico 的长期学习记忆、资料库检索、显示效果和高级提示词模板。',
     },
     assist: {
         title: '学习与记忆',

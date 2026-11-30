@@ -117,3 +117,11 @@ test('the listening overview shows headphone Unico and plain mode labels', () =>
     assert.doesNotMatch(source, /同步字幕领读模式|锚定 \$\{/);
     assert.ok(fs.existsSync(path.join(__dirname, '../src/assets/illustrations/unico/listen.webp')), 'listen art shipped');
 });
+
+test('composer labels and toasts avoid method names and token counts', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app/composer/dshComposerController.js'), 'utf8');
+    const shown = source.split('\n').filter((line) => /苏格拉底|IDF|语义波|\} tokens|上下文压缩完成/.test(line) && !/^\s*(\/\/|\*)/.test(line));
+    assert.deepEqual(shown, []);
+    const feynman = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app/artifacts/feynmanCoachModel.js'), 'utf8');
+    assert.doesNotMatch(feynman, /summary = '[^']*苏格拉底/);
+});

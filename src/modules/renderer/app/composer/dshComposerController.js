@@ -134,7 +134,7 @@ const RAW_SLASH_COMMANDS = Object.freeze([
     {
         group: 'learning',
         name: 'study',
-        title: '苏格拉底引导学',
+        title: '引导学',
         alias: '/study',
         description: '开启或关闭防代写引导学：先提问诊断卡点再分步启发',
         icon: 'study',
@@ -191,7 +191,7 @@ const RAW_SLASH_COMMANDS = Object.freeze([
     {
         group: 'learning',
         name: 'ask',
-        title: '苏格拉底诊断卡',
+        title: '卡点诊断卡',
         alias: '/ask',
         description: '打开 DSH 交互式提问卡，定制讲解策略',
         icon: 'ask',
@@ -253,7 +253,7 @@ const RAW_SLASH_COMMANDS = Object.freeze([
         name: 'recall',
         title: '记忆联想',
         alias: '/recall',
-        description: '查看多跳语义波召回与 IDF 闸门',
+        description: '看看 Unico 从记忆里联想到了哪些内容',
         icon: 'wave',
     },
     {
@@ -1063,8 +1063,8 @@ export function createDshComposerController(deps = {}) {
             btn.classList.toggle('is-active', studyModeEnabled);
             btn.setAttribute('aria-pressed', studyModeEnabled ? 'true' : 'false');
             btn.title = studyModeEnabled
-                ? `苏格拉底引导学已开启（${levelMeta.label}）· 点击或输入 /study off 关闭`
-                : '切换苏格拉底引导学 (/study)：先提问诊断卡点、分步启发思考，不直接代写答案';
+                ? `引导学已开启（${levelMeta.label}）· 点击或输入 /study off 关闭`
+                : '切换引导学 (/study)：先问清楚你卡在哪，再一步步启发你想，不直接给答案';
         }
         const host = getById('dshStudyModeBanner');
         if (host) {
@@ -1086,7 +1086,7 @@ export function createDshComposerController(deps = {}) {
                         ${examActive ? '' : `<button type="button" class="dsh-study-mode-bar__level${unlockPending ? ' is-active' : ''}" data-study-action="unlock" aria-pressed="${unlockPending ? 'true' : 'false'}" title="下一条回复给出完整解析；这道题会在明天作为重做题回来">
                             ${unlockPending ? '下一条给完整解析（点击取消）' : '看完整解析（明天多一道重做题）'}
                         </button>`}
-                        <button type="button" class="dsh-study-mode-bar__close" data-study-action="disable" title="关闭苏格拉底引导学" aria-label="关闭苏格拉底引导学">×</button>
+                        <button type="button" class="dsh-study-mode-bar__close" data-study-action="disable" title="关闭引导学" aria-label="关闭引导学">×</button>
                     </div>
                 `;
             }
@@ -1124,8 +1124,8 @@ export function createDshComposerController(deps = {}) {
         const meta = STUDY_MODE_LEVELS[studyModeLevel] || STUDY_MODE_LEVELS.gentle;
         showToast(
             studyModeEnabled
-                ? `已开启苏格拉底引导学（${meta.label}）：${meta.shortDesc}`
-                : '已关闭苏格拉底引导学，恢复标准讲解模式',
+                ? `已开启引导学（${meta.label}）：${meta.shortDesc}`
+                : '已关闭引导学，恢复标准讲解模式',
             'info',
         );
     }
@@ -1277,11 +1277,11 @@ export function createDshComposerController(deps = {}) {
             }
             if (res?.compacted) {
                 const detail = res.method === 'dsh-compaction-basic'
-                    ? `已合并 ${res.shadowedCount || 0} 个历史节点，释放约 ${formatCompactTokens(res.savedTokens || 0)} tokens`
-                    : `已裁剪 ${res.prunedCount || 0} 条长工具输出，释放约 ${formatCompactTokens(res.savedTokens || 0)} tokens`;
-                showToast(`上下文压缩完成：${detail}`, 'success');
+                    ? `把 ${res.shadowedCount || 0} 段较早的对话收成了摘要，腾出约 ${formatCompactTokens(res.savedTokens || 0)} 字的空间`
+                    : `把 ${res.prunedCount || 0} 段很长的查询结果缩短了，腾出约 ${formatCompactTokens(res.savedTokens || 0)} 字的空间`;
+                showToast(`对话整理好了：${detail}`, 'success');
             } else {
-                showToast(res?.note || '当前对话上下文很轻量，暂无需压缩。', 'info');
+                showToast(res?.note || '这段对话还不长，暂时不用整理。', 'info');
             }
         } catch (err) {
             showToast(`压缩上下文失败：${err?.message || err}`, 'error');

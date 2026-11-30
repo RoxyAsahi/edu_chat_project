@@ -113,7 +113,7 @@ export function scoreFeynmanExplanation(text = '', pillars = []) {
         summary = '刚刚起步，试着再展开讲清背后的“为什么”并配一个小例子。';
     } else if (coveragePct >= 100) {
         level = 'mastered';
-        summary = '太棒了！全部核心要点均已覆盖，可以提交让 Unico 做深度苏格拉底追问检验迁移能力。';
+        summary = '太棒了！所有要点都讲到了。提交给 Unico，让她追问几个问题，看看你能不能举一反三。';
     } else if (coveragePct >= 50) {
         level = 'progress';
         summary = `已覆盖 ${coveredCount}/${totalCount} 个核心要点，补全下方未点亮的要点就能彻底讲透！`;
