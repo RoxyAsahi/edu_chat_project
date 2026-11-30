@@ -10868,6 +10868,62 @@ body.dark-theme .v3-artifact-header {
   color: var(--dsw-alias-state-error-primary);
 }
 
+/* 小测/闪卡做完后的收尾卡：Unico 按成绩换表情 */
+.v3-artifact-finish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent);
+  animation: v3-artifact-finish-in 360ms cubic-bezier(.25, 1, .5, 1) both;
+}
+
+.v3-artifact-finish--celebrate,
+.v3-artifact-finish--mastered {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, transparent);
+}
+
+.v3-artifact-finish .unico-art {
+  flex: none;
+  animation: v3-artifact-finish-hop 620ms ease-out 120ms both;
+}
+
+.v3-artifact-finish__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.v3-artifact-finish__body strong {
+  font-size: 15px;
+  color: var(--dsw-alias-label-primary);
+}
+
+@keyframes v3-artifact-finish-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes v3-artifact-finish-hop {
+  0% { transform: translateY(6px) scale(0.85); opacity: 0; }
+  55% { transform: translateY(-4px) scale(1.05); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v3-artifact-finish,
+  .v3-artifact-finish .unico-art {
+    animation: none;
+  }
+}
+
 .v3-artifact-inline-cta {
   align-self: flex-start;
   margin-top: 4px;

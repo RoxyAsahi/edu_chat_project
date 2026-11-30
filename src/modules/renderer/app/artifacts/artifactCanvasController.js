@@ -12,6 +12,8 @@
 import {
     ARTIFACT_KIND_META,
     buildArtifactCatalog,
+    describeFlashcardFinish,
+    describeQuizFinish,
     extractChatMessageArtifact,
     noteToArtifact,
     stripHtmlTags,
@@ -330,6 +332,7 @@ export function createArtifactCanvasController(deps = {}) {
         const renderInline = (text) => (markedInst ? renderMarkdownToSafeHtml(text || '', markedInst) : escapeHtml(text || ''));
 
         const missedIndices = getMissedQuizIndices(items, state.answers);
+        const finish = describeQuizFinish(items, state.answers);
         bodyEl.innerHTML = `
             <div class="v3-artifact-stage v3-artifact-stage--quiz">
                 <div class="v3-artifact-quiz-top">
@@ -370,6 +373,16 @@ export function createArtifactCanvasController(deps = {}) {
                         <strong>${isCorrect ? '回答正确！' : '思路有偏差，看看解析：'}</strong>
                         <div class="v3-artifact-quiz-explain">${renderInline(item.explanation || '可点击下方按钮向 Unico 追问详细推导。')}</div>
                         ${!isCorrect ? `<button type="button" class="v3-artifact-inline-cta" data-art-quiz-ask="true">问 Unico 这道错题 →</button>` : ''}
+                    </div>
+                ` : ''}
+                ${finish ? `
+                    <div class="v3-artifact-finish v3-artifact-finish--${escapeHtml(finish.scene)}" role="status">
+                        ${unicoArtHtml(finish.scene, 'sm')}
+                        <div class="v3-artifact-finish__body">
+                            <strong>${escapeHtml(finish.title)}</strong>
+                            <span>${escapeHtml(finish.text)}</span>
+                            ${finish.missed > 0 ? `<button type="button" class="v3-artifact-inline-cta" data-art-quiz-retry-missed="true">重练这 ${finish.missed} 道错题 →</button>` : ''}
+                        </div>
                     </div>
                 ` : ''}
                 <div class="v3-artifact-quiz-nav">
@@ -416,7 +429,7 @@ export function createArtifactCanvasController(deps = {}) {
                 renderQuizArtifactBody(bodyEl, artifact);
             }
         });
-        bodyEl.querySelector('[data-art-quiz-retry-missed]')?.addEventListener('click', () => {
+        bodyEl.querySelectorAll('[data-art-quiz-retry-missed]').forEach((retryBtn) => retryBtn.addEventListener('click', () => {
             const missed = getMissedQuizIndices(items, state.answers);
             if (missed.length === 0) return;
             missed.forEach((idx) => {
@@ -425,7 +438,7 @@ export function createArtifactCanvasController(deps = {}) {
             state.index = missed[0];
             ui?.showToastNotification?.(`已筛出 ${missed.length} 道错题，开始针对性重练`, 'info');
             renderQuizArtifactBody(bodyEl, artifact);
-        });
+        }));
         bodyEl.querySelector('[data-art-quiz-ask]')?.addEventListener('click', () => {
             const stemText = stripHtmlTags(item.stem).slice(0, 140);
             onAskUnico(`我在《${artifact.title}》第 ${currentIdx + 1} 题答错了：“${stemText}”，请用苏格拉底引导方式帮我找出误区并再给一道同型练习。`);
@@ -448,6 +461,7 @@ export function createArtifactCanvasController(deps = {}) {
         const card = cards[currentIdx];
         const markedInst = getMarkedInstance();
         const renderInline = (text) => (markedInst ? renderMarkdownToSafeHtml(text || '', markedInst) : escapeHtml(text || ''));
+        const finish = describeFlashcardFinish(cards.length, state.known.size);
 
         bodyEl.innerHTML = `
             <div class="v3-artifact-stage v3-artifact-stage--flashcards">
@@ -467,6 +481,16 @@ export function createArtifactCanvasController(deps = {}) {
                     <button type="button" class="dsh-btn dsh-btn--secondary" data-art-fc-ask="true">问 Unico 详解</button>
                     <button type="button" class="dsh-btn dsh-btn--primary" data-art-fc-good="true">已记住 ✓</button>
                 </div>
+                ${finish ? `
+                    <div class="v3-artifact-finish v3-artifact-finish--${escapeHtml(finish.scene)}" role="status">
+                        ${unicoArtHtml(finish.scene, 'sm')}
+                        <div class="v3-artifact-finish__body">
+                            <strong>${escapeHtml(finish.title)}</strong>
+                            <span>${escapeHtml(finish.text)}</span>
+                            <button type="button" class="v3-artifact-inline-cta" data-art-fc-restart="true">从头再过一遍 →</button>
+                        </div>
+                    </div>
+                ` : ''}
                 <div class="v3-artifact-quiz-nav">
                     <button type="button" class="dsh-btn dsh-btn--secondary" data-art-fc-prev="true" ${currentIdx === 0 ? 'disabled' : ''}>上一张</button>
                     <button type="button" class="dsh-btn dsh-btn--secondary" data-art-fc-next="true" ${currentIdx >= cards.length - 1 ? 'disabled' : ''}>下一张</button>
@@ -508,6 +532,12 @@ export function createArtifactCanvasController(deps = {}) {
             state.known.add(currentIdx);
             state.flipped = false;
             if (currentIdx < cards.length - 1) state.index = currentIdx + 1;
+            renderFlashcardsArtifactBody(bodyEl, artifact);
+        });
+        bodyEl.querySelector('[data-art-fc-restart]')?.addEventListener('click', () => {
+            state.known.clear();
+            state.index = 0;
+            state.flipped = false;
             renderFlashcardsArtifactBody(bodyEl, artifact);
         });
         bodyEl.querySelector('[data-art-fc-prev]')?.addEventListener('click', () => {

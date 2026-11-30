@@ -73,3 +73,43 @@ test('noteToArtifact and buildArtifactCatalog unify quizzes, flashcards, analyse
     assert.equal(catalog[1].id, 'msg-artifact:m2');
     assert.equal(catalog[2].id, 'note-artifact:n1');
 });
+
+test('describeQuizFinish only appears once every question is answered and picks Unico by score', async () => {
+    const { describeQuizFinish } = await loadModel();
+    const items = [{ correctOptionId: 'a' }, { correctOptionId: 'b' }, { correctOptionId: 'c' }, { correctOptionId: 'd' }, { correctOptionId: 'a' }];
+    assert.equal(describeQuizFinish(items, { 0: 'a', 1: 'b' }), null);
+    assert.equal(describeQuizFinish([], {}), null);
+    const perfect = describeQuizFinish(items, { 0: 'a', 1: 'b', 2: 'c', 3: 'd', 4: 'a' });
+    assert.equal(perfect.scene, 'celebrate');
+    assert.equal(perfect.missed, 0);
+    assert.match(perfect.title, /全对！5 \/ 5/);
+    const mostly = describeQuizFinish(items, { 0: 'a', 1: 'b', 2: 'c', 3: 'x', 4: 'x' });
+    assert.equal(mostly.scene, 'done');
+    assert.equal(mostly.missed, 2);
+    assert.match(mostly.title, /答对 3 \/ 5/);
+    const rough = describeQuizFinish(items, { 0: 'a', 1: 'x', 2: 'x', 3: 'x', 4: 'x' });
+    assert.equal(rough.scene, 'think');
+    assert.match(rough.text, /4 道没选对/);
+});
+
+test('describeFlashcardFinish appears only when every card is marked as remembered', async () => {
+    const { describeFlashcardFinish } = await loadModel();
+    assert.equal(describeFlashcardFinish(0, 0), null);
+    assert.equal(describeFlashcardFinish(6, 5), null);
+    const done = describeFlashcardFinish(6, 6);
+    assert.equal(done.scene, 'mastered');
+    assert.match(done.title, /6 张卡片全部记住了/);
+});
+
+test('quiz and flashcard canvases render the Unico finish card, with reduced-motion off', () => {
+    const fs = require('node:fs');
+    const root = path.resolve(__dirname, '../src');
+    const controller = fs.readFileSync(path.join(root, 'modules/renderer/app/artifacts/artifactCanvasController.js'), 'utf8');
+    assert.match(controller, /describeQuizFinish\(items, state\.answers\)/);
+    assert.match(controller, /describeFlashcardFinish\(cards\.length, state\.known\.size\)/);
+    assert.match(controller, /data-art-fc-restart/);
+    assert.match(controller, /querySelectorAll\('\[data-art-quiz-retry-missed\]'\)/);
+    const css = fs.readFileSync(path.join(root, 'renderer/styles/sidepanel.css'), 'utf8');
+    assert.match(css, /\.v3-artifact-finish \{/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.v3-artifact-finish,\s*\.v3-artifact-finish \.unico-art \{\s*animation: none;/);
+});

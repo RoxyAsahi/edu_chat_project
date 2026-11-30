@@ -207,3 +207,41 @@ export function buildArtifactCatalog({
     }
     return Array.from(map.values());
 }
+
+/**
+ * 小测全部答完后的收尾卡：给出 Unico 场景、标题与一句鼓励。没答完返回 null。
+ * @param {Array<{correctOptionId?: string}>} items
+ * @param {Record<number, string>} answers
+ */
+export function describeQuizFinish(items = [], answers = {}) {
+    const total = Array.isArray(items) ? items.length : 0;
+    if (total === 0) return null;
+    let answered = 0;
+    let correct = 0;
+    items.forEach((item, idx) => {
+        const picked = answers?.[idx];
+        if (!picked) return;
+        answered += 1;
+        if (picked === item?.correctOptionId) correct += 1;
+    });
+    if (answered < total) return null;
+    const missed = total - correct;
+    if (missed === 0) {
+        return { scene: 'celebrate', correct, total, missed, title: `全对！${correct} / ${total}`, text: '这一组全部拿下了，可以换个话题继续，或者让我出几道更难的。' };
+    }
+    if (correct / total >= 0.6) {
+        return { scene: 'done', correct, total, missed, title: `做完了，答对 ${correct} / ${total}`, text: `大部分都掌握了，还差 ${missed} 道，再练一遍就稳了。` };
+    }
+    return { scene: 'think', correct, total, missed, title: `做完了，答对 ${correct} / ${total}`, text: `有 ${missed} 道没选对，先把错题重练一遍，不懂的地方可以直接问我。` };
+}
+
+/**
+ * 闪卡全部标记“已记住”后的收尾卡。没记完返回 null。
+ * @param {number} total
+ * @param {number} knownCount
+ */
+export function describeFlashcardFinish(total = 0, knownCount = 0) {
+    const n = Math.max(0, Math.floor(Number(total) || 0));
+    if (n === 0 || Number(knownCount) < n) return null;
+    return { scene: 'mastered', title: `${n} 张卡片全部记住了`, text: '过几天再翻一遍，记得会更牢。' };
+}
