@@ -8,8 +8,8 @@
 
 | 文件 | 层级 | 职责 | 关键导出 |
 |------|------|------|----------|
-| `src/modules/renderer/app/artifacts/artifactCanvasController.js` | Controller | 产出物画布抽屉/弹窗生命周期、标签切换、历史产出物管理与导出触发 | `createArtifactCanvasController` |
-| `src/modules/renderer/app/artifacts/artifactCanvasModel.js` | Model | 产出物类型元数据、HTML 标签剥离、标题与摘要提取 | `ARTIFACT_KIND_META`, `stripHtmlTags`, `cleanArtifactTitle`, `hasRichHtmlArtifact`, `extractTitleFromContent`, `extractSummaryFromContent` |
+| `src/modules/renderer/app/artifacts/artifactCanvasController.js` | Controller | 产出物画布抽屉/弹窗生命周期、标签切换、历史产出物管理与导出触发；小测全部答完、闪卡全部记住时显示带 Unico 的收尾卡（样式在 `sidepanel.css`） | `createArtifactCanvasController` |
+| `src/modules/renderer/app/artifacts/artifactCanvasModel.js` | Model | 产出物类型元数据、HTML 标签剥离、标题与摘要提取；小测/闪卡收尾卡的文案与 Unico 场景 | `ARTIFACT_KIND_META`, `stripHtmlTags`, `cleanArtifactTitle`, `hasRichHtmlArtifact`, `extractTitleFromContent`, `describeQuizFinish`, `describeFlashcardFinish`, `extractSummaryFromContent` |
 | `src/modules/renderer/app/artifacts/studyCompanionModel.js` | Model | 伴学学习路径构建（按当前话题的笔记、对话和资料）、内置示例预设（仅手动选择，标「示例」）与学习进度持久化模型 | `buildStudyCompanion`, `loadCompanionProgress`, `saveCompanionProgress`, `listBuiltinCompanionPresets` |
 | `src/modules/renderer/app/artifacts/studyCompanionView.js` | View | 伴学互动卡片界面渲染与步骤完成交互 | `createStudyCompanionArtifact` |
 | `src/modules/renderer/app/artifacts/mindMapModel.js` | Model | 知识树（生成分支优先，否则通用示例并标 isExample）、分支配色、节点坐标自动布局与 Markdown 导出 | `MINDMAP_BRANCH_TONES`, `buildMindMapTree`, `computeMindMapLayout`, `mindMapTreeToMarkdown` |
