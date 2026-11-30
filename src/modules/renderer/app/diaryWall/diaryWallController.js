@@ -1013,10 +1013,10 @@ function createDiaryWallController(deps = {}) {
                   <div class="diary-wall-entry__body">${renderMarkdownFragment(entry.contentMarkdown || '')}</div>
                   <div class="diary-wall-entry__tags">${(entry.tags || []).map((tag) => `<button type="button" class="diary-wall-chip diary-wall-chip--button" data-diary-wall-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join('')}</div>
                   <div class="diary-wall-entry__sources">${Array.isArray(entry.sourceMessageIds) && entry.sourceMessageIds.length
-                        ? entry.sourceMessageIds.map((messageId) => `<button type="button" class="ghost-button icon-text-btn" data-diary-wall-jump="${escapeHtml(messageId)}" data-diary-wall-topic="${escapeHtml(entry.topicId || '')}">
-                            <span class="material-symbols-outlined">forum</span> 跳到 ${escapeHtml(messageId)}
+                        ? entry.sourceMessageIds.map((messageId, index, all) => `<button type="button" class="ghost-button icon-text-btn" data-diary-wall-jump="${escapeHtml(messageId)}" data-diary-wall-topic="${escapeHtml(entry.topicId || '')}">
+                            <span class="material-symbols-outlined">forum</span> 跳到原对话${all.length > 1 ? ` ${index + 1}` : ''}
                           </button>`).join('')
-                        : '<span class="settings-caption">当前没有来源消息 ID。</span>'}</div>
+                        : '<span class="settings-caption">这条记录没有对应的原对话。</span>'}</div>
                 </article>
             `).join('')
             : `<div class="empty-list-state empty-list-state--art">${diaryArtHtml('diary')}<strong>这张日记卡里还没有内容</strong><span>助手还没往这一天写东西，或者当前的筛选把它们藏起来了，换个筛选试试。</span></div>`;
@@ -1028,7 +1028,7 @@ function createDiaryWallController(deps = {}) {
                 <h3>[${escapeHtml(item.notebookName || '默认')}]</h3>
                 <p class="settings-caption">${escapeHtml([
                     `${Number(item.entryCount || 0)} 条`,
-                    `召回 ${Number(item.recallCount || 0)} 次`,
+                    `被用到 ${Number(item.recallCount || 0)} 次`,
                     item.subjectSignatures?.length ? item.subjectSignatures.join(' / ') : '',
                 ].filter(Boolean).join(' · '))}</p>
               </div>

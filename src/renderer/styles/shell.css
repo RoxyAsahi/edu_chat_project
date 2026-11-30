@@ -1839,3 +1839,19 @@ body:not(.light-theme) .chat-messages:empty::before {
 .dsh-comp-finish > .unico-art {
   flex: none;
 }
+
+/* 听讲概览：标题旁的戴耳机 Unico */
+.dsh-audio-deck__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dsh-audio-deck__head > .unico-art {
+  flex: none;
+}
+
+.dsh-audio-deck__head > .dsh-audio-deck__title-row {
+  flex: 1 1 auto;
+  min-width: 0;
+}

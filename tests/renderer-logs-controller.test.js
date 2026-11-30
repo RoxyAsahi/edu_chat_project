@@ -278,7 +278,7 @@ test('logsController renders overview, entry details, tag filters, and diary sho
     assert.match(documentObj.getElementById('logsRangeSummary').textContent, /Math Agent \/ 初中数学_二次函数/);
     assert.match(documentObj.getElementById('logsStateSummary').textContent, /条目 1 条/);
     assert.match(documentObj.getElementById('logsStateSummary').textContent, /日记 1 本日记卡/);
-    assert.match(documentObj.getElementById('logsStateSummary').textContent, /召回 2 次/);
+    assert.match(documentObj.getElementById('logsStateSummary').textContent, /被用到 2 次/);
     assert.match(documentObj.getElementById('logsEntriesList').textContent, /二次函数/);
     assert.match(documentObj.getElementById('logsDetailView').textContent, /工具请求/);
 

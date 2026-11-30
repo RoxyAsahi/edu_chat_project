@@ -102,3 +102,18 @@ test('the diary wall never shows the internal diary tool name', () => {
     const shown = source.split('\n').filter((line) => /DailyNote/.test(line) && !/<<<DailyNote|replace\(|^\s*\/\//.test(line));
     assert.deepEqual(shown, []);
 });
+
+test('diary log views use plain words for recall counts and source links', () => {
+    for (const rel of ['logs/logsController.js', 'diaryWall/diaryWallController.js']) {
+        const source = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app', rel), 'utf8');
+        const shown = source.split('\n').filter((line) => /召回|来源消息 ID|跳到(消息)? \$\{escapeHtml\(messageId\)\}/.test(line) && !/^\s*(\/\/|\*)/.test(line));
+        assert.deepEqual(shown, [], rel);
+    }
+});
+
+test('the listening overview shows headphone Unico and plain mode labels', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app/artifacts/audioOverviewView.js'), 'utf8');
+    assert.match(source, /unicoArtHtml\('listen', 'xs'\)/);
+    assert.doesNotMatch(source, /同步字幕领读模式|锚定 \$\{/);
+    assert.ok(fs.existsSync(path.join(__dirname, '../src/assets/illustrations/unico/listen.webp')), 'listen art shipped');
+});

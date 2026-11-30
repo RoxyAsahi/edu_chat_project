@@ -7,6 +7,7 @@
  * - Animated acoustic equalizer bars, speed selector (1.0x / 1.25x / 1.5x), prev/next/restart
  * - Synchronized clickable transcript + "举手追问 Unico" Interactive Join-the-Hosts CTA
  */
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     audioScriptToMarkdown,
     buildAudioOverviewScript,
@@ -196,7 +197,7 @@ export function createAudioOverviewArtifact({
             : 100;
         const voiceModeLabel = playerState.voiceAvailable || hasUsableSpeechSynthesis()
             ? '本地语音播报已就绪'
-            : '同步字幕领读模式';
+            : '没有可用语音，跟着字幕读';
 
         bodyEl.innerHTML = `
             <div class="dsh-audio-shell">
@@ -216,12 +217,15 @@ export function createAudioOverviewArtifact({
                         <span class="dsh-audio-mode-pill">${escapeHtml(voiceModeLabel)}</span>
                     </div>
 
+                    <div class="dsh-audio-deck__head">
+                    ${unicoArtHtml('listen', 'xs')}
                     <div class="dsh-audio-deck__title-row">
                         <h3 class="dsh-audio-deck__title">${escapeHtml(script.title)}${script.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '这段对话是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}</h3>
                         <p class="dsh-audio-deck__meta">
                             共 ${script.turns.length} 轮对话 · 预计 ${formatAudioDuration(script.totalSeconds)}
-                            ${script.sourceCount > 0 ? ` · 锚定 ${script.sourceCount} 份学习资料` : ''}
+                            ${script.sourceCount > 0 ? ` · 参考了 ${script.sourceCount} 份学习资料` : ''}
                         </p>
+                    </div>
                     </div>
 
                     <div class="dsh-audio-wave" aria-hidden="true">

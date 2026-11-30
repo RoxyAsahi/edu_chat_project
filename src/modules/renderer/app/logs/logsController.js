@@ -179,10 +179,10 @@ function createLogsController(deps = {}) {
         el.logsStateSummary.textContent = [
             `条目 ${Number(summary.entryCount || state.entries.length || 0)} 条`,
             `日记 ${Number(summary.dayCount || state.days.length || 0)} 本日记卡`,
-            `召回 ${Number(summary.recallCount || 0)} 次`,
+            `被用到 ${Number(summary.recallCount || 0)} 次`,
             summary.latestNotebookName ? `最新本：[${summary.latestNotebookName}]` : '',
             summary.latestEntryPreview ? `最新：${summary.latestEntryPreview}` : '',
-        ].filter(Boolean).join(' · ') || '这里会显示当前范围内的日记条目数、日记卡数量和召回情况。';
+        ].filter(Boolean).join(' · ') || '这里会显示当前范围内的日记条目数、日记卡数量和被用到的情况。';
     }
 
     function renderDays() {
@@ -218,7 +218,7 @@ function createLogsController(deps = {}) {
               <div class="logs-card__body">${escapeHtml((day.previewMarkdown || day.viewContentMarkdown || '').replace(/^#.*$/m, '').slice(0, 140) || '查看这张日记卡')}</div>
               <div class="logs-card__meta">${escapeHtml([
                   `${Number(day.entryCount || 0)} 条`,
-                  `召回 ${Number(day.recallCount || 0)} 次`,
+                  `被用到 ${Number(day.recallCount || 0)} 次`,
                   Array.isArray(day.subjectSignatures) && day.subjectSignatures.length ? day.subjectSignatures.slice(0, 2).join(' / ') : '',
               ].filter(Boolean).join(' · '))}</div>
             </button>
@@ -258,7 +258,7 @@ function createLogsController(deps = {}) {
               <div class="logs-card__meta">${escapeHtml([
                   `${entry.requestedToolName || entry.toolRequest?.toolName || 'DailyNote'}.${entry.requestedCommand || entry.toolRequest?.command || 'create'}`,
                   entry.subjectSignature || entry.subjectRaw || '未记录主题',
-                  `召回 ${Number(entry.recallCount || 0)} 次`,
+                  `被用到 ${Number(entry.recallCount || 0)} 次`,
                   `状态 ${entry.status || 'unknown'}`,
               ].join(' · '))}</div>
               <div class="logs-card__tagline">${(entry.tags || []).slice(0, 4).map((tag) => `<button type="button" class="logs-tag" data-log-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join('')}</div>
@@ -291,13 +291,13 @@ function createLogsController(deps = {}) {
                   <span>点左侧的日记卡或中间的条目，就能在这里看到完整内容和它是从哪段对话来的。</span>
                 </div>
             `;
-            el.logsDetailMeta.textContent = '在这里查看日记卡、来源消息和召回情况。';
+            el.logsDetailMeta.textContent = '在这里查看日记卡、来源消息和被用到的情况。';
             return;
         }
 
         if (detail.kind === 'day') {
             const item = detail.item;
-            el.logsDetailMeta.textContent = `${item.dateKey} · [${item.notebookName || '默认'}] · 召回 ${item.recallCount || 0} 次 · 更新于 ${formatTimestamp(item.updatedAt)}`;
+            el.logsDetailMeta.textContent = `${item.dateKey} · [${item.notebookName || '默认'}] · 被用到 ${item.recallCount || 0} 次 · 更新于 ${formatTimestamp(item.updatedAt)}`;
             el.logsDetailView.innerHTML = `
                 <div class="logs-detail-view__section">
                   <strong>日记卡正文</strong>
@@ -309,7 +309,7 @@ function createLogsController(deps = {}) {
                     <span>日记本：[${escapeHtml(item.notebookName || '默认')}]</span>
                     <span>主题：${escapeHtml(Array.isArray(item.subjectSignatures) ? item.subjectSignatures.join(' / ') : '')}</span>
                     <span>条目数：${escapeHtml(String(item.entryCount || 0))}</span>
-                    <span>最近召回：${escapeHtml(item.lastRecalledAt ? formatTimestamp(item.lastRecalledAt) : '未召回')}</span>
+                    <span>最近一次用到：${escapeHtml(item.lastRecalledAt ? formatTimestamp(item.lastRecalledAt) : '还没用到')}</span>
                   </div>
                 </div>
             `;
@@ -317,14 +317,14 @@ function createLogsController(deps = {}) {
         }
 
         const entry = detail.item;
-        el.logsDetailMeta.textContent = `${entry.dateKey} · [${entry.notebookName || '默认'}] · 召回 ${entry.recallCount || 0} 次 · 最近召回 ${entry.lastRecalledAt ? formatTimestamp(entry.lastRecalledAt) : '未召回'}`;
+        el.logsDetailMeta.textContent = `${entry.dateKey} · [${entry.notebookName || '默认'}] · 被用到 ${entry.recallCount || 0} 次 · 最近一次用到 ${entry.lastRecalledAt ? formatTimestamp(entry.lastRecalledAt) : '还没用到'}`;
         const sourceButtons = Array.isArray(entry.sourceMessageIds) && entry.sourceMessageIds.length > 0
-            ? entry.sourceMessageIds.map((messageId) => `
+            ? entry.sourceMessageIds.map((messageId, index, all) => `
                 <button type="button" class="ghost-button icon-text-btn logs-jump-btn" data-log-jump="${escapeHtml(messageId)}">
-                  <span class="material-symbols-outlined">forum</span> 跳到消息 ${escapeHtml(messageId)}
+                  <span class="material-symbols-outlined">forum</span> 跳到原对话${all.length > 1 ? ` ${index + 1}` : ''}
                 </button>
             `).join('')
-            : '<span class="settings-caption">当前没有来源消息 ID。</span>';
+            : '<span class="settings-caption">这条记录没有对应的原对话。</span>';
 
         el.logsDetailView.innerHTML = `
             <div class="logs-detail-view__content">${renderMarkdownFragment(entry.contentMarkdown || '')}</div>
