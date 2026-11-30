@@ -74,7 +74,7 @@ export function buildWaveRecallResultMarkup(res) {
                 <p>${renderInlineRichText(h.content)}</p>
             </div>
         `).join('')
-        : `<div class="vcp-wave-empty">${gate.passed ? '语料库暂无超过阈值的记忆命中。' : '闲聊/口语虚词已被 IDF 闸门静默拦截，不污染模型上下文窗口！'}</div>`;
+        : `<div class="vcp-wave-empty">${gate.passed ? '这句话没有联想到足够相关的旧记忆。' : '这句话是寒暄或口头语，没有去翻旧记忆，免得干扰回答。'}</div>`;
 
     return `
         <div class="vcp-wave-result">

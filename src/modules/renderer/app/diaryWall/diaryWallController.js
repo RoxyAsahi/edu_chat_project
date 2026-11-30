@@ -1019,7 +1019,7 @@ function createDiaryWallController(deps = {}) {
                         : '<span class="settings-caption">当前没有来源消息 ID。</span>'}</div>
                 </article>
             `).join('')
-            : '<div class="empty-list-state"><strong>这张日记卡还没有逐条条目</strong><span>通常这表示它还没被写入或筛选条件过严。</span></div>';
+            : `<div class="empty-list-state empty-list-state--art">${diaryArtHtml('diary')}<strong>这张日记卡里还没有内容</strong><span>助手还没往这一天写东西，或者当前的筛选把它们藏起来了，换个筛选试试。</span></div>`;
 
         const detailMarkup = `
             <div class="diary-wall-detail__header">

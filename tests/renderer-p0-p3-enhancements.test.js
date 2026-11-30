@@ -109,3 +109,17 @@ test('commandPaletteController supports Ctrl+K open, fuzzy filtering, keyboard e
     assert.ok(empty, 'empty state rendered');
     assert.match(empty.querySelector('.unico-art')?.getAttribute('src') || '', /search\.webp$/);
 });
+
+test('empty states in logs, diary wall, note analysis and recall panel use plain copy with Unico art', () => {
+    const read = (p) => fs.readFileSync(path.resolve(__dirname, '../src/modules/renderer/app', p), 'utf8');
+    const logs = read('logs/logsController.js');
+    assert.match(logs, /logsArtHtml\('point'\)[\s\S]{0,80}还没有选中日记/);
+    assert.doesNotMatch(logs, /DailyNote 正文/);
+    const wall = read('diaryWall/diaryWallController.js');
+    assert.match(wall, /diaryArtHtml\('diary'\)}<strong>这张日记卡里还没有内容/);
+    const notes = read('notes/notesController.js');
+    assert.match(notes, /unicoArtHtml\('collect', 'sm'\)[\s\S]{0,80}还没有可分析的笔记/);
+    const inspector = read('dshLearning/inspectorModalView.js');
+    assert.doesNotMatch(inspector, /IDF 闸门|语料库暂无/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/collect.webp')), 'collect art shipped');
+});

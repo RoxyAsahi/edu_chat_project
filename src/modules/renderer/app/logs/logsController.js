@@ -285,9 +285,10 @@ function createLogsController(deps = {}) {
             }
 
             el.logsDetailView.innerHTML = `
-                <div class="empty-list-state">
-                  <strong>还没有选中日志</strong>
-                  <span>点击左侧日记卡或中间条目，查看 DailyNote 正文、原始工具请求和召回情况。</span>
+                <div class="empty-list-state empty-list-state--art">
+                  ${logsArtHtml('point')}
+                  <strong>还没有选中日记</strong>
+                  <span>点左侧的日记卡或中间的条目，就能在这里看到完整内容和它是从哪段对话来的。</span>
                 </div>
             `;
             el.logsDetailMeta.textContent = '在这里查看日记卡、来源消息和召回情况。';

@@ -12,7 +12,7 @@ import {
 import { createNotesDom } from './notesDom.js';
 import { createNotesOperations } from './notesOperations.js';
 import { hasStructuredQuiz } from '../quiz/quizUtils.js';
-import { unicoArtSrc } from '../dom/unicoArt.js';
+import { unicoArtHtml, unicoArtSrc } from '../dom/unicoArt.js';
 
 const QUIZ_COUNT_PRESETS = {
     less: 5,
@@ -1626,7 +1626,8 @@ function createNotesController(deps = {}) {
                 ${visibleNotes.length > 0
                     ? `<div class="note-analysis-note-grid">${cards}</div>`
                     : `
-                        <div class="empty-list-state note-analysis-empty">
+                        <div class="empty-list-state empty-list-state--art note-analysis-empty">
+                            ${unicoArtHtml('collect', 'sm')}
                             <strong>还没有可分析的笔记</strong>
                             <span>先在对话页面对想沉淀的消息右键，选择“记入笔记”，再回到这里进行综合分析。</span>
                         </div>
