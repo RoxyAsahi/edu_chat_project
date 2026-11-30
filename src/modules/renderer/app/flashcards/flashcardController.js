@@ -1,6 +1,7 @@
 import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     applyFlashcardResult,
+    buildFlashcardDeckCheer,
     buildFlashcardRecallCard,
     buildFlashcardPersistPayload,
     buildFlashcardSummaryMarkdown,
@@ -230,6 +231,7 @@ function createFlashcardController(deps = {}) {
             el.flashcardsMarkUnknownBtn?.toggleAttribute('disabled', true);
             el.flashcardsMarkKnownBtn?.classList.remove('flashcards-practice__result-btn--active');
             el.flashcardsMarkUnknownBtn?.classList.remove('flashcards-practice__result-btn--active');
+            syncDeckCheer(null);
             return;
         }
 
@@ -274,6 +276,27 @@ function createFlashcardController(deps = {}) {
         el.flashcardsMarkUnknownBtn?.toggleAttribute('disabled', false);
         el.flashcardsMarkKnownBtn?.classList.toggle('flashcards-practice__result-btn--active', currentState === 'known');
         el.flashcardsMarkUnknownBtn?.classList.toggle('flashcards-practice__result-btn--active', currentState === 'unknown');
+        syncDeckCheer(buildFlashcardDeckCheer(progress, deck.cards.length));
+    }
+
+    function syncDeckCheer(cheer) {
+        const card = el.flashcardsPracticeCard;
+        if (!card) return;
+        let banner = card.querySelector(':scope > .flashcards-practice__cheer');
+        if (!cheer) {
+            banner?.remove();
+            return;
+        }
+        if (!banner) {
+            banner = card.ownerDocument.createElement('div');
+            banner.className = 'flashcards-practice__cheer';
+            card.appendChild(banner);
+        }
+        if (banner.dataset.scene === cheer.scene && banner.dataset.text === cheer.text) return;
+        banner.dataset.scene = cheer.scene;
+        banner.dataset.text = cheer.text;
+        banner.innerHTML = `${unicoArtHtml(cheer.scene, 'xs')}<span></span>`;
+        banner.lastElementChild.textContent = cheer.text;
     }
 
     async function persistProgress(note, nextProgress) {

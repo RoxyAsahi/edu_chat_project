@@ -290,3 +290,15 @@ test('marking a note flashcard records it into spaced review and shows when it c
     assert.equal(recorded[1].card.front, '核糖体？');
     assert.equal(recorded[1].card.rating, 3);
 });
+
+test('deck cheer appears only after every card is rated', async () => {
+    const { buildFlashcardDeckCheer } = await loadFlashcardUtilsModule();
+    assert.equal(buildFlashcardDeckCheer({ knownCount: 2, unknownCount: 0 }, 3), null);
+    assert.equal(buildFlashcardDeckCheer({ knownCount: 0, unknownCount: 0 }, 0), null);
+    const all = buildFlashcardDeckCheer({ knownCount: 3, unknownCount: 0 }, 3);
+    assert.equal(all.scene, 'mastered');
+    assert.match(all.text, /3 张卡全部记住了/);
+    const some = buildFlashcardDeckCheer({ knownCount: 1, unknownCount: 2 }, 3);
+    assert.equal(some.scene, 'oops');
+    assert.match(some.text, /还有 2 张没记住/);
+});

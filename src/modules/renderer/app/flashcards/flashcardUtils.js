@@ -104,6 +104,20 @@ function normalizeFlashcardProgress(progress, deck) {
     };
 }
 
+// 整组闪卡都标记过之后给一句鼓励：全记住 → 庆祝；还有没记住的 → 打气。没标完时返回 null。
+function buildFlashcardDeckCheer(progress, totalCards) {
+    const total = Math.max(0, Math.floor(Number(totalCards) || 0));
+    const known = Math.max(0, Number(progress?.knownCount) || 0);
+    const unknown = Math.max(0, Number(progress?.unknownCount) || 0);
+    if (total === 0 || known + unknown < total) {
+        return null;
+    }
+    if (unknown === 0) {
+        return { scene: 'mastered', text: `这组 ${total} 张卡全部记住了，太厉害了！` };
+    }
+    return { scene: 'oops', text: `这一轮过完了，还有 ${unknown} 张没记住，再看一遍就好。` };
+}
+
 function hasStructuredFlashcards(note) {
     return Boolean(
         note?.kind === 'flashcards'
@@ -273,6 +287,7 @@ function buildFlashcardPersistPayload(note, nextProgress) {
 
 export {
     applyFlashcardResult,
+    buildFlashcardDeckCheer,
     buildFlashcardRecallCard,
     FLASHCARD_RESULT_RATINGS,
     buildFlashcardPersistPayload,

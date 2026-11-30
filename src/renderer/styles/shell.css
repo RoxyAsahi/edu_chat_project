@@ -1682,3 +1682,25 @@ body:not(.light-theme) .chat-messages:empty::before {
 .quiz-practice__feedback-top:has(> .quiz-practice__mascot) .quiz-practice__answer { margin-left: auto; }
 .quiz-practice__mascot { flex: 0 0 auto; animation: unico-art-cheer 0.5s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .quiz-practice__mascot { animation: none; } }
+
+/* 闪卡整组过完：庆祝 / 打气条 */
+.flashcards-practice__cheer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 14px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.flashcards-practice__cheer[data-scene="oops"] {
+  border-color: var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-bg-layer-1);
+  font-weight: 500;
+}
+.flashcards-practice__cheer .unico-art { animation-name: unico-art-cheer; animation-duration: 2.4s; }
