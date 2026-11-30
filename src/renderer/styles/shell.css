@@ -1761,3 +1761,23 @@ body:not(.light-theme) .chat-messages:empty::before {
   align-items: center;
   gap: 4px;
 }
+
+/* Self-test: Unico beside the result headline and above notices */
+.selftest-head--art {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.selftest-head--art > .unico-art {
+  flex: none;
+}
+
+.selftest-head__text {
+  min-width: 0;
+}
+
+.selftest-notice-art {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}

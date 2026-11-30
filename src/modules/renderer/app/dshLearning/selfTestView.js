@@ -3,6 +3,7 @@
 // Talks to the main process only through chatAPI.dsh*SelfTest.
 
 import { escapeHtml } from './dshLearningConstants.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     CONFIDENCE_OPTIONS,
     answeredCount,
@@ -265,8 +266,9 @@ export function createSelfTestController(deps = {}) {
         const hasWrong = (result.items || []).some((row) => row.status === 'wrong' || row.status === 'blank');
         ensureOverlay().innerHTML = `
             <div class="selftest-panel">
-                <header class="selftest-head">
-                    <div>
+                <header class="selftest-head selftest-head--art">
+                    ${unicoArtHtml(hasWrong ? 'exam' : 'trophy', 'xs')}
+                    <div class="selftest-head__text">
                         <h2 id="selftestTitle" class="selftest-title">${escapeHtml(summary.headline)}</h2>
                         ${summary.detail ? `<p class="selftest-sub">${escapeHtml(summary.detail)}</p>` : ''}
                     </div>
@@ -282,10 +284,11 @@ export function createSelfTestController(deps = {}) {
             </div>`;
     }
 
-    function renderNotice({ title, detail, actions = [] }) {
+    function renderNotice({ title, detail, actions = [], art = '' }) {
         mode = 'notice';
         ensureOverlay().innerHTML = `
             <div class="selftest-panel selftest-panel--small">
+                ${art ? `<div class="selftest-notice-art">${unicoArtHtml(art, 'sm')}</div>` : ''}
                 <header class="selftest-head"><div>
                     <h2 id="selftestTitle" class="selftest-title">${escapeHtml(title)}</h2>
                     ${detail ? `<p class="selftest-sub">${escapeHtml(detail)}</p>` : ''}
@@ -358,6 +361,7 @@ export function createSelfTestController(deps = {}) {
                     title: `没有找到和「${res.scope || parsed.scope}」有关的复习卡`,
                     detail: '可以换个说法，或者在所有学科的卡里找。',
                     actions: [{ id: 'all-subjects', label: '在所有学科里找', primary: true }],
+                    art: 'search',
                 });
                 return;
             }
@@ -366,6 +370,7 @@ export function createSelfTestController(deps = {}) {
                 detail: res.reason === 'scope-miss'
                     ? '去掉范围再试一次，或者先在对话里学一学这一块。'
                     : '先做一次前测，或者在对话里把学到的东西记成复习卡，再来闭卷自测。',
+                art: res.reason === 'scope-miss' ? 'search' : 'exam',
             });
             return;
         }

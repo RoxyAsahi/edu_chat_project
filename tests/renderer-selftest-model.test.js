@@ -234,3 +234,12 @@ test('the focus summary card saves a one-line note, and closing saves what was t
     assert.deepEqual(f.calls.at(-1), ['end', { focusId: 'f1', note: '<b>x</b>' }]);
     dom.window.close();
 });
+
+test('self-test result and empty notices show Unico art', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const source = fs.readFileSync(path.resolve(__dirname, '../src/modules/renderer/app/dshLearning/selfTestView.js'), 'utf8');
+    assert.match(source, /unicoArtHtml\(hasWrong \? 'exam' : 'trophy', 'xs'\)/);
+    assert.match(source, /art: res\.reason === 'scope-miss' \? 'search' : 'exam'/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/exam.webp')), 'exam art shipped');
+});
