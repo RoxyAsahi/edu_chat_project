@@ -586,7 +586,7 @@ function createWorkspaceController(deps = {}) {
         if (!el.v3CapsuleTopicsList) return;
         const topics = Array.isArray(state.topics) ? state.topics : [];
         if (topics.length === 0) {
-            el.v3CapsuleTopicsList.innerHTML = '<div class="v3-capsule-popover__empty">暂无历史对话段</div>';
+            el.v3CapsuleTopicsList.innerHTML = '<div class="v3-capsule-popover__empty">还没有更早的对话</div>';
             return;
         }
         el.v3CapsuleTopicsList.innerHTML = topics.slice(0, 12).map((topic) => {
@@ -1729,7 +1729,7 @@ function createWorkspaceController(deps = {}) {
         if (state.topics.length === 0) {
             const emptyItem = documentObj.createElement('li');
             emptyItem.className = 'empty-list-state empty-list-state--topics';
-            emptyItem.innerHTML = '<span>暂无话题</span>';
+            emptyItem.innerHTML = `${unicoArtHtml('newtopic', 'xs')}<span>还没有话题，新建一个开始学习吧</span>`;
             el.topicList.appendChild(emptyItem);
             return;
         }

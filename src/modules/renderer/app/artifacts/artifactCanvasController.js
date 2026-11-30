@@ -22,6 +22,7 @@ import {
     triggerTextFileDownload,
 } from './recallExportUtils.js';
 import { renderMarkdownToSafeHtml } from '../../safeHtml.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -118,7 +119,7 @@ export function createArtifactCanvasController(deps = {}) {
         if (!menu) return;
         const items = getCatalog();
         if (items.length === 0) {
-            menu.innerHTML = '<div class="v3-artifact-switcher__empty">当前话题还没有可预览的学习产物</div>';
+            menu.innerHTML = `<div class="v3-artifact-switcher__empty">${unicoArtHtml('easel', 'xs')}<span>这个话题还没有学习成果。在对话里让助手做一组卡片、一套小测或一个小实验，就会出现在这里。</span></div>`;
             return;
         }
         menu.innerHTML = items.map((item) => {
@@ -294,8 +295,8 @@ export function createArtifactCanvasController(deps = {}) {
     function renderMarkdownArtifactBody(bodyEl, artifact) {
         const markedInst = getMarkedInstance();
         const safeHtml = markedInst
-            ? renderMarkdownToSafeHtml(artifact.rawContent || '当前产物暂无正文内容。', markedInst)
-            : `<p>${escapeHtml(artifact.rawContent || '当前产物暂无正文内容。')}</p>`;
+            ? renderMarkdownToSafeHtml(artifact.rawContent || '这份内容还是空的。', markedInst)
+            : `<p>${escapeHtml(artifact.rawContent || '这份内容还是空的。')}</p>`;
         bodyEl.innerHTML = `
             <article class="v3-artifact-stage v3-artifact-stage--markdown md-content">
                 <div class="v3-artifact-doc-head">

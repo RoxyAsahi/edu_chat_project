@@ -1747,3 +1747,17 @@ body:not(.light-theme) .chat-messages:empty::before {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Batch 12: artifact switcher + topic list empty states */
+.v3-artifact-switcher__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.empty-list-state--topics {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
