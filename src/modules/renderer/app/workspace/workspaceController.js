@@ -1297,8 +1297,27 @@ function createWorkspaceController(deps = {}) {
         syncWorkspaceView();
     }
 
+    let lastSyncedViewMode = null;
+
+    // 切换页面时新出现的那一页轻轻浮上来（第一次显示和原地刷新不播放）。
+    function playPageEnter(page) {
+        if (!page?.classList) {
+            return;
+        }
+        const reduceMotion = windowObj.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+        if (reduceMotion) {
+            return;
+        }
+        page.classList.remove('workspace-page-enter');
+        void page.offsetWidth;
+        page.classList.add('workspace-page-enter');
+        windowObj.setTimeout?.(() => page.classList.remove('workspace-page-enter'), 420);
+    }
+
     function syncWorkspaceView() {
         const mode = state.workspaceViewMode || 'overview';
+        const previousMode = lastSyncedViewMode;
+        lastSyncedViewMode = mode;
         const isOverview = mode === 'overview';
         const isSubject = mode === 'subject';
         const isManualNotes = mode === 'manual-notes';
@@ -1320,6 +1339,14 @@ function createWorkspaceController(deps = {}) {
         documentObj.body?.classList?.toggle('workspace-view-source-shelf', isSourceShelf);
         documentObj.body?.classList?.remove('workspace-view-settings');
         documentObj.body?.classList?.remove('settings-page-open');
+        if (previousMode && previousMode !== mode) {
+            playPageEnter({
+                overview: el.workspaceOverviewPage,
+                subject: el.workspaceSubjectPage,
+                'manual-notes': el.manualNotesLibraryPage,
+                'source-shelf': el.sourceShelfPage,
+            }[mode]);
+        }
         if (!isManualNotes) {
             store.patchState('notes', (current) => ({
                 ...current,

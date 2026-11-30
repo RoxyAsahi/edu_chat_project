@@ -179,3 +179,20 @@ test('renderer chat stylesheet keeps assistant hover timestamps and bubble-only 
     assert.equal(css.includes('.context-menu__item-main'), true);
     assert.equal(css.includes('.context-menu__item--danger'), true);
 });
+
+test('boot screen shows a hurrying Unico and fades out instead of vanishing', async () => {
+    const root = path.resolve(__dirname, '..', 'src');
+    for (const page of ['renderer/index.html', 'renderer/splash.html']) {
+        const html = await fs.readFile(path.join(root, page), 'utf8');
+        assert.match(html, /class="app-boot-loading__unico" src="\.\.\/assets\/illustrations\/unico\/boot\.webp"/, page);
+    }
+    await fs.access(path.join(root, 'assets', 'illustrations', 'unico', 'boot.webp'));
+
+    const css = await fs.readFile(path.join(root, 'renderer', 'styles', 'chat.css'), 'utf8');
+    assert.match(css, /\.app-boot-loading\.is-leaving \{[^}]*animation: unistudy-boot-leave/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.app-boot-loading__unico,\s*\.app-boot-loading\.is-leaving \{\s*animation: none/);
+
+    const renderer = await fs.readFile(path.join(root, 'renderer', 'renderer.js'), 'utf8');
+    assert.match(renderer, /el\.appBootLoading\.classList\.add\('is-leaving'\)/);
+    assert.match(renderer, /prefers-reduced-motion: reduce/);
+});

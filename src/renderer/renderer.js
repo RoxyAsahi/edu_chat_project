@@ -931,8 +931,25 @@ function setAppBootLoading(visible) {
         return;
     }
 
-    el.appBootLoading.classList.toggle('hidden', !visible);
     el.appBootLoading.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    if (visible) {
+        el.appBootLoading.classList.remove('is-leaving');
+        el.appBootLoading.classList.remove('hidden');
+        return;
+    }
+    // 收起时先淡出再隐藏；系统要求减少动态效果时直接隐藏。
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+    if (reduceMotion || el.appBootLoading.classList.contains('hidden')) {
+        el.appBootLoading.classList.add('hidden');
+        return;
+    }
+    el.appBootLoading.classList.add('is-leaving');
+    setTimeout(() => {
+        if (el.appBootLoading.classList.contains('is-leaving')) {
+            el.appBootLoading.classList.remove('is-leaving');
+            el.appBootLoading.classList.add('hidden');
+        }
+    }, 380);
 }
 
 function setChatLoading(visible, options = {}) {

@@ -1109,3 +1109,29 @@ test('pinned subject ordering supports 0..N subjects without hardcoded 2/4 limit
     }
     assert.deepEqual(pinned, []);
 });
+
+test('switching pages lets the newly shown page rise in, but not on first show', async () => {
+    const { createWorkspaceController } = await loadWorkspaceModule();
+    const harness = createControllerHarness();
+    const { window, document, el } = createOverviewDom();
+    const controller = createWorkspaceController({
+        ...harness.deps,
+        el: { ...harness.deps.el, ...el },
+        windowObj: window,
+        documentObj: document,
+        syncMobileWorkspaceLayout: () => {},
+        refreshWorkspaceLayout: () => {},
+    });
+
+    controller.showSubjectWorkspace();
+    assert.equal(el.workspaceSubjectPage.classList.contains('workspace-page-enter'), false);
+
+    controller.showWorkspaceOverview();
+    assert.equal(el.workspaceOverviewPage.classList.contains('workspace-page-enter'), true);
+    controller.showSubjectWorkspace();
+    window.close();
+
+    const css = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles', 'workspace.css'), 'utf8');
+    assert.match(css, /\.workspace-page-enter \{\s*animation: workspace-page-enter/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.workspace-page-enter \{\s*animation: none/);
+});
