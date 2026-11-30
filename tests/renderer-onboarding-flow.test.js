@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import {
@@ -108,4 +111,23 @@ test('the request asks for exactly three pretest questions at the right level', 
     assert.match(request, /我想先测的是：二次函数$/);
     assert.match(buildOnboardingDiagnoseRequest({ grade: '自学' }, ''), /我是自学[^，]*）.*我想先测的是：$/);
     assert.doesNotMatch(buildOnboardingDiagnoseRequest({}, ''), /（/);
+});
+
+test('each step shows its own Unico and the step body animates in, with reduced-motion off', () => {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const profiles = [
+        [{}, {}, 'hello'],
+        [{}, { grade: '初中' }, 'subject'],
+        [{}, { grade: '初中', subject: '物理' }, 'source'],
+        [{ material: 'skipped' }, { grade: '初中', subject: '物理' }, 'exam'],
+        [{ material: 'done', diagnose: 'done' }, { grade: '初中', subject: '物理' }, 'today'],
+    ];
+    for (const [flow, profile, scene] of profiles) {
+        const html = buildOnboardingFlowHtml({ flow, profile });
+        assert.match(html, new RegExp(`onboarding-flow__hello"><img class="unico-art unico-art--sm" src="[^"]*unico/${scene}\.webp"`));
+        assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', `${scene}.webp`)), scene);
+    }
+    assert.match(buildOnboardingFlowHtml({ flow: {}, profile: {} }), /data-onboarding-step-body="grade"/);
+    const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles', 'shell.css'), 'utf8');
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.onboarding-flow__hello \.unico-art,/);
 });

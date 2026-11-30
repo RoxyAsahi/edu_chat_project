@@ -8,6 +8,7 @@
  */
 
 import { GRADE_OPTIONS, SUBJECT_OPTIONS, normalizeOnboardingProfile } from './onboardingProfile.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 export const ONBOARDING_FLOW_KEY = 'unistudy.onboarding.flow';
 
@@ -19,6 +20,15 @@ const STEP_TITLES = Object.freeze({
     material: '放一份学习资料',
     diagnose: '做 3 道摸底题',
     today: '开始今天的学习',
+});
+
+// 每一步换一张 Unico：打招呼 → 选科目 → 抱资料 → 做小测 → 出发。
+export const ONBOARDING_STEP_ART = Object.freeze({
+    grade: 'hello',
+    subject: 'subject',
+    material: 'source',
+    diagnose: 'exam',
+    today: 'today',
 });
 
 const MAX_TOPIC_CHARS = 40;
@@ -187,12 +197,12 @@ export function buildOnboardingFlowHtml({ flow = {}, profile = {}, suggestedSubj
     const index = ONBOARDING_STEPS.indexOf(step) + 1;
     return `<section class="first-run-guide onboarding-flow" data-onboarding-flow data-onboarding-current="${step}" aria-label="3 分钟上手">
   <div class="first-run-guide__head">
-    <strong class="first-run-guide__title">3 分钟上手 · 第 ${index}/${ONBOARDING_STEPS.length} 步</strong>
+    <span class="first-run-guide__hello onboarding-flow__hello">${unicoArtHtml(ONBOARDING_STEP_ART[step], 'sm')}<strong class="first-run-guide__title">3 分钟上手 · 第 ${index}/${ONBOARDING_STEPS.length} 步</strong></span>
     <button type="button" class="first-run-guide__dismiss" data-onboarding-action="skip" aria-label="跳过上手引导">跳过引导</button>
   </div>
   <ol class="onboarding-flow__progress" aria-hidden="true">${ONBOARDING_STEPS.map((key, i) => `<li class="onboarding-flow__dot${i + 1 < index ? ' is-done' : ''}${i + 1 === index ? ' is-current' : ''}"></li>`).join('')}</ol>
   ${doneSummary(step, profile, f)}
-  <div class="onboarding-flow__step">
+  <div class="onboarding-flow__step" data-onboarding-step-body="${step}">
     <span class="first-run-guide__step-title">${STEP_TITLES[step]}</span>
     ${stepBody(step, profile, f, suggestedSubject)}
   </div>

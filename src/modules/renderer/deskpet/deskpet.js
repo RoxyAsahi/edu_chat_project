@@ -784,6 +784,13 @@ async function bootstrapDeskpet() {
     // Initial mount & friendly greeting
     await mountOutfit(currentOutfit);
     updateSessionUi();
+    // 亮相：从脚底弹出来，落稳后开心地蹦一下（系统要求减少动态效果时跳过）。
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+    if (!reduceMotion) {
+        document.body.classList.add('is-entering');
+        setTimeout(() => document.body.classList.remove('is-entering'), 720);
+        setTimeout(() => life.triggerAction('cheer'), 520);
+    }
     if (!prefs.doNotDisturb) {
         showBubble({
             text: `嗨！我是 ${currentContext.agentName || 'Unico'} 的桌面伴学宠～双击我可以随时提问，右键可换装哦！`,

@@ -24,6 +24,23 @@ html, body {
   translate: 0 var(--life-hop, 0px);
 }
 
+/* 桌宠第一次出现：从脚底弹出 */
+body.is-entering #stage {
+  animation: deskpet-enter 620ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes deskpet-enter {
+  0% { opacity: 0; scale: 0.55; }
+  55% { opacity: 1; scale: 1.06; }
+  100% { opacity: var(--pet-opacity, 1); scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-entering #stage {
+    animation: none;
+  }
+}
+
 body.is-ghost-hover #stage {
   opacity: calc(var(--pet-opacity, 1) * 0.22);
 }

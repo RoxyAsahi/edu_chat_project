@@ -808,3 +808,10 @@ test('regression: html and svg code fences are not touched by the quest-card fen
         assert.equal(transformInlineQuestFences(sample), sample);
     }
 });
+
+test('visual preview fades in once ready, with reduced-motion off', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles', 'messageRenderer.css'), 'utf8');
+    assert.match(css, /\[data-preview-status="ready"\] \.unistudy-html-preview-frame \{\s*animation: unistudy-preview-reveal/);
+    assert.match(css, /@keyframes unistudy-preview-glow/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.unistudy-html-preview-container\[data-preview-status="ready"\],/);
+});

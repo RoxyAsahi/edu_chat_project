@@ -2,7 +2,7 @@
 // 路径相对于 src/renderer/index.html。
 const UNICO_ART_BASE = '../assets/illustrations/unico/';
 
-export const UNICO_ART_SCENES = Object.freeze(['diary', 'subject', 'notes', 'source', 'done', 'welcome', 'working', 'cards', 'trophy', 'streak', 'search', 'point', 'chat', 'settings', 'right', 'oops', 'mastered', 'lab', 'timeline', 'week', 'map', 'easel', 'newtopic', 'fixed', 'memory', 'collect', 'exam', 'focus', 'offline', 'restore', 'classmate', 'listen', 'stats', 'chest', 'sticker', 'report', 'spaces', 'celebrate', 'hello', 'think']);
+export const UNICO_ART_SCENES = Object.freeze(['diary', 'subject', 'notes', 'source', 'done', 'welcome', 'working', 'cards', 'trophy', 'streak', 'search', 'point', 'chat', 'settings', 'right', 'oops', 'mastered', 'lab', 'timeline', 'week', 'map', 'easel', 'newtopic', 'fixed', 'memory', 'collect', 'exam', 'focus', 'offline', 'restore', 'classmate', 'listen', 'stats', 'chest', 'sticker', 'report', 'spaces', 'celebrate', 'hello', 'think', 'today']);
 
 export function unicoArtSrc(scene) {
     const name = UNICO_ART_SCENES.includes(scene) ? scene : 'notes';

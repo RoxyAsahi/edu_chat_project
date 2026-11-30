@@ -198,3 +198,13 @@ test('lifeModel progresses idle->drowsy->asleep, recognizes 3-tap/6-tap/head-pat
     for (let i = 0; i < 160; i += 1) motion.step(0.03);
     assert.equal(motion.settled, true);
 });
+
+test('deskpet pops in on first appearance and cheers once, skipped when the system asks for less motion', () => {
+    const fs = require('fs');
+    const dir = path.resolve(__dirname, '../src/modules/renderer/deskpet');
+    const js = fs.readFileSync(path.join(dir, 'deskpet.js'), 'utf8');
+    const css = fs.readFileSync(path.join(dir, 'deskpet.css'), 'utf8');
+    assert.match(js, /prefers-reduced-motion: reduce[\s\S]{0,120}if \(!reduceMotion\) \{[\s\S]{0,200}classList\.add\('is-entering'\)[\s\S]{0,200}life\.triggerAction\('cheer'\)/);
+    assert.match(css, /body\.is-entering #stage \{\s*animation: deskpet-enter/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*body\.is-entering #stage \{\s*animation: none;/);
+});

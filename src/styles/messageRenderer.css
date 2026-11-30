@@ -2766,3 +2766,29 @@ body:not(.light-theme) .message-item.streaming .md-content pre.vcp-stream-though
     border-color: rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.035);
 }
+
+/* 可视化结果亮相：预览就绪时画面从模糊中浮现，边框轻轻亮一下。 */
+.unistudy-html-preview-container[data-preview-status="ready"] .unistudy-html-preview-frame {
+    animation: unistudy-preview-reveal 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.unistudy-html-preview-container[data-preview-status="ready"] {
+    animation: unistudy-preview-glow 900ms ease-out both;
+}
+
+@keyframes unistudy-preview-reveal {
+    from { opacity: 0; transform: translateY(6px) scale(0.985); filter: blur(4px); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes unistudy-preview-glow {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent); }
+    100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .unistudy-html-preview-container[data-preview-status="ready"],
+    .unistudy-html-preview-container[data-preview-status="ready"] .unistudy-html-preview-frame {
+        animation: none;
+    }
+}
