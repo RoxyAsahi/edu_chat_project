@@ -5,7 +5,7 @@ import {
     getNormalizedNoteKind,
 } from './notesUtils.js';
 import { hasStructuredQuiz } from '../quiz/quizUtils.js';
-import { unicoArtHtml } from '../dom/unicoArt.js';
+import { unicoArtHtml, unicoArtSrc } from '../dom/unicoArt.js';
 
 const NOTE_DETAIL_META = Object.freeze({
     note: {
@@ -1041,13 +1041,13 @@ function createNotesDom(deps = {}) {
             }
         }
 
-        const replaceGridWithEmptyState = (title, description) => {
+        const replaceGridWithEmptyState = (title, description, scene = 'notes') => {
             cleanupRichPreviews(el.manualNotesLibraryGrid);
             el.manualNotesLibraryGrid.innerHTML = '';
             const empty = documentObj.createElement('div');
             empty.className = 'empty-list-state manual-notes-library-empty manual-notes-library-grid__empty';
             empty.innerHTML = `
-                <img class="manual-notes-library-empty__image" src="../assets/写作业.webp" alt="" />
+                <img class="manual-notes-library-empty__image manual-notes-library-empty__image--unico" src="${unicoArtSrc(scene)}" alt="" aria-hidden="true" draggable="false" />
                 <div class="manual-notes-library-empty__copy">
                     <strong>${escapeHtml(title)}</strong>
                     <span>${escapeHtml(description)}</span>
@@ -1058,7 +1058,7 @@ function createNotesDom(deps = {}) {
 
         if (!state.currentSelectedItem?.id && currentFilter !== 'all' && !isAnalysisFilter) {
             setGridEmptyState(true);
-            replaceGridWithEmptyState('还没有选中学科', '请选择一个学科后，再查看当前学科下的手写笔记总览。');
+            replaceGridWithEmptyState('还没有选中学科', '请选择一个学科后，再查看当前学科下的手写笔记总览。', 'subject');
             return;
         }
 
@@ -1066,7 +1066,8 @@ function createNotesDom(deps = {}) {
             setGridEmptyState(true);
             replaceGridWithEmptyState(
                 `未找到包含 “${searchQuery}” 的笔记`,
-                '尝试更换关键词、清空搜索框，或切换到“全部”学科筛选。'
+                '尝试更换关键词、清空搜索框，或切换到“全部”学科筛选。',
+                'search'
             );
             return;
         }
@@ -1075,7 +1076,8 @@ function createNotesDom(deps = {}) {
             setGridEmptyState(true);
             replaceGridWithEmptyState(
                 '还没有深度分析报告',
-                '回到“全部”或某个学科，点击第一张深度分析卡片生成报告。'
+                '回到“全部”或某个学科，点击第一张深度分析卡片生成报告。',
+                'report'
             );
             return;
         }

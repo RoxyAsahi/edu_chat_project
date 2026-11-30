@@ -2701,6 +2701,14 @@ body.dark-theme .manual-notes-library-empty__image {
   opacity: 0.84;
 }
 
+.manual-notes-library-empty__image--unico,
+body.dark-theme .manual-notes-library-empty__image--unico {
+  width: clamp(96px, 13vw, 140px);
+  height: clamp(120px, 16vw, 176px);
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
 .manual-note-card {
   display: flex;
   flex-direction: column;

@@ -132,3 +132,13 @@ test('emoticon panel empty state shows the sticker Unico and points at the impor
     assert.match(src, /还没有表情，点上面的“\+”导入图片。/);
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', 'sticker.webp')));
 });
+
+test('notes library empty states use Unico art that matches each case', () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'modules', 'renderer', 'app', 'notes', 'notesDom.js'), 'utf8');
+    assert.doesNotMatch(src, /写作业\.webp/);
+    assert.match(src, /manual-notes-library-empty__image--unico" src="\$\{unicoArtSrc\(scene\)\}"/);
+    assert.match(src, /手写笔记总览。', 'subject'\)/);
+    assert.match(src, /学科筛选。',\s*'search'\s*\)/);
+    assert.match(src, /生成报告。',\s*'report'\s*\)/);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', 'report.webp')));
+});
