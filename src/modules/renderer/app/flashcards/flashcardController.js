@@ -30,6 +30,33 @@ function createFlashcardController(deps = {}) {
     // Sends a self-rating to the spaced-review queue; resolves to the scheduled card.
     const recordRecall = deps.recordRecall || null;
     let lastScheduleNote = null;
+    // 演示时最常看到的两个瞬间：换到下一张卡、记一张“记住了/没记住”。
+    // 记下上一次画的是哪张卡和计数，只在真正变化时播放一次小动效。
+    let lastShownCard = null;
+    let lastShownCounts = null;
+
+    function replayClass(node, className) {
+        if (!node?.classList) return;
+        node.classList.remove(className);
+        void node.offsetWidth;
+        node.classList.add(className);
+        node.addEventListener('animationend', () => node.classList.remove(className), { once: true });
+    }
+
+    function playPracticeMotion(noteId, currentIndex, knownCount, unknownCount) {
+        const card = el.flashcardCardButton;
+        if (lastShownCard?.noteId === noteId && lastShownCard.index !== currentIndex) {
+            const forward = currentIndex > lastShownCard.index;
+            card?.classList.remove('flashcard-card--enter-next', 'flashcard-card--enter-prev');
+            replayClass(card, forward ? 'flashcard-card--enter-next' : 'flashcard-card--enter-prev');
+        }
+        if (lastShownCounts?.noteId === noteId) {
+            if (knownCount > lastShownCounts.known) replayClass(el.flashcardsKnownCount, 'flashcards-practice__stat--bump');
+            if (unknownCount > lastShownCounts.unknown) replayClass(el.flashcardsUnknownCount, 'flashcards-practice__stat--bump');
+        }
+        lastShownCard = { noteId, index: currentIndex };
+        lastShownCounts = { noteId, known: knownCount, unknown: unknownCount };
+    }
 
     function getNotesSlice() {
         return store.getState().notes;
@@ -277,6 +304,7 @@ function createFlashcardController(deps = {}) {
         el.flashcardsMarkKnownBtn?.classList.toggle('flashcards-practice__result-btn--active', currentState === 'known');
         el.flashcardsMarkUnknownBtn?.classList.toggle('flashcards-practice__result-btn--active', currentState === 'unknown');
         syncDeckCheer(buildFlashcardDeckCheer(progress, deck.cards.length));
+        playPracticeMotion(note.id, currentIndex, Number(progress?.knownCount ?? 0), Number(progress?.unknownCount ?? 0));
     }
 
     function syncDeckCheer(cheer) {

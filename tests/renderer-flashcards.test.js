@@ -302,3 +302,71 @@ test('deck cheer appears only after every card is rated', async () => {
     assert.equal(some.scene, 'oops');
     assert.match(some.text, /还有 2 张没记住/);
 });
+
+test('switching cards slides the card in and a new rating bumps its count once', async () => {
+    const { createFlashcardController } = await loadFlashcardControllerModule();
+    const deck = { title: '细胞', cards: [
+        { id: 'c1', front: '线粒体？', back: '供能' },
+        { id: 'c2', front: '核糖体？', back: '蛋白质' },
+    ] };
+    let note = {
+        id: 'n1', agentId: 'a1', topicId: 't1', title: '细胞', kind: 'flashcards',
+        flashcardDeck: deck,
+        flashcardProgress: { currentIndex: 0, flipped: false, knownCount: 0, unknownCount: 0, cardStates: deck.cards.map((c) => ({ cardId: c.id, result: null })) },
+    };
+    const state = { notes: { activeFlashcardNoteId: 'n1', pendingFlashcardGenerations: [] } };
+    const store = {
+        getState: () => state,
+        patchState(slice, patch) {
+            state[slice] = { ...state[slice], ...(typeof patch === 'function' ? patch(state[slice], state) : patch) };
+            return state[slice];
+        },
+    };
+    const makeNode = (name, handlers) => {
+        const classes = new Set();
+        return {
+            textContent: '',
+            offsetWidth: 1,
+            lastElementChild: { textContent: '' },
+            added: [],
+            addEventListener: (type, fn) => { if (handlers && type === 'click') handlers[name] = fn; },
+            toggleAttribute() {},
+            classList: {
+                add(c) { classes.add(c); },
+                remove(...cs) { cs.forEach((c) => classes.delete(c)); },
+                toggle(c, on) { if (on) classes.add(c); else classes.delete(c); },
+                contains: (c) => classes.has(c),
+            },
+        };
+    };
+    const handlers = {};
+    const el = {
+        flashcardCardButton: makeNode('card', handlers),
+        flashcardsMarkUnknownBtn: makeNode('unknown', handlers),
+        flashcardsMarkKnownBtn: makeNode('known', handlers),
+        flashcardsKnownCount: makeNode('knownCount'),
+        flashcardsUnknownCount: makeNode('unknownCount'),
+        flashcardsDeckMeta: { textContent: '' },
+    };
+    const controller = createFlashcardController({
+        store, el, ui: { showToastNotification() {} },
+        chatAPI: { saveTopicNote: async (_a, _t, payload) => ({ success: true, item: payload }) },
+        getNoteById: () => note,
+        replaceNoteInCollections: (next) => { note = { ...note, ...next }; },
+    });
+    controller.bindEvents();
+
+    controller.renderPractice();
+    assert.equal(el.flashcardCardButton.classList.contains('flashcard-card--enter-next'), false, 'first paint does not animate');
+    assert.equal(el.flashcardsUnknownCount.classList.contains('flashcards-practice__stat--bump'), false);
+
+    handlers.unknown();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(note.flashcardProgress.currentIndex, 1);
+    assert.equal(el.flashcardCardButton.classList.contains('flashcard-card--enter-next'), true);
+    assert.equal(el.flashcardsUnknownCount.classList.contains('flashcards-practice__stat--bump'), true);
+    assert.equal(el.flashcardsKnownCount.classList.contains('flashcards-practice__stat--bump'), false);
+
+    const css = await fs.readFile(path.join(__dirname, '..', 'src', 'renderer', 'styles', 'sidepanel.css'), 'utf8');
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.flashcard-card\.flashcard-card--enter-next,/);
+});

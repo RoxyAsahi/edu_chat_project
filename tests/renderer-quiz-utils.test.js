@@ -71,3 +71,11 @@ test('parseQuizSetFromResponse rejects invalid quiz structures', async () => {
 
     assert.equal(quizSet, null);
 });
+
+test('revealing an answer pops the right option, shakes a wrong pick and floats the explanation up, with reduced-motion off', () => {
+    const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'renderer', 'styles', 'sidepanel.css'), 'utf8');
+    assert.match(css, /\.quiz-practice__option\.quiz-practice__option--correct\s*\{\s*animation: quiz-option-correct-pop/);
+    assert.match(css, /\.quiz-practice__option\.quiz-practice__option--incorrect\s*\{\s*animation: quiz-option-wrong-shake/);
+    assert.match(css, /\.quiz-practice__feedback:not\(\.hidden\)\s*\{\s*animation: quiz-feedback-rise/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.quiz-practice__option\.quiz-practice__option--correct,/);
+});

@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('assert/strict');
+const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { JSDOM } = require('jsdom');
@@ -187,14 +188,22 @@ test('messageRenderer renders open-webui style thinking skeleton with synced tex
     assert.ok(indicator);
     assert.ok(indicator.classList.contains('unistudy-thinking-skeleton'));
     assert.equal(indicator.querySelector('script'), null);
-    assert.match(indicator.textContent, /Thinking/);
+    assert.match(indicator.textContent, /正在思考/);
+    assert.doesNotMatch(indicator.textContent, /Thinking/);
+    const unico = indicator.querySelector('img.unistudy-thinking-unico');
+    assert.ok(unico, 'waiting state shows the thinking Unico');
+    assert.match(unico.getAttribute('src'), /unico\/think\.webp$/);
+    assert.equal(unico.getAttribute('alt'), '');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', 'think.webp')));
+    const rendererCss = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles', 'messageRenderer.css'), 'utf8');
+    assert.match(rendererCss, /prefers-reduced-motion: reduce\)\s*\{\s*\.unistudy-thinking-unico,/);
     assert.match(indicator.getAttribute('aria-label'), /<script>alert\(1\)<\/script>/);
     assert.ok(indicator.querySelector('.unistudy-thinking-pulse'));
     assert.ok(indicator.querySelector('.unistudy-thinking-pulse-ring'));
     assert.ok(indicator.querySelector('.unistudy-thinking-pulse-dot'));
     assert.deepEqual(
         Array.from(indicator.querySelectorAll('.unistudy-thinking-text span')).map((item) => item.textContent),
-        ['Thinking', 'Thinking.', 'Thinking..', 'Thinking...']
+        ['正在思考', '正在思考.', '正在思考..', '正在思考...']
     );
 });
 

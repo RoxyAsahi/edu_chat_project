@@ -282,7 +282,7 @@
 
 .unistudy-thinking-text {
     display: inline-block;
-    width: 72px;
+    width: 84px;
     height: 20px;
     overflow: hidden;
     position: relative;
@@ -311,7 +311,31 @@
     animation-delay: 1.125s;
 }
 
+/* 等待回复时的小 Unico：歪头想事情，轻轻上下晃；图加载出来就不再显示圆点 */
+.unistudy-thinking-unico {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    object-fit: contain;
+    margin: -5px 0;
+    transform-origin: 50% 90%;
+    animation: unistudy-thinking-unico-bob 1.8s ease-in-out infinite;
+    user-select: none;
+    pointer-events: none;
+}
+
+.unistudy-thinking-unico + .unistudy-thinking-pulse {
+    display: none;
+}
+
+@keyframes unistudy-thinking-unico-bob {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    30% { transform: translateY(-3px) rotate(-4deg); }
+    60% { transform: translateY(-1px) rotate(3deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .unistudy-thinking-unico,
     .thinking-indicator.unistudy-thinking-skeleton,
     .unistudy-thinking-pulse-ring,
     .unistudy-thinking-pulse-dot,

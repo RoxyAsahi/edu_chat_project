@@ -17,6 +17,7 @@ import { replaceMarkdownCodeDomains } from './markdownCodeDomainScanner.js';
 import { transformInlineQuestFences } from './inlineQuestCards.js';
 import { sanitizeHtml } from './safeHtml.js';
 import { positionFloatingElement } from './app/dom/positionFloatingElement.js';
+import { unicoArtSrc } from './app/dom/unicoArt.js';
 import {
     createCitationPopoverController,
     renderInlineCitationBadges,
@@ -216,15 +217,16 @@ function buildThinkingIndicatorHtml(message = {}) {
 
     return `
         <span class="thinking-indicator unistudy-thinking-skeleton" role="status" aria-live="polite" aria-label="${safeLabel}">
+            <img class="unistudy-thinking-unico" src="${unicoArtSrc('think')}" alt="" aria-hidden="true" draggable="false" decoding="async" />
             <span class="unistudy-thinking-pulse" aria-hidden="true">
                 <span class="unistudy-thinking-pulse-ring"></span>
                 <span class="unistudy-thinking-pulse-dot"></span>
             </span>
             <span class="unistudy-thinking-text" aria-hidden="true">
-                <span>Thinking</span>
-                <span>Thinking.</span>
-                <span>Thinking..</span>
-                <span>Thinking...</span>
+                <span>正在思考</span>
+                <span>正在思考.</span>
+                <span>正在思考..</span>
+                <span>正在思考...</span>
             </span>
         </span>
     `;
