@@ -344,7 +344,7 @@ export function createInspectorModalController({
                         <div class="vcp-panel-box__head">
                             <div>
                                 <h4 class="ui-inline-heading">${iconHtml('waves')}<span>记忆联想与“防闲聊干扰”现场实测</span></h4>
-                                <small>点一下试试看：闲聊会被自动挡在门外，真正的学习问题会顺着考点网联想到历史错题（多跳记忆联想 + IDF 闸门）</small>
+                                <small>点一下试试看：闲聊会被自动挡在门外，真正的学习问题会顺着考点网联想到历史错题</small>
                             </div>
                             <div class="vcp-preset-btns">
                                 <button type="button" class="ghost-button vcp-preset-btn" data-wave-preset="好的，谢谢，继续吧">${iconHtml('ban')}<span>测闲聊不打扰</span></button>
