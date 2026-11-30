@@ -649,7 +649,8 @@ export function createDshLearningController(deps = {}) {
     function renderQuestArenaError(message) {
         const pane = getEl('questStagePane');
         if (!pane) return;
-        pane.innerHTML = `<div class="dsh-empty-card"><strong>闯关引擎尚未就绪</strong><p>${escapeHtml(message)}</p></div>`;
+        pane.innerHTML = `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('oops', 'sm')}<strong>闯关路线暂时打不开</strong><p>稍等一下再点开试试，或者先在对话里继续学习。</p></div>`;
+        if (message) console.warn('[quest] arena unavailable:', message);
     }
 
     function renderQuestArena() {
@@ -803,7 +804,7 @@ export function createDshLearningController(deps = {}) {
                     ${showCardSource && card?.sourceRef?.excerpt ? `<blockquote class="quest-source-quote"><strong>${escapeHtml(formatSourceBadge(card.sourceRef))}：</strong>“${renderInlineRichText(card.sourceRef.excerpt)}”</blockquote>` : ''}
                     ${showCardHowTo && card ? `<div class="quest-howto-bar"><span class="quest-howto-bar__badge">玩法</span><span>${escapeHtml(getCardHowToTip(card))}</span></div>` : ''}
                     <div class="quest-card-shell__body" id="questCardBody">
-                        ${card ? buildCardBodyMarkup(card) : '<div class="dsh-empty-card">该关卡暂无活卡片</div>'}
+                        ${card ? buildCardBodyMarkup(card) : '<div class="dsh-empty-card">这一关还没有题目卡片</div>'}
                     </div>
                     ${lastEvaluation ? buildEvaluationBannerMarkup(lastEvaluation) : ''}
                     <div class="quest-card-shell__footer">
@@ -1527,9 +1528,16 @@ export function createDshLearningController(deps = {}) {
         renderFsrsCognitivePanel();
     }
 
+    function buildConceptEmptyMarkup(totalConcepts) {
+        if (!Number(totalConcepts)) {
+            return `<div class="dsh-concept-empty">${unicoArtHtml('map', 'sm')}<span>还没有知识点掌握数据。做几张卡片或几道题后，这里会画出你的知识地图。</span></div>`;
+        }
+        return `<div class="dsh-concept-empty">${unicoArtHtml('search', 'xs')}<span>没有符合筛选的知识点，可以切回「全部」或清空关键词。</span></div>`;
+    }
+
     function buildConceptGraphSvg(concepts = []) {
         const list = Array.isArray(concepts) ? concepts.slice(0, 12) : [];
-        if (list.length === 0) return '<p class="dsh-muted">暂无知识点掌握数据。</p>';
+        if (list.length === 0) return buildConceptEmptyMarkup(0);
         const cols = 4;
         const rows = Math.max(1, Math.ceil(list.length / cols));
         const width = 640;
@@ -1753,7 +1761,7 @@ export function createDshLearningController(deps = {}) {
                                     <span><kbd>V</kbd> 换变式题</span>
                                 </div>
                             </div>
-                        ` : `<div class="dsh-empty-card ui-inline-empty">${iconHtml('trophy')}<span>今天全部复习完啦</span></div>`}
+                        ` : `<div class="dsh-empty-card ui-inline-empty">${unicoArtHtml('done', 'sm')}<span>今天全部复习完啦</span></div>`}
                     </section>
 
                     <section class="fsrs-graph-section">
@@ -1784,7 +1792,7 @@ export function createDshLearningController(deps = {}) {
                             <input id="fsrsConceptSearchInput" class="fsrs-concept-search" type="search" value="${escapeHtml(fsrsConceptQuery)}" placeholder="筛选知识点…" aria-label="筛选知识点" autocomplete="off" />
                         </div>
                         <div id="fsrsConceptGraphHost">
-                            ${filteredConcepts.length > 0 ? buildConceptGraphSvg(filteredConcepts) : '<p class="dsh-muted">当前筛选条件下没有匹配的知识点，可切换「全部」或清空关键词。</p>'}
+                            ${filteredConcepts.length > 0 ? buildConceptGraphSvg(filteredConcepts) : buildConceptEmptyMarkup(tierCounts.all)}
                         </div>
                     </section>
                 </div>
@@ -2046,7 +2054,7 @@ export function createDshLearningController(deps = {}) {
             });
             host.innerHTML = nextList.length > 0
                 ? buildConceptGraphSvg(nextList)
-                : '<p class="dsh-muted">当前筛选条件下没有匹配的知识点，可切换「全部」或清空关键词。</p>';
+                : buildConceptEmptyMarkup((fsrsDashboard?.concepts || []).length);
             panel.querySelectorAll('[data-fsrs-tier]').forEach((pill) => {
                 const active = pill.getAttribute('data-fsrs-tier') === fsrsConceptTier;
                 pill.classList.toggle('is-active', active);

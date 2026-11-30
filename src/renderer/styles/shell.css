@@ -1735,3 +1735,15 @@ body:not(.light-theme) .chat-messages:empty::before {
 }
 .fsrs-weekly__empty > .unico-art { flex-shrink: 0; }
 .fsrs-weekly__empty > .fsrs-weekly__headline { margin: 0; }
+
+/* Batch 11: knowledge-map empty / filtered states */
+.dsh-concept-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
