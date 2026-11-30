@@ -14,6 +14,7 @@ import {
     saveCompanionProgress,
 } from './studyCompanionModel.js';
 import { renderMarkdownToSafeHtml } from '../../safeHtml.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import { stripHtmlTags } from './artifactCanvasModel.js';
 import {
     flashcardsToAnkiCsv,
@@ -221,6 +222,7 @@ export function createStudyCompanionArtifact({
         const current = sections[localState.currentIndex] || sections[0];
         const doneCount = localState.completedIds.filter((id) => sections.some((s) => s.id === id)).length;
         const showResume = !localState.resumeDismissed && (localState.currentIndex > 0 || doneCount > 0);
+        const allDone = sections.length > 0 && doneCount === sections.length;
 
         const sectionsToRender = localState.showAll
             ? sections.map((sec, idx) => renderSectionCard(sec, idx, sections.length)).join('')
@@ -255,7 +257,13 @@ export function createStudyCompanionArtifact({
                             return `<button type="button" class="${cls}" data-comp-goto="${idx}" title="${escapeHtml(sec.title)}">${done ? '✓' : idx + 1}</button>`;
                         }).join('')}
                     </div>
-                    ${showResume ? `
+                    ${allDone ? `
+                        <div class="dsh-comp-finish" data-comp-finish="true">
+                            ${unicoArtHtml('trophy', 'xs')}
+                            <span>这一讲的 ${sections.length} 节都学完了！合上讲义做一次费曼自述，看看自己能不能讲清楚。</span>
+                        </div>
+                    ` : ''}
+                    ${!allDone && showResume ? `
                         <div class="dsh-comp-resume">
                             <span>上次学到 <strong>${escapeHtml(current.code)}</strong> ${escapeHtml(current.title)}，接着来。</span>
                             <button type="button" class="dsh-comp-resume__link" data-comp-restart="true">从第 1 节开始</button>

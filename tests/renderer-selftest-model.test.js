@@ -256,3 +256,14 @@ test('focus summary and empty reader panes show Unico art', () => {
     assert.doesNotMatch(reader, /DOCX|系统会立即/);
     assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/focus.webp')), 'focus art shipped');
 });
+
+test('study companion shows a finish banner once every section is done', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const app = path.resolve(__dirname, '../src/modules/renderer/app');
+    const companion = fs.readFileSync(path.join(app, 'artifacts/studyCompanionView.js'), 'utf8');
+    assert.match(companion, /const allDone = sections\.length > 0 && doneCount === sections\.length/);
+    assert.match(companion, /data-comp-finish="true"[\s\S]{0,80}unicoArtHtml\('trophy', 'xs'\)/);
+    const mindMap = fs.readFileSync(path.join(app, 'artifacts/mindMapView.js'), 'utf8');
+    assert.doesNotMatch(mindMap, /苏格拉底式精讲|`命中 \$\{matchCount\}`/);
+});

@@ -216,6 +216,8 @@ test('AI 同学 panel updates in place and hands corrections to Unico', async ()
     createFeynmanCoachArtifact({ subjectName: '物理', topicTitle: '牛顿第二定律', windowObj })
         .render(genBody, { askUnico: (text) => asked.push(text) });
     assert.equal(genBody.querySelector('#dshFeynmanClassmateInput'), null);
+    assert.match(genBody.querySelector('.dsh-feynman-classmate__intro img.unico-art')?.getAttribute('src') || '', /classmate\.webp$/);
+    assert.equal(body.querySelector('.dsh-feynman-classmate__intro'), null);
     assert.ok(genBody.querySelector('[data-artifact-example]'));
     genBody.querySelector('[data-feynman-classmate-ask]').click();
     assert.match(asked[2], /^【AI 同学】《牛顿第二定律》/);

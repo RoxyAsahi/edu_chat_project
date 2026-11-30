@@ -102,7 +102,7 @@ export function createMindMapArtifact({
         });
         const badge = bodyEl.querySelector('[data-mm-search-count]');
         if (badge) {
-            badge.textContent = query ? `命中 ${matchCount}` : '';
+            badge.textContent = query ? (matchCount ? `找到 ${matchCount} 个` : '没找到') : '';
             badge.classList.toggle('hidden', !query);
         }
     }
@@ -212,7 +212,7 @@ export function createMindMapArtifact({
                             <div class="dsh-mm-inspector__crumb">${selectedNode.path.map((seg) => escapeHtml(seg)).join(' <span aria-hidden="true">›</span> ')}</div>
                             <strong class="dsh-mm-inspector__title">${escapeHtml(selectedNode.label)}</strong>
                         </div>
-                        <p class="dsh-mm-inspector__summary">${escapeHtml(selectedNode.summary || '点击下方按钮让 Unico 围绕此概念展开苏格拉底式精讲或出题巩固。')}</p>
+                        <p class="dsh-mm-inspector__summary">${escapeHtml(selectedNode.summary || '点下面的按钮，让 Unico 围绕这个概念细讲一遍，或者出几道题帮你巩固。')}</p>
                         <div class="dsh-mm-inspector__actions">
                             <button type="button" class="dsh-btn dsh-btn--primary" data-mm-ask="explain">让 Unico 深入讲解</button>
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-mm-ask="quiz">出 2 道针对性考题</button>

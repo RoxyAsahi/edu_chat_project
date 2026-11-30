@@ -16,6 +16,7 @@ import {
     scoreClassmateCorrection,
     scoreFeynmanExplanation,
 } from './feynmanCoachModel.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import { appendDictatedText, createVoiceDictation, isDictationSupported } from './voiceDictation.js';
 
 function escapeHtml(text) {
@@ -150,7 +151,7 @@ export function createFeynmanCoachArtifact({
                                 rows="3"
                                 placeholder="指出同学哪句讲错了，并说清楚正确的应该是什么…"
                             >${escapeHtml(state.classmateDraft)}</textarea>
-                        ` : '<p class="dsh-feynman-meter__summary">让 Unico 扮演同学讲一遍这个知识点，他会故意混进常见错误，由你来找出来、讲清楚。</p>'}
+                        ` : `<div class="dsh-feynman-classmate__intro">${unicoArtHtml('classmate', 'sm')}<p class="dsh-feynman-meter__summary">让 Unico 扮演同学讲一遍这个知识点，她会故意混进几个常见错误，你来把它们找出来、讲清楚。</p></div>`}
                         <div class="dsh-feynman-actions">
                             ${classmateMistakes.length ? '<button type="button" class="dsh-btn dsh-btn--primary" data-feynman-classmate-submit="true" disabled>交给 Unico 核对 →</button>' : ''}
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-classmate-ask="true">${classmateMistakes.length ? '让 Unico 换一种错法' : '请 AI 同学讲一遍 →'}</button>
