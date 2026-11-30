@@ -1277,8 +1277,8 @@ export function createDshComposerController(deps = {}) {
             }
             if (res?.compacted) {
                 const detail = res.method === 'dsh-compaction-basic'
-                    ? `把 ${res.shadowedCount || 0} 段较早的对话收成了摘要，腾出约 ${formatCompactTokens(res.savedTokens || 0)} 字的空间`
-                    : `把 ${res.prunedCount || 0} 段很长的查询结果缩短了，腾出约 ${formatCompactTokens(res.savedTokens || 0)} 字的空间`;
+                    ? `把 ${res.shadowedCount || 0} 段较早的对话收成了摘要，给新内容腾出了空间`
+                    : `把 ${res.prunedCount || 0} 段很长的查询结果缩短了，给新内容腾出了空间`;
                 showToast(`对话整理好了：${detail}`, 'success');
             } else {
                 showToast(res?.note || '这段对话还不长，暂时不用整理。', 'info');
