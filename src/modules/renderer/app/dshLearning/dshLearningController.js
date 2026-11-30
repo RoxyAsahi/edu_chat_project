@@ -804,7 +804,7 @@ export function createDshLearningController(deps = {}) {
                     ${showCardSource && card?.sourceRef?.excerpt ? `<blockquote class="quest-source-quote"><strong>${escapeHtml(formatSourceBadge(card.sourceRef))}：</strong>“${renderInlineRichText(card.sourceRef.excerpt)}”</blockquote>` : ''}
                     ${showCardHowTo && card ? `<div class="quest-howto-bar"><span class="quest-howto-bar__badge">玩法</span><span>${escapeHtml(getCardHowToTip(card))}</span></div>` : ''}
                     <div class="quest-card-shell__body" id="questCardBody">
-                        ${card ? buildCardBodyMarkup(card) : '<div class="dsh-empty-card">这一关还没有题目卡片</div>'}
+                        ${card ? buildCardBodyMarkup(card) : `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('chest', 'sm')}<span>这一关还没有题目卡片，先换一关试试。</span></div>`}
                     </div>
                     ${lastEvaluation ? buildEvaluationBannerMarkup(lastEvaluation) : ''}
                     <div class="quest-card-shell__footer">

@@ -586,7 +586,7 @@ function createWorkspaceController(deps = {}) {
         if (!el.v3CapsuleTopicsList) return;
         const topics = Array.isArray(state.topics) ? state.topics : [];
         if (topics.length === 0) {
-            el.v3CapsuleTopicsList.innerHTML = '<div class="v3-capsule-popover__empty">还没有更早的对话</div>';
+            el.v3CapsuleTopicsList.innerHTML = `<div class="v3-capsule-popover__empty v3-capsule-popover__empty--art">${unicoArtHtml('chat', 'xs')}<span>还没有更早的对话</span></div>`;
             return;
         }
         el.v3CapsuleTopicsList.innerHTML = topics.slice(0, 12).map((topic) => {

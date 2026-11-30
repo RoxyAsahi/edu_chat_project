@@ -1855,3 +1855,14 @@ body:not(.light-theme) .chat-messages:empty::before {
   flex: 1 1 auto;
   min-width: 0;
 }
+
+/* 话题胶囊：没有更早的对话 */
+.v3-capsule-popover__empty--art {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.v3-capsule-popover__empty--art > .unico-art {
+  flex: none;
+}

@@ -281,3 +281,14 @@ test('stats, shelf and retrieval-test empty states show Unico art', () => {
     assert.match(source, /unicoArtHtml\('search', 'sm'\)\}<strong>还没有检索结果/);
     assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/stats.webp')), 'stats art shipped');
 });
+
+test('empty quest level and capsule topic list show Unico art', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const app = path.resolve(__dirname, '../src/modules/renderer/app');
+    const learning = fs.readFileSync(path.join(app, 'dshLearning/dshLearningController.js'), 'utf8');
+    assert.match(learning, /unicoArtHtml\('chest', 'sm'\)\}<span>这一关还没有题目卡片/);
+    const workspace = fs.readFileSync(path.join(app, 'workspace/workspaceController.js'), 'utf8');
+    assert.match(workspace, /unicoArtHtml\('chat', 'xs'\)\}<span>还没有更早的对话/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/chest.webp')), 'chest art shipped');
+});
