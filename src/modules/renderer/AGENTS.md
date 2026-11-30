@@ -10,7 +10,7 @@
 
 | 文件 | 职责 | 关键导出 / 作用 |
 |------|------|-----------------|
-| `src/modules/renderer/messageRenderer.js` | 高保真消息渲染主引擎（Markdown、KaTeX、Mermaid、裸 HTML/SVG、HTML/Three.js iframe 预览、引用与卡片挂载） | 复用 `dshMessageBlocks.js` 与 `dataset.renderedSig` 防重绘 |
+| `src/modules/renderer/messageRenderer.js` | 高保真消息渲染主引擎（Markdown、KaTeX、Mermaid、裸 HTML/SVG、HTML/Three.js iframe 预览、引用与卡片挂载；等待回复时显示中文“正在思考”与想事情的小 Unico `think`，图由 `app/dom/unicoArt.js` 提供） | 复用 `dshMessageBlocks.js` 与 `dataset.renderedSig` 防重绘 |
 | `src/modules/renderer/streamManager.js` | 流式回复三分区管理（思维链 / stable / tail）、morphdom 增量更新、工具事件追加与最终收口 | `initStreamManager`, `startStreamingMessage`, `appendStreamChunk`, `appendToolStatusEvent`, `getActiveStreamingMessageId`, `findExplicitStablePrefix` |
 | `src/modules/renderer/inlineQuestCards.js` | 对话内联 Quest 题卡：解析 ```quest-card 围栏（choice_scaffold / active_recall），挂载交互卡片；选择/评分只填草稿或派发 FSRS 事件，从不自动发送。作答前先估把握（作答后对照结果给校准反馈）；选择题答过一次才能看提示，3 个以上选项第一次答错可再选一次；选择题结果也进 FSRS，重试或看提示最高只记“模糊” | `transformInlineQuestFences`, `mountInlineQuestCards`, `normalizeInlineQuestCard`, `describeCalibration`, `choiceFsrsRating`, `recallFsrsRating`, `INLINE_QUEST_DRAFT_EVENT`, `INLINE_QUEST_FSRS_EVENT` |
 | `src/modules/renderer/pretestSummary.js` | 前测结果小结：同一条消息里的前测题卡下放一排色点（已掌握 / 还不稳 / 要学 / 以为会了），全部做完派发 `unistudy:pretest-complete`，由 renderer 查复习队列填入「明天复习 N 题（其中前测 k 题）」 | `pretestDotTone`, `attachPretestSummary`, `markPretestCard`, `countDueByTomorrow`, `countPretestDueByTomorrow`, `buildTomorrowLine`, `PRETEST_COMPLETE_EVENT` |
