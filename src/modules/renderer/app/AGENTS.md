@@ -80,7 +80,7 @@
 - 不要让一个控制器跨界直接修改另一个控制器归属的 store slice。
 - 不要在纯逻辑辅助模块（`*Utils.js` / `*Model.js`）直接读写 `document` 或 `window`，保持纯函数以供 `tests/renderer-*.test.js` 直接单测。
 - 不要在未同步 `settingsSchema.js` 默认值的情况下单独在 `settingsController.js` 新增设置键。
-- 不要在学生看到的中文文案（按钮、提示、标题、导出文件名）里写 FSRS、DailyNote 等内部名字，用“复习计划”“复习卡”“学习日记”；受 `tests/renderer-ui-banned-terms.test.js` 校验。
+- 不要在学生看到的中文文案（按钮、提示、标题、导出文件名）里写 FSRS、DailyNote 等内部名字，用“复习计划”“复习卡”“学习日记”；同理不写“苏格拉底”“召回”“tokens”、消息 ID，改说“引导学”“被用到”“字”“原对话”；受 `tests/renderer-ui-banned-terms.test.js` 校验。
 
 ## 验证
 
