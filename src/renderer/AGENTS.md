@@ -17,7 +17,7 @@
 | `src/renderer/styles/tokens.css` | 全局设计令牌（浅色 `:root` 与暗色 `body.dark-theme`，含 `--dsh-bg-surface` 等核心变量） | 新增视觉颜色必须走 CSS 变量 |
 | `src/renderer/styles/shell.css` | 窗口标题栏、顶栏导航、按钮与主壳层布局 | 适配无边框窗口拖拽区 `-webkit-app-region` |
 | `src/renderer/styles/workspace.css` | 左侧学科/话题列表、首页学科总览与空态卡片 | 配合 `workspaceController.js` |
-| `src/renderer/styles/chat.css` | 对话流消息气泡、输入区、工具时间轴、记忆召回胶囊；启动屏的 Unico 入场与收起时淡出（`is-leaving`，`renderer.js` 的 `setAppBootLoading` 控制） | 配合 `messageRenderer.js` 与 `dshMessageBlocks.js` |
+| `src/renderer/styles/chat.css` | 对话流消息气泡、输入区、工具时间轴、记忆召回胶囊；启动屏的 Unico 入场与收起时淡出（`is-leaving`，`renderer.js` 的 `setAppBootLoading` 控制）；对话内题卡作答反馈左侧有 Unico（答对竖大拇指 `right.webp`，其余是思考 `think.webp`），选中的正确项轻弹、错误项轻晃，减少动态效果时不动 | 配合 `messageRenderer.js` 与 `dshMessageBlocks.js` |
 | `src/renderer/styles/sidepanel.css` | 右侧功能面板（资料书架、笔记库、主动记忆中心、DSH 学习工作台、设置弹窗） | 全仓最大样式文件，改动时务必同时核验明暗双主题 |
 | `src/renderer/styles/reader.css` | 资料阅读器、导读卡、段落高亮与引用定位样式 | 配合 `readerController.js` |
 | `src/renderer/styles/responsive.css` | 窄屏/分屏响应式断点（`<= 920px` 移动端单栏切换、`1024px` 分屏适配） | 配合 `mobileWorkspaceController.js` |
