@@ -28,7 +28,7 @@
 | `src/modules/renderer/app/store/appStore.js` | `store/` | 7-Slice 轻量发布-订阅状态容器与 `createInitialAppState()` |
 | `src/modules/renderer/app/dom/collectRootElements.js` | `dom/` | 集中采集 `index.html` 全部核心 DOM 节点引用表（`el`） |
 | `src/modules/renderer/app/dom/positionFloatingElement.js` | `dom/` | 悬浮菜单/气泡视口边界防溢出定位工具 |
-| `src/modules/renderer/app/dom/unicoArt.js` | `dom/` | Unico 插画 `<img>` 片段（空状态、完成提示、新手引导、生成中/加载中、连续学习里程碑与 7 天目标达成、搜不到结果与“请先选一项”、模型设置空列表、选择题答对答错反馈、闪卡整组过完、指令面板搜不到、学习状态读取中与读取失败、实验与学习记录为空、周报空白的一周、知识地图为空与闯关打不开、学习成果切换器与话题列表为空、错题全部改对、学科列表为空、记忆分类为空、综合分析无笔记、闭卷自测成绩与提示、专注小结、阅读区为空、回复出错引导卡、学习记录恢复提示、对话搜索无结果、费曼自述“AI 同学”引导、伴读整讲学完；空话题聊天区的 Unico 由 shell.css 直接引用）及 `pickStreakMilestone`，图在 `src/assets/illustrations/unico/` |
+| `src/modules/renderer/app/dom/unicoArt.js` | `dom/` | Unico 插画 `<img>` 片段（空状态、完成提示、新手引导、生成中/加载中、连续学习里程碑与 7 天目标达成、搜不到结果与“请先选一项”、模型设置空列表、选择题答对答错反馈、闪卡整组过完、指令面板搜不到、学习状态读取中与读取失败、实验与学习记录为空、周报空白的一周、知识地图为空与闯关打不开、学习成果切换器与话题列表为空、错题全部改对、学科列表为空、记忆分类为空、综合分析无笔记、闭卷自测成绩与提示、专注小结、阅读区为空、回复出错引导卡、学习记录恢复提示、对话搜索无结果、费曼自述“AI 同学”引导、伴读整讲学完、听讲概览标题；空话题聊天区的 Unico 由 shell.css 直接引用）及 `pickStreakMilestone`，图在 `src/assets/illustrations/unico/` |
 | `src/modules/renderer/app/runtime/rendererRuntimeHelpers.js` | `runtime/` | Marked 初始化、Markdown 片段安全渲染器、Prompt 文本提取与 Topic 归一化 |
 | `src/modules/renderer/app/workspace/workspaceController.js` | `workspace/` | Agent 学科空间与 Topic 话题切换、历史局部 diff 同步、话题 CRUD 与导出 |
 | `src/modules/renderer/app/workspace/workspaceOverview.js` | `workspace/` | 首页学科总览卡片与收藏视图 HTML 构建 |
