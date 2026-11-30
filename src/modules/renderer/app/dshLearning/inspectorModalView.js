@@ -183,7 +183,7 @@ export function createInspectorModalController({
                         <span class="dsh-traj-detail">${escapeHtml(item.summary || item.message || '')}</span>
                     </div>
                 `).join('')
-                : '<div class="dsh-empty-card">还没有学习统计记录</div>';
+                : `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('stats', 'sm')}<span>还没有学习统计。多聊几次、做几道题，这里就会记下你每次学了什么。</span></div>`;
 
             const labEffectHtml = buildLabEffectivenessMarkup(trajectoryData?.labEffectiveness);
 

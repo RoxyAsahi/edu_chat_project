@@ -267,3 +267,17 @@ test('study companion shows a finish banner once every section is done', () => {
     const mindMap = fs.readFileSync(path.join(app, 'artifacts/mindMapView.js'), 'utf8');
     assert.doesNotMatch(mindMap, /苏格拉底式精讲|`命中 \$\{matchCount\}`/);
 });
+
+test('stats, shelf and retrieval-test empty states show Unico art', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const app = path.resolve(__dirname, '../src/modules/renderer/app');
+    const inspector = fs.readFileSync(path.join(app, 'dshLearning/inspectorModalView.js'), 'utf8');
+    assert.match(inspector, /unicoArtHtml\('stats', 'sm'\)\}<span>还没有学习统计/);
+    const shelf = fs.readFileSync(path.join(app, 'shelf/shelfController.js'), 'utf8');
+    assert.match(shelf, /unicoArtHtml\('source', 'xs'\)\}<span>这个分组还没有资料/);
+    assert.match(shelf, /unicoArtHtml\('source', 'sm'\)\}<strong>我的资料还是空的/);
+    const source = fs.readFileSync(path.join(app, 'source/sourceDom.js'), 'utf8');
+    assert.match(source, /unicoArtHtml\('search', 'sm'\)\}<strong>还没有检索结果/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/stats.webp')), 'stats art shipped');
+});

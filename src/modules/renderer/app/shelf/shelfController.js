@@ -1250,7 +1250,7 @@ function createShelfController(deps = {}) {
 
         el.sourceShelfPickerBody.innerHTML = '';
         if (state.pickerGroups.length === 0) {
-            el.sourceShelfPickerBody.innerHTML = '<div class="empty-list-state source-shelf-picker-empty"><strong>我的资料还是空的</strong><span>可以先从本地上传资料到当前来源。</span></div>';
+            el.sourceShelfPickerBody.innerHTML = `<div class="empty-list-state empty-list-state--art source-shelf-picker-empty">${unicoArtHtml('source', 'sm')}<strong>我的资料还是空的</strong><span>可以先从电脑上传资料到当前学科。</span></div>`;
             syncPolling();
             return;
         }
@@ -1268,7 +1268,7 @@ function createShelfController(deps = {}) {
             const grid = documentObj.createElement('div');
             grid.className = 'source-shelf-picker-group__grid';
             if (documents.length === 0) {
-                grid.innerHTML = '<div class="empty-list-state empty-list-state--compact"><span>这个分组还没有资料。</span></div>';
+                grid.innerHTML = `<div class="empty-list-state empty-list-state--compact empty-list-state--art">${unicoArtHtml('source', 'xs')}<span>这个分组还没有资料。</span></div>`;
             } else {
                 documents.forEach((documentItem) => {
                     grid.appendChild(renderPickerDocument(documentItem));
