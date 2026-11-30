@@ -48,10 +48,12 @@ test('buildMemoryRecallCapsuleHtml renders provenance signals and jump button cl
     );
 
     assert.match(html, /本轮参考了 1 条学习记忆/);
-    assert.match(html, /按需后置插入/);
+    assert.match(html, /围绕「圆锥体积」/);
     assert.match(html, /活跃易错点/);
-    assert.match(html, /关键词匹配 0\.68/);
-    assert.match(html, /概念关联 0\.54/);
+    assert.match(html, /关键词相近/);
+    assert.match(html, /概念相连/);
+    // 不把内部打分和注入方式露给学生看。
+    assert.doesNotMatch(html, /按需后置插入|头部注入|0\.68|0\.54|0\.92/);
     assert.match(html, /记忆保持率 64%/);
     assert.match(html, /data-memory-recall-open="entry_cone_1"/);
 });

@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             let html = `<div class="unistudy-tool-result-bubble">`;
             html += `<div class="unistudy-tool-result-header">`;
-            html += `<span class="unistudy-tool-result-label">Tool Result</span>`;
+            html += `<span class="unistudy-tool-result-label">工具结果</span>`;
             html += `<span class="unistudy-tool-result-name">${escapeHtml(toolName)}</span>`;
             html += `<span class="unistudy-tool-result-status">${escapeHtml(status)}</span>`;
             html += `</div>`;

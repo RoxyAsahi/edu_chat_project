@@ -2337,7 +2337,7 @@ export function createDshLearningController(deps = {}) {
             host.innerHTML = `
                 <div class="studio-mini-player">
                     <div class="studio-mini-player__head">
-                        <button type="button" class="ghost-button studio-mini-back" id="studioMiniBackBtn">${iconHtml('arrow_back')}<span>Studio</span></button>
+                        <button type="button" class="ghost-button studio-mini-back" id="studioMiniBackBtn">${iconHtml('arrow_back')}<span>返回</span></button>
                         <span class="studio-mini-counter">${queue.length > 0 ? `${studioMiniCardIndex + 1}/${queue.length}` : '0/0'}</span>
                         <button type="button" class="ghost-button studio-mini-expand" id="studioMiniExpandBtn" title="展开完整掌握图与调参台">${iconHtml('open_in_full')}<span>掌握图</span></button>
                     </div>

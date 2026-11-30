@@ -151,3 +151,25 @@ test('home subjects intro uses the Unico study-spaces art instead of the old lin
     assert.match(css, /body\.dark-theme \.home-subjects__intro-visual img\.home-subjects__intro-unico \{\s*filter: none;/);
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', 'spaces.webp')));
 });
+
+// 演示路径上会被看到的标签：工具时间线、伴读卡片角标、闪卡小播放器、图表出错提示。
+test('demo-path labels in chat, cards and flashcards are plain Chinese', () => {
+    const read = (p) => fs.readFileSync(path.join(__dirname, '../src', p), 'utf8');
+    for (const file of ['modules/renderer/dshMessageBlocks.js', 'modules/renderer/streamManager.js']) {
+        assert.doesNotMatch(read(file), /dsh-tool-io-label">(IN|OUT)</, file);
+    }
+    assert.doesNotMatch(read('modules/renderer/dshMessageBlocks.js'), /头部注入|按需后置插入|关键词相关度/);
+    assert.doesNotMatch(read('modules/renderer/app/artifacts/artifactCanvasModel.js'), /badge: 'Artifact'/);
+    assert.doesNotMatch(read('modules/renderer/app/dshLearning/dshLearningController.js'), /<span>Studio<\/span>/);
+    assert.doesNotMatch(read('modules/renderer/messageRenderer.js'), />Tool Result<|Mermaid renderer unavailable/);
+});
+
+test('shared dialogs and legacy tool bubbles default to Chinese labels', () => {
+    const read = (p) => fs.readFileSync(path.join(__dirname, '../src', p), 'utf8');
+    const helpers = read('modules/renderer/ui-helpers.js');
+    assert.doesNotMatch(helpers, /title = 'Input'|confirmText = 'Confirm'|cancelText = 'Cancel'|Please enter a value/);
+    const renderer = read('modules/renderer/messageRenderer.js');
+    assert.doesNotMatch(renderer, /'Processing\.\.\.'|>Tool Use:</);
+    const composer = read('modules/renderer/app/composer/composerController.js');
+    assert.doesNotMatch(composer, /'Unknown file'|'Request timed out\.'/);
+});

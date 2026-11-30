@@ -936,12 +936,12 @@
     };
 
     uiHelperFunctions.showPromptDialog = function({
-        title = 'Input',
+        title = '请输入',
         message = '',
         placeholder = '',
         defaultValue = '',
-        confirmText = 'Confirm',
-        cancelText = 'Cancel',
+        confirmText = '确定',
+        cancelText = '取消',
         validate = null,
     } = {}) {
         return new Promise((resolve) => {
@@ -1005,7 +1005,7 @@
             const submit = () => {
                 const value = input.value.trim();
                 if (!value) {
-                    errorEl.textContent = 'Please enter a value.';
+                    errorEl.textContent = '请先填写内容。';
                     input.focus();
                     return;
                 }

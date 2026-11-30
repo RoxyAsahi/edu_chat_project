@@ -472,7 +472,7 @@ function createComposerController(deps = {}) {
             return;
         }
 
-        const names = failures.map((item) => item.name || 'Unknown file').join(', ');
+        const names = failures.map((item) => item.name || '未命名文件').join(', ');
         ui.showToastNotification(`部分附件导入失败：${names}`, 'warning', 4500);
     }
 
@@ -1400,7 +1400,7 @@ function createComposerController(deps = {}) {
                 fullResponse,
                 reasoningContent: typeof reasoning_content === 'string' ? reasoning_content : '',
                 dshToolEvents: Array.isArray(dshToolEvents) ? dshToolEvents : [],
-                error: error || (timedOut ? 'Request timed out.' : ''),
+                error: error || (timedOut ? '等待回复超时了。' : ''),
                 fallbackMeta: fallbackMeta || null,
             });
             decorateChatMessages();

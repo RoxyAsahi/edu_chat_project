@@ -110,9 +110,9 @@ export function buildDshToolTimelineHtml(dshToolEvents = []) {
                 ${hasBody ? `
                     <div class="dsh-tool-row__body">
                         <div class="dsh-tool-io-card">
-                            ${inputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">IN</span><pre class="dsh-tool-io-text">${escapeHtml(inputText)}</pre></div>` : ''}
+                            ${inputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">输入</span><pre class="dsh-tool-io-text">${escapeHtml(inputText)}</pre></div>` : ''}
                             ${inputText && outputText ? '<div class="dsh-tool-io-divider"></div>' : ''}
-                            ${outputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">OUT</span><pre class="dsh-tool-io-text ${state === 'error' ? 'is-error' : ''}">${escapeHtml(outputText)}</pre></div>` : ''}
+                            ${outputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">结果</span><pre class="dsh-tool-io-text ${state === 'error' ? 'is-error' : ''}">${escapeHtml(outputText)}</pre></div>` : ''}
                         </div>
                     </div>
                 ` : ''}
@@ -129,17 +129,16 @@ export function buildMemoryRecallCapsuleHtml(studyMemoryRefs = [], studyMemoryTr
         return '';
     }
 
-    const trayMode = studyMemoryTrace?.tray?.mode === 'system' ? '头部注入' : '按需后置插入';
-    const topSignals = [];
+    // 演示时一眼能看懂：只说“为什么想起这些”，不露内部打分。
     const firstBd = refs[0]?.breakdown || {};
+    let summaryText = '和这次的问题有关';
     if (firstBd.matchedAnchors?.length > 0) {
-        topSignals.push(`核心概念 ${firstBd.matchedAnchors[0].label}`);
+        summaryText = `围绕「${firstBd.matchedAnchors[0].label}」`;
     } else if (firstBd.hopTraces?.length > 0) {
-        topSignals.push(`关联路径 ${firstBd.hopTraces[0]}`);
+        summaryText = `顺着 ${firstBd.hopTraces[0]} 想到`;
     } else if (firstBd.bm25 > 0) {
-        topSignals.push(`关键词相关度 ${firstBd.bm25}`);
+        summaryText = '关键词相近';
     }
-    const summaryText = `${trayMode}${topSignals.length > 0 ? ` · ${topSignals.join(' · ')}` : ''}`;
 
     const itemsHtml = refs.map((ref) => {
         const bd = ref.breakdown || {};
@@ -151,14 +150,14 @@ export function buildMemoryRecallCapsuleHtml(studyMemoryRefs = [], studyMemoryTr
                     ? '核心知识点'
                     : '学习记录';
         const chips = [];
-        if (bd.bm25 > 0) chips.push(`关键词匹配 ${bd.bm25}`);
-        if (bd.tagWave > 0) chips.push(`概念关联 ${bd.tagWave}`);
-        if (bd.anchorPull > 0) chips.push(`核心锚点 ${bd.anchorPull}`);
+        if (bd.bm25 > 0) chips.push('关键词相近');
+        if (bd.tagWave > 0) chips.push('概念相连');
+        if (bd.anchorPull > 0) chips.push('核心知识点');
         if (bd.fsrsUrgency > 0 && Number.isFinite(Number(bd.retrievability))) {
             chips.push(`记忆保持率 ${Math.round(bd.retrievability * 100)}%`);
         }
         if (Array.isArray(bd.hopTraces) && bd.hopTraces[0]) {
-            chips.push(`关联路径: ${bd.hopTraces[0]}`);
+            chips.push(`联想：${bd.hopTraces[0]}`);
         }
 
         return `

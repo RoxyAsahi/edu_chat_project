@@ -435,9 +435,9 @@ function renderStreamingToolTimeline(toolsRoot, messageId) {
                 ${hasBody ? `
                     <div class="dsh-tool-row__body">
                         <div class="dsh-tool-io-card">
-                            ${inputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">IN</span><pre class="dsh-tool-io-text">${escapeHtml(inputText)}</pre></div>` : ''}
+                            ${inputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">输入</span><pre class="dsh-tool-io-text">${escapeHtml(inputText)}</pre></div>` : ''}
                             ${inputText && outputText ? '<div class="dsh-tool-io-divider"></div>' : ''}
-                            ${outputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">OUT</span><pre class="dsh-tool-io-text ${state === 'error' ? 'is-error' : ''}">${escapeHtml(outputText)}</pre></div>` : ''}
+                            ${outputText ? `<div class="dsh-tool-io-section"><span class="dsh-tool-io-label">结果</span><pre class="dsh-tool-io-text ${state === 'error' ? 'is-error' : ''}">${escapeHtml(outputText)}</pre></div>` : ''}
                         </div>
                     </div>
                 ` : ''}

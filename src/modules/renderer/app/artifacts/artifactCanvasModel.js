@@ -5,7 +5,7 @@
  */
 
 export const ARTIFACT_KIND_META = Object.freeze({
-    'html-artifact': { label: '交互卡片', icon: 'auto_awesome', badge: 'Artifact' },
+    'html-artifact': { label: '交互卡片', icon: 'auto_awesome', badge: '互动' },
     companion: { label: '分节伴读', icon: 'menu_book', badge: '伴读' },
     mindmap: { label: '思维导图', icon: 'account_tree', badge: '导图' },
     audio: { label: '听讲概览', icon: 'podcasts', badge: '播客' },

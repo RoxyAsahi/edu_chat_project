@@ -361,7 +361,7 @@ async function renderMermaidDiagrams(container) {
         if (!mermaidApi) {
             elementsToRender.forEach((el) => {
                 const originalCode = el.textContent;
-                el.innerHTML = `<div class="mermaid-error">Mermaid renderer unavailable.</div><pre>${escapeHtml(originalCode)}</pre>`;
+                el.innerHTML = `<div class="mermaid-error">图表暂时画不出来，下面是原始内容。</div><pre>${escapeHtml(originalCode)}</pre>`;
             });
             return;
         }
@@ -567,7 +567,7 @@ function transformSpecialBlocks(text, codeBlockMap, thoughtChainMap = null) {
 
         let html = `<div class="unistudy-tool-result-bubble collapsible">`;
         html += `<div class="unistudy-tool-result-header">`;
-        html += `<span class="unistudy-tool-result-label">Tool Result</span>`;
+        html += `<span class="unistudy-tool-result-label">工具结果</span>`;
         html += `<span class="unistudy-tool-result-name">${escapeHtml(toolName)}</span>`;
         html += `<span class="unistudy-tool-result-status">${escapeHtml(status)}</span>`;
         html += `<span class="unistudy-result-toggle-icon"></span>`;
@@ -743,7 +743,7 @@ function transformSpecialBlocks(text, codeBlockMap, thoughtChainMap = null) {
             });
         } else {
             // --- It's a regular tool call, render it normally ---
-            let toolName = 'Processing...';
+            let toolName = '处理中…';
             if (normalizedToolName) {
                 const extractedName = normalizedToolName;
                 if (extractedName) {
@@ -754,7 +754,7 @@ function transformSpecialBlocks(text, codeBlockMap, thoughtChainMap = null) {
             const escapedFullContent = escapeHtml(restoreBlocks(content));
             return `<div class="tool-request-bubble">` +
                 `<div class="unistudy-tool-summary" role="button" tabindex="0" aria-expanded="false">` +
-                `<span class="unistudy-tool-label">Tool Use:</span> ` +
+                `<span class="unistudy-tool-label">调用工具：</span> ` +
                 `<span class="unistudy-tool-name-highlight">${escapeHtml(toolName)}</span>` +
                 `</div>` +
                 `<template class="unistudy-tool-details-template"><pre>${escapedFullContent}</pre></template>` +
@@ -1312,7 +1312,7 @@ function renderToolResultBlock(fullMatch) {
 
     let html = `<div class="unistudy-tool-result-bubble collapsible">`;
     html += `<div class="unistudy-tool-result-header">`;
-    html += `<span class="unistudy-tool-result-label">Tool Result</span>`;
+    html += `<span class="unistudy-tool-result-label">工具结果</span>`;
     html += `<span class="unistudy-tool-result-name">${escapeHtml(toolName)}</span>`;
     html += `<span class="unistudy-tool-result-status">${escapeHtml(status)}</span>`;
     html += `<span class="unistudy-result-toggle-icon"></span>`;
