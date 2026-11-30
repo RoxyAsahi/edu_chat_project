@@ -25,5 +25,6 @@ test('lab effectiveness markup has a plain-language empty state', async () => {
     const { buildLabEffectivenessMarkup } = await load();
     const html = buildLabEffectivenessMarkup(undefined);
     assert.match(html, /还没有实验操作记录/);
+    assert.match(html, /unico\/lab\.webp/);
     assert.match(html, /还没有不用实验时的答题记录/);
 });

@@ -30,7 +30,7 @@ export function buildLabEffectivenessMarkup(summary) {
                 <span class="dsh-traj-detail"><strong>${escapeHtml(lab.label)}</strong> · 操作 ${Number(lab.interactions) || 0} 次 · 约 ${Number(lab.activeMinutes) || 0} 分钟 · 之后答题 ${Number(lab.followupCorrect) || 0}/${Number(lab.followupCount) || 0}（${formatPct(lab.followupAccuracy)}）· ${escapeHtml(lab.verdict || '')}</span>
             </div>
         `).join('')
-        : '<div class="dsh-empty-card">还没有实验操作记录。在对话里让 AI 做一个可拖动的小实验，用完后做几道题，这里就会显示效果。</div>';
+        : `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('lab', 'sm')}<span>还没有实验操作记录。在对话里让 AI 做一个可拖动的小实验，用完后做几道题，这里就会显示效果。</span></div>`;
     const baselineLine = Number(baseline.count) > 0
         ? `没用实验时的答题正确率：${formatPct(baseline.accuracy)}（${Number(baseline.correct) || 0}/${Number(baseline.count) || 0}）。`
         : '还没有不用实验时的答题记录可作对比。';
@@ -174,7 +174,7 @@ export function createInspectorModalController({
                         </div>
                     `;
                 }).join('')
-                : '<div class="dsh-empty-card">当前话题尚未记录学习事件（发送消息、调用工具或开启计划模式后将在此实时回放）。</div>';
+                : `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('timeline', 'sm')}<span>这个话题还没有学习记录。发一条消息、让助手用工具或开启计划模式后，这里会按时间显示每一步。</span></div>`;
 
             const telemetryHtml = telemetryEvents.length > 0
                 ? telemetryEvents.slice(0, 12).map((item) => `
@@ -183,7 +183,7 @@ export function createInspectorModalController({
                         <span class="dsh-traj-detail">${escapeHtml(item.summary || item.message || '')}</span>
                     </div>
                 `).join('')
-                : '<div class="dsh-empty-card">暂无学习遥测记录</div>';
+                : '<div class="dsh-empty-card">还没有学习统计记录</div>';
 
             const labEffectHtml = buildLabEffectivenessMarkup(trajectoryData?.labEffectiveness);
 
