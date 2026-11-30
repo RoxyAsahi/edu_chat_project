@@ -1781,3 +1781,14 @@ body:not(.light-theme) .chat-messages:empty::before {
   justify-content: center;
   margin-bottom: 8px;
 }
+
+/* Focus round summary: Unico beside the headline */
+.focus-summary__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.focus-summary__head > .unico-art {
+  flex: none;
+}

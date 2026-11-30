@@ -243,3 +243,16 @@ test('self-test result and empty notices show Unico art', () => {
     assert.match(source, /art: res\.reason === 'scope-miss' \? 'search' : 'exam'/);
     assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/exam.webp')), 'exam art shipped');
 });
+
+test('focus summary and empty reader panes show Unico art', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const app = path.resolve(__dirname, '../src/modules/renderer/app');
+    const focus = fs.readFileSync(path.join(app, 'dshLearning/focusController.js'), 'utf8');
+    assert.match(focus, /unicoArtHtml\('focus', 'xs'\)/);
+    const reader = fs.readFileSync(path.join(app, 'reader/readerController.js'), 'utf8');
+    assert.match(reader, /unicoArtHtml\('source', 'sm'\)/);
+    assert.match(reader, /unicoArtHtml\('point', 'sm'\)/);
+    assert.doesNotMatch(reader, /DOCX|系统会立即/);
+    assert.ok(fs.existsSync(path.resolve(__dirname, '../src/assets/illustrations/unico/focus.webp')), 'focus art shipped');
+});

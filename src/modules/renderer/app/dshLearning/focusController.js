@@ -3,6 +3,7 @@
 // round ends (or once, after a round that ended while the app was closed).
 
 import { escapeHtml } from './dshLearningConstants.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import { FOCUS_SELF_RATINGS, buildFocusSummary, parseFocusArgs } from './selfTestModel.js';
 
 export function createFocusController(deps = {}) {
@@ -166,7 +167,10 @@ export function createFocusController(deps = {}) {
             <button type="button" class="selftest-chip${summary.selfRating === r.id ? ' is-active' : ''}" data-focus-rating="${r.id}"
                 aria-pressed="${summary.selfRating === r.id ? 'true' : 'false'}">${escapeHtml(r.label)}</button>`).join('');
         card.innerHTML = `
-            <h3 id="focusSummaryTitle" class="focus-summary__title">${escapeHtml(summary.headline)}</h3>
+            <div class="focus-summary__head">
+                ${unicoArtHtml('focus', 'xs')}
+                <h3 id="focusSummaryTitle" class="focus-summary__title">${escapeHtml(summary.headline)}</h3>
+            </div>
             ${summary.detail ? `<p class="focus-summary__detail">${escapeHtml(summary.detail)}</p>` : ''}
             <div class="focus-summary__rating">
                 <span>${session.goal ? '这一轮的目标' : '这一轮'}完成得怎么样？</span>

@@ -8,6 +8,7 @@ import {
     resolveReaderInitialLocation,
     shouldRefreshReaderGuide,
 } from './readerUtils.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -294,8 +295,8 @@ function createReaderController(deps = {}) {
             el.readerDocumentMeta.textContent = reader.documentId
                 ? `${reader.contentType === 'pdf-text'
                     ? 'PDF 分页阅读'
-                    : (reader.contentType === 'docx-text' ? 'DOCX 结构化阅读' : '文本阅读模式')}`
-                : '支持 PDF、DOCX 与文本类资料，选中片段后可直接注入当前对话。';
+                    : (reader.contentType === 'docx-text' ? 'Word 文档' : '文本阅读模式')}`
+                : '可以打开 PDF、Word 和文本资料，选中一段文字就能带到当前对话里问。';
         }
         if (el.readerLocationBadge) {
             el.readerLocationBadge.textContent = reader.documentId
@@ -353,9 +354,10 @@ function createReaderController(deps = {}) {
         if (!reader.documentId) {
             el.readerGuideContent.innerHTML = `
                 <div class="reader-guide-content__title">来源指南</div>
-                <div class="empty-list-state">
+                <div class="empty-list-state empty-list-state--art">
+                    ${unicoArtHtml('source', 'sm')}
                     <strong>来源指南会显示在这里</strong>
-                    <span>从右侧「资料库」打开资料后，系统会立即为你提炼结构目录、关键概念与推荐追问。</span>
+                    <span>从右侧「资料库」打开一份资料，这里就会整理出它的目录、关键概念和可以接着问的问题。</span>
                 </div>
             `;
         } else if (reader.guideStatus === 'processing' || reader.guideStatus === 'pending') {
@@ -527,9 +529,10 @@ function createReaderController(deps = {}) {
 
         if (!reader.documentId || !reader.view) {
             el.readerContent.innerHTML = `
-                <div class="empty-list-state">
-                    <strong>原文阅读区已就绪</strong>
-                    <span>从右侧「资料库」打开 PDF、DOCX 或文本资料后，这里会显示可定位的原文内容。</span>
+                <div class="empty-list-state empty-list-state--art">
+                    ${unicoArtHtml('point', 'sm')}
+                    <strong>在这里读原文</strong>
+                    <span>从右侧「资料库」打开 PDF、Word 或文本资料，原文就会显示在这里，点引用可以直接跳到对应位置。</span>
                 </div>
             `;
             return;
