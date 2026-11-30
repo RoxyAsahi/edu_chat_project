@@ -11,7 +11,7 @@
 | `src/modules/renderer/deskpet/deskpet.html` | 桌宠透明窗口 HTML 骨架（角色画布、气泡、悬浮停靠 Dock、内联输入框） | — |
 | `src/modules/renderer/deskpet/deskpet.css` | 桌宠画布、气泡、动画与透明背景样式 | — |
 | `src/modules/renderer/deskpet/dock.css` | 悬浮快捷操作 Dock 与内联输入条样式 | — |
-| `src/modules/renderer/deskpet/deskpet.js` | 桌宠渲染主控：初始化握手、订阅 `deskpetAPI` 推送事件、拖拽/滚轮缩放、点击命中上报与后端切换 | 主入口脚本 |
+| `src/modules/renderer/deskpet/deskpet.js` | 桌宠渲染主控：初始化握手、订阅 `deskpetAPI` 推送事件、拖拽/滚轮缩放、点击命中上报与后端切换；启动时从脚底弹出亮相并开心蹦一下（`body.is-entering`，减少动态效果时跳过） | 主入口脚本 |
 | `src/modules/renderer/deskpet/lifeModel.js` | 桌宠自主生命状态机与动作微动效（呼吸、跳跃、思考、发言、待机动作时长与特效符号） | `ACTION_MS`, `LIFE_FX_SYMBOL`, `createLifeMotion`, `createPetLife` |
 | `src/modules/renderer/deskpet/emotionLook.js` | 情绪标签解析、从对话文本推断情绪、表情色环与立绘 URL 解析 | `EMOTION_LABEL`, `EMOTION_EMOJI`, `EMOTION_RING`, `extractEmotionTag`, `inferEmotionFromText`, `resolvePortraitUrl` |
 | `src/modules/renderer/deskpet/imageBackend.js` | 静态多表情立绘渲染后端（如 Nova Chibi / Unico 套装） | `createImageBackend` |

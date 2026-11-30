@@ -34,7 +34,7 @@
 | `src/modules/renderer/app/workspace/workspaceOverview.js` | `workspace/` | 首页学科总览卡片与收藏视图 HTML 构建 |
 | `src/modules/renderer/app/workspace/firstRunGuide.js` | `workspace/` | 空对话页「三步开始学习」新手引导：判断模型服务是否可用（地址/默认模型/API Key，本机服务免 Key）、生成引导卡 HTML 与关闭状态（纯逻辑，由 `renderer.js` 挂载） |
 | `src/modules/renderer/app/workspace/onboardingProfile.js` | `workspace/` | 新手引导第三步的年级 / 科目选择：只存本机，没选科目时按当前学科名猜一个，生成选项按钮 HTML；前测请求据此按学段出题（纯逻辑） |
-| `src/modules/renderer/app/workspace/onboardingFlow.js` | `workspace/` | 模型接好后的「3 分钟上手」：一次只显示一步，年级 → 科目（按当前学科名提示一个）→ 放资料或跳过 → 写上想测的内容、把只出 3 道的前测请求填进输入框 → 前测做完后在小结下出现「开始今天的学习」（执行 /today）；进度存本机 `unistudy.onboarding.flow`，走完或跳过后连旧引导一起关掉；关过旧引导的老用户不显示；年级同时写入设置 `studyProfile.grade`（由 `renderer.js` 挂载，纯逻辑；`tests/renderer-onboarding-flow.test.js`） |
+| `src/modules/renderer/app/workspace/onboardingFlow.js` | `workspace/` | 模型接好后的「3 分钟上手」：一次只显示一步，年级 → 科目（按当前学科名提示一个）→ 放资料或跳过 → 写上想测的内容、把只出 3 道的前测请求填进输入框 → 前测做完后在小结下出现「开始今天的学习」（执行 /today）；进度存本机 `unistudy.onboarding.flow`，走完或跳过后连旧引导一起关掉；关过旧引导的老用户不显示；每一步标题旁配一张对应动作的 Unico（`ONBOARDING_STEP_ART`），切换时这一步轻轻浮起、进度点填满（系统要求减少动态效果时不动）；年级同时写入设置 `studyProfile.grade`（由 `renderer.js` 挂载，纯逻辑；`tests/renderer-onboarding-flow.test.js`） |
 | `src/modules/renderer/app/workspace/subjectEmoji.js` | `workspace/` | 学科名称到默认图标/表情映射 |
 | `src/modules/renderer/app/layout/layoutController.js` | `layout/` | 左右栏拖拽调宽、左栏拖拽调高、右栏折叠与持久化 |
 | `src/modules/renderer/app/layout/mobileWorkspaceController.js` | `layout/` | 窄屏/分屏（`<= 920px`）三栏 Tab 切换控制 |

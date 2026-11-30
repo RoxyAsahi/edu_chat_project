@@ -17,7 +17,7 @@
 | `src/modules/renderer/inlineLabTelemetry.js` | 对话内 HTML 实验遥测桥：预览 iframe 里注入可选的 `window.UniStudyLab.report()`，父页面校验来源后清洗快照，节流去重后走现有 `dshRecordLabTelemetry`；不改变原有 HTML 渲染。同时提供 HTML/Three.js 预览的 sandbox（无 `allow-same-origin`，AI 页面拿不到父页面的 chatAPI/密钥）和沙箱内的内存版 localStorage/sessionStorage/cookie | `sanitizeLabTelemetryState`, `buildLabBridgeScript`, `PREVIEW_IFRAME_SANDBOX`, `buildSandboxStorageShimScript`, `createLabTelemetryThrottle`, `INLINE_LAB_TELEMETRY_MESSAGE`, `INLINE_LAB_TELEMETRY_EVENT` |
 | `src/modules/renderer/dshMessageBlocks.js` | 思维链折叠卡、DSH 工具调用时间轴与 AI 主动记忆召回胶囊 HTML 构建 | `buildDshToolTimelineHtml`, `buildMemoryRecallCapsuleHtml`, `extractReasoningSummaryLine`, `formatDshToolDuration` |
 | `src/modules/renderer/contentPipeline.js` | 消息内容多阶段预处理管线 | 协议块剥离、片段切分与后处理 |
-| `src/modules/renderer/contentProcessor.js` | Markdown、公式、代码块、HTML 片段与特殊语法解析转换器 | 流式与终态共享内容处理 |
+| `src/modules/renderer/contentProcessor.js` | Markdown、公式、代码块、HTML 片段与特殊语法解析转换器；可视化预览就绪时画面从模糊中浮现并轻轻亮边（样式在 `messageRenderer.css`，减少动态效果时不动） | 流式与终态共享内容处理 |
 | `src/modules/renderer/markdownCodeDomainScanner.js` | 扫描与隔离 Markdown 代码围栏/行内代码域，防止正文替换误伤代码 | `collectMarkdownCodeDomains`, `replaceMarkdownCodeDomains` |
 | `src/modules/renderer/domBuilder.js` | 消息骨架 DOM 构建、时间戳格式化与用户消息布局应用 | `createMessageSkeleton`, `formatMessageTimestamp`, `applyUserMessageLayoutState` |
 | `src/modules/renderer/safeHtml.js` | 基于 DOMPurify 的安全 HTML 消毒与 Markdown 安全渲染 | `renderMarkdownToSafeHtml` |
