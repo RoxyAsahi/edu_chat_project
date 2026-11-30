@@ -7,6 +7,7 @@
  */
 
 import { createNeuralMemoryGraph } from './neuralMemoryGraph.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -175,7 +176,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
         });
     }
 
-    function renderProfileChipList(items = [], sectionKey = '', emptyText = '暂无记录') {
+    function renderProfileChipList(items = [], sectionKey = '', emptyText = '还没有记录') {
         if (!Array.isArray(items) || items.length === 0) {
             return `<span class="cog-profile-empty">${escapeHtml(emptyText)}</span>`;
         }
@@ -242,7 +243,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
                 <div class="cog-profile-card__rows">
                     <div class="cog-profile-row">
                         <span class="cog-profile-row__label">当前薄弱</span>
-                        <div class="cog-profile-row__pills">${renderProfileChipList(section.activeWeaknesses, 'activeWeaknesses', '暂无待攻关薄弱点')}</div>
+                        <div class="cog-profile-row__pills">${renderProfileChipList(section.activeWeaknesses, 'activeWeaknesses', '目前没有需要攻克的薄弱点')}</div>
                     </div>
                     <div class="cog-profile-row">
                         <span class="cog-profile-row__label">已掌握</span>
@@ -365,9 +366,10 @@ export function createCognitiveMemoryCenter(deps = {}) {
 
         if (filtered.length === 0) {
             streamEl.innerHTML = `
-                <div class="empty-list-state">
-                    <strong>该分类暂无记忆条目</strong>
-                    <span>对话沉淀或完成「伴学复盘整理」后，对应双时态记忆会实时展示在这里。</span>
+                <div class="empty-list-state empty-list-state--art">
+                    ${unicoArtHtml('memory', 'sm')}
+                    <strong>这一类还没有记忆</strong>
+                    <span>多聊几次，或做完一次「伴学复盘整理」，记下的要点就会出现在这里。</span>
                 </div>
             `;
             return;
@@ -579,7 +581,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
                 <h5>待确认建议 (${pending.length})</h5>
                 ${pending.length > 0
                     ? pending.map(renderProposalCard).join('')
-                    : '<div class="empty-list-state"><strong>当前没有待确认的整理建议</strong><span>点击右上角「立即扫描整理」检查重复记录、达标易错点与学情档案补充。</span></div>'}
+                    : '<div class="empty-list-state"><strong>现在没有需要你确认的整理建议</strong><span>点右上角「立即扫描整理」，会帮你找出重复的记录、已经掌握的易错点和可以补充的学习档案。</span></div>'}
             </div>
             ${history.length > 0 ? `
                 <div class="cog-dream-section">

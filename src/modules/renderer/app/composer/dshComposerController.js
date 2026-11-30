@@ -1025,15 +1025,15 @@ export function createDshComposerController(deps = {}) {
 
         host.innerHTML = `
             <div class="v3-activity-card__top">
-                <span class="v3-activity-card__title">学习引擎状态</span>
+                <span class="v3-activity-card__title">学习状态</span>
                 <div class="v3-activity-card__chips">${statusChips}</div>
             </div>
-            <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '尚未设定当前学科的学习目标，输入 /goal 或点击下方按钮快速设定。'}</p>
+            <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '还没给这个学科定学习目标，点下方「设定目标」就能定一个。'}</p>
             <div class="v3-activity-card__actions">
                 <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">${hasGoal ? '编辑目标' : '设定目标'}</button>
                 <button type="button" class="v3-micro-pill-btn" data-activity-action="toggle-plan">${planModeActive ? '退出计划' : '计划模式'}</button>
                 <button type="button" class="v3-micro-pill-btn" data-activity-action="toggle-study">${studyModeEnabled ? '关闭引导学' : '引导学'}</button>
-                <button type="button" class="v3-micro-pill-btn" data-activity-action="open-inspector">引擎监控</button>
+                <button type="button" class="v3-micro-pill-btn" data-activity-action="open-inspector">查看详情</button>
             </div>
         `;
     }
