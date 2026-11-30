@@ -37,6 +37,19 @@ test('the review page shows the open mistakes first and hides the section when e
     assert.doesNotMatch(text, /FSRS|review|lapses|card/i);
 });
 
+test('a fully fixed mistake book cheers with Unico', async () => {
+    const { buildMistakeBookMarkup } = await load('src/modules/renderer/app/dshLearning/mistakeBookView.js');
+    const cleared = {
+        shown: 1,
+        fixedCount: 1,
+        subjects: [{ subject: '数学', count: 1, concepts: [{ label: '圆锥', items: [{ cardId: 'x', question: 'q', myAnswer: 'a', correct: 'b', tags: [], misses: 1, fixed: true }] }] }],
+    };
+    const html = buildMistakeBookMarkup({ mistakeBook: cleared });
+    assert.match(html, /后来都答对了/);
+    assert.match(html, /unico\/fixed\.webp/);
+    assert.doesNotMatch(buildMistakeBookMarkup({ mistakeBook: book }), /unico\/fixed/);
+});
+
 test('each "问老师" button points at its item, and the draft asks for guidance, not the answer', async () => {
     const { buildMistakeBookMarkup, flattenMistakeBook, mistakeAskPrompt } = await load('src/modules/renderer/app/dshLearning/mistakeBookView.js');
     const flat = flattenMistakeBook(book);

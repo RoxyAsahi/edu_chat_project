@@ -2737,8 +2737,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         if (!provider) {
             el.modelServiceModelsPanel.innerHTML = `
                 <div class="dsh-models-empty">
-                  <strong>暂无模型目录</strong>
-                  <span>选择或添加服务商后，可拉取远端模型或手动新增模型。</span>
+                  ${unicoArtHtml('settings', 'sm')}
+                  <strong>还没有模型列表</strong>
+                  <span>先选择或添加一个服务商，再拉取它的模型或手动添加。</span>
                 </div>
             `;
             return;

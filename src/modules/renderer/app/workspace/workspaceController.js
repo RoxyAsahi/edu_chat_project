@@ -1591,9 +1591,10 @@ function createWorkspaceController(deps = {}) {
                 el.v3PinnedSubjectsGrid.classList.add('hidden');
             }
             el.agentList.innerHTML = `
-                <li class="empty-list-state">
-                    <strong>暂无学科入口</strong>
-                    <span>点击右上角“+”创建一个新学科开始学习。</span>
+                <li class="empty-list-state empty-list-state--art">
+                    ${unicoArtHtml('subject', 'sm')}
+                    <strong>还没有学科</strong>
+                    <span>点右上角的“+”新建一个学科，就能开始学习了。</span>
                 </li>
             `;
             return;

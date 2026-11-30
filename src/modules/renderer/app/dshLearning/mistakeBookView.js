@@ -5,6 +5,8 @@
  * Returns '' when there are no wrong answers yet, so new students see no change.
  */
 
+import { unicoArtHtml } from '../dom/unicoArt.js';
+
 const PREVIEW_COUNT = 3;
 
 function escapeMistakeHtml(value) {
@@ -79,7 +81,9 @@ export function buildMistakeBookMarkup(dashboard = {}) {
                     <span>导出 PDF</span>
                 </button>
             </div>
-            <p class="fsrs-weekly__headline">${escapeMistakeHtml(headline)}</p>
+            ${open > 0
+                ? `<p class="fsrs-weekly__headline">${escapeMistakeHtml(headline)}</p>`
+                : `<div class="fsrs-weekly__empty fsrs-mistake__cleared">${unicoArtHtml('fixed', 'xs')}<p class="fsrs-weekly__headline">${escapeMistakeHtml(headline)}</p></div>`}
             ${preview.length ? `<ol class="fsrs-mistake__list">${preview.map((item) => buildItem(item, indexOf.get(item))).join('')}</ol>` : ''}
             <details class="fsrs-mistake__all">
                 <summary>按学科和知识点看全部（${flat.length} 题）</summary>
