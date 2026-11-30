@@ -245,7 +245,7 @@ const RAW_SLASH_COMMANDS = Object.freeze([
         name: 'fsrs',
         title: '智能防遗忘复习',
         alias: '/fsrs',
-        description: '打开 FSRS-6 复习队列与掌握图谱',
+        description: '打开复习计划与掌握情况',
         icon: 'fsrs',
     },
     {

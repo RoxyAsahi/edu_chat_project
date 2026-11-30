@@ -159,7 +159,7 @@ export function createExamBriefingArtifact({
                     <div class="dsh-brief-section-head">
                         <strong>高频易错避坑清单</strong>
                         <div class="dsh-brief-section-actions">
-                            ${remainingTraps > 0 ? `<button type="button" class="v3-artifact-mini-pill" data-brief-traps-fsrs="true" title="把尚未勾选的易错坑批量存入 FSRS 复习队列">未掌握入 FSRS (${remainingTraps})</button>` : '<span class="dsh-brief-all-done">✓ 已全部排雷</span>'}
+                            ${remainingTraps > 0 ? `<button type="button" class="v3-artifact-mini-pill" data-brief-traps-fsrs="true" title="把尚未勾选的易错坑一起加入复习计划">未掌握的加入复习 (${remainingTraps})</button>` : '<span class="dsh-brief-all-done">✓ 已全部排雷</span>'}
                         </div>
                     </div>
                     <div class="dsh-brief-traps">
@@ -239,7 +239,7 @@ export function createExamBriefingArtifact({
                     rating: 1,
                 });
             }
-            helpers.ui?.showToastNotification?.(`已将 ${unmastered.length} 个未掌握易错点存入 FSRS 复习队列`, 'success');
+            helpers.ui?.showToastNotification?.(`已将 ${unmastered.length} 个未掌握易错点加入复习计划`, 'success');
         });
 
         bodyEl.querySelectorAll('[data-brief-trap-id]').forEach((cb) => {

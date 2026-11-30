@@ -74,3 +74,31 @@ test('the main page and palette avoid technology names too', async () => {
     const strings = [...source.matchAll(/(?:desc|subtitle|title|label|group):\s*'([^']*)'/g)].map((m) => m[1]);
     assert.deepEqual(bannedIn(strings, BANNED_UI_TERMS), []);
 });
+
+test('Chinese text shown in the learning views never says FSRS', () => {
+    const root = path.join(__dirname, '../src/modules/renderer');
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.name.endsWith('.js') && entry.name !== 'uiCopy.zh.js') files.push(full);
+        }
+    };
+    walk(root);
+    const hits = [];
+    for (const file of files) {
+        fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+            const trimmed = line.trim();
+            if (/^(\/\/|\*|\/\*)/.test(trimmed) || /console\./.test(line)) return;
+            if (/FSRS/.test(line) && /[一-鿿]/.test(line)) hits.push(`${path.relative(root, file)}:${i + 1}`);
+        });
+    }
+    assert.deepEqual(hits, []);
+});
+
+test('the diary wall never shows the internal diary tool name', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../src/modules/renderer/app/diaryWall/diaryWallController.js'), 'utf8');
+    const shown = source.split('\n').filter((line) => /DailyNote/.test(line) && !/<<<DailyNote|replace\(|^\s*\/\//.test(line));
+    assert.deepEqual(shown, []);
+});

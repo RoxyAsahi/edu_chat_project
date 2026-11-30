@@ -77,7 +77,7 @@ test('FSRS mastery tier filtering, counting, and Markdown diagnostic report expo
         allCards: [{ subject: '数学', front: '圆锥体积公式？', back: 'V = 1/3 Sh', retrievability: 0.35 }],
     }, { exportedAt: Date.UTC(2026, 10, 28, 8, 0) });
 
-    assert.match(report, /# UniStudy FSRS-6 知识点掌握度报告/);
+    assert.match(report, /# UniStudy 知识点掌握度报告/);
     assert.match(report, /薄弱考点预警/);
     assert.match(report, /圆锥体积/);
     assert.match(report, /V = 1\/3 Sh/);

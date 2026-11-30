@@ -149,7 +149,7 @@ export function buildFsrsMasteryReportMarkdown(dashboard = {}, { exportedAt = Da
     const counts = countFsrsMasteryTiers(concepts);
 
     const lines = [
-        '# UniStudy FSRS-6 知识点掌握度报告',
+        '# UniStudy 知识点掌握度报告',
         `> 导出时间：${stamp} · 连续打卡 ${Number(dashboard?.streakDays) || 0} 天 · ${dashboard?.xp || 0} XP`,
         '',
         '## 核心学习指标',
@@ -197,7 +197,7 @@ export function buildFsrsMasteryReportMarkdown(dashboard = {}, { exportedAt = Da
     }
 
     if (allCards.length > 0) {
-        lines.push(`## FSRS 复习卡片清单（共 ${allCards.length} 张）`, '');
+        lines.push(`## 复习卡片清单（共 ${allCards.length} 张）`, '');
         allCards.forEach((card, idx) => {
             const pct = Math.round(Number(card.retrievability || 0) * 100);
             lines.push(`### ${idx + 1}. [${card.subject || '综合'}] ${String(card.front || '').replace(/\r?\n/g, ' ')}`);

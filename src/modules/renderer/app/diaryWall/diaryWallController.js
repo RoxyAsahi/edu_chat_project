@@ -236,7 +236,7 @@ function buildCardTitle(card = {}) {
     if (agentNames.length > 0) {
         return agentNames.join(' / ');
     }
-    return 'DailyNote';
+    return '学习日记';
 }
 
 function buildCardSelectionKey(card = {}) {
@@ -860,7 +860,7 @@ function createDiaryWallController(deps = {}) {
               <div class="diary-wall-entry-editor__header">
                 <div>
                   <p class="eyebrow">${escapeHtml(formatTimestamp(entry.createdAt))}</p>
-                  <h3>编辑 DailyNote</h3>
+                  <h3>编辑这条日记</h3>
                 </div>
                 <button type="button" class="ghost-button icon-text-btn" data-diary-wall-cancel-entry-edit>
                   <span class="material-symbols-outlined">arrow_back</span>
@@ -943,7 +943,7 @@ function createDiaryWallController(deps = {}) {
             ui.showToastNotification('日记删除接口不可用。', 'error');
             return;
         }
-        if (!confirmAction('确定删除这条 DailyNote 源记录吗？此操作无法从 AI 主动记忆恢复。')) {
+        if (!confirmAction('确定删除这条日记吗？删除后助手也不会再记得这段内容，无法恢复。')) {
             return;
         }
 
@@ -993,7 +993,7 @@ function createDiaryWallController(deps = {}) {
                 <article class="diary-wall-entry">
                   <div class="diary-wall-entry__header">
                     <strong>${escapeHtml(formatTimestamp(entry.createdAt))}</strong>
-                    <span>${escapeHtml(`${entry.requestedToolName || 'DailyNote'}.${entry.requestedCommand || 'create'}`)}</span>
+                    <span>${escapeHtml(({ create: '新写入', update: '修改过', edit: '修改过' })[entry.requestedCommand || 'create'] || '日记条目')}</span>
                     ${state.manageMode ? `
                       <span class="diary-wall-entry__actions">
                         <button type="button" class="ghost-button icon-btn" data-diary-wall-edit-entry="${escapeHtml(entry.id)}" data-diary-wall-entry-agent="${escapeHtml(entry.agentId || '')}" data-diary-wall-entry-topic="${escapeHtml(entry.topicId || '')}" aria-label="编辑日记条目">
@@ -1046,7 +1046,7 @@ function createDiaryWallController(deps = {}) {
               <div class="diary-wall-detail__markdown ${state.detailExpanded ? '' : 'diary-wall-detail__markdown--preview'}">${renderMarkdownFragment(detailMarkdown || '当前没有聚合日记内容。')}</div>
             </div>
             <div class="diary-wall-detail__section">
-              <strong>逐条 DailyNote</strong>
+              <strong>逐条日记</strong>
               <div class="diary-wall-entry-list">${entryMarkup}</div>
             </div>
         `;

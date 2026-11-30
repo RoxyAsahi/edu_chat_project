@@ -463,7 +463,7 @@ export function createArtifactCanvasController(deps = {}) {
                     <div class="v3-artifact-flashcard__content">${renderInline(state.flipped ? (card.back || card.answer) : (card.front || card.question))}</div>
                 </button>
                 <div class="v3-artifact-fc-actions">
-                    <button type="button" class="dsh-btn dsh-btn--secondary" data-art-fc-again="true">再练一次（入 FSRS）</button>
+                    <button type="button" class="dsh-btn dsh-btn--secondary" data-art-fc-again="true">再练一次（加入复习）</button>
                     <button type="button" class="dsh-btn dsh-btn--secondary" data-art-fc-ask="true">问 Unico 详解</button>
                     <button type="button" class="dsh-btn dsh-btn--primary" data-art-fc-good="true">已记住 ✓</button>
                 </div>
@@ -489,7 +489,7 @@ export function createArtifactCanvasController(deps = {}) {
                     rating: 1,
                 });
             }
-            ui?.showToastNotification?.('已标记为薄弱卡并同步至 FSRS 复习队列', 'info');
+            ui?.showToastNotification?.('已标记为薄弱卡并加入复习计划', 'info');
             state.flipped = false;
             if (currentIdx < cards.length - 1) state.index = currentIdx + 1;
             renderFlashcardsArtifactBody(bodyEl, artifact);

@@ -40,7 +40,7 @@ function buildGenericBriefing({ subjectName, topicTitle, sourceNames, topicNotes
         takeaways: chatTakeaways.length > 0 ? chatTakeaways : [
             `先把 **${label}** 压缩成 3 条不可再简化的核心定义或公理。`,
             '用自己的话复述每条结论的成立前提与边界反例（费曼检验）。',
-            '将高频混淆点与错题转入 FSRS 防遗忘复习，考前只攻克薄弱项。',
+            '将高频混淆点与错题加入复习计划，考前只攻克薄弱项。',
         ],
         glossary: noteGlossary.length >= 2 ? noteGlossary : [
             { term: `${label} 核心定义`, def: '概念成立的充要条件与最直观的典型例子。', tag: '定义' },

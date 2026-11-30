@@ -65,7 +65,7 @@ function buildGenericTopicTurns({ subjectName, topicTitle, sourceNames, noteTitl
             speaker: 'Unico',
             role: '导师主讲',
             tag: '主动回忆闭环',
-            text: '不要只停留在听懂的错觉里。建议立刻点开左侧对话流用费曼学习法复述一遍，或者切到「思维导图」和「分节伴读」做两道即时自测，答错的题会自动进入 FSRS 间隔复习计划。',
+            text: '不要只停留在听懂的错觉里。建议立刻点开左侧对话流用费曼学习法复述一遍，或者切到「思维导图」和「分节伴读」做两道即时自测，答错的题会自动进入复习计划。',
         },
         {
             speaker: '小研',

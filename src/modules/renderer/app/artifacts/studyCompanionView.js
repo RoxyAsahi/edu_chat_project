@@ -131,7 +131,7 @@ export function createStudyCompanionArtifact({
                 </div>
                 ${revealed ? `
                     <div class="dsh-comp-feedback ${isCorrect ? 'is-correct' : 'is-wrong'}">
-                        <strong>${isCorrect ? '✓ 回答正确' : '✕ 思路提示（已自动记入 FSRS 薄弱复习）'}</strong>
+                        <strong>${isCorrect ? '✓ 回答正确' : '✕ 思路提示（已自动加入复习计划）'}</strong>
                         <div>${renderRichMarkdown(q.explanation || '', getMarkedInstance)}</div>
                         <div class="dsh-comp-feedback__actions">
                             <button type="button" class="v3-artifact-inline-cta" data-comp-ask-q="${escapeHtml(q.id)}" data-comp-sec="${escapeHtml(section.id)}">问 Unico 详细推导 →</button>
@@ -165,7 +165,7 @@ export function createStudyCompanionArtifact({
                     <div class="dsh-comp-flashcard__text">${renderRichMarkdown(fcFlipped ? card.back : card.front, getMarkedInstance)}</div>
                 </button>
                 <div class="dsh-comp-fc-row">
-                    <button type="button" class="dsh-btn dsh-btn--secondary" data-comp-fc-again="${escapeHtml(card.id)}" data-comp-sec="${escapeHtml(section.id)}">还需巩固（入 FSRS）</button>
+                    <button type="button" class="dsh-btn dsh-btn--secondary" data-comp-fc-again="${escapeHtml(card.id)}" data-comp-sec="${escapeHtml(section.id)}">还需巩固（加入复习）</button>
                     <button type="button" class="dsh-btn dsh-btn--secondary" data-comp-fc-ask="${escapeHtml(card.id)}" data-comp-sec="${escapeHtml(section.id)}">问 Unico</button>
                     <button type="button" class="dsh-btn dsh-btn--primary" data-comp-fc-know="${escapeHtml(card.id)}" data-comp-sec="${escapeHtml(section.id)}">已记住 ✓</button>
                 </div>
@@ -490,7 +490,7 @@ export function createStudyCompanionArtifact({
                         back: card.back,
                         rating: 1,
                     });
-                    hooks.ui?.showToastNotification?.('已加入 FSRS 遗忘曲线复习队列', 'info');
+                    hooks.ui?.showToastNotification?.('已加入复习计划', 'info');
                 }
                 localState.fcFlippedBySection[secId] = false;
                 persist();

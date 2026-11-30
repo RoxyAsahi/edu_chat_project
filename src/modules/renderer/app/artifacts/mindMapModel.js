@@ -146,12 +146,12 @@ export function buildMindMapTree({
             },
             {
                 id: 'br-gen-trap',
-                label: '易错点与 FSRS 巩固',
+                label: '易错点巩固',
                 summary: '将容易混淆的概念沉淀为闪卡与高频变式题。',
                 tone: 'rose',
                 children: [
                     { id: 'lf-gen-t1', label: '高频混淆概念对比', summary: '列出最容易张冠李戴的两组概念及其分界线。' },
-                    { id: 'lf-gen-t2', label: '艾宾浩斯遗忘复测', summary: '把错题自动推入 FSRS 间隔复习队列，考前零遗漏。' },
+                    { id: 'lf-gen-t2', label: '艾宾浩斯遗忘复测', summary: '把错题自动加入复习计划，考前零遗漏。' },
                 ],
             },
         ];

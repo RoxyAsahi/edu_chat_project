@@ -127,7 +127,7 @@ export function createFeynmanCoachArtifact({
                         >${escapeHtml(state.draft)}</textarea>
                         <div class="dsh-feynman-actions">
                             <button type="button" class="dsh-btn dsh-btn--primary" data-feynman-submit="true" disabled>提交让 Unico 深度点评 →</button>
-                            <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-fsrs="true" disabled>薄弱点存为 FSRS 闪卡 (0)</button>
+                            <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-fsrs="true" disabled>薄弱点存为复习卡 (0)</button>
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-feynman-clear="true" disabled>清空重写</button>
                             ${dictationSupported ? '<button type="button" class="dsh-btn dsh-btn--secondary dsh-feynman-dictate" data-feynman-dictate="true" aria-pressed="false">语音口述</button>' : ''}
                         </div>
@@ -191,7 +191,7 @@ export function createFeynmanCoachArtifact({
                 }
                 if (fsrsBtn) {
                     fsrsBtn.disabled = evaluation.missingPillars.length === 0;
-                    fsrsBtn.textContent = `薄弱点存为 FSRS 闪卡 (${evaluation.missingPillars.length})`;
+                    fsrsBtn.textContent = `薄弱点存为复习卡 (${evaluation.missingPillars.length})`;
                 }
                 if (clearBtn) {
                     clearBtn.disabled = !state.draft;
@@ -312,7 +312,7 @@ export function createFeynmanCoachArtifact({
                         rating: 1,
                     });
                 }
-                helpers.ui?.showToastNotification?.(`已将 ${latestEval.missingPillars.length} 个未覆盖要点存入 FSRS 复习队列`, 'success');
+                helpers.ui?.showToastNotification?.(`已将 ${latestEval.missingPillars.length} 个未覆盖要点加入复习计划`, 'success');
             });
             clearBtn?.addEventListener('click', () => {
                 state.draft = '';

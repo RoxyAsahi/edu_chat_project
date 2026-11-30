@@ -1115,14 +1115,14 @@ export function createDshLearningController(deps = {}) {
                     <div class="quest-transfer-card__face">
                         <p class="quest-transfer-card__q">${renderInlineRichText(qText)}</p>
                         <details class="quest-transfer-card__reveal" open>
-                            <summary>点击核对解析，再按 FSRS-6 四档自评</summary>
+                            <summary>点击核对解析，再按四档给自己打分</summary>
                             <div class="quest-transfer-card__a">${renderInlineRichText(aText)}</div>
                         </details>
                     </div>
                     <div class="fsrs-rating-row">
                         <button type="button" class="fsrs-rate-btn fsrs-rate-btn--1" data-quest-fsrs-rate="1">1 · 忘了<small>10分钟后</small></button>
                         <button type="button" class="fsrs-rate-btn fsrs-rate-btn--2" data-quest-fsrs-rate="2">2 · 模糊<small>缩短间隔</small></button>
-                        <button type="button" class="fsrs-rate-btn fsrs-rate-btn--3" data-quest-fsrs-rate="3">3 · 记得<small>FSRS最优</small></button>
+                        <button type="button" class="fsrs-rate-btn fsrs-rate-btn--3" data-quest-fsrs-rate="3">3 · 记得<small>最推荐</small></button>
                         <button type="button" class="fsrs-rate-btn fsrs-rate-btn--4" data-quest-fsrs-rate="4">4 · 秒杀<small>大幅延长</small></button>
                     </div>
                 </div>
@@ -1136,7 +1136,7 @@ export function createDshLearningController(deps = {}) {
         const cls = evaluation.isCorrect ? 'quest-eval-banner--ok' : 'quest-eval-banner--warn';
         const badgeHtml = evaluation.isCorrect
             ? `${iconHtml('check_circle')}<span>思路通关 · +${evaluation.xpDelta || 0} XP</span>`
-            : `${iconHtml('puzzle')}<span>错因定位${evaluation.misconceptionTag ? `（${escapeHtml(evaluation.misconceptionTag)}）` : ''} · 已同步 FSRS-6 复习队列</span>`;
+            : `${iconHtml('puzzle')}<span>错因定位${evaluation.misconceptionTag ? `（${escapeHtml(evaluation.misconceptionTag)}）` : ''} · 已加入复习计划</span>`;
         let celebrationCta = '';
         if (evaluation.nodeJustCompleted) {
             celebrationCta = evaluation.newlyUnlockedNodeId
@@ -1768,11 +1768,11 @@ export function createDshLearningController(deps = {}) {
                         <div class="fsrs-section-header">
                             <h3>知识点掌握图</h3>
                             <div class="fsrs-graph-actions">
-                                <button type="button" class="ghost-button" id="fsrsExportReportMdBtn" title="导出 FSRS 知识点掌握度诊断报告 (.md)">
+                                <button type="button" class="ghost-button" id="fsrsExportReportMdBtn" title="导出知识点掌握度报告（Markdown 文件）">
                                     <span class="material-symbols-outlined" aria-hidden="true">description</span>
                                     <span>导出报告 .md</span>
                                 </button>
-                                <button type="button" class="ghost-button" id="fsrsExportAnkiCsvBtn" title="将全部 FSRS 复习卡导出为 Anki / RemNote 通用 CSV">
+                                <button type="button" class="ghost-button" id="fsrsExportAnkiCsvBtn" title="把全部复习卡导出为 Anki / RemNote 通用 CSV">
                                     <span class="material-symbols-outlined" aria-hidden="true">style</span>
                                     <span>导出 Anki CSV</span>
                                 </button>
@@ -1955,7 +1955,7 @@ export function createDshLearningController(deps = {}) {
                     fsrsDashboard = data.dashboard;
                     fsrsCardFlipped = false;
                     fsrsActiveCardIndex = (fsrsActiveCardIndex + 1) % Math.max(1, fsrsDashboard.dueCards?.length || fsrsDashboard.allCards?.length || 1);
-                    showToast(`FSRS-6 已排期：${data.card?.intervalLabel || `${data.card?.scheduledDays}天后`}（S=${data.card?.stability}）`, 'success');
+                    showToast(`已排好下次复习：${data.card?.intervalLabel || `${data.card?.scheduledDays}天后`}`, 'success');
                     await loadFsrsCognitivePanel();
                     void refreshHomeBannerAndStatus();
                 }
@@ -1970,13 +1970,13 @@ export function createDshLearningController(deps = {}) {
         getEl('fsrsExportReportMdBtn')?.addEventListener('click', () => {
             const reportMd = buildFsrsMasteryReportMarkdown(fsrsDashboard);
             const ok = triggerTextFileDownload(
-                'UniStudy_FSRS_掌握度报告.md',
+                'UniStudy_掌握度报告.md',
                 `\uFEFF${reportMd}`,
                 documentObj,
                 windowObj,
                 'text/markdown;charset=utf-8;',
             );
-            showToast(ok ? '已导出 FSRS 知识点掌握度报告 (.md)' : '导出失败，请重试', ok ? 'success' : 'error');
+            showToast(ok ? '已导出知识点掌握度报告' : '导出失败，请重试', ok ? 'success' : 'error');
         });
         getEl('fsrsExportAnkiCsvBtn')?.addEventListener('click', () => {
             const allCards = Array.isArray(fsrsDashboard?.allCards) && fsrsDashboard.allCards.length > 0
@@ -1988,7 +1988,7 @@ export function createDshLearningController(deps = {}) {
             }
             const csv = flashcardsToAnkiCsv(allCards, 'UniStudy_FSRS');
             const ok = triggerTextFileDownload('UniStudy_FSRS_anki.csv', csv, documentObj, windowObj);
-            showToast(ok ? `已导出 ${allCards.length} 张 FSRS 复习卡为 Anki CSV` : '导出失败，请重试', ok ? 'success' : 'error');
+            showToast(ok ? `已导出 ${allCards.length} 张复习卡（Anki 表格格式）` : '导出失败，请重试', ok ? 'success' : 'error');
         });
 
         const rerunRecall = async () => {
