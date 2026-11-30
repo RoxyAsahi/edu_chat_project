@@ -5,6 +5,8 @@
  * recovery shows again.
  */
 
+import { unicoArtHtml } from '../dom/unicoArt.js';
+
 const DISMISS_KEY = 'unistudy.recoveryNoticeSeen.v1';
 
 function formatTime(at) {
@@ -48,6 +50,7 @@ export function buildRecoveryNoticeMarkup(lastRecovery, storage, escape = (s) =>
     if (!shouldShowRecoveryNotice(lastRecovery, storage)) return '';
     return `
         <div class="fsrs-recovery-notice" role="status">
+            ${unicoArtHtml('restore', 'xs')}
             <span>${escape(describeRecovery(lastRecovery))}</span>
             <button type="button" class="fsrs-recovery-notice__dismiss" data-fsrs-recovery-dismiss>知道了</button>
         </div>

@@ -30,3 +30,10 @@ test('no recovery record shows nothing', async () => {
     assert.equal(buildRecoveryNoticeMarkup(null, memoryStorage()), '');
     assert.equal(buildRecoveryNoticeMarkup({}, memoryStorage()), '');
 });
+
+test('the recovery notice shows the mending Unico', async () => {
+    const { buildRecoveryNoticeMarkup } = await import(MODULE);
+    const html = buildRecoveryNoticeMarkup({ at: '2026-11-30T08:00:00Z', restoredFrom: 'b.json' }, { getItem: () => null });
+    assert.match(html, /unico\/restore\.webp/);
+    assert.ok(require('fs').existsSync(path.join(__dirname, '../src/assets/illustrations/unico/restore.webp')), 'restore art shipped');
+});

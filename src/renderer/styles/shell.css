@@ -1798,3 +1798,16 @@ body:not(.light-theme) .chat-messages:empty::before {
   flex: none;
   align-self: flex-start;
 }
+
+/* Search no-match rows and the record recovery notice carry a small Unico */
+.dsh-search-bar__empty--art,
+.dsh-brief-empty--art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.fsrs-recovery-notice > .unico-art {
+  flex: none;
+}

@@ -7,6 +7,7 @@ import {
     highlightTextNodesInContainer,
     searchMessagesList,
 } from './chatSearchUtils.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text = '') {
     return String(text ?? '')
@@ -213,7 +214,7 @@ export function createChatSearchController(deps = {}) {
         const topics = Array.isArray(getTopics()) ? getTopics() : [];
         if (!agentId || topics.length === 0) {
             resultsEl.classList.remove('hidden');
-            resultsEl.innerHTML = '<div class="dsh-search-bar__empty">这个学科还没有聊过的话题，聊几次之后就能在这里搜了。</div>';
+            resultsEl.innerHTML = `<div class="dsh-search-bar__empty dsh-search-bar__empty--art">${unicoArtHtml('chat', 'xs')}<span>这个学科还没有聊过的话题，聊几次之后就能在这里搜了。</span></div>`;
             if (countEl) countEl.textContent = '0 处';
             return;
         }
@@ -247,7 +248,7 @@ export function createChatSearchController(deps = {}) {
         }
         resultsEl.classList.remove('hidden');
         if (allHits.length === 0) {
-            resultsEl.innerHTML = `<div class="dsh-search-bar__empty">在本学科 ${limitedTopics.length} 个话题中未找到 “${escapeHtml(q)}”。</div>`;
+            resultsEl.innerHTML = `<div class="dsh-search-bar__empty dsh-search-bar__empty--art">${unicoArtHtml('search', 'xs')}<span>在这个学科的 ${limitedTopics.length} 个话题里没找到“${escapeHtml(q)}”，换个词试试。</span></div>`;
             return;
         }
 

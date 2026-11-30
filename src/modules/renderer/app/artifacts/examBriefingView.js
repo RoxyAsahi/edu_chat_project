@@ -7,6 +7,7 @@
  * - Live exam-readiness progress bar, 1-click "未掌握易错点入 FSRS", and Expand/Collapse All Q&A
  */
 import { renderMarkdownToSafeHtml } from '../../safeHtml.js';
+import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     buildExamBriefingData,
     examBriefingToMarkdown,
@@ -96,7 +97,7 @@ export function createExamBriefingArtifact({
 
     function renderGlossaryMarkup(filtered) {
         if (filtered.length === 0) {
-            return '<div class="dsh-brief-empty">未匹配到相关术语，试试清空搜索词或换个关键词。</div>';
+            return `<div class="dsh-brief-empty dsh-brief-empty--art">${unicoArtHtml('search', 'xs')}<span>没找到相关的术语，清空搜索词或换个词试试。</span></div>`;
         }
         return filtered.map((g) => `
             <article class="dsh-brief-term">
