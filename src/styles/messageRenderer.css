@@ -2019,6 +2019,96 @@ body.dark-theme .unistudy-live-reasoning-body pre {
     width: 100%;
 }
 
+/* ZCode-inspired Smart Tool Call Grouping (3+ completed/non-error steps) */
+.dsh-tool-group {
+    border: 0.5px solid rgba(15, 23, 42, 0.08);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.02);
+    overflow: hidden;
+    margin: 2px 0;
+}
+
+body.dark-theme .dsh-tool-group {
+    border-color: rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.dsh-tool-group__summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    color: var(--muted, #5f6368);
+    font-size: 12.5px;
+    line-height: 1.4;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dsh-tool-group__summary::-webkit-details-marker {
+    display: none;
+}
+
+.dsh-tool-group__summary:hover {
+    background: rgba(15, 23, 42, 0.04);
+    color: var(--ink, #202124);
+}
+
+body.dark-theme .dsh-tool-group__summary:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #f1f5f9;
+}
+
+.dsh-tool-group__chevron {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    font-size: 11px;
+    color: var(--accent, #3964fe);
+    transition: transform 140ms ease;
+}
+
+.dsh-tool-group[open] .dsh-tool-group__chevron {
+    transform: rotate(90deg);
+}
+
+.dsh-tool-group__title {
+    flex: none;
+    font-weight: 550;
+    color: var(--ink, #202124);
+    font-variant-numeric: tabular-nums;
+}
+
+body.dark-theme .dsh-tool-group__title {
+    color: #e6edf3;
+}
+
+.dsh-tool-group__names {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    opacity: 0.78;
+}
+
+.dsh-tool-group__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 10px 6px 14px;
+    border-top: 0.5px solid rgba(15, 23, 42, 0.07);
+}
+
+body.dark-theme .dsh-tool-group__rows {
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
 .dsh-tool-row {
     display: flex;
     flex-direction: column;

@@ -25,6 +25,8 @@
 | `src/modules/renderer/app/dshLearning/selfTestView.js` | 闭卷自测弹层：先选把握再作答（数字键选项、←/→ 换题）、答案自动保存、倒计时到点自动交卷、交卷前二次确认、结果页（待确认题由学生判对错、导出、错题再练填进输入框、写不进记录时提示稍后保存）；打开期间设 `composer.examActive`，对话里不给完整解析 | `createSelfTestController` |
 | `src/modules/renderer/app/dshLearning/focusController.js` | 专注一轮：`/focus` 开始/暂停/继续/结束，已有一轮时先问是否重新开始；用灵动岛计时并把暂停、继续写回记录；一轮结束弹出总结卡（自评、一句话小结（最多 80 字，存进这轮记录、进周报；点“好的”或“再来一轮”时也会顺手保存）、再来一轮），启动时恢复进行中的一轮并补弹关机期间结束的总结 | `createFocusController` |
 | `src/modules/renderer/app/dshLearning/inspectorModalView.js` | DSH 插件管理、关联检索调试与会话轨迹观测弹窗视图 | `buildWaveRecallResultMarkup`, `buildLabEffectivenessMarkup`, `createInspectorModalController` |
+| `src/modules/renderer/app/dshLearning/eduSkillsModel.js` | 学科讲法与多角色教研会诊纯逻辑：3 套教研会诊预设团（难题会诊/考前冲刺/作文精批）、按学科筛选与检索、讲法启用与会诊分工 Prompt 拼装、全会话遥测与协作团投影摘要 | `EDU_TEAM_PRESETS`, `filterEduSkills`, `collectSkillSubjectTags`, `buildSkillActivationPrompt`, `buildEduTeamPrompt`, `formatSessionDurationMs`, `formatSessionTelemetrySummary`, `summarizeAgentTeamProjection`；`tests/renderer-edu-synergy.test.js` |
+| `src/modules/renderer/app/dshLearning/eduSkillsView.js` | 学科讲法库与教研会诊双标签弹窗（浏览/筛选/预览细则/新建编辑删除自定义讲法/一键发起教研会诊）+ 输入框上方实时折叠协作团条（`TeamDock`） | `createEduSkillsController` |
 | `src/modules/renderer/app/dshLearning/labs/coneThreeLab.js` | 基于本地 Three.js 的交互式 3D 圆锥几何实验室（母线/底面半径滑条、实时公式联动、完整 WebGL 销毁） | `mountThreeConeLab` |
 | `src/modules/renderer/app/dshLearning/labs/stemInteractiveLabs.js` | 纯 SVG 互动实验集合（凸透镜光学成像、鸡兔同笼可视化、微积分切线与定积分实验室） | `buildOpticsLabSvg`, `mountOpticsLab`, `buildChickenRabbitSvg`, `mountChickenRabbitLab`, `buildCalculusLabSvg`, `mountCalculusLab` |
 

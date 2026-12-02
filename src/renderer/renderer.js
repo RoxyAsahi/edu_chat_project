@@ -26,7 +26,9 @@ import { createDshLearningController } from '../modules/renderer/app/dshLearning
 import { createCommandPaletteController } from '../modules/renderer/app/dshLearning/commandPaletteController.js';
 import { createSelfTestController } from '../modules/renderer/app/dshLearning/selfTestView.js';
 import { createFocusController } from '../modules/renderer/app/dshLearning/focusController.js';
+import { createEduSkillsController } from '../modules/renderer/app/dshLearning/eduSkillsView.js';
 import { triggerTextFileDownload } from '../modules/renderer/app/artifacts/recallExportUtils.js';
+import { buildSessionHandout } from '../modules/renderer/app/artifacts/sessionHandoutModel.js';
 import {
     LEARNING_EVENT,
     createFsrsCardRecorder,
@@ -155,6 +157,7 @@ let dshComposerController = null;
 let followUpController = null;
 let topicTitleController = null;
 let dshLearningController = null;
+let eduSkillsController = null;
 let fsrsCardRecorder = null;
 let commandPaletteController = null;
 let chatSearchController = null;
@@ -527,6 +530,80 @@ dshLearningController = createDshLearningController({
     getSettings: () => store.getState()?.settings?.settings || {},
     mergeSettingsPatch: (patch) => mergeSettingsPatch(patch),
 });
+async function exportCurrentSessionHandout() {
+    const session = getSessionSlice();
+    const history = Array.isArray(session.currentChatHistory) ? session.currentChatHistory : [];
+    const agentName = String(
+        session.currentSelectedItem?.config?.name
+        || session.currentSelectedItem?.name
+        || '学科辅导'
+    ).trim();
+    const topicTitle = String(
+        workspaceController?.getCurrentTopicDisplayName?.()
+        || '学习复盘讲义'
+    ).trim();
+    let goal = null;
+    if (session.currentSelectedItem?.id && session.currentTopicId && typeof chatAPI?.dshGetGoal === 'function') {
+        try {
+            const rawGoal = await chatAPI.dshGetGoal({
+                agentId: session.currentSelectedItem.id,
+                topicId: session.currentTopicId,
+            });
+            goal = unwrapDshIpc(rawGoal)?.goal || null;
+        } catch (_err) {
+            goal = null;
+        }
+    }
+    const handout = buildSessionHandout({
+        agentName,
+        topicTitle,
+        messages: history,
+        goal,
+    });
+    if (handout.turnCount === 0) {
+        ui?.showToastNotification?.('当前话题还没有可整理的对话内容，先学几轮再导出讲义吧。', 'info');
+        return;
+    }
+    if (typeof chatAPI?.dshExportPrintableDocument === 'function') {
+        try {
+            const raw = await chatAPI.dshExportPrintableDocument({
+                title: '导出结构化学习复盘讲义',
+                suggestedName: handout.suggestedName,
+                html: handout.html,
+                markdown: handout.markdown,
+                landscape: false,
+                preferCSSPageSize: true,
+            });
+            const data = unwrapDshIpc(raw);
+            if (data?.canceled) return;
+            ui?.showToastNotification?.(
+                `已导出复盘讲义（${handout.turnCount} 轮问答${data?.format === 'md' ? ' · Markdown' : ' · PDF'}）`,
+                'success',
+            );
+            return;
+        } catch (err) {
+            ui?.showToastNotification?.(`导出失败，已切换为 Markdown 下载：${err?.message || ''}`, 'warning');
+        }
+    }
+    triggerTextFileDownload(`${handout.suggestedName}.md`, handout.markdown, document, window, 'text/markdown;charset=utf-8;');
+}
+
+eduSkillsController = createEduSkillsController({
+    chatAPI,
+    ui,
+    documentObj: document,
+    getActiveContext: () => ({
+        agentId: getSessionSlice().currentSelectedItem?.id || '',
+        topicId: getSessionSlice().currentTopicId || '',
+    }),
+    onFillComposer: (text) => {
+        if (!el.messageInput) return;
+        el.messageInput.value = text;
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        ui?.autoResizeTextarea?.(el.messageInput);
+        el.messageInput.focus();
+    },
+});
 dshComposerController = createDshComposerController({
     store,
     el,
@@ -546,6 +623,9 @@ dshComposerController = createDshComposerController({
     onOpenQuest: () => dshLearningController?.setStageMode?.('split'),
     onOpenFsrs: () => setManualNotesLibraryPanel('fsrs'),
     onOpenInspector: (tab) => dshLearningController?.openInspectorModal?.(tab),
+    onOpenSkills: (tab) => { void eduSkillsController?.open?.(tab || 'skills'); },
+    onExportHandout: () => { void exportCurrentSessionHandout(); },
+    onTeamSnapshot: (team) => eduSkillsController?.updateTeamDock?.(team),
     onCreateNewTopic: () => el.quickNewTopicBtn?.click?.(),
     onSwitchChatMode: (mode) => composerController?.setChatModelMode?.(mode),
     onForkTopic: (opts) => forkCurrentTopicSession(opts),
@@ -2484,6 +2564,12 @@ function bindShellEvents() {
     });
     document.getElementById('openAudioOverviewStudioBtn')?.addEventListener('click', () => {
         void openAudioOverviewCanvas();
+    });
+    document.getElementById('openEduSkillsStudioBtn')?.addEventListener('click', () => {
+        void eduSkillsController?.open?.('skills');
+    });
+    document.getElementById('exportSessionHandoutStudioBtn')?.addEventListener('click', () => {
+        void exportCurrentSessionHandout();
     });
     document.addEventListener('unistudy:open-audio-overview', () => {
         void openAudioOverviewCanvas();

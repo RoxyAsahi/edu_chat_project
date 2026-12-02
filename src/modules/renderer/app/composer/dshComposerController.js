@@ -30,6 +30,8 @@ import { buildDailySessionPlan, buildDailySessionRequest } from '../dshLearning/
 import { buildPreviewRequest, buildRecapRequest, resolveClassTopic, weakConceptLabels } from '../dshLearning/classCards.js';
 import { upcomingExam, dailyOptionsForExam, examStage, EXAM_STAGE, formatExamCountdown } from '../dshLearning/examCountdown.js';
 import { rememberPlannedCardIds } from '../dshLearning/fsrsCardRecorder.js';
+import { formatSessionTelemetrySummary } from '../dshLearning/eduSkillsModel.js';
+import { buildTurnOutlineItems, filterTurnOutlineItems } from '../chat/turnNavigatorModel.js';
 
 function escapeHtml(value = '') {
     return String(value ?? '')
@@ -193,8 +195,32 @@ const RAW_SLASH_COMMANDS = Object.freeze([
         name: 'ask',
         title: '卡点诊断卡',
         alias: '/ask',
-        description: '打开 DSH 交互式提问卡，定制讲解策略',
+        description: '打开交互式提问卡，定制讲解策略',
         icon: 'ask',
+    },
+    {
+        group: 'learning',
+        name: 'skill',
+        title: '学科讲法',
+        alias: '/skill',
+        description: '按学科专属方法拆题，也可自建讲法',
+        icon: 'companion',
+    },
+    {
+        group: 'learning',
+        name: 'team',
+        title: '教研会诊',
+        alias: '/team',
+        description: '请多位学科助手分工诊断、验算和出变式',
+        icon: 'study',
+    },
+    {
+        group: 'learning',
+        name: 'handout',
+        title: '导出讲义',
+        alias: '/handout',
+        description: '把本轮对话整理成干净的复盘讲义或 PDF',
+        icon: 'doc',
     },
     {
         group: 'learning',
@@ -334,6 +360,9 @@ export function createDshComposerController(deps = {}) {
         autoResizeTextarea = () => {},
         onOpenQuest = () => {},
         onOpenFsrs = () => {},
+        onOpenSkills = () => {},
+        onExportHandout = () => {},
+        onTeamSnapshot = () => {},
         onOpenInspector = () => {},
         onCreateNewTopic = () => {},
         onSwitchChatMode = () => {},
@@ -365,6 +394,8 @@ export function createDshComposerController(deps = {}) {
 
     let activeQuestion = null; // { mode: 'dsh' | 'local', questionId, questions, index, drafts, minimized, busy, error }
     let contextMetrics = null;
+    let sessionInsights = null;
+    let turnNavFilter = '';
     let contextPopoverOpen = false;
     let cachedConcepts = [];
     let lastLoadedTopicKey = '';
@@ -792,6 +823,15 @@ export function createDshComposerController(deps = {}) {
         case 'ask':
             openLocalSocraticQuestionComposer();
             return true;
+        case 'skill':
+            onOpenSkills?.('skills');
+            return true;
+        case 'team':
+            onOpenSkills?.('team');
+            return true;
+        case 'handout':
+            await onExportHandout?.();
+            return true;
         case 'fork': {
             if (!ctxParams.agentId || !ctxParams.topicId) {
                 showToast('请先选择一个学习话题后再分叉会话。', 'warning');
@@ -926,14 +966,23 @@ export function createDshComposerController(deps = {}) {
             : activeGoal.phase === 'blocked'
                 ? '目标待处理'
                 : '学习目标';
-        const isPaused = activeGoal.phase === 'paused' || activeGoal.activation === 'disarmed';
+        const isPaused = activeGoal.phase === 'paused';
+        const roundsStarted = Number(activeGoal.roundsStarted) || 0;
+        const maxRounds = Number(activeGoal.maxGoalRounds) || 0;
+        const roundPill = roundsStarted > 0
+            ? `<span class="dsh-goal-bar__rounds">第 ${roundsStarted}${maxRounds > 0 ? `/${maxRounds}` : ''} 轮</span>`
+            : '';
 
         host.innerHTML = `
             <div class="dsh-goal-bar" data-goal-bar="${escapeHtml(activeGoal.phase)}">
                 <span class="dsh-goal-bar__glyph">${svgIcon('goal', 14)}</span>
                 <span class="dsh-goal-bar__label">${escapeHtml(phaseLabel)}</span>
+                ${roundPill}
                 <span class="dsh-goal-bar__objective" title="${escapeHtml(activeGoal.objective)}">${escapeHtml(activeGoal.objective)}</span>
                 <div class="dsh-goal-bar__actions">
+                    <button type="button" class="dsh-goal-bar__icon-btn" data-goal-action="complete" title="标记已达成" aria-label="标记已达成" ${goalBusy ? 'disabled' : ''}>
+                        ${svgIcon('check', 14)}
+                    </button>
                     ${isPaused
                         ? `<button type="button" class="dsh-goal-bar__icon-btn" data-goal-action="resume" title="继续目标" aria-label="继续目标" ${goalBusy ? 'disabled' : ''}>${svgIcon('play', 14)}</button>`
                         : `<button type="button" class="dsh-goal-bar__icon-btn" data-goal-action="pause" title="暂停目标" aria-label="暂停目标" ${goalBusy ? 'disabled' : ''}>${svgIcon('pause', 14)}</button>`}
@@ -1715,10 +1764,16 @@ export function createDshComposerController(deps = {}) {
                                 <dd>~${formatCompactTokens(breakdown.messageTokens)}</dd>
                             </div>
                         </dl>
+                        ${(() => {
+                            const statsLine = formatSessionTelemetrySummary(sessionInsights?.sessionStats);
+                            return statsLine
+                                ? `<div class="dsh-context-meter__stats" title="全会话统计（不受历史整理影响）">${escapeHtml(statsLine.text)}</div>`
+                                : '';
+                        })()}
                         <div class="dsh-context-meter__footer">
                             <button type="button" class="dsh-context-meter__compact-btn" id="dshContextCompactBtn" ${compactBusy ? 'disabled' : ''}>
                                 ${svgIcon('compact', 12)}
-                                <span>${compactBusy ? '正在压缩…' : '压缩历史 (/compact)'}</span>
+                                <span>${compactBusy ? '正在整理…' : '整理对话 (/compact)'}</span>
                             </button>
                         </div>
                     </div>
@@ -1759,6 +1814,38 @@ export function createDshComposerController(deps = {}) {
         renderContextMeter();
     }
 
+    async function refreshSessionInsights(explicitInsights = null) {
+        if (explicitInsights && typeof explicitInsights === 'object') {
+            sessionInsights = explicitInsights;
+            if ('goal' in explicitInsights && explicitInsights.goal !== undefined) {
+                activeGoal = explicitInsights.goal;
+                renderGoalBar();
+                renderActivityHarnessCard();
+            }
+            onTeamSnapshot?.(explicitInsights.agentTeam || null);
+            renderContextMeter();
+            renderTurnNavigator();
+            return;
+        }
+        const { agentId, topicId } = getActiveTopicParams();
+        if (!agentId || !topicId || typeof chatAPI?.dshGetSessionInsights !== 'function') {
+            sessionInsights = null;
+            onTeamSnapshot?.(null);
+            return;
+        }
+        try {
+            const res = unwrapIpc(await chatAPI.dshGetSessionInsights({ agentId, topicId }));
+            if (res && typeof res === 'object') {
+                sessionInsights = res;
+                onTeamSnapshot?.(res.agentTeam || null);
+                renderContextMeter();
+                renderTurnNavigator();
+            }
+        } catch (_err) {
+            // Keep prior snapshot on transient IPC failure.
+        }
+    }
+
     // -------------------------------------------------------------------------
     // 6. Scroll-to-Bottom Pill, TurnNavigator Outline Rail & DropOverlay
     // -------------------------------------------------------------------------
@@ -1767,50 +1854,102 @@ export function createDshComposerController(deps = {}) {
         const messagesRoot = el?.chatMessages || getById('chatMessages');
         if (!nav || !messagesRoot) return;
 
+        const history = Array.isArray(getCurrentChatHistory?.()) ? getCurrentChatHistory() : [];
+        const outlineTurns = buildTurnOutlineItems(history, sessionInsights?.turnOutline || []);
         const userItems = Array.from(messagesRoot.querySelectorAll('.message-item.user'));
-        if (userItems.length < 2) {
+        const turns = outlineTurns.length >= 2
+            ? outlineTurns.map((t, idx) => ({
+                index: t.turn,
+                messageId: t.messageId || userItems[idx]?.getAttribute('data-message-id') || '',
+                preview: t.prompt,
+                response: t.response,
+                toolCount: t.toolCount,
+                hasQuestCard: t.hasQuestCard,
+                hasCitation: t.hasCitation,
+            }))
+            : userItems.map((node, idx) => {
+                const msgId = node.getAttribute('data-message-id') || '';
+                const rawText = (node.querySelector('.md-content')?.textContent || node.textContent || '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                return {
+                    index: idx + 1,
+                    messageId: msgId,
+                    preview: rawText ? rawText.slice(0, 46) : `第 ${idx + 1} 轮提问`,
+                    response: '',
+                    toolCount: 0,
+                    hasQuestCard: false,
+                    hasCitation: false,
+                };
+            });
+
+        if (turns.length < 2) {
             nav.classList.add('hidden');
             nav.innerHTML = '';
             return;
         }
 
-        const turns = userItems.map((node, idx) => {
-            const msgId = node.getAttribute('data-message-id') || '';
-            const rawText = (node.querySelector('.md-content')?.textContent || node.textContent || '')
-                .replace(/\s+/g, ' ')
-                .trim();
-            return {
-                index: idx + 1,
-                messageId: msgId,
-                preview: rawText ? rawText.slice(0, 42) : `第 ${idx + 1} 轮提问`,
-            };
-        });
+        const renderFilteredItems = (list) => {
+            if (!list.length) {
+                return '<div class="dsh-turn-nav__empty">未找到匹配轮次</div>';
+            }
+            return list.map((t) => {
+                const badges = [];
+                if (t.toolCount > 0) badges.push(`工具 ×${t.toolCount}`);
+                if (t.hasQuestCard) badges.push('练习卡');
+                if (t.hasCitation) badges.push('引资料');
+                return `
+                    <button type="button"
+                        class="dsh-turn-nav__item ${t.index === turns.length ? 'is-active' : ''}"
+                        role="listitem"
+                        data-turn-index="${t.index - 1}"
+                        data-turn-msg-id="${escapeHtml(t.messageId)}">
+                        <span class="dsh-turn-nav__num">${t.index}</span>
+                        <span class="dsh-turn-nav__copy">
+                            <span class="dsh-turn-nav__text">${escapeHtml(t.preview)}</span>
+                            ${t.response ? `<span class="dsh-turn-nav__reply">${escapeHtml(t.response)}</span>` : ''}
+                            ${badges.length > 0 ? `<span class="dsh-turn-nav__badges">${badges.map((b) => `<em>${escapeHtml(b)}</em>`).join('')}</span>` : ''}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        };
+
+        const filtered = turnNavFilter
+            ? filterTurnOutlineItems(turns.map((t) => ({ ...t, turn: t.index, prompt: t.preview })), turnNavFilter)
+            : turns;
 
         nav.classList.remove('hidden');
         nav.innerHTML = `
             <div class="dsh-turn-nav__rail" aria-hidden="true">
                 ${turns.map((t, i) => `
                     <button type="button"
-                        class="dsh-turn-nav__tick ${i === turns.length - 1 ? 'is-active' : ''}"
+                        class="dsh-turn-nav__tick ${i === turns.length - 1 ? 'is-active' : ''} ${(t.toolCount > 0 || t.hasQuestCard) ? 'has-badge' : ''}"
                         data-turn-index="${i}"
                         data-turn-msg-id="${escapeHtml(t.messageId)}"
                         title="${escapeHtml(`${t.index}. ${t.preview}`)}"></button>
                 `).join('')}
             </div>
             <div class="dsh-turn-nav__popover" role="list">
-                <div class="dsh-turn-nav__title">对话大纲 (${turns.length})</div>
-                ${turns.map((t, i) => `
-                    <button type="button"
-                        class="dsh-turn-nav__item ${i === turns.length - 1 ? 'is-active' : ''}"
-                        role="listitem"
-                        data-turn-index="${i}"
-                        data-turn-msg-id="${escapeHtml(t.messageId)}">
-                        <span class="dsh-turn-nav__num">${t.index}</span>
-                        <span class="dsh-turn-nav__text">${escapeHtml(t.preview)}</span>
-                    </button>
-                `).join('')}
+                <div class="dsh-turn-nav__head">
+                    <span class="dsh-turn-nav__title">对话脉络 (${turns.length} 轮)</span>
+                </div>
+                <input type="search" class="dsh-turn-nav__search" data-turn-nav-search placeholder="定位某一轮…" value="${escapeHtml(turnNavFilter)}" />
+                <div class="dsh-turn-nav__list" data-turn-nav-list>${renderFilteredItems(filtered)}</div>
             </div>
         `;
+        const searchInput = nav.querySelector('[data-turn-nav-search]');
+        searchInput?.addEventListener('click', (e) => e.stopPropagation());
+        searchInput?.addEventListener('input', () => {
+            turnNavFilter = searchInput.value;
+            const listEl = nav.querySelector('[data-turn-nav-list]');
+            if (!listEl) return;
+            const nextList = turnNavFilter
+                ? filterTurnOutlineItems(turns.map((t) => ({ ...t, turn: t.index, prompt: t.preview })), turnNavFilter)
+                : turns;
+            listEl.innerHTML = renderFilteredItems(nextList);
+            syncActiveTurnHighlight();
+        });
         syncActiveTurnHighlight();
     }
 
@@ -2052,7 +2191,11 @@ export function createDshComposerController(deps = {}) {
             goalBusy = true;
             renderGoalBar();
             try {
-                if (action === 'pause') {
+                if (action === 'complete') {
+                    const res = unwrapIpc(await chatAPI?.dshCompleteGoal?.({ agentId, topicId }));
+                    activeGoal = res?.goal?.phase === 'complete' ? null : (res?.goal || null);
+                    showToast('太棒了！本项学习目标已标记达成', 'success');
+                } else if (action === 'pause') {
                     const res = unwrapIpc(await chatAPI?.dshPauseGoal?.({ agentId, topicId }));
                     activeGoal = res?.goal || activeGoal;
                 } else if (action === 'resume') {
@@ -2393,6 +2536,7 @@ export function createDshComposerController(deps = {}) {
                 refreshStudyMode();
                 void refreshTodos();
                 void refreshContextMetrics();
+                void refreshSessionInsights();
                 setTimeout(() => {
                     syncScrollToBottomButton();
                     renderTurnNavigator();
@@ -2419,6 +2563,7 @@ export function createDshComposerController(deps = {}) {
         refreshStudyMode();
         void refreshTodos();
         void refreshContextMetrics();
+        void refreshSessionInsights();
         renderPlanModeButton();
         renderStudyModeControls();
         syncBusySendButtonVisual();
@@ -2482,6 +2627,11 @@ export function createDshComposerController(deps = {}) {
             } else {
                 void refreshContextMetrics();
             }
+            if (eventData?.sessionInsights) {
+                void refreshSessionInsights(eventData.sessionInsights);
+            } else {
+                void refreshSessionInsights();
+            }
             void refreshPlanMode();
             renderTurnNavigator();
             syncBusySendButtonVisual();
@@ -2491,6 +2641,7 @@ export function createDshComposerController(deps = {}) {
                 }, 140);
             }
         },
+        refreshSessionInsights,
         refreshContextMetrics,
         executeSlashCommand,
         toggleStudyMode,

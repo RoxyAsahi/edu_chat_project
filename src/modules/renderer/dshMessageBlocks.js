@@ -24,7 +24,20 @@ export const DSH_TOOL_META_MAP = {
     todo_write: { label: '更新学习步骤清单', svg: '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>' },
     exit_plan_mode: { label: '提交教学计划方案', svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>' },
     ask_user_question: { label: '向学习者发起交互确认', svg: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>' },
-    study_subagent: { label: '委派教研子智能体', svg: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>' },
+    study_subagent: { label: '委派教研助手', svg: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>' },
+    skill: { label: '加载学科讲法', svg: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 10 2 2 4-4"/>' },
+    get_goal: { label: '读取学习目标', svg: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>' },
+    create_goal: { label: '建立学习目标', svg: '<circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/>' },
+    update_goal: { label: '更新目标进度', svg: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>' },
+    spawn_teammate: { label: '召集教研专家', svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>' },
+    list_agents: { label: '查看教研团队', svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+    send_message: { label: '团队协作传信', svg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+    wait_agent: { label: '等待专家汇报', svg: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+    interrupt_agent: { label: '暂停专家任务', svg: '<circle cx="12" cy="12" r="10"/><rect width="6" height="6" x="9" y="9"/>' },
+    team_task_create: { label: '拆分共享任务', svg: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/>' },
+    team_task_list: { label: '读取共享任务板', svg: '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>' },
+    team_task_get: { label: '查看任务详情', svg: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>' },
+    team_task_update: { label: '更新协作任务', svg: '<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
     study_topic_memo: { label: '渐进翻阅历史话题', svg: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/><path d="M8 11h8"/>' },
     study_profile_patch: { label: '更新学习者核心画像', svg: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' },
 };
@@ -119,7 +132,40 @@ export function buildDshToolTimelineHtml(dshToolEvents = []) {
         `;
     }).filter(Boolean).join('');
 
-    return rows ? `<div class="dsh-tool-timeline">${rows}</div>` : '';
+    if (!rows) {
+        return '';
+    }
+
+    // ZCode-inspired smart tool grouping: collapse 3+ completed tool rows behind one calm summary bar
+    // so long multi-tool turns stay crisp while still expandable to full IN/OUT inspection.
+    const validEvents = dshToolEvents.filter((evt) => evt && typeof evt === 'object');
+    const hasError = validEvents.some((evt) => Boolean(evt.isError || evt.status === 'error'));
+    if (validEvents.length >= 3 && !hasError) {
+        const totalDurationMs = validEvents.reduce((sum, evt) => sum + Math.max(0, Number(evt.durationMs) || 0), 0);
+        const totalDurationLabel = formatDshToolDuration(totalDurationMs);
+        const uniqueLabels = [];
+        for (const evt of validEvents) {
+            const label = DSH_TOOL_META_MAP[evt.name || evt.toolName]?.label || evt.name || evt.toolName || '工具';
+            if (!uniqueLabels.includes(label)) uniqueLabels.push(label);
+        }
+        const summaryNames = uniqueLabels.slice(0, 3).join(' · ') + (uniqueLabels.length > 3 ? ` 等 ${uniqueLabels.length} 项` : '');
+        return `
+            <div class="dsh-tool-timeline dsh-tool-timeline--grouped">
+                <details class="dsh-tool-group">
+                    <summary class="dsh-tool-group__summary">
+                        <span class="dsh-tool-group__chevron" aria-hidden="true">▸</span>
+                        <span class="dsh-tool-group__title">已完成 ${validEvents.length} 步教研协作</span>
+                        <span class="dsh-tool-row__sep" aria-hidden="true"></span>
+                        <span class="dsh-tool-group__names">${escapeHtml(summaryNames)}</span>
+                        ${totalDurationLabel ? `<span class="dsh-tool-row__duration">${escapeHtml(totalDurationLabel)}</span>` : ''}
+                    </summary>
+                    <div class="dsh-tool-group__rows">${rows}</div>
+                </details>
+            </div>
+        `;
+    }
+
+    return `<div class="dsh-tool-timeline">${rows}</div>`;
 }
 
 export function buildMemoryRecallCapsuleHtml(studyMemoryRefs = [], studyMemoryTrace = null) {

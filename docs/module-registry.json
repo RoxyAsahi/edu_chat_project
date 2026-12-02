@@ -180,6 +180,7 @@
       "entrypoints": [
         "src/modules/main/dsh/bridge.js",
         "src/modules/main/dsh/runtime.mjs",
+        "src/modules/main/dsh/eduSkills.mjs",
         "src/modules/main/dsh/compilerLlmClient.mjs",
         "src/modules/main/dsh/fsrsEngine.mjs",
         "src/modules/main/dsh/conceptMastery.mjs",
@@ -190,6 +191,7 @@
       ],
       "tests": [
         "tests/dsh-runtime.test.js",
+        "tests/dsh-edu-skills.test.js",
         "tests/dsh-math-verifier.test.js",
         "tests/dsh-study-brief.test.js",
         "tests/dsh-deck-import.test.js",

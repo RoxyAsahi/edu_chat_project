@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、27 个内置插件与 13 个原生工具（含确定性数理验算 `unistudy_math_verify`）、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、脱敏家校学情简报导出、开源闪卡包导入、本地多维学习记忆检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
+`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis `0.2.0-rc.2`）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、40 个内置插件与 26 个原生工具（含确定性数理验算 `unistudy_math_verify`、按需学科教研技能引擎 `skill`、多智能体教研会诊 `team_*`、自主目标闭环 `goal`、全会话脉络大纲与性能遥测 `sessionStats`/`turnOutline`）、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、脱敏家校学情简报导出、开源闪卡包导入、本地多维学习记忆检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
 
 外部运行时包位于 `vendor/dsh-runtime/`（由 `npm run sync:dsh` 同步），本目录源码保持零 Electron 依赖。
 
@@ -11,7 +11,8 @@
 | 文件 | 职责 | 关键导出 |
 |------|------|----------|
 | `src/modules/main/dsh/bridge.js` | 主进程 CommonJS 门面：延迟 `import('./runtime.mjs')`、会话轮次调度、中断与优雅销毁；`flush` 等正在写的保存完成并写出等待中的（退出前由 `utils/quitFlush.js` 调用），`flushSync` 在 before-quit 与 Windows 关机/注销（`session-end`）时同步写完还在等待的学习记录 | `initialize`, `isReady`, `getRuntime`, `ensureReady`, `runChatTurn`, `abortTurn`, `dispose`, `flush`, `flushSync`, `resolveDefaultSessionsDir` |
-| `src/modules/main/dsh/runtime.mjs` | Cordis 运行时主控：加载插件、注册工具、会话状态/目标/计划模式、分叉与 JSONL 轨迹导出；系统提示词依次是导师人设（order 90）、话题提示词与学习者档案（100）、当前学习目标（115） | `createUnistudyDshRuntime`, `buildTopicSessionId` |
+| `src/modules/main/dsh/runtime.mjs` | Cordis 运行时主控：加载 40 个插件与 26 个原生工具（含 `SkillRegistry`、`TeamService`、`goalRoundDriverPlugin` 安全围栏、`sessionStatsPlugin`、`sessionTurnOutlinePlugin`、`compactionImageOffloadPlugin`、`timeContextPlugin`）、会话状态/目标/计划模式、分叉、全会话洞察与 JSONL 轨迹导出；系统提示词依次是导师人设（order 90）、话题提示词与学习者档案（100）、当前学习目标（115） | `createUnistudyDshRuntime`, `buildTopicSessionId` |
+| `src/modules/main/dsh/eduSkills.mjs` | 学科教研技能引擎：8 套内置学科讲法规范（数/理/英/语/化/作文/试卷复盘/STEM 交互实验）+ 本地 `<DATA_ROOT>/Skills/<slug>/SKILL.md` 自定义讲法 CRUD 与优先级覆盖（自定义 rank 250 覆盖内置 rank 600），挂载到 DSH `ctx.skills` 供 `skill` 原生工具按需加载 | `BUILTIN_EDU_SKILLS`, `validateSkillSlug`, `formatSkillMarkdown`, `parseCustomSkillMarkdown`, `loadCustomSkillFiles`, `saveCustomSkillFile`, `deleteCustomSkillFile`, `mountEduSkillsProvider`, `buildEnrichedSkillList`；`tests/dsh-edu-skills.test.js` |
 | `src/modules/main/dsh/tutorPersona.mjs` | 内置导师人设 Unico：语气、数值先验算；学科辅导时（按学科名判断，和渲染端 looksLikeSubjectAgent 同一规则）还会讲完难点请学生复述、没有学习者档案时先问一次目标和年级并用 study_profile_patch（currentGoals）记进档案，翻译/写作/闲聊助手不问；以及规则冲突时的优先级（闭卷自测/专注 > 引导学防代写 > 话题设定与学生要求 > 默认风格）。每个学科的文本固定，不含日期、编号或名字，保证提示词开头每轮逐字节相同、缓存能命中；话题设定了别的名字时用那个名字 | `UNISTUDY_TUTOR_PERSONA`, `UNISTUDY_GENERAL_PERSONA`, `tutorPersonaFor`, `looksLikeSubjectAgent`, `TUTOR_PERSONA_SECTION_NAME`, `TUTOR_PERSONA_SECTION_ORDER`, `LEARNER_PROFILE_HEADING`, `hasLearnerProfileBlock` |
 | `src/modules/main/dsh/reviewInsights.mjs` | 复习面板的两项统计（纯函数，不改卡片）：按答前选的“有把握/大概会/没把握”算答对率并给一句提示（少于 5 次不出结论）；找出忘了 4 次及以上的卡（演示卡除外），附三份草稿：“换个讲法”、“我来讲一遍”（费曼式自讲）和“做变式题”（3 道由易到难）。由 getFsrsDashboard 输出为 calibration 与 leechCards | `tests/dsh-review-insights.test.js` |
 | `src/modules/main/dsh/weeklyReport.mjs` | 复习页“这周学得怎么样”（纯函数）：从复习日志统计最近 7 天（含今天）每天做题数、答对率、在练天数、新存的卡，并和前 7 天比；只算复习/自测/闯关的作答，存卡、前测、导师代评不算；列出错得最多和练得最稳的知识点，附一句“请老师排下周计划”的草稿。由 getFsrsDashboard 输出为 weeklyReport，演示卡不计，选了学科时只算该学科的卡；另收本周结束的专注（不分学科）：轮数、分钟数和最近 4 句结束小结（`focus`），也写进标题句和下周计划草稿；只有专注记录的一周也不算空 | `buildWeeklyReport`, `summarizeFocusWeek`；`tests/dsh-weekly-report.test.js` |

@@ -39,6 +39,8 @@ export const UI_COMMANDS = Object.freeze({
     study: { group: 'understand', title: '引导学', hint: '先问你，不直接给答案' },
     plan: { group: 'understand', title: '先列计划', hint: '先列出学习步骤，再一步步做' },
     ask: { group: 'understand', title: '摸底提问', hint: '答几个小问题，定下讲法和重点' },
+    skill: { group: 'understand', title: '学科讲法', hint: '按学科专属方法拆题，也可自建讲法' },
+    team: { group: 'understand', title: '教研会诊', hint: '请多位学科助手分工诊断、验算和出变式' },
     companion: { group: 'understand', title: '分节学', hint: '一节一节讲，每节先试一题' },
     mindmap: { group: 'understand', title: '思维导图', hint: '点任意一个节点就能接着问' },
     audio: { group: 'understand', title: '听讲概览', hint: '两个人聊着讲一遍，随时追问' },
@@ -51,6 +53,7 @@ export const UI_COMMANDS = Object.freeze({
     recap: { group: 'review', title: '课后复盘', hint: '刚上完的课先自己回忆，再查漏补题' },
 
     fsrs: { group: 'review', title: '开始复习', hint: '复习快忘的卡，看看会了多少' },
+    handout: { group: 'review', title: '导出讲义', hint: '把本轮对话整理成干净的复盘讲义或 PDF' },
 
     compact: { group: 'more', title: '整理对话', hint: '对话太长时帮你压短', advanced: true },
     fork: { group: 'more', title: '从这里另开', hint: '保留前面的对话，另开一支', advanced: true },

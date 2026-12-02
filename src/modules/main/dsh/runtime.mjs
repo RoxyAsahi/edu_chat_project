@@ -6,6 +6,13 @@ import { createCompilerLlmCaller } from './compilerLlmClient.mjs';
 import { createUnistudyLlmAdapter } from './unistudyLlmAdapter.mjs';
 import { summarizeLabEffectiveness } from './labEffectiveness.mjs';
 import {
+    buildEnrichedSkillList,
+    deleteCustomSkillFile,
+    mountEduSkillsProvider,
+    saveCustomSkillFile,
+    validateSkillSlug,
+} from './eduSkills.mjs';
+import {
     unistudyKnowledgeBasePlugin,
     unistudyMemoryPlugin,
     unistudyQuestPlugin,
@@ -36,22 +43,35 @@ const MOUNTED_PLUGINS = [
     '@deepseek-ai/dsh-session',
     '@deepseek-ai/dsh-session-persistence-jsonl',
     '@deepseek-ai/dsh-session-projection',
+    '@deepseek-ai/dsh-session-stats',
+    '@deepseek-ai/dsh-session-turn-outline',
     '@deepseek-ai/dsh-system-prompt',
     '@deepseek-ai/dsh-tools',
     '@deepseek-ai/dsh-tool-call-timeout-policy',
     '@deepseek-ai/dsh-repeat-tool-reminder',
     '@deepseek-ai/dsh-compaction-tool-result-pruner',
     '@deepseek-ai/dsh-compaction-basic',
+    '@deepseek-ai/dsh-compaction-image-offload',
     '@deepseek-ai/dsh-user-questions',
     '@deepseek-ai/dsh-tool-ask-user',
     '@deepseek-ai/dsh-goal',
+    '@deepseek-ai/dsh-tool-goal',
+    '@deepseek-ai/dsh-goal-round-driver',
     '@deepseek-ai/dsh-plan-mode',
     '@deepseek-ai/dsh-tool-todo',
+    '@deepseek-ai/dsh-skill',
+    '@deepseek-ai/dsh-skill-filesystem',
+    '@deepseek-ai/dsh-tool-skill',
+    '@deepseek-ai/dsh-time-context',
     '@deepseek-ai/dsh-subagent',
     '@deepseek-ai/dsh-subagent-spawn-in-process',
+    '@deepseek-ai/dsh-subagent-fork-in-process',
     '@deepseek-ai/dsh-tool-subagent',
+    '@deepseek-ai/dsh-experimental-agent-team',
+    '@deepseek-ai/dsh-experimental-tool-agent-team',
     '@deepseek-ai/dsh-agent',
     '@deepseek-ai/dsh-agent-loop',
+    'unistudy-edu-skills-plugin',
     'unistudy-kb-grounding-plugin',
     'unistudy-memory-fsrs-plugin',
     'unistudy-quest-lab-plugin',
@@ -62,7 +82,20 @@ const REGISTERED_TOOLS = [
     'ask_user_question',
     'exit_plan_mode',
     'todo_write',
+    'skill',
+    'get_goal',
+    'create_goal',
+    'update_goal',
     'study_subagent',
+    'spawn_teammate',
+    'list_agents',
+    'send_message',
+    'wait_agent',
+    'interrupt_agent',
+    'team_task_create',
+    'team_task_list',
+    'team_task_get',
+    'team_task_update',
     'unistudy_kb_search',
     'unistudy_math_verify',
     'unistudy_daily_note',
@@ -73,6 +106,12 @@ const REGISTERED_TOOLS = [
     'vcp_memo_recall',
     'vcp_memo_save',
 ];
+
+const UNISTUDY_EDU_TEAM_POLICY = [
+    '在 UniStudy 教研协作团模式下，各位成员为不同学科教研专家（如错因诊断师、变式命题与验算师、笔记导图整理师），共享同一份课题资料库与共享任务板。',
+    '仅当学习者明确发起 /team 或要求多专家协作会诊时才组建教研团队；普通单导师辅导不要擅自创建成员。',
+    '成员之间通过 team_task_create / team_task_list / team_task_update 拆分并认领教研子任务，借助 unistudy_kb_search、unistudy_math_verify、study_topic_memo 完成专业教研工作，再用 send_message 向主导师汇报精炼结论。',
+].join('\n');
 
 const UNISTUDY_SUBAGENT_PERSONA = [
     '你是 UniStudy 教研子智能体（进程内子智能体）。',
@@ -165,8 +204,10 @@ export async function createUnistudyDshRuntime(options = {}) {
     const dataRoot = path.resolve(options.dataRoot || path.join(process.cwd(), '.tmp', 'dsh-data'));
     const sessionsRoot = path.join(dataRoot, 'DshSessions');
     const exportsDir = path.join(dataRoot, 'DshLearningState', 'exports');
+    const skillsRoot = path.join(dataRoot, 'Skills');
     await fs.mkdir(sessionsRoot, { recursive: true });
     await fs.mkdir(exportsDir, { recursive: true });
+    await fs.mkdir(skillsRoot, { recursive: true });
 
     const dsh = await loadDshPackages(options.dshRoot || '');
     const {
@@ -181,21 +222,33 @@ export async function createUnistudyDshRuntime(options = {}) {
         SessionId,
         JsonlSessionPersistence,
         SessionProjectionRegistry,
+        sessionStatsPlugin,
+        sessionTurnOutlinePlugin,
         SystemPrompt,
         ToolRuntime,
         timeoutPolicyPlugin,
         repeatToolReminderPlugin,
         ToolResultPruner,
         BasicCompactionEngine,
+        compactionImageOffloadPlugin,
         UserQuestionService,
         UserQuestionError,
         toolAskUser,
         GoalService,
+        toolGoalPlugin,
+        goalRoundDriverPlugin,
         PlanModeController,
         toolTodoPlugin,
+        SkillRegistry,
+        skillFilesystemPlugin,
+        toolSkillPlugin,
+        timeContextPlugin,
         SubagentRuntime,
         subagentSpawnInProcessPlugin,
+        subagentForkInProcessPlugin,
         toolSubagentPlugin,
+        TeamService,
+        toolAgentTeamPlugin,
         AgentRegistry,
         AgentLoop,
     } = dsh;
@@ -206,6 +259,8 @@ export async function createUnistudyDshRuntime(options = {}) {
     await ctx.plugin(SessionStore);
     await ctx.plugin(JsonlSessionPersistence, { root: sessionsRoot, compression: 'none' });
     await ctx.plugin(SessionProjectionRegistry);
+    if (sessionStatsPlugin) await ctx.plugin(sessionStatsPlugin);
+    if (sessionTurnOutlinePlugin) await ctx.plugin(sessionTurnOutlinePlugin);
     await ctx.plugin(TokenMeter);
     await ctx.plugin(ToolResultPruner);
     await ctx.plugin(BasicCompactionEngine, { auto: false, maxTokens: 4096 });
@@ -222,14 +277,66 @@ export async function createUnistudyDshRuntime(options = {}) {
     await ctx.plugin(PlanModeController, { section: UNISTUDY_PLAN_MODE_POLICY });
     await ctx.plugin(toolTodoPlugin, { allowParallelInProgress: false });
     await ctx.plugin(AgentRegistry);
+    if (compactionImageOffloadPlugin) await ctx.plugin(compactionImageOffloadPlugin);
+    // Safety fence registered BEFORE goal-round-driver: keeps study goals disarmed
+    // unless the learner explicitly enables autonomous multi-round progression.
+    const autonomousGoalSessions = new Set();
+    const offGoalSafetyFence = ctx.on('goal/changed', ({ agent }) => {
+        if (!agent) return;
+        const sidStr = String(agent.id || '');
+        if (!sidStr || autonomousGoalSessions.has(sidStr)) {
+            return;
+        }
+        try {
+            const g = ctx.goals.get(agent);
+            if (g?.activation === 'armed') {
+                ctx.goals.disarm(agent);
+            }
+        } catch (_err) {
+            // Ignore if already disarmed.
+        }
+    });
+    if (toolGoalPlugin) await ctx.plugin(toolGoalPlugin, { blockedAfterConsecutiveRounds: 3 });
+    if (goalRoundDriverPlugin) await ctx.plugin(goalRoundDriverPlugin);
+    if (timeContextPlugin) await ctx.plugin(timeContextPlugin, { refreshIntervalMs: 600_000 });
+    let eduSkillsHandle = null;
+    if (SkillRegistry) {
+        await ctx.plugin(SkillRegistry);
+        if (skillFilesystemPlugin) {
+            await ctx.plugin(skillFilesystemPlugin, {
+                includeDefaultRoots: false,
+                customSkillDirs: [skillsRoot],
+                watch: false,
+            });
+        }
+        eduSkillsHandle = mountEduSkillsProvider(ctx.skills, skillsRoot);
+        if (toolSkillPlugin) {
+            await ctx.plugin(toolSkillPlugin, { catalogDescriptionMaxLength: 260 });
+        }
+    }
     await ctx.plugin(SubagentRuntime);
     await ctx.plugin(subagentSpawnInProcessPlugin, { providerName: 'spawn' });
+    if (subagentForkInProcessPlugin) {
+        await ctx.plugin(subagentForkInProcessPlugin, { providerName: 'fork' });
+    }
     await ctx.plugin(toolSubagentPlugin, {
         provider: 'spawn',
         toolName: 'study_subagent',
         enableRunInBackground: false,
         maxDepth: 1,
         persona: UNISTUDY_SUBAGENT_PERSONA,
+    });
+    if (TeamService) {
+        await ctx.plugin(TeamService, { maxMembers: 6, maxTasks: 32 });
+        if (toolAgentTeamPlugin) {
+            await ctx.plugin(toolAgentTeamPlugin, { freshProvider: 'spawn', forkProvider: 'fork' });
+        }
+    }
+    ctx.systemPrompt.section({
+        name: 'unistudy:edu-team-policy',
+        order: 96,
+        interpolate: false,
+        text: UNISTUDY_EDU_TEAM_POLICY,
     });
     await ctx.plugin(llmRetryPlugin);
     await ctx.plugin(AgentLoop, { agents: [] });
@@ -659,37 +766,50 @@ export async function createUnistudyDshRuntime(options = {}) {
             }
         };
 
+        const handleStreamChunk = (chunk) => {
+            if (!chunk || typeof chunk !== 'object') {
+                return;
+            }
+            if (chunk.type === 'text-delta' && chunk.text) {
+                fullResponse += chunk.text;
+                safeSendStream(webContents, streamChannel, {
+                    type: 'data',
+                    requestId,
+                    context,
+                    chunk: { content: chunk.text },
+                    textDelta: chunk.text,
+                    reasoningDelta: '',
+                    hasRenderableText: true,
+                    hasRenderableReasoning: false,
+                });
+            } else if (chunk.type === 'reasoning-delta' && chunk.text) {
+                reasoningContent += chunk.text;
+                safeSendStream(webContents, streamChannel, {
+                    type: 'data',
+                    requestId,
+                    context,
+                    chunk: { reasoning_content: chunk.text },
+                    textDelta: '',
+                    reasoningDelta: chunk.text,
+                    hasRenderableText: false,
+                    hasRenderableReasoning: true,
+                });
+            }
+        };
+
+        const offAssistantStream = ctx.on('agent/assistant-stream', (payload) => {
+            if (payload?.agent !== handle.agent || payload?.frame?.type !== 'chunk') {
+                return;
+            }
+            handleStreamChunk(payload.frame.chunk);
+        }, { global: true });
+
         const offSessionEvent = ctx.on('session/event', (session, event) => {
             if (session !== handle.agent.session) {
                 return;
             }
             if (event.type === 'assistant/chunk') {
-                const chunk = event.data?.chunk;
-                if (chunk?.type === 'text-delta' && chunk.text) {
-                    fullResponse += chunk.text;
-                    safeSendStream(webContents, streamChannel, {
-                        type: 'data',
-                        requestId,
-                        context,
-                        chunk: { content: chunk.text },
-                        textDelta: chunk.text,
-                        reasoningDelta: '',
-                        hasRenderableText: true,
-                        hasRenderableReasoning: false,
-                    });
-                } else if (chunk?.type === 'reasoning-delta' && chunk.text) {
-                    reasoningContent += chunk.text;
-                    safeSendStream(webContents, streamChannel, {
-                        type: 'data',
-                        requestId,
-                        context,
-                        chunk: { reasoning_content: chunk.text },
-                        textDelta: '',
-                        reasoningDelta: chunk.text,
-                        hasRenderableText: false,
-                        hasRenderableReasoning: true,
-                    });
-                }
+                handleStreamChunk(event.data?.chunk);
             } else if (event.type === 'tool/call') {
                 const name = event.data?.name || event.data?.call?.name || 'tool';
                 const callId = event.data?.callId || event.data?.id || event.data?.call?.id || `call_${Date.now()}_${dshToolTrace.length}`;
@@ -880,6 +1000,23 @@ export async function createUnistudyDshRuntime(options = {}) {
                 agentId,
                 topicId,
             }).catch(() => null);
+            const projectionSnapshot = ctx.sessionProjections.snapshot(handle.agent.session);
+            const activeGoalSnapshot = (() => {
+                try {
+                    return ctx.goals.get(handle.agent) || null;
+                } catch (_err) {
+                    return null;
+                }
+            })();
+            const sessionInsights = {
+                sessionId: sidString,
+                sessionStats: projectionSnapshot?.values?.sessionStats || null,
+                turnOutline: Array.isArray(projectionSnapshot?.values?.turnOutline)
+                    ? projectionSnapshot.values.turnOutline
+                    : [],
+                agentTeam: projectionSnapshot?.values?.agentTeam || null,
+                goal: activeGoalSnapshot,
+            };
 
             const endPayload = {
                 type: 'end',
@@ -891,6 +1028,7 @@ export async function createUnistudyDshRuntime(options = {}) {
                 studyMemoryRefs,
                 studyMemoryTrace,
                 contextMetrics,
+                sessionInsights,
                 finishReason: wasCancelled ? 'cancelled_by_user' : 'completed',
                 interrupted: wasCancelled,
                 timedOut: false,
@@ -912,13 +1050,15 @@ export async function createUnistudyDshRuntime(options = {}) {
                 toolEvents,
                 dshToolEvents: finalizedToolTrace,
                 contextMetrics,
+                sessionInsights,
                 studyMemoryRefs,
                 studyMemoryTrace,
                 fallbackMeta,
                 dshSessionId: sidString,
-                dshProjection: ctx.sessionProjections.snapshot(handle.agent.session),
+                dshProjection: projectionSnapshot,
             };
         } finally {
+            offAssistantStream();
             offSessionEvent();
             offAgentError();
             activeTurnMap.delete(requestId);
@@ -1079,11 +1219,17 @@ export async function createUnistudyDshRuntime(options = {}) {
         return { goal, sessionId: sid };
     }
 
-    async function setGoal({ agentId, topicId, objective, maxGoalRounds } = {}) {
+    async function setGoal({ agentId, topicId, objective, maxGoalRounds, autoDrive = false } = {}) {
         if (!agentId || !topicId) throw new Error('agentId and topicId are required to set a goal.');
         const cleanObjective = String(objective || '').trim();
         if (!cleanObjective) throw new Error('学习目标不能为空。');
         const handle = await getOrCreateTopicHandle({ agentId, topicId });
+        const sidStr = String(handle.agent.id);
+        if (autoDrive === true) {
+            autonomousGoalSessions.add(sidStr);
+        } else {
+            autonomousGoalSessions.delete(sidStr);
+        }
         const existing = ctx.goals.get(handle.agent);
         let goal;
         if (existing && existing.phase !== 'complete') {
@@ -1100,8 +1246,13 @@ export async function createUnistudyDshRuntime(options = {}) {
                 ...(maxGoalRounds ? { maxGoalRounds } : {}),
             });
         }
+        if (autoDrive !== true && goal?.activation === 'armed') {
+            try {
+                goal = ctx.goals.disarm(handle.agent) || ctx.goals.get(handle.agent) || goal;
+            } catch (_err) { /* already disarmed */ }
+        }
         await ctx.sessions.flush(handle.agent.session);
-        return { goal, sessionId: String(handle.agent.id) };
+        return { goal, sessionId: sidStr };
     }
 
     async function editGoal({ agentId, topicId, objective } = {}) {
@@ -1130,25 +1281,51 @@ export async function createUnistudyDshRuntime(options = {}) {
         return { goal, sessionId: String(handle.agent.id) };
     }
 
-    async function resumeGoal({ agentId, topicId } = {}) {
+    async function resumeGoal({ agentId, topicId, autoDrive = false } = {}) {
         const handle = await getOrCreateTopicHandle({ agentId, topicId });
-        const existing = ctx.goals.get(handle.agent);
-        if (!existing) return { goal: null, sessionId: String(handle.agent.id) };
-        if (existing.phase === 'active' && existing.activation === 'armed') {
-            return { goal: existing, sessionId: String(handle.agent.id) };
+        const sidStr = String(handle.agent.id);
+        if (autoDrive === true) {
+            autonomousGoalSessions.add(sidStr);
+        } else {
+            autonomousGoalSessions.delete(sidStr);
         }
-        const goal = ctx.goals.resume(handle.agent, { id: existing.id, revision: existing.revision });
+        const existing = ctx.goals.get(handle.agent);
+        if (!existing) return { goal: null, sessionId: sidStr };
+        if (existing.phase === 'active' && (autoDrive !== true || existing.activation === 'armed')) {
+            return { goal: existing, sessionId: sidStr };
+        }
+        let goal = ctx.goals.resume(handle.agent, { id: existing.id, revision: existing.revision });
+        if (autoDrive !== true && goal?.activation === 'armed') {
+            try {
+                goal = ctx.goals.disarm(handle.agent) || ctx.goals.get(handle.agent) || goal;
+            } catch (_err) { /* already disarmed */ }
+        }
         await ctx.sessions.flush(handle.agent.session);
-        return { goal, sessionId: String(handle.agent.id) };
+        return { goal, sessionId: sidStr };
+    }
+
+    async function completeGoal({ agentId, topicId } = {}) {
+        const handle = await getOrCreateTopicHandle({ agentId, topicId });
+        const sidStr = String(handle.agent.id);
+        autonomousGoalSessions.delete(sidStr);
+        const existing = ctx.goals.get(handle.agent);
+        if (!existing || existing.phase === 'complete') {
+            return { goal: existing || null, sessionId: sidStr };
+        }
+        const goal = ctx.goals.complete(handle.agent, { id: existing.id, revision: existing.revision });
+        await ctx.sessions.flush(handle.agent.session);
+        return { goal, sessionId: sidStr };
     }
 
     async function clearGoal({ agentId, topicId } = {}) {
         const handle = await getOrCreateTopicHandle({ agentId, topicId });
+        const sidStr = String(handle.agent.id);
+        autonomousGoalSessions.delete(sidStr);
         const existing = ctx.goals.get(handle.agent);
-        if (!existing) return { goal: null, cleared: false, sessionId: String(handle.agent.id) };
+        if (!existing) return { goal: null, cleared: false, sessionId: sidStr };
         ctx.goals.clear(handle.agent, { id: existing.id, revision: existing.revision });
         await ctx.sessions.flush(handle.agent.session);
-        return { goal: null, cleared: true, sessionId: String(handle.agent.id) };
+        return { goal: null, cleared: true, sessionId: sidStr };
     }
 
     // The chat model's window when the caller gives none. A local model gets
@@ -1432,7 +1609,10 @@ export async function createUnistudyDshRuntime(options = {}) {
         const session = handle.agent.session;
         const maxItems = Math.max(10, Math.min(200, Number(limit) || 80));
         const summarized = [];
-        for (const evt of session.events) {
+        const allEvents = typeof session.eventAt === 'function'
+            ? Array.from({ length: Number(session.seq) || 0 }, (_, idx) => session.eventAt(idx))
+            : (Array.isArray(session.events) ? session.events : []);
+        for (const evt of allEvents) {
             if (!evt || evt.type === 'assistant/chunk') continue;
             let detail = '';
             if (evt.type === 'user/message') {
@@ -1495,7 +1675,99 @@ export async function createUnistudyDshRuntime(options = {}) {
         };
     }
 
+    async function listSkills() {
+        if (!ctx.skills) {
+            return { skills: [], skillsRoot };
+        }
+        const skills = await buildEnrichedSkillList(ctx.skills, skillsRoot);
+        return { skills, skillsRoot };
+    }
+
+    async function getSkill(name) {
+        if (!ctx.skills) return { skill: null };
+        const slug = validateSkillSlug(name);
+        if (!slug) return { skill: null };
+        const def = await ctx.skills.get(slug);
+        if (!def) return { skill: null };
+        const list = await buildEnrichedSkillList(ctx.skills, skillsRoot);
+        const meta = list.find((item) => item.name === slug) || {};
+        return {
+            skill: {
+                ...meta,
+                name: def.name,
+                description: meta.description || def.description,
+                whenToUse: meta.whenToUse || def.whenToUse || '',
+                content: def.content,
+            },
+        };
+    }
+
+    async function saveCustomSkill(payload = {}) {
+        const saved = await saveCustomSkillFile(skillsRoot, payload);
+        eduSkillsHandle?.invalidate?.();
+        const skills = ctx.skills ? await buildEnrichedSkillList(ctx.skills, skillsRoot) : [];
+        return { skill: saved, skills, skillsRoot };
+    }
+
+    async function deleteCustomSkill(name = '') {
+        const result = await deleteCustomSkillFile(skillsRoot, name);
+        eduSkillsHandle?.invalidate?.();
+        const skills = ctx.skills ? await buildEnrichedSkillList(ctx.skills, skillsRoot) : [];
+        return { ...result, skills, skillsRoot };
+    }
+
+    async function getSessionInsights({ agentId, topicId } = {}) {
+        if (!agentId || !topicId) {
+            return {
+                sessionId: null,
+                sessionStats: null,
+                turnOutline: [],
+                agentTeam: null,
+                goal: null,
+            };
+        }
+        const sid = buildTopicSessionId(agentId, topicId);
+        let handle = agentHandles.get(sid);
+        if (!handle) {
+            const persisted = await ctx.sessionPersistence.list().catch(() => []);
+            const hasPersisted = Array.isArray(persisted) && persisted.some((p) => (p?.id === sid || p?.header?.id === sid));
+            if (hasPersisted) {
+                handle = await getOrCreateTopicHandle({ agentId, topicId }).catch(() => null);
+            }
+        }
+        if (!handle?.agent?.session) {
+            return {
+                sessionId: sid,
+                sessionStats: null,
+                turnOutline: [],
+                agentTeam: null,
+                goal: null,
+            };
+        }
+        const snapshot = ctx.sessionProjections.snapshot(handle.agent.session);
+        let goal = null;
+        try {
+            goal = ctx.goals.get(handle.agent) || null;
+        } catch (_err) {
+            goal = null;
+        }
+        return {
+            sessionId: String(handle.agent.id),
+            sessionStats: snapshot?.values?.sessionStats || null,
+            turnOutline: Array.isArray(snapshot?.values?.turnOutline) ? snapshot.values.turnOutline : [],
+            agentTeam: snapshot?.values?.agentTeam || null,
+            goal,
+        };
+    }
+
     async function dispose() {
+        try {
+            offGoalSafetyFence?.();
+        } catch (_err) { /* ignore */ }
+        try {
+            eduSkillsHandle?.dispose?.();
+        } catch (_err) { /* ignore */ }
+        autonomousGoalSessions.clear();
         for (const pending of pendingUserQuestions.values()) {
             try {
                 pending.reject(new UserQuestionError('Runtime disposed', 'ASK_ABORTED'));
@@ -1539,7 +1811,13 @@ export async function createUnistudyDshRuntime(options = {}) {
         editGoal,
         pauseGoal,
         resumeGoal,
+        completeGoal,
         clearGoal,
+        listSkills,
+        getSkill,
+        saveCustomSkill,
+        deleteCustomSkill,
+        getSessionInsights,
         getContextMetrics,
         answerUserQuestion,
         getPlanMode,

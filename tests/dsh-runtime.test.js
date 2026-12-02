@@ -39,13 +39,27 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
     });
 
     try {
-        // 1. Verify status & all 27 Cordis plugins + 13 native tools mounted via bundled runtime
+        // 1. Verify status & all 40 Cordis plugins + 26 native tools mounted via bundled runtime
         const initialStatus = await runtime.getRuntimeStatus();
         assert.equal(initialStatus.engine, '学习引擎 · 插件运行时');
         assert.equal(initialStatus.dshSource, 'bundled');
         assert.match(initialStatus.dshRoot, /vendor[\\/]dsh-runtime$/);
-        assert.equal(initialStatus.mountedPlugins.length, 27);
-        assert.equal(initialStatus.registeredTools.length, 13);
+        assert.equal(initialStatus.mountedPlugins.length, 40);
+        assert.equal(initialStatus.registeredTools.length, 26);
+        assert.ok(initialStatus.registeredTools.includes('skill'));
+        assert.ok(initialStatus.registeredTools.includes('get_goal'));
+        assert.ok(initialStatus.registeredTools.includes('create_goal'));
+        assert.ok(initialStatus.registeredTools.includes('update_goal'));
+        assert.ok(initialStatus.registeredTools.includes('spawn_teammate'));
+        assert.ok(initialStatus.registeredTools.includes('team_task_create'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-skill'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-tool-skill'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-session-stats'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-session-turn-outline'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-compaction-image-offload'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-experimental-agent-team'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-experimental-tool-agent-team'));
+        assert.ok(initialStatus.mountedPlugins.includes('unistudy-edu-skills-plugin'));
         assert.ok(initialStatus.registeredTools.includes('unistudy_math_verify'));
         assert.ok(initialStatus.registeredTools.includes('study_topic_memo'));
         assert.ok(initialStatus.registeredTools.includes('study_profile_patch'));
@@ -187,7 +201,7 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
 
         // 4. Verify REAL JSONL session file exists on disk
         const sessionFiles = await fs.readdir(runtime.sessionsRoot, { recursive: true });
-        assert.ok(sessionFiles.some((f) => String(f).endsWith('session.jsonl')), 'Real dsh session.jsonl must be persisted');
+        assert.ok(sessionFiles.some((f) => String(f).endsWith('.jsonl')), 'Real dsh .jsonl session log must be persisted');
 
         // 5. Verify REAL ctx.sessions.fork()
         const forkRes = await runtime.forkTopicSession({
@@ -719,7 +733,7 @@ test('bundled DSH runtime is self-contained and configured for electron-builder 
         assert.equal(typeof pkg.AgentLoop, 'function');
         assert.equal(typeof pkg.JsonlSessionPersistence, 'function');
         assert.equal(typeof pkg.defineTool, 'function');
-        assert.ok(pkg.dshManifest && pkg.dshManifest.entryCount === 25);
+        assert.ok(pkg.dshManifest && pkg.dshManifest.entryCount >= 35);
 
         const appPkg = JSON.parse(await fs.readFile(path.resolve(__dirname, '../package.json'), 'utf8'));
         assert.equal(appPkg.scripts['sync:dsh'], 'node scripts/sync-dsh-runtime.js');

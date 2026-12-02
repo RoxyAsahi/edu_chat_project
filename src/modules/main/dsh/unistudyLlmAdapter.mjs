@@ -268,8 +268,24 @@ export function createUnistudyLlmAdapter(LlmAdapterBase, options = {}) {
             }
 
             const openAiMessages = [];
+            const leadingSystemMessages = [];
+            const bodyMessages = [];
+            let stillLeadingSystem = true;
+            for (const msg of generateOptions.messages || []) {
+                const converted = serializeDshMessageToOpenAi(msg);
+                if (!converted) continue;
+                if (stillLeadingSystem && converted.role === 'system') {
+                    leadingSystemMessages.push(converted);
+                } else {
+                    stillLeadingSystem = false;
+                    bodyMessages.push(converted);
+                }
+            }
             if (typeof generateOptions.system === 'string' && generateOptions.system.trim()) {
                 openAiMessages.push({ role: 'system', content: generateOptions.system.trim() });
+            }
+            for (const sysMsg of leadingSystemMessages) {
+                openAiMessages.push(sysMsg);
             }
             if (Array.isArray(turnCfg.prefixMessages) && turnCfg.prefixMessages.length > 0) {
                 for (const msg of turnCfg.prefixMessages) {
@@ -278,11 +294,8 @@ export function createUnistudyLlmAdapter(LlmAdapterBase, options = {}) {
                     }
                 }
             }
-            for (const msg of generateOptions.messages || []) {
-                const converted = serializeDshMessageToOpenAi(msg);
-                if (converted) {
-                    openAiMessages.push(converted);
-                }
+            for (const msg of bodyMessages) {
+                openAiMessages.push(msg);
             }
 
             let finalMessages = openAiMessages;

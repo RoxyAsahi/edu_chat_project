@@ -42,6 +42,7 @@
 | `src/modules/renderer/app/settings/settingsController.js` | `settings/` | 设置面板全套表单绑定（模型服务、主动记忆开关、Prompt、渲染偏好、桌宠换装、复习提醒与开机自启）；“关于”页的软件更新与“导出诊断包”按钮 |
 | `src/modules/renderer/app/chat/chatSearchController.js` | `chat/` | 话题内搜索栏与跨话题全文检索交互控制 |
 | `src/modules/renderer/app/chat/chatSearchUtils.js` | `chat/` | 纯函数文本提取、命中片段摘要、计数与 DOM 文本节点高亮 |
+| `src/modules/renderer/app/chat/turnNavigatorModel.js` | `chat/` | 对话脉络导航轨纯函数：合并本地历史与后端 `turnOutline` 投影，生成提问摘要、已落盘回复摘要、`工具×N`/`练习卡`/`引资料` 徽标与实时关键词过滤（`tests/renderer-edu-synergy.test.js`） |
 | `src/modules/renderer/app/deskpet/deskpetMainBridge.js` | `deskpet/` | 主窗口与桌宠窗口的事件同步桥（上下文切换、消息代发、中断流与打开设置） |
 | `src/modules/renderer/app/dynamicIsland/dynamicIslandController.js` | `dynamicIsland/` | 顶部灵动岛实时状态提示（思考、检索、工具、保存、错误反馈） |
 | `src/modules/renderer/app/flashcards/flashcardController.js` | `flashcards/` | 闪卡翻转学习、掌握度标记与生成控制；“会/不会”同步进 DSH FSRS 复习队列（`recordRecall` 依赖）；换卡时按方向滑入、计数增加时跳一下（只在真正变化时播放，样式在 sidepanel.css，含减少动态效果开关） |
@@ -50,7 +51,7 @@
 | `src/modules/renderer/app/followUps/followUpController.js` | `followUps/` | 对话结束后推荐追问生成与点击发送 |
 | `src/modules/renderer/app/logs/logsController.js` | `logs/` | 学习日志浏览、按天筛选与条目详情查看 |
 | `src/modules/renderer/app/reader/readerController.js` | `reader/` | 右侧资料阅读器与书架独立阅读器（导读/原文/图片转写/引用滚动，以及 PPTX/DOCX/PDF/XLSX 离线原版预览与纯文本检索切换） |
-| `src/modules/renderer/app/reader/officeVisualViewer.js` | `reader/` | 离线纯 JS 原版文档渲染器（按需加载 `vendor/office-viewers/` 中的 `@aiden0z/pptx-renderer`、`docx-preview`、`pdfjs-dist` 与 `xlsx`，提供 PPTX 幻灯片元素点选追问、Word 原版分页与划选引用、PDF 高分画布跳页、Excel 多工作表预览） |
+| `src/modules/renderer/app/reader/officeVisualViewer.js` | `reader/` | 离线纯 JS 原版文档渲染器（按需加载 `vendor/office-viewers/` 中的 `@aiden0z/pptx-renderer`、`docx-preview`、`pdfjs-dist` 与 `xlsx`，提供 PPTX 幻灯片元素点选追问/一键复制与横向 CJK 安全 PDF 导出、Word 原版分页与划选引用、PDF 高分画布跳页、Excel 多工作表预览） |
 | `src/modules/renderer/app/reader/readerUtils.js` | `reader/` | 阅读器初始状态、原版可视化格式检测（`detectVisualOfficeKind`）、段落索引与高亮辅助，以及来源指南与“按我的水平改写”请求文本（`buildInstantSourceGuide`、`buildLevelRewriteRequest`，纯逻辑） |
 | `src/modules/renderer/app/shelf/shelfController.js` | `shelf/` | 全屏资料书架总览、分组筛选、导入拖拽与加入当前话题 |
 | `src/modules/renderer/app/topicTitles/topicTitleController.js` | `topicTitles/` | 首轮对话后自动生成话题标题的触发与防重控制 |

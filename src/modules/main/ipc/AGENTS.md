@@ -10,7 +10,7 @@
 |------|--------|------|----------|
 | `src/modules/main/ipc/ipcResult.js` | 0 | 统一 IPC 响应壳 `{ ok: true, ... }` / `{ ok: false, error }` | `ok`, `fail`, `normalizeErrorMessage` |
 | `src/modules/main/ipc/chatHandlers.js` | 21 | 对话发送、流式广播、话题 CRUD、全文搜索、附件上传、追问/标题生成，以及共享 `studyServices` 实例持有者 | `initialize`, `getStudyServices`, `shutdown`, `__testUtils` |
-| `src/modules/main/ipc/dshHandlers.js` | 29 | DeepSeek Harness 状态、Quest 编译/答题、FSRS 复习、插件开关、目标/计划模式、会话分叉与轨迹导出、学习记录备份（`dsh:backup-export` 存成 .zip，`dsh:backup-import` 选文件后弹窗对比备份和当前的卡数再确认替换，均只接受主窗口，文件上限 200MB）；`dsh:record-learning-event` 只接受主窗口发来的事件（`initialize` 接收 `getMainWindow`） | `initialize`, `isMainWindowSender` |
+| `src/modules/main/ipc/dshHandlers.js` | 36 | DeepSeek Harness 状态、Quest 编译/答题、FSRS 复习、插件开关、目标创建/暂停/继续/达成/清除、计划模式、学科讲法库 CRUD（`dsh:list-skills`/`get-skill`/`save-custom-skill`/`delete-custom-skill`）、全会话洞察（`dsh:get-session-insights`）、可打印复盘讲义与 PPTX 导出 PDF（`dsh:export-printable-document`）、会话分叉与轨迹导出、学习记录备份（`dsh:backup-export`/`import`，限主窗口）；写操作与事件写入均只接受主窗口 | `initialize`, `isMainWindowSender` |
 | `src/modules/main/ipc/studyHandlers.js` | 20 | AI 主动记忆 v2 全套读写：日志/日记墙、记忆检索、学情档案、生命周期切换、知识关联图谱、课后整理审批、渐进话题回溯 | `initialize` |
 | `src/modules/main/ipc/knowledgeBaseHandlers.js` | 24(含别名) | 资料书架与文档 CRUD、导入/复制/分组、Topic 绑定、检索调试、阅读器视图、原始文档受控二进制读取（`kb:get-document-binary`）、缩略图与导读生成 | `initialize` |
 | `src/modules/main/ipc/agentHandlers.js` | 11 | Agent 学科入口列表/排序/配置读写、头像保存与创建删除 | `initialize`, `getAgentConfigById` |

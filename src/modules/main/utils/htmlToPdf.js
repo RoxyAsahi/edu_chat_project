@@ -33,7 +33,7 @@ const HIDDEN_WINDOW_OPTIONS = Object.freeze({
  * The page goes through a temp file instead of a data: URL, so a long
  * notebook does not hit the URL length limit.
  */
-async function renderHtmlToPdf(html, { createWindow, tempDir = os.tmpdir() } = {}) {
+async function renderHtmlToPdf(html, { createWindow, tempDir = os.tmpdir(), landscape = false, preferCSSPageSize = false } = {}) {
     if (typeof createWindow !== 'function') throw new Error('createWindow is required');
     const file = path.join(tempDir, `unistudy-print-${process.pid}-${Date.now().toString(36)}.html`);
     await fs.writeFile(file, String(html || ''), 'utf8');
@@ -41,7 +41,13 @@ async function renderHtmlToPdf(html, { createWindow, tempDir = os.tmpdir() } = {
     try {
         win = createWindow({ ...HIDDEN_WINDOW_OPTIONS, webPreferences: { ...HIDDEN_WINDOW_OPTIONS.webPreferences } });
         await win.loadFile(file);
-        return await win.webContents.printToPDF({ ...PDF_OPTIONS });
+        const pdfOpts = { ...PDF_OPTIONS };
+        if (landscape) pdfOpts.landscape = true;
+        if (preferCSSPageSize) {
+            pdfOpts.preferCSSPageSize = true;
+            pdfOpts.margins = { marginType: 'none' };
+        }
+        return await win.webContents.printToPDF(pdfOpts);
     } finally {
         try {
             if (win && !(typeof win.isDestroyed === 'function' && win.isDestroyed())) win.destroy();

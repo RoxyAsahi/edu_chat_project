@@ -201,6 +201,7 @@ async function mountPptxVisualView({
                     <button type="button" class="office-viewer__btn" data-ov-zoom-out title="缩小" aria-label="缩小">−</button>
                     <button type="button" class="office-viewer__btn office-viewer__btn--text" data-ov-zoom-reset title="适应宽度">适应</button>
                     <button type="button" class="office-viewer__btn" data-ov-zoom-in title="放大" aria-label="放大">+</button>
+                    <button type="button" class="office-viewer__btn office-viewer__btn--text" data-ov-export-pdf title="将全部幻灯片导出为 PDF 讲义">导出 PDF</button>
                     <button type="button" class="office-viewer__btn office-viewer__btn--primary" data-ov-ask-slide title="让 Unico 讲解当前幻灯片重点">讲透本页</button>
                 </div>
             </div>
@@ -209,6 +210,7 @@ async function mountPptxVisualView({
                 <div class="office-viewer__selection-btns">
                     <button type="button" class="office-viewer__btn office-viewer__btn--primary" data-ov-ask-el>问 Unico</button>
                     <button type="button" class="office-viewer__btn office-viewer__btn--text" data-ov-inject-el>引用到对话</button>
+                    <button type="button" class="office-viewer__btn office-viewer__btn--text" data-ov-copy-el title="复制选中元素文本">复制</button>
                     <button type="button" class="office-viewer__btn" data-ov-clear-el title="取消选中" aria-label="取消选中">×</button>
                 </div>
             </div>
@@ -411,6 +413,75 @@ async function mountPptxVisualView({
         selectedElement = null;
         renderSelectionBar();
         renderElementOverlays();
+    });
+    container.querySelector('[data-ov-copy-el]')?.addEventListener('click', async () => {
+        if (!selectedElement?.text) return;
+        try {
+            await windowObj?.navigator?.clipboard?.writeText?.(selectedElement.text);
+        } catch (_err) {
+            // Best-effort clipboard copy
+        }
+    });
+    // ZCode presentationPdfPrintExport-inspired all-slides printable PDF export with CJK font fallback
+    const exportPdfBtn = container.querySelector('[data-ov-export-pdf]');
+    if (exportPdfBtn && typeof windowObj?.chatAPI?.dshExportPrintableDocument !== 'function') {
+        exportPdfBtn.classList.add('hidden');
+    }
+    exportPdfBtn?.addEventListener('click', async () => {
+        if (typeof windowObj?.chatAPI?.dshExportPrintableDocument !== 'function') return;
+        const originalLabel = exportPdfBtn.textContent;
+        exportPdfBtn.disabled = true;
+        exportPdfBtn.textContent = '导出中…';
+        try {
+            const pageBlocks = [];
+            for (let idx = 0; idx < totalSlides; idx += 1) {
+                const s = presentation.slides[idx];
+                const rendered = pptxMod.renderSlide(presentation, s);
+                try {
+                    const elHtml = rendered?.element?.outerHTML || '';
+                    pageBlocks.push(`<section class="pptx-print-page">${elHtml}</section>`);
+                } finally {
+                    try { rendered?.dispose?.(); } catch (_err) { /* ignore */ }
+                }
+            }
+            const safeDocTitle = String(documentName || '课件').replace(/\.pptx$/i, '');
+            const printHtml = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:;" />
+<title>${escapeHtml(safeDocTitle)}</title>
+<style>
+  @page { size: ${slideWidth}px ${slideHeight}px; margin: 0; }
+  * { box-sizing: border-box; font-family: "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", "Segoe UI", Arial, sans-serif !important; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  .pptx-print-page {
+    position: relative;
+    width: ${slideWidth}px;
+    height: ${slideHeight}px;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    background: #ffffff;
+  }
+  .pptx-print-page:last-child { page-break-after: auto; break-after: auto; }
+</style>
+</head>
+<body>${pageBlocks.join('\n')}</body>
+</html>`;
+            await windowObj.chatAPI.dshExportPrintableDocument({
+                title: '导出 PPTX 为 PDF 讲义',
+                suggestedName: `${safeDocTitle}-课件讲义`,
+                html: printHtml,
+                landscape: slideWidth >= slideHeight,
+                preferCSSPageSize: true,
+            });
+        } catch (err) {
+            console.error('[OfficeVisualViewer] PPTX PDF export failed:', err);
+        } finally {
+            exportPdfBtn.disabled = false;
+            exportPdfBtn.textContent = originalLabel;
+        }
     });
     filmstripEl?.addEventListener('click', (event) => {
         const pill = event.target?.closest?.('[data-ov-jump]');

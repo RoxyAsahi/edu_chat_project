@@ -24,6 +24,7 @@
 | `src/modules/renderer/app/artifacts/artifactGeneration.js` | Model | 学习产出物生成：从 FSRS 仪表盘收集错题、快忘的卡、自信却答错和薄弱概念，拼成一次性提示词，经 `chatAPI.generateStudyArtifact` 生成后校验 JSON；失败返回 null，由调用方显示「示例」模板 | `STUDY_ARTIFACT_KIND`, `collectLearnerSignals`, `buildStudyArtifactPrompt`, `extractJsonObject`, `parseGeneratedExamBriefing`, `parseGeneratedMindMap`, `parseGeneratedAudioOverview`, `parseGeneratedFeynman`, `generateStudyArtifact` |
 | `src/modules/renderer/app/artifacts/selectionActionBar.js` | Controller | 聊天气泡划词浮动工具条（解释、摘录笔记、生成闪卡/费曼练习） | `normalizeHighlightedExcerpt`, `isEligibleSelectionText`, `createSelectionActionBarController` |
 | `src/modules/renderer/app/artifacts/recallExportUtils.js` | Model | Anki CSV 转义导出、错题/未掌握闪卡筛选与 FSRS 掌握度分级统计 | `escapeCsvCell`, `flashcardsToAnkiCsv`, `getMissedQuizIndices`, `getMissedFlashcardIndices`, `getMasteryTier`, `countFsrsMasteryTiers` |
+| `src/modules/renderer/app/artifacts/sessionHandoutModel.js` | Model | 结构化学习复盘讲义导出（纯函数）：清洗对话流噪声、汇总每轮问答、当前学习目标、数理验算结论与引用资料，输出离线 Markdown 与零脚本 CSP A4 打印 HTML（配合 `/handout` 导出 PDF/MD） | `buildSessionHandout`；`tests/renderer-edu-synergy.test.js` |
 
 ## 核心契约
 

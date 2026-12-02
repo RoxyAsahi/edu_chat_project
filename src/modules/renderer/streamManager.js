@@ -67,6 +67,7 @@ const STREAM_PRESERVED_BLOCK_CLASSES = [
     'learning-diary-bubble',
     'reasoning-bubble',
     'dsh-tool-timeline',
+    'dsh-tool-group',
     'dsh-tool-row',
     'unistudy-role-divider',
     'mermaid',

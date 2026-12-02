@@ -364,9 +364,83 @@ function initialize(context = {}) {
         withRuntime('dsh:goal-resume', (rt) => rt.resumeGoal(params || {}))
     ));
 
+    ipcMain.handle('dsh:goal-complete', async (_event, params = {}) => (
+        withRuntime('dsh:goal-complete', (rt) => rt.completeGoal(params || {}))
+    ));
+
     ipcMain.handle('dsh:goal-clear', async (_event, params = {}) => (
         withRuntime('dsh:goal-clear', (rt) => rt.clearGoal(params || {}))
     ));
+
+    ipcMain.handle('dsh:list-skills', async () => (
+        withRuntime('dsh:list-skills', (rt) => rt.listSkills())
+    ));
+
+    ipcMain.handle('dsh:get-skill', async (_event, params = {}) => (
+        withRuntime('dsh:get-skill', (rt) => rt.getSkill(params?.name || ''))
+    ));
+
+    ipcMain.handle('dsh:save-custom-skill', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以保存自定义教研技能。');
+        return withRuntime('dsh:save-custom-skill', (rt) => rt.saveCustomSkill(params || {}));
+    });
+
+    ipcMain.handle('dsh:delete-custom-skill', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以删除自定义教研技能。');
+        return withRuntime('dsh:delete-custom-skill', (rt) => rt.deleteCustomSkill(params?.name || ''));
+    });
+
+    ipcMain.handle('dsh:get-session-insights', async (_event, params = {}) => (
+        withRuntime('dsh:get-session-insights', (rt) => rt.getSessionInsights(params || {}))
+    ));
+
+    // Sandboxed zero-script HTML/Markdown export (used by PPTX-to-PDF and Study Session Handout).
+    ipcMain.handle('dsh:export-printable-document', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以导出学习文档。');
+        try {
+            const safeBase = String(params?.suggestedName || 'UniStudy-学习讲义')
+                .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, '_')
+                .slice(0, 80) || 'UniStudy-学习讲义';
+            const hasHtml = typeof params?.html === 'string' && params.html.trim().length > 0;
+            const hasMd = typeof params?.markdown === 'string' && params.markdown.trim().length > 0;
+            if (!hasHtml && !hasMd) {
+                return fail('没有可导出的内容。');
+            }
+            const filters = [];
+            if (hasHtml) filters.push({ name: 'PDF 讲义（推荐打印/分享）', extensions: ['pdf'] });
+            if (hasMd) filters.push({ name: 'Markdown 讲义 (.md)', extensions: ['md'] });
+            const defaultExt = hasHtml ? '.pdf' : '.md';
+            const owner = getMainWindowRef?.() || undefined;
+            const { canceled, filePath } = await dialog.showSaveDialog(owner, {
+                title: String(params?.title || '导出学习讲义'),
+                defaultPath: path.join(app.getPath('documents'), `${safeBase}${defaultExt}`),
+                filters,
+            });
+            if (canceled || !filePath) return ok({ canceled: true });
+            const lower = String(filePath).toLowerCase();
+            if (lower.endsWith('.md') && hasMd) {
+                await fs.writeFile(filePath, params.markdown, 'utf8');
+            } else {
+                const pdf = await renderHtmlToPdf(params.html, {
+                    createWindow: (options) => new BrowserWindow(options),
+                    landscape: Boolean(params?.landscape),
+                    preferCSSPageSize: Boolean(params?.preferCSSPageSize),
+                });
+                await fs.writeFile(filePath, pdf);
+            }
+            try {
+                shell.showItemInFolder(filePath);
+            } catch (_error) {
+                // Best-effort folder reveal.
+            }
+            return ok({
+                path: filePath,
+                format: lower.endsWith('.md') ? 'md' : 'pdf',
+            });
+        } catch (error) {
+            return fail(error);
+        }
+    });
 
     ipcMain.handle('dsh:get-context-metrics', async (_event, params = {}) => (
         withRuntime('dsh:get-context-metrics', (rt) => rt.getContextMetrics(params || {}))

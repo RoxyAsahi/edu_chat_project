@@ -86,7 +86,18 @@ test('the system prompt is byte-identical across turns with different questions 
         await turn('那半径扩大两倍呢？换个完全不同的问题。', '体积会怎样变化，你猜猜？');
         assert.equal(seen.length, 2);
         assert.equal(recallCount, 2, 'memory recall ran on both turns with different results');
-        const [first, second] = seen.map((options) => String(options.system ?? ''));
+        const extractSystemText = (options) => {
+            if (typeof options?.system === 'string' && options.system.length > 0) {
+                return options.system;
+            }
+            const sysMsgs = (options?.messages || []).filter((m) => m?.role === 'system');
+            return sysMsgs
+                .map((m) => (Array.isArray(m.content)
+                    ? m.content.filter((b) => b?.type === 'text').map((b) => b.text).join('\n')
+                    : String(m.content || '')))
+                .join('\n');
+        };
+        const [first, second] = seen.map(extractSystemText);
         assert.ok(first.length > 0);
         assert.equal(second, first, 'system prompt changed between turns; the prompt cache would miss');
 
