@@ -84,6 +84,7 @@
 | 文档 | 内容说明 |
 |------|----------|
 | [README.md](../README.md) | 产品功能总览、截图、快速启动与打包指南 |
+| [docs/竞赛模块说明与答辩提纲.md](./竞赛模块说明与答辩提纲.md) | 面向竞赛 PPT 与 5 分钟答辩的 4 大核心模块大白话说明、术语避坑表与演示路线 |
 | [CHANGELOG.md](../CHANGELOG.md) | 版本变更记录 |
 | [docs/renderer-architecture-baseline.md](./renderer-architecture-baseline.md) | 渲染层架构基线、7-Slice Store 归属与护栏约束 |
 | [docs/architecture-security-review-20260411.md](./architecture-security-review-20260411.md) | Electron 沙箱、CSP、远程资源与本地文件安全审查记录 |
