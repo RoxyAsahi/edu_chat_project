@@ -393,7 +393,7 @@ test('cognitiveRecallEngine prioritizes calibration blindspots and weak concept 
             stability: 2,
             lapses: 2,
             dueAt: now - 3600 * 1000,
-            reviewHistory: [{ rating: 1, confidence: 'sure', at: now - 86400000 }],
+            confidenceLog: [{ rating: 2, confidence: 'high', at: now - 86400000 }],
         },
     ];
     const concepts = [

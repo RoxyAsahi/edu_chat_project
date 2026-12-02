@@ -566,11 +566,16 @@ function hasCalibrationBlindspot(card = null) {
     if (card.calibrationBlindspot === true || Number(card.confidentWrongCount || 0) > 0) {
         return true;
     }
-    const history = Array.isArray(card.reviewHistory) ? card.reviewHistory : [];
-    return history.slice(-6).some((entry) => (
+    // Live FSRS cards store confidence entries in `card.confidenceLog` (`high` | `mid` | `low`),
+    // where rating <= 2 (Again/Hard) means the answer was missed despite high confidence.
+    const logs = [
+        ...(Array.isArray(card.confidenceLog) ? card.confidenceLog : []),
+        ...(Array.isArray(card.reviewHistory) ? card.reviewHistory : []),
+    ];
+    return logs.slice(-8).some((entry) => (
         entry
-        && (entry.confidence === 'sure' || entry.confidence === 'high')
-        && (Number(entry.rating) === 1 || entry.correct === false)
+        && (entry.confidence === 'high' || entry.confidence === 'sure')
+        && (entry.correct === false || (Number.isFinite(Number(entry.rating)) && Number(entry.rating) <= 2))
     ));
 }
 

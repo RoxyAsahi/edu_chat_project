@@ -61,3 +61,38 @@ test('studyBriefExport generates privacy-preserving parent & teacher brief witho
     assert.equal(studyBriefFileName(new Date(now), 'pdf'), 'UniStudy-家校学情简报-20261202.pdf');
     assert.equal(studyBriefFileName(new Date(now), 'md'), 'UniStudy-家校学情简报-20261202.md');
 });
+
+test('studyBriefExport reads real summarizeCalibration() levels.high schema and supports demo preview badge', async () => {
+    const { summarizeCalibration } = await import('../src/modules/main/dsh/reviewInsights.mjs');
+    const {
+        buildStudyBriefData,
+        buildStudyBriefMarkdown,
+        buildStudyBriefHtml,
+    } = await import('../src/modules/main/dsh/studyBriefExport.mjs');
+
+    const realCalibration = summarizeCalibration([
+        {
+            id: 'c1',
+            confidenceLog: [
+                { confidence: 'high', rating: 1 },
+                { confidence: 'high', rating: 2 },
+                { confidence: 'high', rating: 3 },
+                { confidence: 'high', rating: 4 },
+                { confidence: 'low', rating: 3 },
+            ],
+        },
+    ]);
+
+    const brief = buildStudyBriefData({
+        isDemoPreview: true,
+        dashboard: {
+            calibration: realCalibration,
+            concepts: [{ id: 'c1', label: '虚实像分界', subject: '物理', mastery: 0.4, dueCount: 1 }],
+        },
+    });
+    assert.equal(brief.metrics.sureTotal, 4);
+    assert.equal(brief.metrics.overconfidentWrong, 2);
+    assert.equal(brief.isDemoPreview, true);
+    assert.match(buildStudyBriefMarkdown(brief), /内置演示预览/);
+    assert.match(buildStudyBriefHtml(brief), /内置演示预览/);
+});

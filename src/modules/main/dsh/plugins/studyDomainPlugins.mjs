@@ -985,6 +985,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         return node;
     }
 
+    let cardIdSeq = 0;
+
     async function ensureCardForConcept(spec = {}) {
         const s = await ensureLoaded();
         const now = Date.now();
@@ -1001,13 +1003,14 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 if (spec.misconceptionTag && !existing.misconceptionTags?.includes(spec.misconceptionTag)) {
                     existing.misconceptionTags = [...(existing.misconceptionTags || []), spec.misconceptionTag];
                 }
-                await saveState();
+                if (!spec.deferSave) await saveState();
             }
             return existing;
         }
 
+        cardIdSeq += 1;
         const newCard = createFSRSCard({
-            id: `fsrs_${spec.conceptId || 'concept'}_${Date.now().toString(36)}`,
+            id: `fsrs_${spec.conceptId || 'concept'}_${now.toString(36)}_${cardIdSeq.toString(36)}`,
             conceptId: spec.conceptId || 'general_concept',
             conceptLabel: spec.conceptLabel || spec.front?.slice(0, 20) || '核心知识点',
             subject: spec.subject || '综合',
@@ -1026,7 +1029,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             newCard.dueAt = now;
         }
         s.cards.unshift(newCard);
-        await saveState();
+        if (!spec.deferSave) await saveState();
         return newCard;
     }
 
@@ -1393,19 +1396,30 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     }
 
     // Privacy-preserving Parent & Teacher Study Brief (no raw chat logs).
+    // Strictly excludes demo cards once any real learning record exists; only falls
+    // back to a clearly badged demo preview when the workspace has zero real records yet.
     async function getStudyBrief(options = {}) {
         const s = await ensureLoaded();
-        const dashboard = await getFsrsDashboard({ subject: options.subject, excludeDemo: true });
+        const hasRealRecords = (s.cards || []).some((c) => !isDemoCard(c))
+            || (s.reviewLog || []).some((e) => !String(e?.cardId || '').startsWith('seed_fsrs_'))
+            || focusList(s).length > 0;
+        const isDemoPreview = options.excludeDemo !== true && !hasRealRecords;
+        const dashboard = await getFsrsDashboard({
+            subject: options.subject,
+            excludeDemo: !isDemoPreview,
+        });
         const now = Date.now();
         const brief = buildStudyBriefData({
             dashboard,
             telemetryLog: s.telemetryLog || [],
             studentName: options.studentName || '',
             subject: options.subject || '',
+            isDemoPreview,
             now,
         });
         return {
             brief,
+            isDemoPreview,
             markdown: buildStudyBriefMarkdown(brief),
             html: buildStudyBriefHtml(brief),
             pdfFileName: studyBriefFileName(new Date(now), 'pdf'),
@@ -1430,7 +1444,12 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 .map((c) => String(c.front || '').trim().toLowerCase())
                 .filter(Boolean)
         );
+        if (!Array.isArray(s.concepts)) s.concepts = [];
+        const conceptByNorm = new Map(
+            s.concepts.map((c) => [normalizeConceptLabel(c.label), c])
+        );
         let imported = 0;
+        let addedConcepts = 0;
         let skipped = parsed.skippedRows;
         for (const item of parsed.cards) {
             const key = item.front.toLowerCase();
@@ -1441,13 +1460,29 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             existingFronts.add(key);
             const label = String(item.conceptLabel || item.front.slice(0, 28)).trim().slice(0, 40);
             const wanted = normalizeConceptLabel(label);
-            const knownConcept = (s.concepts || []).find((c) => normalizeConceptLabel(c.label) === wanted);
+            let knownConcept = conceptByNorm.get(wanted);
             const conceptId = knownConcept ? knownConcept.id : conceptIdForLabel(label);
+            const cardSubject = item.subject || options.defaultSubject || '综合';
+            if (!knownConcept && addedConcepts < 40) {
+                knownConcept = {
+                    id: conceptId,
+                    label,
+                    subject: cardSubject,
+                    mastery: 0.5,
+                    attempts: 0,
+                    correct: 0,
+                    edges: [],
+                };
+                s.concepts.push(knownConcept);
+                conceptByNorm.set(wanted, knownConcept);
+                addedConcepts += 1;
+            }
             const card = await ensureCardForConcept({
                 conceptId,
                 exactFront: true,
+                deferSave: true,
                 conceptLabel: label,
-                subject: item.subject || options.defaultSubject || '综合',
+                subject: cardSubject,
                 front: item.front,
                 back: item.back,
                 sourceCitation: options.fileName ? `导入卡包：${options.fileName}` : '外部导入卡包',
@@ -1466,7 +1501,7 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                 fileName: options.fileName || '',
             });
         }
-        const dashboard = await getFsrsDashboard({ excludeDemo: true });
+        const dashboard = await getFsrsDashboard();
         return {
             format: parsed.format,
             imported,

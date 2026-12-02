@@ -74,8 +74,90 @@ const FUNCTIONS = Object.freeze({
     lcm: { arity: 2, fn: (a, b) => lcmInt(a, b) },
 });
 
+function readBraceGroup(str, openIdx) {
+    if (str[openIdx] !== '{') return null;
+    let depth = 0;
+    for (let i = openIdx; i < str.length; i += 1) {
+        if (str[i] === '{') depth += 1;
+        else if (str[i] === '}') {
+            depth -= 1;
+            if (depth === 0) {
+                return { content: str.slice(openIdx + 1, i), endIdx: i + 1 };
+            }
+        }
+    }
+    return null;
+}
+
+function expandLatexMath(raw = '') {
+    let s = String(raw ?? '')
+        .replace(/^\s*\$\$?|\$\$?\s*$/g, '')
+        .replace(/\\(?:left|right|big|Big|bigg|Bigg)\b/g, '')
+        .replace(/\\(?:times|cdot)\b/g, '*')
+        .replace(/\\div\b/g, '/')
+        .replace(/\\pi\b/g, ' pi ')
+        .replace(/\\tau\b/g, ' tau ')
+        .replace(/\\(?:sin|cos|tan|asin|acos|atan|ln|log|exp|abs|floor|ceil)\b/g, (m) => m.slice(1));
+
+    // Iteratively expand `\frac{a}{b}` and `\sqrt[n]{x}` / `\sqrt{x}` up to 12 passes (safe against malformed input).
+    for (let pass = 0; pass < 12; pass += 1) {
+        let changed = false;
+
+        const fracIdx = s.search(/\\(?:d|t)?frac\b/);
+        if (fracIdx !== -1) {
+            const afterCmd = s.indexOf('{', fracIdx);
+            const g1 = afterCmd !== -1 ? readBraceGroup(s, afterCmd) : null;
+            if (g1) {
+                let nextIdx = g1.endIdx;
+                while (nextIdx < s.length && /\s/.test(s[nextIdx])) nextIdx += 1;
+                const g2 = readBraceGroup(s, nextIdx);
+                if (g2) {
+                    s = `${s.slice(0, fracIdx)}((${g1.content})/(${g2.content}))${s.slice(g2.endIdx)}`;
+                    changed = true;
+                }
+            }
+        }
+
+        const sqrtIdx = s.indexOf('\\sqrt');
+        if (sqrtIdx !== -1) {
+            let cursor = sqrtIdx + 5;
+            while (cursor < s.length && /\s/.test(s[cursor])) cursor += 1;
+            let rootOrder = null;
+            if (s[cursor] === '[') {
+                const closeBr = s.indexOf(']', cursor + 1);
+                if (closeBr !== -1) {
+                    rootOrder = s.slice(cursor + 1, closeBr).trim();
+                    cursor = closeBr + 1;
+                    while (cursor < s.length && /\s/.test(s[cursor])) cursor += 1;
+                }
+            }
+            const g = readBraceGroup(s, cursor);
+            if (g) {
+                const replacement = rootOrder
+                    ? `pow((${g.content}), 1/(${rootOrder}))`
+                    : `sqrt(${g.content})`;
+                s = `${s.slice(0, sqrtIdx)}${replacement}${s.slice(g.endIdx)}`;
+                changed = true;
+            }
+        }
+
+        if (!changed) break;
+    }
+
+    // Replace remaining exponent braces `^{...}` with `^(...)`
+    for (let pass = 0; pass < 12; pass += 1) {
+        const idx = s.indexOf('^{');
+        if (idx === -1) break;
+        const g = readBraceGroup(s, idx + 1);
+        if (!g) break;
+        s = `${s.slice(0, idx)}^(${g.content})${s.slice(g.endIdx)}`;
+    }
+
+    return s;
+}
+
 function normalizeMathSource(raw = '') {
-    return String(raw ?? '')
+    return expandLatexMath(raw)
         .replace(/\u2212|\u2013|\u2014/g, '-')
         .replace(/×|·|⋅/g, '*')
         .replace(/÷/g, '/')

@@ -11,7 +11,13 @@ const {
 } = require('./constants');
 const { htmlToSections } = require('./chunking');
 const { PPTX_MIME_TYPE, parsePptx, pptxSlidesToParagraphs } = require('../utils/pptxText');
-const { SRT_MIME_TYPE, VTT_MIME_TYPE, parseSubtitles, subtitleCuesToParagraphs } = require('./subtitleText');
+const {
+    SRT_MIME_TYPE,
+    VTT_MIME_TYPE,
+    decodeSubtitleBuffer,
+    parseSubtitles,
+    subtitleCuesToParagraphs,
+} = require('./subtitleText');
 
 function inferMimeType(document) {
     const mimeType = String(document?.mimeType || '').trim();
@@ -259,7 +265,8 @@ async function parsePptxStructure(storedPath) {
 }
 
 async function parseSubtitleStructure(storedPath) {
-    const raw = await require('fs-extra').readFile(storedPath, 'utf8');
+    const rawBuffer = await require('fs-extra').readFile(storedPath);
+    const raw = decodeSubtitleBuffer(rawBuffer);
     const { cues, cueCount, durationLabel } = parseSubtitles(raw);
     const paragraphs = subtitleCuesToParagraphs(cues);
     if (!paragraphs.length) {

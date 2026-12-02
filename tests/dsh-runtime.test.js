@@ -731,3 +731,48 @@ test('bundled DSH runtime is self-contained and configured for electron-builder 
         clearDshPackageCache();
     }
 });
+
+test('studyBrief demo preview fallback and bulk deckImport unique card IDs + concept registration', async () => {
+    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'unistudy-dsh-audit-'));
+    const { createUnistudyDshRuntime } = await import('../src/modules/main/dsh/runtime.mjs');
+    const runtime = await createUnistudyDshRuntime({
+        dataRoot: tmpRoot,
+    });
+    try {
+        // Fresh demo workspace (0 real cards): study brief falls back to clearly badged demo preview
+        const previewBrief = await runtime.memory.getStudyBrief({ studentName: '测试生' });
+        assert.equal(previewBrief.isDemoPreview, true);
+        assert.ok(previewBrief.brief.weakConcepts.length > 0, 'Demo preview brief should surface seeded weak concepts');
+        assert.match(previewBrief.markdown, /内置演示预览/);
+
+        // Bulk import multiple cards sharing the same concept tag in the same millisecond
+        const bulkRes = await runtime.memory.importFlashcardDeck({
+            fileName: 'physics.tsv',
+            defaultSubject: '物理',
+            rawText: [
+                '#separator:tab',
+                '牛顿第一定律又称什么？\t惯性定律\t力学',
+                '牛顿第二定律公式？\tF = ma\t力学',
+                '牛顿第三定律核心特征？\t大小相等、方向相反、作用在不同物体上\t力学',
+            ].join('\n'),
+        });
+        assert.equal(bulkRes.imported, 3);
+        const importedCards = (bulkRes.dashboard.allCards || []).filter((c) => !c.demo);
+        assert.equal(importedCards.length, 3);
+        const uniqueIds = new Set(importedCards.map((c) => c.id));
+        assert.equal(uniqueIds.size, 3, 'Bulk imported cards in the same concept must have collision-free unique IDs');
+        assert.ok(
+            (bulkRes.dashboard.concepts || []).some((c) => c.label === '力学'),
+            'Imported deck concepts should register onto the mastery map'
+        );
+
+        // Once real cards exist, study brief MUST strictly exclude demo data
+        const realBrief = await runtime.memory.getStudyBrief({ studentName: '测试生' });
+        assert.equal(realBrief.isDemoPreview, false);
+        assert.equal(realBrief.brief.metrics.totalCards, 3);
+        assert.doesNotMatch(realBrief.markdown, /内置演示预览/);
+    } finally {
+        await runtime.dispose();
+        await fs.rm(tmpRoot, { recursive: true, force: true });
+    }
+});

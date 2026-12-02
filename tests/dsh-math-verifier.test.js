@@ -47,4 +47,22 @@ test('mathVerifier evaluates expressions, variables, fractions, and Unicode oper
 
     const injection = verifyMath({ expression: 'process.exit(1)' });
     assert.equal(injection.ok, false);
+
+    // LaTeX syntax frequently emitted by LLM tutors works safely without eval
+    const latexCone = verifyMath({
+        expression: '$\\frac{1}{3} \\pi \\times 5^{2} \\cdot 6$',
+        expected: '50pi',
+    });
+    assert.equal(latexCone.ok, true);
+    assert.equal(latexCone.verified, true);
+
+    const latexSqrt = verifyMath({
+        expression: '\\sqrt{9^{2} + 12^{2}} = \\left(3 \\times 5\\right)',
+    });
+    assert.equal(latexSqrt.ok, true);
+    assert.equal(latexSqrt.verified, true);
+
+    const latexCubeRoot = verifyMath({ expression: '\\sqrt[3]{27}', expected: 3 });
+    assert.equal(latexCubeRoot.ok, true);
+    assert.equal(latexCubeRoot.verified, true);
 });

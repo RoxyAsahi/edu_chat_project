@@ -9,6 +9,31 @@
 const SRT_MIME_TYPE = 'application/x-subrip';
 const VTT_MIME_TYPE = 'text/vtt';
 
+/**
+ * Decode raw subtitle file bytes safely across UTF-8, UTF-16LE/BE (BOM),
+ * and GB18030/GBK (common in Chinese Bilibili / MOOC subtitle exports).
+ */
+function decodeSubtitleBuffer(buffer) {
+    if (!Buffer.isBuffer(buffer)) return String(buffer || '');
+    if (buffer.length >= 2) {
+        if (buffer[0] === 0xFF && buffer[1] === 0xFE) {
+            return new TextDecoder('utf-16le').decode(buffer.subarray(2));
+        }
+        if (buffer[0] === 0xFE && buffer[1] === 0xFF) {
+            return new TextDecoder('utf-16be').decode(buffer.subarray(2));
+        }
+    }
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch (_err) {
+        try {
+            return new TextDecoder('gb18030').decode(buffer);
+        } catch (_fallbackErr) {
+            return buffer.toString('utf8');
+        }
+    }
+}
+
 function parseTimestampMs(raw = '') {
     const clean = String(raw || '').trim().replace(',', '.');
     const match = clean.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?$/);
@@ -169,6 +194,7 @@ function subtitlesToText(rawText = '', options = {}) {
 module.exports = {
     SRT_MIME_TYPE,
     VTT_MIME_TYPE,
+    decodeSubtitleBuffer,
     parseTimestampMs,
     formatTimestamp,
     parseSubtitles,

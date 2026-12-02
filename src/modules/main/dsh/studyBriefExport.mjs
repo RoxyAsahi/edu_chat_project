@@ -47,6 +47,7 @@ export function buildStudyBriefData({
     telemetryLog = [],
     studentName = '',
     subject = '',
+    isDemoPreview = false,
     now = Date.now(),
 } = {}) {
     const weekly = dashboard?.weeklyReport || {};
@@ -74,13 +75,19 @@ export function buildStudyBriefData({
     const growingCount = concepts.filter((c) => Number(c?.mastery) >= 0.55 && Number(c?.mastery) < 0.8).length;
     const weakCount = concepts.filter((c) => Number(c?.mastery) < 0.55).length;
 
-    const sureBucket = calibration?.buckets?.sure || calibration?.sure || null;
+    // Matches real `summarizeCalibration()` (`calibration.levels.high = { count, correct, rate }`)
+    // as well as legacy/custom `{ buckets: { sure: { total, correct, wrong } } }` shapes.
+    const highBucket = calibration?.levels?.high
+        || calibration?.buckets?.sure
+        || calibration?.sure
+        || null;
+    const sureTotal = Number(highBucket?.count ?? highBucket?.total ?? 0) || 0;
+    const sureCorrect = Number(highBucket?.correct ?? 0) || 0;
     const overconfidentWrong = Number(
         calibration?.overconfidentWrong
-        ?? sureBucket?.wrong
-        ?? (sureBucket ? Math.max(0, Number(sureBucket.total || 0) - Number(sureBucket.correct || 0)) : 0)
+        ?? highBucket?.wrong
+        ?? (highBucket ? Math.max(0, sureTotal - sureCorrect) : 0)
     ) || 0;
-    const sureTotal = Number(sureBucket?.total || 0);
 
     const rateDelta = (week.rate !== null && previous.rate !== null)
         ? Math.round((week.rate - previous.rate) * 100)
@@ -122,6 +129,10 @@ export function buildStudyBriefData({
         generatedDate: formatDateYmd(now),
         studentName: String(studentName || '学生').trim() || '学生',
         subject: String(subject || '').trim() || '全学科',
+        isDemoPreview: Boolean(isDemoPreview),
+        demoNotice: isDemoPreview
+            ? '【内置演示预览】当前尚未产生个人真实复习记录，以下数据取自内置示例样本用于预览版式；开始做题或复习后将自动切换为个人真实数据。'
+            : '',
         privacyNotice: '隐私保护说明：本简报由本地学习记录自动汇总，仅包含投入时长、知识点掌握度、把握度校准与实验效果统计，不含任何学生原始聊天对话内容。',
         metrics: {
             streakDays: Number(dashboard?.streakDays || 0),
@@ -131,7 +142,7 @@ export function buildStudyBriefData({
             rateDelta,
             focusRounds: Number(focus.rounds || 0),
             focusMinutes: Number(focus.minutes || 0),
-            totalCards: Number(summary.total || 0),
+            totalCards: Number(summary.totalCards ?? summary.total ?? 0),
             dueCards: Number(summary.dueCount || 0),
             masteredConcepts: masteredCount,
             growingConcepts: growingCount,
@@ -155,10 +166,11 @@ export function buildStudyBriefMarkdown(brief) {
         : (m.rateDelta > 0 ? `（较上周 +${m.rateDelta}%）` : (m.rateDelta < 0 ? `（较上周 ${m.rateDelta}%）` : '（与上周持平）'));
 
     const lines = [
-        `# UniStudy 家校学情简报（${brief.studentName} · ${brief.subject}）`,
+        `# UniStudy 家校学情简报（${brief.studentName} · ${brief.subject}${brief.isDemoPreview ? ' · 演示预览' : ''}）`,
         '',
         `> 生成日期：${brief.generatedDate}  `,
         `> ${brief.privacyNotice}`,
+        ...(brief.demoNotice ? [`> ${brief.demoNotice}`] : []),
         '',
         '## 一、本周学习投入与成效',
         `- **连续学习**：${m.streakDays} 天（本周活跃 ${m.activeDays} / 7 天）`,
@@ -260,6 +272,7 @@ export function buildStudyBriefHtml(brief) {
   </header>
 
   <div class="privacy">${escapeHtml(brief.privacyNotice)}</div>
+  ${brief.demoNotice ? `<div class="privacy" style="background:#fffbeb;border-left-color:#d97706;color:#92400e;">${escapeHtml(brief.demoNotice)}</div>` : ''}
 
   <section class="kpis">
     <div class="kpi"><div class="label">本周专注与活跃</div><div class="val">${m.focusMinutes} 分钟</div><div class="sub">${m.focusRounds} 轮专注 · 活跃 ${m.activeDays}/7 天</div></div>

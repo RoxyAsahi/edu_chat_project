@@ -83,4 +83,15 @@ test('parserAdapter ingests .srt and .vtt lecture subtitles as structured timest
     assert.equal(parsed.structure.paragraphs.length, 1);
     assert.match(parsed.structure.paragraphs[0].sectionTitle, /\[04:12 - 04:28\]/);
     assert.match(parsed.text, /\[04:12 - 04:28\] 求圆锥体积前/);
+
+    // UTF-16LE with BOM subtitle decoding
+    const utf16Content = '1\r\n00:00:01,000 --> 00:00:05,000\r\n凸透镜成像规律总结。\r\n';
+    const utf16Buf = Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(utf16Content, 'utf16le')]);
+    const utf16File = path.join(tmpDir, 'optics-utf16.srt');
+    await fs.writeFile(utf16File, utf16Buf);
+    const parsedUtf16 = await parseKnowledgeBaseDocument({
+        name: 'optics-utf16.srt',
+        storedPath: utf16File,
+    });
+    assert.match(parsedUtf16.text, /凸透镜成像规律总结/);
 });

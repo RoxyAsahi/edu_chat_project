@@ -630,7 +630,7 @@ function createSourceDom(deps = {}) {
             syncGroundingScopePill([]);
             const emptyState = documentObj.createElement('div');
             emptyState.className = 'empty-list-state empty-list-state--compact empty-list-state--art v3-vault-empty';
-            emptyState.innerHTML = `${unicoArtHtml('source', 'sm')}<strong>还没有学科资料</strong><span>上传 PDF、Word、Markdown 或图片，点击即可在右侧边栏阅读并向 AI 提问。</span>`;
+            emptyState.innerHTML = `${unicoArtHtml('source', 'sm')}<strong>还没有学科资料</strong><span>上传 PDF、Word、PPTX、网课字幕（.srt/.vtt）、Markdown 或图片，点击即可阅读并向 AI 提问。</span>`;
             el.topicKnowledgeBaseFiles.appendChild(emptyState);
             getFacade().syncKnowledgeBasePolling();
             restoreSourceListScrollPosition();

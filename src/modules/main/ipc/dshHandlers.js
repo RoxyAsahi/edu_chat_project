@@ -148,7 +148,11 @@ function initialize(context = {}) {
             } catch (_error) {
                 // Convenience only.
             }
-            return { path: filePath, format: String(filePath).toLowerCase().endsWith('.md') ? 'md' : 'pdf' };
+            return {
+                path: filePath,
+                format: String(filePath).toLowerCase().endsWith('.md') ? 'md' : 'pdf',
+                isDemoPreview: Boolean(payload.isDemoPreview),
+            };
         });
     });
 

@@ -2011,7 +2011,8 @@ export function createDshLearningController(deps = {}) {
                 const res = await chatAPI.dshExportStudyBrief({ studentName });
                 const data = unwrapIpc(res);
                 if (data?.path) {
-                    showToast(`家校学情简报已导出（${String(data.format || 'pdf').toUpperCase()}，已脱敏无聊天记录）`, 'success');
+                    const previewNote = data.isDemoPreview ? '，内置演示预览版，不含聊天记录' : '，已脱敏无聊天记录';
+                    showToast(`家校学情简报已导出（${String(data.format || 'pdf').toUpperCase()}${previewNote}）`, 'success');
                 } else if (!data?.canceled) {
                     showToast('导出简报失败，请稍后再试。', 'error');
                 }

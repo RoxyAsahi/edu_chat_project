@@ -50,4 +50,19 @@ test('deckImport parses Anki TSV exports, RFC-4180 CSV decks, and Markdown Q/A f
     assert.equal(mdParsed.format, 'markdown');
     assert.equal(mdParsed.cards.length, 2);
     assert.equal(mdParsed.cards[0].subject, '数学');
+
+    // 4. Mid-field unquoted quotation marks (e.g., 5" screen) and Anki Cloze cards
+    const ankiEdge = [
+        '#separator:tab',
+        'A 5" screen diagonal is measured in?\tInches\tphysics',
+        '{{c1::线粒体::细胞器}} 是细胞有氧呼吸的主要场所。\t\t生物',
+        'Normal card after quote\tStill parsed cleanly\tgeneral',
+    ].join('\n');
+
+    const edgeParsed = parseFlashcardDeck(ankiEdge, { fileName: 'cloze.txt', defaultSubject: '综合' });
+    assert.equal(edgeParsed.cards.length, 3);
+    assert.equal(edgeParsed.cards[0].front, 'A 5" screen diagonal is measured in?');
+    assert.equal(edgeParsed.cards[1].front, '[细胞器] 是细胞有氧呼吸的主要场所。');
+    assert.equal(edgeParsed.cards[1].back, '线粒体');
+    assert.equal(edgeParsed.cards[2].front, 'Normal card after quote');
 });

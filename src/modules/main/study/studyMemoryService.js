@@ -69,9 +69,14 @@ function createStudyMemoryService(options = {}) {
     const diaryProjector = options.diaryProjector;
     const studyLogStore = options.studyLogStore;
     let fsrsProvider = typeof options.getFsrsCards === 'function' ? options.getFsrsCards : null;
+    let conceptsProvider = typeof options.getConcepts === 'function' ? options.getConcepts : null;
 
     function setFsrsProvider(fn) {
         fsrsProvider = typeof fn === 'function' ? fn : null;
+    }
+
+    function setConceptsProvider(fn) {
+        conceptsProvider = typeof fn === 'function' ? fn : null;
     }
 
     async function readSettings() {
@@ -81,14 +86,36 @@ function createStudyMemoryService(options = {}) {
         return settingsManager.readSettings().catch(() => ({}));
     }
 
-    async function loadFsrsCards() {
-        if (!fsrsProvider) return [];
-        try {
-            const cards = await fsrsProvider();
-            return Array.isArray(cards) ? cards : [];
-        } catch (_err) {
-            return [];
+    async function loadFsrsSnapshot() {
+        let cards = [];
+        let concepts = [];
+        if (fsrsProvider) {
+            try {
+                const payload = await fsrsProvider();
+                if (Array.isArray(payload)) {
+                    cards = payload;
+                } else if (payload && typeof payload === 'object') {
+                    cards = Array.isArray(payload.cards) ? payload.cards : [];
+                    concepts = Array.isArray(payload.concepts) ? payload.concepts : [];
+                }
+            } catch (_err) {
+                cards = [];
+            }
         }
+        if (concepts.length === 0 && conceptsProvider) {
+            try {
+                const rawConcepts = await conceptsProvider();
+                if (Array.isArray(rawConcepts)) concepts = rawConcepts;
+            } catch (_err) {
+                concepts = [];
+            }
+        }
+        return { cards, concepts };
+    }
+
+    async function loadFsrsCards() {
+        const snapshot = await loadFsrsSnapshot();
+        return snapshot.cards;
     }
 
     function mapEntryCandidate(entry, scope) {
@@ -237,20 +264,23 @@ function createStudyMemoryService(options = {}) {
         }
 
         const settings = await readSettings();
-        const [records, fsrsCards] = await Promise.all([
+        const [records, fsrsSnapshot] = await Promise.all([
             collectScopedRecords({
                 agentId,
                 topicId,
                 includeAllAgents: searchOptions.includeAllAgents === true,
                 limit: 320,
             }),
-            loadFsrsCards(),
+            loadFsrsSnapshot(),
         ]);
+        const fsrsCards = fsrsSnapshot.cards;
+        const concepts = fsrsSnapshot.concepts;
 
         const recall = await runCognitiveRecall({
             query,
             records,
             fsrsCards,
+            concepts,
             topK,
             mode,
             kind,
@@ -355,6 +385,7 @@ function createStudyMemoryService(options = {}) {
         searchMemoryEntries,
         getNeuralGraphSnapshot,
         setFsrsProvider,
+        setConceptsProvider,
     };
 }
 

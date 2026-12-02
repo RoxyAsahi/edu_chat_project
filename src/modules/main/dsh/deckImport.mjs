@@ -57,7 +57,7 @@ function parseDelimitedRows(text = '', delimiter = ',') {
             }
             continue;
         }
-        if (ch === '"') {
+        if (ch === '"' && field.length === 0) {
             inQuotes = true;
             continue;
         }
@@ -89,6 +89,25 @@ function parseDelimitedRows(text = '', delimiter = ',') {
         rows.push(row);
     }
     return rows.filter((r) => r.some((cell) => String(cell || '').trim().length > 0));
+}
+
+const ANKI_CLOZE_RE = /\{\{c\d+::([^:}]+)(?:::([^}]+))?\}\}/gi;
+
+function expandAnkiCloze(frontText = '', backText = '') {
+    if (!ANKI_CLOZE_RE.test(frontText)) {
+        ANKI_CLOZE_RE.lastIndex = 0;
+        return { front: frontText, back: backText };
+    }
+    ANKI_CLOZE_RE.lastIndex = 0;
+    const answers = [];
+    const maskedFront = frontText.replace(ANKI_CLOZE_RE, (_match, answer, hint) => {
+        const cleanAnswer = String(answer || '').trim();
+        if (cleanAnswer) answers.push(cleanAnswer);
+        const cleanHint = String(hint || '').trim();
+        return cleanHint ? `[${cleanHint}]` : '[___]';
+    });
+    const combinedBack = [answers.join('；'), backText].filter(Boolean).join('\n');
+    return { front: maskedFront, back: combinedBack };
 }
 
 function resolveSeparatorDirective(line = '') {
@@ -212,8 +231,9 @@ export function parseFlashcardDeck(rawText = '', {
 
     for (const row of dataRows) {
         if (cards.length >= maxCards) break;
-        const front = clipField(row[colMap.frontIdx] || '');
-        const back = clipField(row[colMap.backIdx] || '');
+        const rawFront = clipField(row[colMap.frontIdx] || '');
+        const rawBack = clipField(row[colMap.backIdx] || '');
+        const { front, back } = expandAnkiCloze(rawFront, rawBack);
         if (!front || !back) {
             skippedRows += 1;
             continue;

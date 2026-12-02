@@ -85,6 +85,7 @@
 |------|----------|
 | [README.md](../README.md) | 产品功能总览、截图、快速启动与打包指南 |
 | [docs/竞赛模块说明与答辩提纲.md](./竞赛模块说明与答辩提纲.md) | 面向竞赛 PPT 与 5 分钟答辩的 4 大核心模块大白话说明、术语避坑表与演示路线 |
+| [docs/竞赛演示案例与现场操作脚本.md](./竞赛演示案例与现场操作脚本.md) | 2026 教育特化 Harness 版 3 大全新竞赛演示案例、3/5 分钟控时动线、断网兜底与即用演示样本（`.srt` / Anki 卡包） |
 | [docs/项目价值定位与教育特化Harness演进.md](./项目价值定位与教育特化Harness演进.md) | 三角色价值（学生/家长/教师）、对比通用 Agent 为何 1+1>2、未来 AI 演进护城河与教育生态连接蓝图 |
 | [CHANGELOG.md](../CHANGELOG.md) | 版本变更记录 |
 | [docs/renderer-architecture-baseline.md](./renderer-architecture-baseline.md) | 渲染层架构基线、7-Slice Store 归属与护栏约束 |
