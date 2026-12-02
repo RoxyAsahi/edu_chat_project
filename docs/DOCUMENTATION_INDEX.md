@@ -89,6 +89,7 @@
 | [docs/项目价值定位与教育特化Harness演进.md](./项目价值定位与教育特化Harness演进.md) | 三角色价值（学生/家长/教师）、对比通用 Agent 为何 1+1>2、未来 AI 演进护城河与教育生态连接蓝图 |
 | [CHANGELOG.md](../CHANGELOG.md) | 版本变更记录 |
 | [docs/renderer-architecture-baseline.md](./renderer-architecture-baseline.md) | 渲染层架构基线、7-Slice Store 归属与护栏约束 |
+| [docs/DESIGN.md](./DESIGN.md) | 桌面工作台 UI 设计系统（语义字阶、圆角嵌套层级、表面对比、菜单与控件规范） |
 | [docs/architecture-security-review-20260411.md](./architecture-security-review-20260411.md) | Electron 沙箱、CSP、远程资源与本地文件安全审查记录 |
 | [docs/lite-user-guide.md](./lite-user-guide.md) | 用户使用指南 |
 | [docs/lite-regression-checklist.md](./lite-regression-checklist.md) | 回归检查清单 |

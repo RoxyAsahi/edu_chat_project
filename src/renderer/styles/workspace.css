@@ -2622,25 +2622,28 @@
 }
 
 .home-hero__greeting {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  max-width: 100%;
+  min-width: 0;
   margin: 0;
-  padding: 0 10px;
+  padding: 4px 10px 4px 6px;
   min-height: 28px;
-  border-radius: 7px;
-  background: #eef1f6;
-  color: #8792a3;
-  font-size: 12px;
+  border-radius: var(--ui-radius-control, 8px);
+  background: var(--dsw-alias-bg-layer-3, #eef1f6);
+  color: var(--dsw-alias-label-secondary, #61666b);
+  font-size: var(--text-ui-sm, 12px);
   font-weight: 500;
   line-height: 1.4;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .home-hero__actions {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 8px;
 }
 
@@ -2650,13 +2653,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 22px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: var(--ui-radius-control, 8px);
+  font-size: var(--text-ui-caption, 13px);
+  font-weight: 550;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   white-space: nowrap;
   flex: 0 0 auto;
   min-width: 0;
@@ -3583,10 +3586,11 @@ body:not(.light-theme) .home-diary__empty p {
   }
 
   .home-hero__greeting {
-    margin-top: 1px;
-    padding: 0 8px;
-    min-height: 24px;
-    font-size: 11px;
+    margin-top: 2px;
+    padding: 4px 8px 4px 6px;
+    min-height: 26px;
+    font-size: var(--text-ui-sm, 12px);
+    white-space: normal;
   }
 
   .home-hero__visual {
@@ -7421,10 +7425,10 @@ body.dark-theme .manual-notes-library-page__new-note:hover {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-/* Studio Quest Tile Accent */
+/* Studio Quest Tile Accent (docs/DESIGN.md: restrained semantic tint, no decorative gradient) */
 .notes-tool-tile--quest {
-  background: linear-gradient(135deg, #e8f0fe, #e6f4ea) !important;
-  border-color: rgba(26, 115, 232, 0.25) !important;
+  background: var(--dsw-alias-state-business-tertiary) !important;
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent) !important;
 }
 
 /* Polymorphic Quest Arena */
@@ -8096,22 +8100,23 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
 }
 
 .fsrs-kpi-card {
-  padding: 14px 16px;
-  border-radius: 16px;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-card, 12px);
   background: var(--panel);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .fsrs-kpi-card span {
-  font-size: 12px;
+  font-size: var(--text-ui-sm, 12px);
   color: var(--muted);
 }
 
 .fsrs-kpi-card strong {
-  font-size: 20px;
+  font-size: var(--text-ui-xl, 18px);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
@@ -8122,8 +8127,8 @@ body.dark-theme .stem-svg-dot { fill: #94a3b8; }
 }
 
 .fsrs-next-steps {
-  padding: 16px 18px;
-  border-radius: 18px;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-card, 12px);
   background: var(--dsw-alias-bg-layer-1);
   border: 1px solid var(--dsw-alias-border-l2);
 }
@@ -10101,13 +10106,14 @@ body.dark-theme .dsh-inline-code {
 }
 
 .home-dsh-action-pill--guide {
-  background: linear-gradient(135deg, #fff8e1 0%, #fef3c7 100%);
-  border-color: rgba(217, 119, 6, 0.34);
-  color: #92400e;
+  background: var(--dsw-alias-bg-layer-1);
+  border-color: var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-primary);
 }
 
 .home-dsh-action-pill--guide:hover {
-  background: #fef3c7;
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l4);
   border-color: rgba(217, 119, 6, 0.55);
 }
 
@@ -11600,23 +11606,41 @@ body.dark-theme .calculus-lab-host {
   animation: uiModalPopIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Seamless Homepage Banner Harmonized with Bento Grid */
+/* Seamless Homepage Banner Harmonized with Bento Grid (docs/DESIGN.md) */
 .home-dsh-banner {
-  border-radius: 20px !important;
-  background: rgba(255, 255, 255, 0.94) !important;
-  border: 1px solid rgba(15, 23, 42, 0.06) !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
-  padding: 11px 18px !important;
+  border-radius: var(--ui-radius-card, 12px) !important;
+  background: var(--dsw-alias-bg-layer-1) !important;
+  border: 1px solid var(--dsw-alias-border-l2) !important;
+  box-shadow: none !important;
+  padding: 10px 16px !important;
+}
+
+.home-dsh-banner__actions .home-dsh-action-pill,
+.home-dsh-banner__actions .accent-button,
+.home-dsh-banner__actions .ghost-button {
+  border-radius: var(--ui-radius-control, 8px) !important;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--text-ui-caption, 13px);
+  font-weight: 550;
+}
+
+.home-dsh-banner__sub,
+.dsh-engine-badge,
+.dsh-streak-badge,
+.home-status__grid strong,
+.fsrs-tier-pill__count,
+.home-dsh-retention-ring span {
+  font-variant-numeric: tabular-nums;
 }
 
 .home-dsh-banner__sub {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: var(--text-ui-sm, 12px);
+  font-weight: 550;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(26, 115, 232, 0.08);
-  color: #174ea6;
+  border-radius: var(--ui-radius-menu-item, 6px);
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
 }
 
 /* Cleaner Subject Overview Card Titles (crisp single-line, zero overlap with count) */
@@ -12243,38 +12267,38 @@ body.dark-theme .ui-popover__trigger[aria-expanded="true"] {
 .home-subjects,
 .home-side > section,
 .home-side > .bento-calendar {
-  border: 1px solid var(--dsh-border-l1);
-  border-radius: var(--dsh-radius-card);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--ui-radius-card, 12px);
   background: var(--dsh-bg-surface);
 }
 
 .home-flow-card {
-  min-height: 88px;
-  padding: 12px 14px;
-  border-radius: 13px;
-  border: 1px solid var(--dsh-border-l1);
+  min-height: 82px;
+  padding: 11px 13px;
+  border-radius: var(--ui-radius-control, 8px);
+  border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsh-bg-elevated) !important;
   color: var(--dsh-label-primary);
-  gap: 5px;
+  gap: 4px;
 }
 
 .home-flow-card:hover,
 .home-flow-card:focus-visible {
   background: var(--dsh-bg-surface) !important;
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--dsh-border-l2));
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  border-color: var(--dsw-alias-border-l4);
+  box-shadow: none;
 }
 
 .home-flow-card strong {
   font-family: var(--unistudy-chat-font);
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: var(--text-ui-base, 14px);
+  font-weight: 600;
   color: var(--dsh-label-primary);
 }
 
 .home-flow-card > span:last-child {
   color: var(--dsh-label-secondary);
-  font-size: 11.5px;
+  font-size: var(--text-ui-sm, 12px);
   font-weight: 450;
   line-height: 1.45;
   -webkit-line-clamp: 2;
@@ -12313,21 +12337,21 @@ body.dark-theme .ui-popover__trigger[aria-expanded="true"] {
 }
 
 .notes-tool-tile {
-  min-height: 64px;
-  height: 64px;
-  padding: 9px 28px 9px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--dsh-border-l1) !important;
+  min-height: 60px;
+  height: 60px;
+  padding: 8px 24px 8px 12px;
+  border-radius: var(--ui-radius-control, 8px);
+  border: 1px solid var(--dsw-alias-border-l2) !important;
   background: var(--dsh-bg-elevated) !important;
   color: var(--dsh-label-primary) !important;
-  gap: 5px;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+  gap: 4px;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
 }
 
 .notes-tool-tile:hover {
   background: var(--dsh-bg-surface) !important;
-  border-color: color-mix(in srgb, var(--accent) 36%, var(--dsh-border-l2)) !important;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
+  border-color: var(--dsw-alias-border-l4) !important;
+  box-shadow: none !important;
 }
 
 .notes-tool-tile--active {

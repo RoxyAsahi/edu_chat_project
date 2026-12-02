@@ -121,11 +121,29 @@
   --ds-transition-duration-fast: 0.12s;
   --dsw-focus-ring-width: 2px;
   --dsw-radius-xs: 4px;
-  --dsw-radius-sm: 8px;
-  --dsw-radius-md: 12px;
-  --dsw-radius-lg: 16px;
-  --dsw-radius-xl: 20px;
-  --dsw-radius-panel: 26px;
+  --dsw-radius-sm: 6px;
+  --dsw-radius-md: 8px;
+  --dsw-radius-lg: 12px;
+  --dsw-radius-xl: 14px;
+  --dsw-radius-panel: 16px;
+
+  /* UniStudy Design System (docs/DESIGN.md): semantic typography & nested radius scale */
+  --ui-font-size: 14px;
+  --text-ui-xl: calc(var(--ui-font-size) + 4px);
+  --text-ui-lg: calc(var(--ui-font-size) + 2px);
+  --text-ui-base: var(--ui-font-size);
+  --text-ui-caption: calc(var(--ui-font-size) - 1px);
+  --text-ui-sm: calc(var(--ui-font-size) - 2px);
+  --text-ui-xs: calc(var(--ui-font-size) - 3px);
+
+  --ui-radius-dialog: 16px;
+  --ui-radius-card: 12px;
+  --ui-radius-menu: 10px;
+  --ui-radius-control: 8px;
+  --ui-radius-menu-item: 6px;
+  --ui-radius-xs: 4px;
+  --ui-menu-padding: 4px;
+  --ui-menu-gap: 2px;
 
   /* Core UniStudy semantic variables mapped onto DSH tokens */
   --color-text-primary: var(--dsw-alias-label-primary);
@@ -196,22 +214,22 @@
   --dsh-success: var(--dsw-alias-state-success-primary);
   --dsh-warning: var(--dsw-alias-state-warn-label);
   --dsh-danger: var(--dsw-alias-state-error-primary);
-  --dsh-radius-card: 16px;
-  --dsh-radius-control: 10px;
+  --dsh-radius-card: var(--ui-radius-card);
+  --dsh-radius-control: var(--ui-radius-control);
 
   --macaron-blue: #eef4ff;
   --macaron-green: #eaf8ee;
   --macaron-purple: #f3ecff;
   --macaron-yellow: #fef7e0;
 
-  /* Unified popup / dropdown / menu surface system */
+  /* Unified popup / dropdown / menu surface system (docs/DESIGN.md) */
   --ui-popup-bg: #ffffff;
-  --ui-popup-border: rgba(15, 23, 42, 0.10);
-  --ui-popup-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.05);
-  --ui-popup-radius: 14px;
-  --ui-popup-item-radius: 9px;
+  --ui-popup-border: rgba(15, 23, 42, 0.11);
+  --ui-popup-shadow: 0 8px 24px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --ui-popup-radius: var(--ui-radius-menu);
+  --ui-popup-item-radius: var(--ui-radius-menu-item);
   --ui-popup-hover: var(--dsw-alias-interactive-bg-hover);
-  --ui-popup-active: rgba(65, 118, 230, 0.11);
+  --ui-popup-active: rgba(38, 49, 72, 0.075);
   --ui-popup-divider: rgba(15, 23, 42, 0.07);
   --ui-popup-danger: var(--dsw-alias-state-error-primary);
   --ui-popup-danger-hover: rgba(220, 38, 38, 0.08);
@@ -326,9 +344,9 @@ body.dark-theme {
 
   --ui-popup-bg: rgb(32, 33, 37);
   --ui-popup-border: rgba(255, 255, 255, 0.11);
-  --ui-popup-shadow: 0 18px 44px rgba(0, 0, 0, 0.54), 0 4px 12px rgba(0, 0, 0, 0.30);
+  --ui-popup-shadow: 0 10px 28px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.26);
   --ui-popup-hover: rgba(255, 255, 255, 0.08);
-  --ui-popup-active: rgba(122, 170, 255, 0.18);
+  --ui-popup-active: rgba(255, 255, 255, 0.10);
   --ui-popup-divider: rgba(255, 255, 255, 0.08);
   --ui-popup-danger: #f87171;
   --ui-popup-danger-hover: rgba(248, 113, 113, 0.14);
