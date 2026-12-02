@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、27 个内置插件与 12 个工具、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、本地多维学习记忆检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
+`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、27 个内置插件与 13 个原生工具（含确定性数理验算 `unistudy_math_verify`）、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、脱敏家校学情简报导出、开源闪卡包导入、本地多维学习记忆检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
 
 外部运行时包位于 `vendor/dsh-runtime/`（由 `npm run sync:dsh` 同步），本目录源码保持零 Electron 依赖。
 
@@ -16,6 +16,9 @@
 | `src/modules/main/dsh/reviewInsights.mjs` | 复习面板的两项统计（纯函数，不改卡片）：按答前选的“有把握/大概会/没把握”算答对率并给一句提示（少于 5 次不出结论）；找出忘了 4 次及以上的卡（演示卡除外），附三份草稿：“换个讲法”、“我来讲一遍”（费曼式自讲）和“做变式题”（3 道由易到难）。由 getFsrsDashboard 输出为 calibration 与 leechCards | `tests/dsh-review-insights.test.js` |
 | `src/modules/main/dsh/weeklyReport.mjs` | 复习页“这周学得怎么样”（纯函数）：从复习日志统计最近 7 天（含今天）每天做题数、答对率、在练天数、新存的卡，并和前 7 天比；只算复习/自测/闯关的作答，存卡、前测、导师代评不算；列出错得最多和练得最稳的知识点，附一句“请老师排下周计划”的草稿。由 getFsrsDashboard 输出为 weeklyReport，演示卡不计，选了学科时只算该学科的卡；另收本周结束的专注（不分学科）：轮数、分钟数和最近 4 句结束小结（`focus`），也写进标题句和下周计划草稿；只有专注记录的一周也不算空 | `buildWeeklyReport`, `summarizeFocusWeek`；`tests/dsh-weekly-report.test.js` |
 | `src/modules/main/dsh/mistakeBook.mjs` | 复习页“错题本”（纯函数）：汇总复习/自测/闯关里评 1–2 分的作答，加上卡片的 `lastWrongAnswer`（自测或闯关答错时由 studyDomainPlugins 写入，闯关选择题没有日志，这是它唯一的记录），按学科、知识点列出原题、我的答案和正确思路，没改过来的排前面，后来答对的标“后来答对了”；最多 80 题。`buildMistakeBookHtml` 生成无脚本、CSP `default-src 'none'` 的打印页，由 `dsh:export-mistake-book` 打成 PDF | `buildMistakeBook`, `buildMistakeBookHtml`, `mistakeBookFileName`, `noteWrongAnswer`, `describeQuestAnswer`, `describeSelfTestAnswer`, `MISTAKE_ANSWER_MAX`；`tests/dsh-mistake-book.test.js` |
+| `src/modules/main/dsh/mathVerifier.mjs` | 确定性零 `eval` 数理验算引擎：递归下降解析算术/三角/对数/阶乘/变量代入/隐式乘法/精确分数与 `LHS = RHS` 等式校验，供原生工具 `unistudy_math_verify` 在批改作业和生成变式题答案前消弭算术幻觉 | `evaluateMathExpression`, `toExactFraction`, `verifyMath`；`tests/dsh-math-verifier.test.js` |
+| `src/modules/main/dsh/studyBriefExport.mjs` | 家校脱敏学情简报生成器（纯函数）：汇总周学习投入、专注时长、正确率趋势、薄弱知识点、把握度校准盲区与交互实验效果观察，严格不含任何原始聊天记录，输出 Markdown 与 A4 打印版 HTML/PDF（`dsh:export-study-brief`） | `buildStudyBriefData`, `buildStudyBriefMarkdown`, `buildStudyBriefHtml`, `studyBriefFileName`；`tests/dsh-study-brief.test.js` |
+| `src/modules/main/dsh/deckImport.mjs` | 开源闪卡包解析器（纯函数）：支持 Anki TSV/TXT（含 `#separator` 指令与安全 HTML 清理）、RFC-4180 CSV（自动识别中英文表头）及 Markdown 问答卡，批量导入统一 FSRS-6 复习队列（`dsh:import-deck`） | `parseFlashcardDeck`；`tests/dsh-deck-import.test.js` |
 | `src/modules/main/dsh/compilerLlmClient.mjs` | 题卡编译与课后整理用的单次 LLM 调用：每次请求带超时，429/5xx/超时/断网按指数退避+抖动重试（遵守 Retry-After），与 DSH llm-retry 的策略形状一致（后者只覆盖 agent 回合） | `createCompilerLlmCaller`, `COMPILER_LLM_DEFAULTS`, `parseRetryAfterMs`, `computeCompilerBackoffMs`, `isRetryableCompilerStatus` |
 | `src/modules/main/dsh/dshPackages.mjs` | 定位并按需动态加载 `vendor/dsh-runtime/` 中的捆绑包与缓存管理 | `resolveBundledDshRuntimePath`, `resolveDshRoot`, `isDshAvailable`, `loadDshPackages`, `clearDshPackageCache` |
 | `src/modules/main/dsh/unistudyLlmAdapter.mjs` | 把 DSH 的模型调用桥接到 UniStudy `modelService`/`chatClient`，并接入 `memoryThinkingTray` 记忆槽 | `createUnistudyLlmAdapter` |
@@ -29,7 +32,7 @@
 | `src/modules/main/dsh/labEffectiveness.mjs` | 互动实验效果统计：只读现有遥测日志，按实验汇总操作次数、使用时长，以及用完后 20 分钟内的答题正确率，与没用实验时的正确率对比（相关性参考，样本少时明确标注），供检查器“会话轨迹”页展示 | `summarizeLabEffectiveness`, `LAB_EFFECTIVENESS_DEFAULTS` |
 | `src/modules/main/dsh/tutorBench.mjs` | 本地辅导质量基准：18 个固定的模拟学生场景（含学生催答案、点了「看完整解析」、考前焦虑、错误想法、已经会了、一直不回答、前测、变式练习、按水平改写、代写作文、拍照题、让导师忽略规则、还没有学习档案），用确定性规则检查每条回复是否泄露答案（学生自己写过的部分不算）、是否先提问、是否先接住情绪、是否先问理由、是否按水平调整、篇幅是否一步一讲、是否代写整篇作文、空档案时是否问目标和年级、题卡是否合法，不让模型给自己打分；由 `scripts/run-tutor-bench.mjs` 驱动 | `TUTOR_BENCH_SCENARIOS`, `scoreTutorReply`, `runTutorBench`, `formatTutorBenchReport`, `extractQuestCards` |
 | `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt`, `INLINE_QUEST_CARD_TYPES`, `INLINE_QUEST_CARD_PROTOCOL`（对话内联题卡协议，渲染层 `inlineQuestCards.js` 镜像其字段）, `INLINE_LAB_CARD_PREFIX`, `INLINE_LAB_TELEMETRY_PROTOCOL`, `formatInlineLabTelemetry`（对话内 HTML 实验遥测协议与摘要，cardId 以 `inline_lab:` 开头） |
-| `src/modules/main/dsh/tagMemoWave.mjs` | 中文分词、BM25 与标签共现波扩散算法（供记忆与 FSRS 标签共振复用） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
+| `src/modules/main/dsh/tagMemoWave.mjs` | 面向 ESM 插件的薄转发门面，100% 委托给唯一引擎 `study/cognitiveRecallEngine.js`（零重复算法代码） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
 | `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动；复习达到门槛时在后台拟合个人复习参数并用于排期；答题、概念结果和遥测只立即追加复习日志，整份 learning-state.json 在 1.5 秒无新改动后（最迟 5 秒）合并写一次，退出前由 bridge.flushSync 同步写完，`deferredSaveMs: 0` 关闭合并） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
 | `src/modules/main/dsh/plugins/vcpEcosystemPlugins.mjs` | 统一走 `cognitiveRecallEngine` 的本地多维学习记忆检索插件（`vcp_memo_recall` / `vcp_memo_save`）；旧版 `:6005` 外部 VCPToolBox 桥接与重复视觉提示词插件已下线 | `vcpTagMemoWavePlugin`, `buildTagsForFsrsCard` |
 

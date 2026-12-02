@@ -11,6 +11,7 @@ const {
 } = require('./constants');
 const { htmlToSections } = require('./chunking');
 const { PPTX_MIME_TYPE, parsePptx, pptxSlidesToParagraphs } = require('../utils/pptxText');
+const { SRT_MIME_TYPE, VTT_MIME_TYPE, parseSubtitles, subtitleCuesToParagraphs } = require('./subtitleText');
 
 function inferMimeType(document) {
     const mimeType = String(document?.mimeType || '').trim();
@@ -39,6 +40,10 @@ function inferMimeType(document) {
             return 'application/xml';
         case '.csv':
             return 'text/csv';
+        case '.srt':
+            return SRT_MIME_TYPE;
+        case '.vtt':
+            return VTT_MIME_TYPE;
         case '.pdf':
             return 'application/pdf';
         case '.docx':
@@ -84,8 +89,13 @@ function resolveDocumentContentType(mimeType) {
         return 'pdf-text';
     }
 
-    if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || mimeType === PPTX_MIME_TYPE) {
-        // Slides are stored like a Word file whose sections are the slides.
+    if (
+        mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        || mimeType === PPTX_MIME_TYPE
+        || mimeType === SRT_MIME_TYPE
+        || mimeType === VTT_MIME_TYPE
+    ) {
+        // Slides and lecture subtitles are stored as structured section paragraphs.
         return 'docx-text';
     }
 
@@ -248,6 +258,25 @@ async function parsePptxStructure(storedPath) {
     };
 }
 
+async function parseSubtitleStructure(storedPath) {
+    const raw = await require('fs-extra').readFile(storedPath, 'utf8');
+    const { cues, cueCount, durationLabel } = parseSubtitles(raw);
+    const paragraphs = subtitleCuesToParagraphs(cues);
+    if (!paragraphs.length) {
+        throw new Error('这份网课字幕里没有读得出的时间轴台词内容。');
+    }
+    return {
+        text: paragraphs.map((paragraph) => paragraph.text).join('\n\n').trim(),
+        structure: {
+            type: 'docx',
+            format: 'subtitle',
+            cueCount,
+            durationLabel,
+            paragraphs,
+        },
+    };
+}
+
 async function parseKnowledgeBaseDocument(document) {
     const mimeType = inferMimeType(document);
     if (!isSupportedMimeType(mimeType)) {
@@ -277,6 +306,8 @@ async function parseKnowledgeBaseDocument(document) {
         parsed = await parseDocxStructure(document.storedPath);
     } else if (mimeType === PPTX_MIME_TYPE) {
         parsed = await parsePptxStructure(document.storedPath);
+    } else if (mimeType === SRT_MIME_TYPE || mimeType === VTT_MIME_TYPE) {
+        parsed = await parseSubtitleStructure(document.storedPath);
     } else {
         const result = await fileManager.getTextContent(document.storedPath, mimeType);
         if (Array.isArray(result?.imageFrames) && result.imageFrames.length > 0) {

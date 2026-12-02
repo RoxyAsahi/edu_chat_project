@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/main/knowledge-base/` 是 UniStudy「资料书架」的后端核心（18 个纯 Node CommonJS 文件，内部目录沿用历史命名 `knowledge-base`），负责文档集中存储、PDF/DOCX/文本/图片解析与视觉转写、切片与异步索引队列、libSQL 本地向量存储、Embedding/Rerank 混合检索、阅读器结构投影、缩略图以及 AI 导读生成。
+`src/modules/main/knowledge-base/` 是 UniStudy「资料书架」的后端核心（19 个纯 Node CommonJS 文件，内部目录沿用历史命名 `knowledge-base`），负责文档集中存储、PDF/DOCX/PPTX/网课字幕(.srt/.vtt)/文本/图片解析与视觉转写、切片与异步索引队列、libSQL 本地向量存储、Embedding/Rerank 混合检索、阅读器结构投影、缩略图以及 AI 导读生成。
 
 ## 快速定位
 
@@ -15,7 +15,8 @@
 | `src/modules/main/knowledge-base/documentStore.js` | 文档文件落盘到 `<DATA_ROOT>/KnowledgeBase/files/`、去重与入队编排 | `createDocumentStore` |
 | `src/modules/main/knowledge-base/processingQueue.js` | 串行/受控异步处理队列、启动时恢复未完成任务与完成后触发导读 | `createProcessingQueue` |
 | `src/modules/main/knowledge-base/documentProcessor.js` | 单文档处理管线（解析/图片转写 → 切片 → 批量 Embedding → 写库与状态更新） | `createDocumentProcessor` |
-| `src/modules/main/knowledge-base/parserAdapter.js` | MIME 推断与多格式解析适配（PDF `pdf-parse`、DOCX `mammoth`、PPTX `utils/pptxText.js`（存成 `type: 'docx', format: 'pptx'` 的结构，每页一个章节；一页字都没有时报“没有读得出的文字”）、纯文本/Markdown/HTML/代码、图片） | `parseKnowledgeBaseDocument`, `inferMimeType`, `isImageMimeType`, `resolveDocumentContentType` |
+| `src/modules/main/knowledge-base/parserAdapter.js` | MIME 推断与多格式解析适配（PDF `pdf-parse`、DOCX `mammoth`、PPTX `utils/pptxText.js`、网课字幕 `subtitleText.js`（`.srt`/`.vtt` 转为带 `[MM:SS - MM:SS]` 时间轴章节段落）、纯文本/Markdown/HTML/代码、图片） | `parseKnowledgeBaseDocument`, `inferMimeType`, `isImageMimeType`, `resolveDocumentContentType` |
+| `src/modules/main/knowledge-base/subtitleText.js` | 网课字幕（`.srt` / WebVTT `.vtt`）解析与语义时间轴合并：去重滚动字幕、清理样式标签，生成 `[MM:SS - MM:SS]` 讲义段落供 RAG 检索与原文时间点溯源 | `SRT_MIME_TYPE`, `VTT_MIME_TYPE`, `parseTimestampMs`, `formatTimestamp`, `parseSubtitles`, `subtitleCuesToParagraphs`, `subtitlesToText`；`tests/subtitle-text.test.js` |
 | `src/modules/main/knowledge-base/imageDocumentTranscriber.js` | 图片资料调用视觉模型转写为可检索文本 | `createImageDocumentTranscriber`, `buildImageTranscriptionPrompt`, `resolveVisionExecution` |
 | `src/modules/main/knowledge-base/chunking.js` | 文档分段与重叠切片、HTML 转结构化章节；PPT 每页一段、段首写「第 N 页：标题」，页码作为引用位置 | `chunkText`, `htmlToSections` |
 | `src/modules/main/knowledge-base/embeddings.js` | Embedding 端点归一化、批量向量请求与余弦相似度计算 | `normalizeEmbeddingEndpoint`, `requestEmbeddings`, `cosineSimilarity`, `resolveRetrievalConfig` |

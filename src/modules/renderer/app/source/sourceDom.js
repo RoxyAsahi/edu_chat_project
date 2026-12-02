@@ -323,6 +323,7 @@ function createSourceDom(deps = {}) {
         if (ext === 'pdf') return { code: 'PDF', tone: 'pdf' };
         if (ext === 'doc' || ext === 'docx') return { code: 'DOC', tone: 'doc' };
         if (ext === 'ppt' || ext === 'pptx') return { code: 'PPT', tone: 'doc' };
+        if (ext === 'srt' || ext === 'vtt') return { code: 'SUB', tone: 'doc' };
         if (ext === 'md' || ext === 'markdown') return { code: 'MD', tone: 'md' };
         if (ext === 'txt' || ext === 'rtf') return { code: 'TXT', tone: 'txt' };
         if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return { code: 'ZIP', tone: 'zip' };

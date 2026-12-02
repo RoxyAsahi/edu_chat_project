@@ -262,8 +262,8 @@ async function main() {
         const hasTopicMemo = Boolean(dshStatus?.registeredTools?.includes('study_topic_memo'));
         const hasProfilePatch = Boolean(dshStatus?.registeredTools?.includes('study_profile_patch'));
         console.log(`[verify:ui] DSH Status: plugins=${pluginCount}, tools=${toolCount}, study_subagent=${hasSubagent}, topic_memo=${hasTopicMemo}, profile_patch=${hasProfilePatch}`);
-        if (pluginCount < 27 || toolCount < 12 || !hasSubagent || !hasTopicMemo || !hasProfilePatch) {
-            throw new Error(`Unexpected DSH runtime counts: plugins=${pluginCount} (expected >=27), tools=${toolCount} (expected >=12), study_subagent=${hasSubagent}, topic_memo=${hasTopicMemo}, profile_patch=${hasProfilePatch}`);
+        if (pluginCount < 27 || toolCount < 13 || !hasSubagent || !hasTopicMemo || !hasProfilePatch) {
+            throw new Error(`Unexpected DSH runtime counts: plugins=${pluginCount} (expected >=27), tools=${toolCount} (expected >=13), study_subagent=${hasSubagent}, topic_memo=${hasTopicMemo}, profile_patch=${hasProfilePatch}`);
         }
 
         // 2. Center Floating Capsule Popover + Right Vault 学习台 (Light) + Live Studio Artifact Feed check
@@ -603,7 +603,7 @@ async function main() {
             };
         });
         console.log('[verify:ui] DSH DeskPet Settings Checks:', JSON.stringify(deskpetSettingsChecks));
-        if (!deskpetSettingsChecks.visible || deskpetSettingsChecks.cardCount < 4 || deskpetSettingsChecks.loadedImgs < 4) {
+        if (!deskpetSettingsChecks.visible || deskpetSettingsChecks.cardCount < 3 || deskpetSettingsChecks.loadedImgs < 3) {
             throw new Error(`DSH DeskPet Settings invariant failed: ${JSON.stringify(deskpetSettingsChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '04c_settings_deskpet_light.png') });
@@ -713,7 +713,7 @@ async function main() {
             || deskpetDarkChecks.blockStrongColor === 'rgb(15, 23, 42)'
             || deskpetDarkChecks.scaleValColor === 'rgb(15, 23, 42)'
             || deskpetDarkChecks.switchCount !== 7
-            || deskpetDarkChecks.cardCount < 4
+            || deskpetDarkChecks.cardCount < 3
         ) {
             throw new Error(`DSH DeskPet Dark Mode invariant failed: ${JSON.stringify(deskpetDarkChecks)}`);
         }
@@ -1684,18 +1684,18 @@ async function main() {
         await petWin.waitForLoadState('domcontentloaded');
         await petWin.waitForTimeout(900);
 
-        const petNovaChecks = await petWin.evaluate(() => window.__UNISTUDY_DESKPET__?.getState?.() || null);
-        console.log('[verify:ui] VCPChat DeskPet Nova Chibi Checks:', JSON.stringify(petNovaChecks));
+        const petUnicoPortraitChecks = await petWin.evaluate(() => window.__UNISTUDY_DESKPET__?.getState?.() || null);
+        console.log('[verify:ui] UniStudy DeskPet Unico Portrait Checks:', JSON.stringify(petUnicoPortraitChecks));
         if (
-            !petNovaChecks
-            || petNovaChecks.outfitId !== 'builtin:nova-chibi'
-            || petNovaChecks.backendKind !== 'portrait'
-            || !petNovaChecks.bounds
-            || petNovaChecks.bounds.width < 40
+            !petUnicoPortraitChecks
+            || petUnicoPortraitChecks.outfitId !== 'builtin:unico-study'
+            || petUnicoPortraitChecks.backendKind !== 'portrait'
+            || !petUnicoPortraitChecks.bounds
+            || petUnicoPortraitChecks.bounds.width < 40
         ) {
-            throw new Error(`DeskPet Nova Chibi invariant failed: ${JSON.stringify(petNovaChecks)}`);
+            throw new Error(`DeskPet Unico Portrait invariant failed: ${JSON.stringify(petUnicoPortraitChecks)}`);
         }
-        await petWin.screenshot({ path: path.join(OUT_DIR, '11_deskpet_nova_chibi.png') });
+        await petWin.screenshot({ path: path.join(OUT_DIR, '11_deskpet_unico_portrait.png') });
 
         // Expand foot dock -> quick-ask composer bar + live cleaned speech bubble
         await petWin.evaluate(() => {
@@ -1741,9 +1741,9 @@ async function main() {
         }
         await petWin.screenshot({ path: path.join(OUT_DIR, '11c_deskpet_codex_unico.png') });
 
-        // Close DeskPet cleanly and restore Nova Chibi default outfit before exiting
+        // Close DeskPet cleanly and restore default Unico portrait outfit before exiting
         await win.evaluate(async () => {
-            await window.chatAPI.deskpetSetOutfit({ outfitId: 'builtin:nova-chibi' });
+            await window.chatAPI.deskpetSetOutfit({ outfitId: 'builtin:unico-study' });
             await window.chatAPI.deskpetClose();
         });
         await win.waitForTimeout(250);

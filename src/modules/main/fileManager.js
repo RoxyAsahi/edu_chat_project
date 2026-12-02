@@ -70,6 +70,8 @@ async function storeFile(sourcePathOrBuffer, originalName, agentId, topicId, fil
             case '.json': mimeType = 'application/json'; break;
             case '.xml': mimeType = 'application/xml'; break;
             case '.csv': mimeType = 'text/csv'; break;
+            case '.srt': mimeType = 'application/x-subrip'; break;
+            case '.vtt': mimeType = 'text/vtt'; break;
             case '.html': mimeType = 'text/html'; break;
             case '.css': mimeType = 'text/css'; break;
             case '.pdf': mimeType = 'application/pdf'; break;

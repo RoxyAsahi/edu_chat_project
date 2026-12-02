@@ -53,6 +53,9 @@ import {
 import { buildTagsForFsrsCard } from './vcpEcosystemPlugins.mjs';
 import { findLeechCards, summarizeCalibration } from '../reviewInsights.mjs';
 import { buildWeeklyReport } from '../weeklyReport.mjs';
+import { verifyMath } from '../mathVerifier.mjs';
+import { buildStudyBriefData, buildStudyBriefMarkdown, buildStudyBriefHtml, studyBriefFileName } from '../studyBriefExport.mjs';
+import { parseFlashcardDeck } from '../deckImport.mjs';
 import { buildLearningBackupEntries, parseLearningBackup, summarizeLearningState } from '../learningBackup.mjs';
 import {
     buildMistakeBook,
@@ -494,6 +497,38 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
         },
     }));
 
+    // 1b) Deterministic zero-eval math & formula verifier (`unistudy_math_verify`)
+    ctx.tools.register(defineTool({
+        name: 'unistudy_math_verify',
+        description: '本地确定性数理验算工具（零 eval 沙箱解析）：用于计算数学/物理表达式、代入变量求值、检验等式左右是否相等或核对学生答案与标准答案是否一致，消除大模型算术幻觉。',
+        parameters: {
+            expression: { type: 'string', required: true, description: '待计算或检验的数学表达式或等式（支持 + - * / ^ ! % pi e sqrt sin cos tan ln log 等，以及 LHS = RHS 等式）' },
+            expected: { type: 'string', description: '可选：待比对的目标答案表达式或数值（例如 15*pi 或 47.1239）' },
+            variables: { type: 'object', additionalProperties: true, description: '可选：变量赋值对象，例如 { "r": 3, "h": 5 }' },
+            tolerance: { type: 'number', description: '可选：数值比对相对容差，默认 1e-6' },
+        },
+        output: {
+            schema: {
+                type: 'object',
+                properties: {
+                    ok: { type: 'boolean', required: true },
+                    verified: { type: 'boolean', required: true },
+                },
+                additionalProperties: true,
+            },
+            render: (_args, value) => [{ type: 'text', text: value.summary || value.error || '已完成数理验算。' }],
+        },
+        isConcurrencySafe: () => true,
+        async execute(args) {
+            return verifyMath({
+                expression: args.expression,
+                expected: args.expected,
+                variables: args.variables,
+                tolerance: args.tolerance,
+            });
+        },
+    }));
+
     ctx.systemPrompt.section({
         name: 'unistudy:grounding-policy',
         order: 2100,
@@ -502,7 +537,8 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
             '【UniStudy 循证伴学规则】',
             '1. 当回答涉及教材定义、公式推导或诗词赏析时，可优先调用 unistudy_kb_search 获取原始资料并标注 [来源]。',
             '2. 辅导处于闯关/练习模式的学生时，遵循三阶苏格拉底脚手架：先启发思路，再给结构提示，绝不直接替学生一键交卷。',
-            '3. 当学生暴露出典型错因或完成关键概念突破时，可调用 unistudy_daily_note 记录到 AI 主动记忆墙。',
+            '3. 当需要核对数学/物理数值计算、公式代入或出变式题标准答案时，优先调用 unistudy_math_verify 做确定性验算，杜绝心算失误。',
+            '4. 当学生暴露出典型错因或完成关键概念突破时，可调用 unistudy_daily_note 记录到 AI 主动记忆墙。',
             INLINE_QUEST_CARD_PROTOCOL,
             INLINE_LAB_TELEMETRY_PROTOCOL,
         ].join('\n'),
@@ -1356,6 +1392,90 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         };
     }
 
+    // Privacy-preserving Parent & Teacher Study Brief (no raw chat logs).
+    async function getStudyBrief(options = {}) {
+        const s = await ensureLoaded();
+        const dashboard = await getFsrsDashboard({ subject: options.subject, excludeDemo: true });
+        const now = Date.now();
+        const brief = buildStudyBriefData({
+            dashboard,
+            telemetryLog: s.telemetryLog || [],
+            studentName: options.studentName || '',
+            subject: options.subject || '',
+            now,
+        });
+        return {
+            brief,
+            markdown: buildStudyBriefMarkdown(brief),
+            html: buildStudyBriefHtml(brief),
+            pdfFileName: studyBriefFileName(new Date(now), 'pdf'),
+            mdFileName: studyBriefFileName(new Date(now), 'md'),
+        };
+    }
+
+    // Import an Anki TSV / CSV / Markdown flashcard deck directly into the unified FSRS-6 queue.
+    async function importFlashcardDeck(options = {}) {
+        const s = await ensureLoaded();
+        const parsed = parseFlashcardDeck(options.rawText || '', {
+            fileName: options.fileName || '',
+            defaultSubject: options.defaultSubject || '综合',
+            maxCards: Number(options.maxCards || 500),
+        });
+        if (!parsed.cards.length) {
+            return { format: parsed.format, imported: 0, skipped: parsed.skippedRows, total: 0 };
+        }
+        const existingFronts = new Set(
+            (s.cards || [])
+                .filter((c) => !isDemoCard(c))
+                .map((c) => String(c.front || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+        let imported = 0;
+        let skipped = parsed.skippedRows;
+        for (const item of parsed.cards) {
+            const key = item.front.toLowerCase();
+            if (existingFronts.has(key)) {
+                skipped += 1;
+                continue;
+            }
+            existingFronts.add(key);
+            const label = String(item.conceptLabel || item.front.slice(0, 28)).trim().slice(0, 40);
+            const wanted = normalizeConceptLabel(label);
+            const knownConcept = (s.concepts || []).find((c) => normalizeConceptLabel(c.label) === wanted);
+            const conceptId = knownConcept ? knownConcept.id : conceptIdForLabel(label);
+            const card = await ensureCardForConcept({
+                conceptId,
+                exactFront: true,
+                conceptLabel: label,
+                subject: item.subject || options.defaultSubject || '综合',
+                front: item.front,
+                back: item.back,
+                sourceCitation: options.fileName ? `导入卡包：${options.fileName}` : '外部导入卡包',
+            });
+            if (Array.isArray(item.tags) && item.tags.length > 0) {
+                card.misconceptionTags = [...new Set([...(card.misconceptionTags || []), ...item.tags.slice(0, 4)])];
+            }
+            imported += 1;
+        }
+        if (imported > 0) {
+            await saveState();
+            await appendTelemetry('fsrs.deck_import', `导入外部闪卡包（${parsed.format}）：新增 ${imported} 张，跳过 ${skipped} 张`, {
+                format: parsed.format,
+                imported,
+                skipped,
+                fileName: options.fileName || '',
+            });
+        }
+        const dashboard = await getFsrsDashboard({ excludeDemo: true });
+        return {
+            format: parsed.format,
+            imported,
+            skipped,
+            total: parsed.cards.length,
+            dashboard,
+        };
+    }
+
     async function rankMemories(query = '', weights = {}) {
         const s = await ensureLoaded();
         const now = Date.now();
@@ -1541,7 +1661,6 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
                         subject: args.subject,
                         title: args.title,
                         content: args.content,
-                        maidName: `UniStudy · ${args.subject}`,
                     },
                 }, {
                     agentId: activeCtx?.agentId || 'default',
@@ -2224,6 +2343,8 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         ensureLoaded,
         getFsrsDashboard,
         getMistakeBookHtml,
+        getStudyBrief,
+        importFlashcardDeck,
         exportBackupEntries,
         inspectBackup,
         restoreBackup,

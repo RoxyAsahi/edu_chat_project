@@ -39,13 +39,14 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
     });
 
     try {
-        // 1. Verify status & all 27 Cordis plugins + 12 native tools mounted via bundled runtime
+        // 1. Verify status & all 27 Cordis plugins + 13 native tools mounted via bundled runtime
         const initialStatus = await runtime.getRuntimeStatus();
         assert.equal(initialStatus.engine, '学习引擎 · 插件运行时');
         assert.equal(initialStatus.dshSource, 'bundled');
         assert.match(initialStatus.dshRoot, /vendor[\\/]dsh-runtime$/);
         assert.equal(initialStatus.mountedPlugins.length, 27);
-        assert.equal(initialStatus.registeredTools.length, 12);
+        assert.equal(initialStatus.registeredTools.length, 13);
+        assert.ok(initialStatus.registeredTools.includes('unistudy_math_verify'));
         assert.ok(initialStatus.registeredTools.includes('study_topic_memo'));
         assert.ok(initialStatus.registeredTools.includes('study_profile_patch'));
         assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/cordis'));

@@ -78,6 +78,8 @@ function createSessionCatalog(ops) {
         dshRequestSocraticHint: query((params) => ops.invoke('dsh:request-socratic-hint', params)),
         dshGetFsrsDashboard: query((params) => ops.invoke('dsh:get-fsrs-dashboard', params)),
         dshExportMistakeBook: query((params) => ops.invoke('dsh:export-mistake-book', params)),
+        dshExportStudyBrief: query((params) => ops.invoke('dsh:export-study-brief', params)),
+        dshImportDeck: query((params) => ops.invoke('dsh:import-deck', params)),
         dshExportBackup: query((params) => ops.invoke('dsh:backup-export', params)),
         dshImportBackup: query(() => ops.invoke('dsh:backup-import')),
         dshReviewFsrsCard: query((params) => ops.invoke('dsh:review-fsrs-card', params)),

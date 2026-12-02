@@ -190,6 +190,9 @@
       ],
       "tests": [
         "tests/dsh-runtime.test.js",
+        "tests/dsh-math-verifier.test.js",
+        "tests/dsh-study-brief.test.js",
+        "tests/dsh-deck-import.test.js",
         "tests/dsh-concept-mastery.test.js",
         "tests/dsh-study-streak.test.js",
         "tests/dsh-demo-seed-cards.test.js",
@@ -217,7 +220,8 @@
         "tests/kb-retrieval.test.js",
         "tests/kb-guide.test.js",
         "tests/kb-image-import.test.js",
-        "tests/kb-reader-view.test.js"
+        "tests/kb-reader-view.test.js",
+        "tests/subtitle-text.test.js"
       ]
     },
     {

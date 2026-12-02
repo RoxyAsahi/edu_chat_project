@@ -1768,6 +1768,16 @@ export function createDshLearningController(deps = {}) {
                         <div class="fsrs-section-header">
                             <h3>知识点掌握图</h3>
                             <div class="fsrs-graph-actions">
+                                ${chatAPI?.dshExportStudyBrief ? `
+                                <button type="button" class="ghost-button" id="fsrsExportStudyBriefBtn" title="导出供家长/教师查看的一页纸脱敏学情简报（不含聊天记录）">
+                                    <span class="material-symbols-outlined" aria-hidden="true">summarize</span>
+                                    <span>家校简报</span>
+                                </button>` : ''}
+                                ${chatAPI?.dshImportDeck ? `
+                                <button type="button" class="ghost-button" id="fsrsImportDeckBtn" title="导入 Anki TSV / CSV / Markdown 开源闪卡包到复习队列">
+                                    <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+                                    <span>导入卡包</span>
+                                </button>` : ''}
                                 <button type="button" class="ghost-button" id="fsrsExportReportMdBtn" title="导出知识点掌握度报告（Markdown 文件）">
                                     <span class="material-symbols-outlined" aria-hidden="true">description</span>
                                     <span>导出报告 .md</span>
@@ -1989,6 +1999,52 @@ export function createDshLearningController(deps = {}) {
             const csv = flashcardsToAnkiCsv(allCards, 'UniStudy_FSRS');
             const ok = triggerTextFileDownload('UniStudy_FSRS_anki.csv', csv, documentObj, windowObj);
             showToast(ok ? `已导出 ${allCards.length} 张复习卡（Anki 表格格式）` : '导出失败，请重试', ok ? 'success' : 'error');
+        });
+
+        getEl('fsrsExportStudyBriefBtn')?.addEventListener('click', async (event) => {
+            const btn = event.currentTarget;
+            if (!chatAPI?.dshExportStudyBrief || btn.disabled) return;
+            btn.disabled = true;
+            try {
+                const settings = getSettings?.() || {};
+                const studentName = settings?.studyProfile?.studentName || settings?.userName || '';
+                const res = await chatAPI.dshExportStudyBrief({ studentName });
+                const data = unwrapIpc(res);
+                if (data?.path) {
+                    showToast(`家校学情简报已导出（${String(data.format || 'pdf').toUpperCase()}，已脱敏无聊天记录）`, 'success');
+                } else if (!data?.canceled) {
+                    showToast('导出简报失败，请稍后再试。', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        getEl('fsrsImportDeckBtn')?.addEventListener('click', async (event) => {
+            const btn = event.currentTarget;
+            if (!chatAPI?.dshImportDeck || btn.disabled) return;
+            btn.disabled = true;
+            try {
+                const subject = getCurrentSelectedItem?.()?.name || '综合';
+                const res = await chatAPI.dshImportDeck({ subject });
+                const data = unwrapIpc(res);
+                if (data?.canceled) return;
+                if (data && typeof data.imported === 'number') {
+                    if (data.dashboard) fsrsDashboard = data.dashboard;
+                    showToast(
+                        data.imported > 0
+                            ? `已导入 ${data.imported} 张闪卡进入复习队列${data.skipped > 0 ? `（跳过 ${data.skipped} 条重复/空行）` : ''}`
+                            : '未检测到可新增的有效闪卡（可能已存在或格式不匹配）。',
+                        data.imported > 0 ? 'success' : 'info',
+                    );
+                    await loadFsrsCognitivePanel();
+                    void refreshHomeBannerAndStatus();
+                } else {
+                    showToast('导入卡包失败，请检查文件格式。', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+            }
         });
 
         const rerunRecall = async () => {

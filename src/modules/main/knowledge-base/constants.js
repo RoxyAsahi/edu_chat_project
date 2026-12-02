@@ -19,6 +19,8 @@ const SUPPORTED_MIME_TYPES = new Set([
     'text/csv',
     'text/html',
     'text/css',
+    'text/vtt',
+    'application/x-subrip',
 ]);
 const SUPPORTED_IMAGE_MIME_TYPES = new Set([
     'image/png',

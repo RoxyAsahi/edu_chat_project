@@ -119,6 +119,67 @@ function initialize(context = {}) {
         })
     ));
 
+    // Privacy-preserving 1-page Parent & Teacher Study Brief (PDF or Markdown; zero chat logs).
+    ipcMain.handle('dsh:export-study-brief', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以导出家校学情简报。');
+        return withRuntime('dsh:export-study-brief', async (rt) => {
+            const payload = await rt.memory.getStudyBrief({
+                subject: params?.subject || '',
+                studentName: params?.studentName || '',
+            });
+            const owner = getMainWindowRef?.() || undefined;
+            const { canceled, filePath } = await dialog.showSaveDialog(owner, {
+                title: '导出家校学情简报（脱敏无聊天记录）',
+                defaultPath: path.join(app.getPath('documents'), payload.pdfFileName),
+                filters: [
+                    { name: 'PDF 简报（推荐打印/分享）', extensions: ['pdf'] },
+                    { name: 'Markdown 简报 (.md)', extensions: ['md'] },
+                ],
+            });
+            if (canceled || !filePath) return { canceled: true };
+            if (String(filePath).toLowerCase().endsWith('.md')) {
+                await fs.writeFile(filePath, payload.markdown, 'utf8');
+            } else {
+                const pdf = await renderHtmlToPdf(payload.html, { createWindow: (options) => new BrowserWindow(options) });
+                await fs.writeFile(filePath, pdf);
+            }
+            try {
+                shell.showItemInFolder(filePath);
+            } catch (_error) {
+                // Convenience only.
+            }
+            return { path: filePath, format: String(filePath).toLowerCase().endsWith('.md') ? 'md' : 'pdf' };
+        });
+    });
+
+    // Open flashcard deck import (Anki TSV/TXT, CSV, Markdown Q/A -> unified FSRS-6 queue).
+    ipcMain.handle('dsh:import-deck', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) return fail('只有主窗口可以导入闪卡包。');
+        return withRuntime('dsh:import-deck', async (rt) => {
+            const owner = getMainWindowRef?.() || undefined;
+            const { canceled, filePaths } = await dialog.showOpenDialog(owner, {
+                title: '导入开源闪卡包（Anki TSV / CSV / Markdown）',
+                defaultPath: app.getPath('documents'),
+                properties: ['openFile'],
+                filters: [
+                    { name: '闪卡包文件 (CSV / TSV / TXT / MD)', extensions: ['csv', 'tsv', 'txt', 'md'] },
+                ],
+            });
+            const filePath = Array.isArray(filePaths) ? filePaths[0] : '';
+            if (canceled || !filePath) return { canceled: true };
+            const stat = await fs.stat(filePath);
+            if (stat.size > 5 * 1024 * 1024) {
+                throw new Error('卡包文件超过 5 MB 上限，请分批导入。');
+            }
+            const rawText = await fs.readFile(filePath, 'utf8');
+            return rt.memory.importFlashcardDeck({
+                rawText,
+                fileName: path.basename(filePath),
+                defaultSubject: params?.subject || '综合',
+            });
+        });
+    });
+
     // Whole learning record as one .zip, to move to another computer or keep safe.
     ipcMain.handle('dsh:backup-export', async (event, params = {}) => {
         if (!isMainWindowSender(event)) return fail('只有主窗口可以导出学习记录。');

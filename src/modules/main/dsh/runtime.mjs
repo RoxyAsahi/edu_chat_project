@@ -64,6 +64,7 @@ const REGISTERED_TOOLS = [
     'todo_write',
     'study_subagent',
     'unistudy_kb_search',
+    'unistudy_math_verify',
     'unistudy_daily_note',
     'study_topic_memo',
     'study_profile_patch',
