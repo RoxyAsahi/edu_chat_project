@@ -480,7 +480,9 @@ function applyDailyNoteProtocol(messages, settings = {}, promptResolutionOptions
     const systemMessage = nextMessages[systemMessageIndex];
     const currentContent = typeof systemMessage.content === 'string' ? systemMessage.content : '';
     if (
-        currentContent.includes('—— 日记 (DailyNote) ——')
+        currentContent.includes('—— 长期学习记录')
+        || currentContent.includes('—— 日记 (DailyNote) ——')
+        || currentContent.includes('unistudy_daily_note')
         || /{{\s*DailyNoteGuide\s*}}/.test(currentContent)
     ) {
         return nextMessages;
@@ -2023,7 +2025,8 @@ function initialize(mainWindow, context) {
                 messages: processedMessages,
             });
 
-            if (executionMode === 'tool-orchestrated') {
+            const useDshNativeTools = Boolean(dshBridge && typeof dshBridge.isReady === 'function' && dshBridge.isReady());
+            if (executionMode === 'tool-orchestrated' && !useDshNativeTools) {
                 processedMessages = applyDailyNoteProtocol(processedMessages, settings, promptResolutionOptions);
             }
 

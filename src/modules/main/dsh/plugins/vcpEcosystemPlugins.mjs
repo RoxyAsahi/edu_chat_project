@@ -175,6 +175,7 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
             query,
             records,
             fsrsCards: memState.cards || [],
+            concepts: memState.concepts || [],
             topK: Number(options.topK || 6),
             mode: options.mode || 'hybrid',
             kind: options.kind || '',

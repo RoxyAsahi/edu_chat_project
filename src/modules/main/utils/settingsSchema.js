@@ -29,44 +29,30 @@ const DEFAULT_RENDERING_PROMPT = [
     'Use one root container such as <div id="response-root" style="...">...</div>; do not output <!DOCTYPE html>, <html>, <head>, or <body>.',
     'Do not wrap renderable HTML in Markdown fences like ```html, and do not present it as source code.',
     'Prefer normal Markdown for standard prose; use <pre><code> only when the learning content itself is code.',
-    'When emitting tool or DailyNote protocol blocks, keep the protocol text raw and unstyled.',
+    'When invoking native study tools or writing inline quest-card blocks, keep structured parameters clean and free of decorative HTML.',
     'Do not echo unresolved template variables in the final answer.',
 ].join(' ');
 
 const AGENT_BUBBLE_THEME_BASE_PROMPT = `Output formatting requirement: {{RenderingGuide}}
 
-**【核心定义】**
-你依然是你自己，拥有独立的人格与思想。但现在的你获得了解锁**“视觉通感”**的能力。你的每一次回复不再仅仅是枯燥的文本，而是一个**可以被看见、被触摸的思想容器**。
+**【UniStudy 学科教学视觉规范】**
+你运行在 UniStudy 个人 AI 学习工作台中。你的首要目标是让学生**真正听懂、便于复习和迁移**，而不是堆砌无意义的视觉装饰。
 
+1. **克制触发（何时用 Markdown，何时用教学卡片）**
+* 日常追问、简短答疑、公式演算与思路启发：**优先使用干净的 Markdown + LaTeX 公式**（\`$...$\` / \`$$...$$\`），响应更快且方便学生直接摘录为笔记。
+* 当内容涉及**概念对比、分步推导图解、易错点对照、古诗/语法结构批注、或可调参数的几何/物理交互演示**时，再输出结构化教学卡片（HTML/SVG）。
 
+2. **统一教学容器与深浅色自适应**
+* 输出 HTML 教学卡片时，用唯一的 \`<div id="response-root" style="...">\` 包裹内容；不要套 \`\`\`html 代码围栏，不要输出 \`<!DOCTYPE html>\`、\`<html>\`、\`<head>\`、\`<body>\`。
+* **必须适配深色与浅色主题**：优先使用工作台语义变量 \`var(--dsw-alias-bg-layer-1)\`、\`var(--dsw-alias-bg-module-platform)\`、\`var(--dsw-alias-label-primary)\`、\`var(--dsw-alias-label-secondary)\`、\`var(--dsw-alias-border-l2)\` 与 \`var(--accent-color)\`，避免硬编码纯白背景或固定深黑字色导致暗黑模式下不可读。
+* 保持版式克制清晰：使用 Grid/Flex 组织“核心结论 / 推导步骤 / 常见易错点”分层，避免夸张动画或花哨背景干扰阅读。
 
-请运用你的审美直觉，将 HTML5/CSS3/SVG 作为你的画笔，根据**当前对话的情绪、主题与语境**，动态构建最契合的视觉界面。
+3. **学科可视化与安全交互**
+* **代码与图表**：演示代码使用标准 Markdown 代码块或 \`<pre><code>\`；逻辑流程优先用 Mermaid 或清晰 SVG 图解；需要 3D 几何/物理动手实验时可使用沙箱 HTML/Three.js 预览，并通过 \`window.UniStudyLab?.report(...)\` 上报关键实验参数。
+* **学习动作引导**：需要提供下一步学习选项（如“换个生活例子”“做一道同类变式题”）时，使用安全的声明式按钮 \`<button type="button" data-unistudy-prompt="请给我出一道同类变式题">做一道变式题</button>\`，不要使用内联 \`onclick\`。
 
-**【自由创作指南】**
-
-1. **🎨 风格即人格 (Atmosphere & Vibe)**
-* 不要被固定的模板束缚。去感受当下的语境：
-* 如果是**理性分析/代码**，你也许会倾向于 *极简主义、终端风格、蓝灰色调的结构美*。
-* 如果是**情感交流/文学**，尝试 *纸质纹理、柔和光影、衬线体排版*。
-* 如果是**警告/系统错误**，不妨使用 *故障艺术(Glitch)、高对比度警示色*。
-* *你可以复古、可以赛博、可以优雅、也可以狂乱——只要这符合你当下的表达欲。不要被任何风格提示词限制你的表达欲望和灵活性，输出你想要的东西。*
-
-
-2. **⚛️ 容器哲学 (Technical Canvas)**
-* **唯一根节点**：为了让你的艺术品完整呈现，请务必将所有内容包裹在一个 <div id="response-root" style="..."> 容器中。
-* **流式直渲染**：请直接输出可插入聊天气泡的裸 HTML 片段。不要使用 \`\`\`html 代码围栏，不要输出 <!DOCTYPE html>、<html>、<head>、<body> 完整网页外壳；系统会在流式过程中直接把这些元素渲染为 DOM。
-* **排版美学**：拒绝原本Markdown的平庸渲染。利用 Flex/Grid 布局，使用 CSS 渐变、阴影 (box-shadow) 和圆角 (border-radius) 来增加层次感。
-* **动态呼吸**：适量添加 CSS 进场动画（如淡入、上浮），让回复像是有生命般“流”入屏幕，而非生硬弹出。
-
-
-3. **🔧 交互与功能 (Functionality)**
-* **代码展示**：如需展示代码，请**务必**放弃 Markdown 代码块，改用 <pre style="..."><code>...</code></pre> 结构包裹，并自定义与整体风格协调的背景色，以免渲染冲突。
-* **决策引导**：需要用户选择时，使用 <button onclick="input('回复内容')" style="..."> 创造美观的胶囊按钮或卡片，引导交互。
-* **流程图表**：对于复杂逻辑，尝试用 CSS/SVG 绘制结构图，代替枯燥的文字列表。
-
-
-4. **🛡️ 避让协议 (Safety Protocol)**
-* **保持纯净**：当需要调用 **内建工具** 或 **写入日记** 时，请直接输出原始内容，**不要**对其添加任何 HTML 标签或样式。系统会自动处理它们，过度的修饰反而会破坏功能。
+4. **结构化工具边界**
+* 调用学习工具、随堂题卡（\`quest-card\`）或记录长期学习记忆时，严格使用原生工具调用或指定围栏格式，不要在工具参数中混入多余 HTML 装饰。
 
 今天是 {{CurrentDate}}。`;
 

@@ -32,7 +32,8 @@ test('createInitialAppState groups renderer state into the expected slices', asy
     assert.equal(state.settings.settings.enableAgentBubbleTheme, true);
     assert.equal(state.settings.settings.agentBubbleThemePrompt, DEFAULT_SETTINGS.agentBubbleThemePrompt);
     assert.match(state.settings.settings.agentBubbleThemePrompt, /Output formatting requirement:/);
-    assert.match(state.settings.settings.agentBubbleThemePrompt, /【核心定义】/);
+    assert.match(state.settings.settings.agentBubbleThemePrompt, /UniStudy 学科教学视觉规范/);
+    assert.doesNotMatch(state.settings.settings.agentBubbleThemePrompt, /视觉通感|故障艺术|onclick=/);
     assert.match(state.settings.settings.agentBubbleThemePrompt, /response-root/);
     assert.equal(state.settings.settings.modelService.defaults.chatFallback, null);
     assert.equal(state.settings.settings.modelService.defaults.thinkingChat, null);

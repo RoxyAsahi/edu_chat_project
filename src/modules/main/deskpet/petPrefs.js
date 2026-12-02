@@ -16,7 +16,7 @@ const MAX_WINDOW_WIDTH = 440;
 
 const DEFAULT_PREFS = Object.freeze({
     enabled: false,
-    outfitId: 'builtin:nova-chibi',
+    outfitId: 'builtin:unico-study',
     scale: 1.0,
     opacity: 1.0,
     doNotDisturb: false,
@@ -33,8 +33,9 @@ const DEFAULT_PREFS = Object.freeze({
     }),
 });
 
-// Sprite outfits that were removed; a saved choice moves to the Unico sprite.
+// Third-party outfits that were retired; saved choices migrate seamlessly to UniStudy Unico.
 const RETIRED_OUTFIT_IDS = Object.freeze({
+    'builtin:nova-chibi': 'builtin:unico-study',
     'builtin:codex-keqing': 'builtin:codex-unico',
     'builtin:codex-rana': 'builtin:codex-unico',
 });

@@ -2512,6 +2512,17 @@ function bindShellEvents() {
         },
     });
     selectionActionBar.bindEvents();
+    // Declarative pedagogical card action buttons (<button data-unistudy-prompt="...">):
+    // fill the draft safely without inline onclick or auto-sending behind the learner's back.
+    el.chatMessages?.addEventListener('click', (event) => {
+        const promptBtn = event.target?.closest?.('[data-unistudy-prompt]');
+        if (!promptBtn || !el.messageInput) return;
+        const promptText = String(promptBtn.getAttribute('data-unistudy-prompt') || '').trim();
+        if (!promptText) return;
+        el.messageInput.value = promptText;
+        el.messageInput.focus();
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     // Inline chat Quest cards: answers only fill the draft (never auto-send);
     // recall ratings go to the shared DSH FSRS queue.
     document.addEventListener(INLINE_QUEST_DRAFT_EVENT, (event) => {

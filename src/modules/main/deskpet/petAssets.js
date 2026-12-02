@@ -152,54 +152,7 @@ function createPetAssets({ srcRoot, dataRoot }) {
     async function listOutfits({ agentAvatarUrl = '' } = {}) {
         const outfits = [];
 
-        // 1. Built-in VCPChat Nova Chibi (16 transparent expression portraits)
-        const novaChibiDir = path.join(builtinDeskpetRoot, 'nova', 'chibi');
-        const novaPortraits = await scanPortraitDirectory(novaChibiDir, 'builtin/nova/chibi');
-        if (novaPortraits) {
-            const meta = (await readJsonSafe(path.join(novaChibiDir, 'outfit.json'))) || {};
-            outfits.push({
-                id: 'builtin:nova-chibi',
-                name: meta.name || 'Nova Q 版',
-                description: meta.description || 'VCPChat 原生内置 Q 版差分形象（16 种情绪与状态）',
-                kind: 'portrait',
-                builtin: true,
-                order: 1,
-                badge: 'VCPChat 差分',
-                previewUrl: novaPortraits.neutral,
-                portraits: novaPortraits,
-            });
-        }
-
-        // 2. Built-in Unico sprite animation (Codex 8x9 spritesheet layout)
-        for (const [slug, fallbackName, order] of [
-            ['unico', 'Unico 动画', 2],
-        ]) {
-            const dir = path.join(builtinDeskpetRoot, 'codex', slug);
-            const sheetFile = path.join(dir, 'spritesheet.webp');
-            if (await fs.pathExists(sheetFile)) {
-                const meta = (await readJsonSafe(path.join(dir, 'outfit.json'))) || {};
-                const petJson = (await readJsonSafe(path.join(dir, 'pet.json'))) || {};
-                const hasPreview = await fs.pathExists(path.join(dir, 'preview.webp'));
-                outfits.push({
-                    id: `builtin:codex-${slug}`,
-                    name: meta.name || petJson.name || fallbackName,
-                    description: meta.description || '内置精灵动画（9 种待机/行走/工作/跳跃动作）',
-                    kind: 'sprite',
-                    builtin: true,
-                    order,
-                    badge: '精灵动画',
-                    previewUrl: hasPreview
-                        ? petUrl(`builtin/codex/${slug}/preview.webp`)
-                        : petUrl(`builtin/codex/${slug}/spritesheet.webp`),
-                    sprite: {
-                        sheetUrl: petUrl(`builtin/codex/${slug}/spritesheet.webp`),
-                        version: Number(petJson.version) === 2 ? 2 : 1,
-                    },
-                });
-            }
-        }
-
-        // 3. UniStudy native Unico companion portraits (transparent cutouts)
+        // 1. UniStudy native Unico companion portraits (default)
         const unicoDir = path.join(builtinDeskpetRoot, 'unico');
         const unicoCutouts = await scanPortraitDirectory(unicoDir, 'builtin/unico');
         if (unicoCutouts) {
@@ -217,11 +170,40 @@ function createPetAssets({ srcRoot, dataRoot }) {
                 description: 'UniStudy 原生透明伴学立绘（思考 / 拍照 / 写作业差分）',
                 kind: 'portrait',
                 builtin: true,
-                order: 4,
-                badge: 'UniStudy',
+                order: 1,
+                badge: '原生立绘',
                 previewUrl: portraits.happy || portraits.neutral,
                 portraits,
             });
+        }
+
+        // 2. Built-in Unico sprite animation (8x9 spritesheet layout)
+        for (const [slug, fallbackName, order] of [
+            ['unico', 'Unico 动画', 2],
+        ]) {
+            const dir = path.join(builtinDeskpetRoot, 'codex', slug);
+            const sheetFile = path.join(dir, 'spritesheet.webp');
+            if (await fs.pathExists(sheetFile)) {
+                const meta = (await readJsonSafe(path.join(dir, 'outfit.json'))) || {};
+                const petJson = (await readJsonSafe(path.join(dir, 'pet.json'))) || {};
+                const hasPreview = await fs.pathExists(path.join(dir, 'preview.webp'));
+                outfits.push({
+                    id: `builtin:codex-${slug}`,
+                    name: meta.name || petJson.name || fallbackName,
+                    description: meta.description || 'UniStudy 原生 Unico 精灵动画（9 种待机/行走/学习/跳跃动作）',
+                    kind: 'sprite',
+                    builtin: true,
+                    order,
+                    badge: 'Unico 动画',
+                    previewUrl: hasPreview
+                        ? petUrl(`builtin/codex/${slug}/preview.webp`)
+                        : petUrl(`builtin/codex/${slug}/spritesheet.webp`),
+                    sprite: {
+                        sheetUrl: petUrl(`builtin/codex/${slug}/spritesheet.webp`),
+                        version: Number(petJson.version) === 2 ? 2 : 1,
+                    },
+                });
+            }
         }
 
         // 4. Custom imported user outfits

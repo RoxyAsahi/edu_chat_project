@@ -1,9 +1,9 @@
 'use strict';
 
-// Main-process VCPChat-style DeskPet orchestrator for UniStudy.
+// Main-process transparent DeskPet companion orchestrator for UniStudy (Unico).
 // Owns custom protocol (`unistudy-deskpet://`), transparent always-on-top BrowserWindow,
 // pixel-exact click-through polling, drag/throw/edge-snap/tuck/wander motion loops,
-// native right-click menu, global shortcuts, persistence, and chat-stream mirroring.
+// native right-click menu, global shortcuts, persistence, and study/chat state sync.
 
 const fs = require('fs-extra');
 const path = require('path');
@@ -63,6 +63,9 @@ function createDeskpetService({
         topicTitle: '',
         avatarUrl: '',
         fsrsDueCount: 0,
+        focusStatus: 'idle',
+        focusGoal: '',
+        focusRemainingMinutes: 0,
     };
 
     let pet = null; // { win, ready, scale, outfit, aspect, ignoringMouse, interactive, drag, snap, walk, tuck, tuckTimer, hitPoll, lastGaze, figure, crashTimes }
@@ -1204,11 +1207,28 @@ function createDeskpetService({
         });
         ipcMain.handle('deskpet:sync-context', (_event, nextCtx = {}) => {
             if (nextCtx && typeof nextCtx === 'object') {
+                const prevFocusStatus = activeContext.focusStatus;
                 activeContext = {
                     ...activeContext,
                     ...nextCtx,
                 };
                 sendToPet('deskpet:context', { ...activeContext });
+                if (
+                    activeContext.focusStatus === 'running'
+                    && prevFocusStatus !== 'running'
+                    && pet
+                    && !pet.win.isDestroyed()
+                    && !prefs.doNotDisturb
+                ) {
+                    const goalLabel = activeContext.focusGoal ? `：${activeContext.focusGoal}` : '';
+                    const mins = Number(activeContext.focusRemainingMinutes || 0);
+                    sendToPet('deskpet:bubble', {
+                        text: `专注模式已开启${goalLabel}${mins > 0 ? `（${mins} 分钟）` : ''}，我安静陪你一起学～`,
+                        stateText: '专注中 · 尽量不打扰你',
+                        emotion: 'calm',
+                        autoHide: true,
+                    });
+                }
             }
             return { success: true };
         });

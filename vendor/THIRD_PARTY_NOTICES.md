@@ -68,8 +68,8 @@ CC BY-NC-SA 4.0：署名、非商业使用、相同方式共享）的基础上�
 - 提示词模块：`src/Promptmodules/original-prompt-module.js`、`src/Promptmodules/prompt-modules.css`
 - 样式：`src/styles/` 下的 `base.css`、`layout.css`、`themes.css`、`chat.css`、`search.css`、`animations.css`、
   `notifications.css`、`components.css`、`messageRenderer.css`；`src/renderer/styles/chat.css` 的部分规则
-- 素材：`src/assets/deskpet/nova/`（Nova Q 版差分形象），以及 `src/assets/` 下的 `default_avatar.png`、
-  `default_user_avatar.png`、`icon.png`、`font/MavenPro-ExtraBold.ttf`
+- 素材：`src/assets/` 下的 `default_avatar.png`、
+  `default_user_avatar.png`、`icon.png`、`font/MavenPro-ExtraBold.ttf`（原 VCPChat `src/assets/deskpet/nova/` 第三方角色立绘已移除，内置桌宠现全部采用 UniStudy 原生 Unico 形象）
 
 此外 `src/main/main.js`、`src/renderer/renderer.js`、`src/modules/main/ipc/` 里的其余处理器、
 `src/preloads/shared/` 等文件沿用了 VCPChat 的整体结构和少量代码，相同的代码行不到 30%，未逐一列出。

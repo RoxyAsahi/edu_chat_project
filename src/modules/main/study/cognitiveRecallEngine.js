@@ -561,12 +561,46 @@ function estimateFsrsRetrievability(card = null, nowMs = Date.now()) {
     return clamp(Math.pow(1 + (19 / 81) * (elapsedDays / stability), -0.5), 0, 1);
 }
 
+function hasCalibrationBlindspot(card = null) {
+    if (!card || typeof card !== 'object') return false;
+    if (card.calibrationBlindspot === true || Number(card.confidentWrongCount || 0) > 0) {
+        return true;
+    }
+    const history = Array.isArray(card.reviewHistory) ? card.reviewHistory : [];
+    return history.slice(-6).some((entry) => (
+        entry
+        && (entry.confidence === 'sure' || entry.confidence === 'high')
+        && (Number(entry.rating) === 1 || entry.correct === false)
+    ));
+}
+
+function collectConceptKeysForRecord(record = {}) {
+    const keys = new Set();
+    for (const tag of Array.isArray(record.tags) ? record.tags : []) {
+        const k = String(tag || '').trim().toLowerCase();
+        if (k.length >= 2) keys.add(k);
+    }
+    for (const anchor of Array.isArray(record.anchors) ? record.anchors : []) {
+        const k = String(anchor?.label || '').trim().toLowerCase();
+        if (k.length >= 2) keys.add(k);
+    }
+    if (record.conceptLabel) {
+        const k = String(record.conceptLabel).trim().toLowerCase();
+        if (k.length >= 2) keys.add(k);
+    }
+    return keys;
+}
+
 /**
- * Bi-Temporal + FSRS-4.5 decay urgency score in [0, 1] + damping multiplier.
+ * Bi-Temporal + FSRS + Education Mastery & Calibration-Blindspot signal in [0, 1] + multiplier.
+ * Prioritizes active misconceptions, weak concepts, and "high-confidence wrong" calibration blindspots,
+ * while gently damping misconceptions whose linked FSRS cards are already stably mastered.
  */
 function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options = {}) {
     const nowMs = Number(options.nowMs || Date.now());
     const hasGrowthIntent = Boolean(options.hasGrowthIntent);
+    const fsrsConceptIndex = options.fsrsConceptIndex instanceof Map ? options.fsrsConceptIndex : null;
+    const conceptMasteryMap = options.conceptMasteryMap instanceof Map ? options.conceptMasteryMap : null;
     const lifecycle = normalizeLifecycle(record.lifecycle, record.createdAt);
     const kind = inferMemoryKind(record);
 
@@ -576,6 +610,8 @@ function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options
             score: 0.1,
             multiplier: 0.35,
             fsrsUrgency: 0,
+            calibrationBlindspot: false,
+            masteryGapBoost: 0,
             retrievability: null,
             lifecycleStatus: lifecycle.status,
             reason: lifecycle.status,
@@ -589,6 +625,8 @@ function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options
                 score: 0.88,
                 multiplier: 1.05,
                 fsrsUrgency: 0,
+                calibrationBlindspot: false,
+                masteryGapBoost: 0,
                 retrievability: 1,
                 lifecycleStatus: 'resolved',
                 reason: 'growth-history-recalled',
@@ -599,6 +637,8 @@ function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options
             score: 0.15,
             multiplier: ENGINE_DEFAULTS.resolvedDampFactor,
             fsrsUrgency: 0,
+            calibrationBlindspot: false,
+            masteryGapBoost: 0,
             retrievability: 1,
             lifecycleStatus: 'resolved',
             reason: 'resolved-damped',
@@ -615,17 +655,48 @@ function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options
 
     let lowestR = null;
     let fsrsUrgency = 0;
+    let calibrationBlindspot = false;
+    let lowestMastery = null;
     const cardIds = Array.isArray(record.links?.fsrsCardIds) ? record.links.fsrsCardIds : [];
     const linkedCards = [];
+    const seenCardIds = new Set();
+    const pushCard = (card) => {
+        if (!card || typeof card !== 'object') return;
+        const cid = String(card.id || '');
+        if (cid && seenCardIds.has(cid)) return;
+        if (cid) seenCardIds.add(cid);
+        linkedCards.push(card);
+    };
+
     for (const cid of cardIds) {
         if (fsrsCardMap.has(cid)) {
-            linkedCards.push(fsrsCardMap.get(cid));
+            pushCard(fsrsCardMap.get(cid));
         }
     }
     if (record.cardRef) {
-        linkedCards.push(record.cardRef);
+        pushCard(record.cardRef);
     }
 
+    // Implicit concept-label linkage: connect study logs with FSRS cards & mastery automatically
+    const conceptKeys = collectConceptKeysForRecord(record);
+    if (fsrsConceptIndex && conceptKeys.size > 0) {
+        for (const key of conceptKeys) {
+            const matchedCards = fsrsConceptIndex.get(key);
+            if (Array.isArray(matchedCards)) {
+                for (const card of matchedCards) pushCard(card);
+            }
+        }
+    }
+    if (conceptMasteryMap && conceptKeys.size > 0) {
+        for (const key of conceptKeys) {
+            const masteryVal = conceptMasteryMap.get(key);
+            if (Number.isFinite(masteryVal)) {
+                lowestMastery = lowestMastery === null ? masteryVal : Math.min(lowestMastery, masteryVal);
+            }
+        }
+    }
+
+    let allStablyMastered = linkedCards.length > 0;
     for (const card of linkedCards) {
         const r = estimateFsrsRetrievability(card, nowMs);
         if (r !== null && (lowestR === null || r < lowestR)) {
@@ -637,17 +708,54 @@ function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options
         } else if (r !== null && r < 0.75) {
             fsrsUrgency = Math.max(fsrsUrgency, clamp((0.75 - r) * 0.6, 0.08, 0.32));
         }
+        if (hasCalibrationBlindspot(card)) {
+            calibrationBlindspot = true;
+        }
+        if (Number(card.lapses || 0) >= 2) {
+            fsrsUrgency = Math.max(fsrsUrgency, 0.24);
+        }
+        const stablyMastered = Number(card.stability || 0) >= 21
+            && Number(card.lapses || 0) === 0
+            && !isDue
+            && (r === null || r >= 0.9)
+            && !hasCalibrationBlindspot(card);
+        if (!stablyMastered) {
+            allStablyMastered = false;
+        }
     }
 
-    const score = round(clamp(recency * 0.55 + kindBonus + fsrsUrgency, 0, 1), 4);
+    // Education-native boosts: "confident but wrong" calibration blindspots & weak concept mastery
+    const calibrationBoost = calibrationBlindspot ? 0.22 : 0;
+    const masteryGapBoost = (lowestMastery !== null && lowestMastery < 0.6)
+        ? clamp((0.6 - lowestMastery) * 0.28, 0, 0.17)
+        : 0;
+
+    let multiplier = 1.0;
+    if (calibrationBlindspot) {
+        multiplier = 1.12;
+    } else if (allStablyMastered && kind === 'misconception' && !hasGrowthIntent) {
+        multiplier = 0.75;
+    }
+
+    const score = round(clamp(recency * 0.55 + kindBonus + fsrsUrgency + calibrationBoost + masteryGapBoost, 0, 1), 4);
+    const reason = calibrationBlindspot
+        ? 'calibration-blindspot'
+        : (fsrsUrgency > 0
+            ? 'fsrs-forgetting-urgency'
+            : (masteryGapBoost > 0
+                ? 'weak-concept-mastery'
+                : (kind === 'misconception' ? 'active-misconception' : 'active-recency')));
+
     return {
         excluded: false,
         score,
-        multiplier: 1.0,
+        multiplier,
         fsrsUrgency: round(fsrsUrgency, 3),
+        calibrationBlindspot,
+        masteryGapBoost: round(masteryGapBoost, 3),
         retrievability: lowestR !== null ? round(lowestR, 3) : null,
         lifecycleStatus: 'active',
-        reason: fsrsUrgency > 0 ? 'fsrs-forgetting-urgency' : (kind === 'misconception' ? 'active-misconception' : 'active-recency'),
+        reason,
     };
 }
 
@@ -795,10 +903,33 @@ async function runCognitiveRecall(options = {}) {
     const kindFilter = String(options.kind || '').trim().toLowerCase();
     const statusFilter = String(options.status || '').trim().toLowerCase();
     const fsrsCards = Array.isArray(options.fsrsCards) ? options.fsrsCards : [];
+    const concepts = Array.isArray(options.concepts) ? options.concepts : [];
 
     const fsrsCardMap = new Map();
+    const fsrsConceptIndex = new Map();
     for (const c of fsrsCards) {
         if (c?.id) fsrsCardMap.set(String(c.id), c);
+        const labelKey = String(c?.conceptLabel || '').trim().toLowerCase();
+        if (labelKey.length >= 2) {
+            if (!fsrsConceptIndex.has(labelKey)) fsrsConceptIndex.set(labelKey, []);
+            fsrsConceptIndex.get(labelKey).push(c);
+        }
+        for (const mTag of Array.isArray(c?.misconceptionTags) ? c.misconceptionTags : []) {
+            const tagKey = String(mTag || '').trim().toLowerCase();
+            if (tagKey.length >= 2) {
+                if (!fsrsConceptIndex.has(tagKey)) fsrsConceptIndex.set(tagKey, []);
+                fsrsConceptIndex.get(tagKey).push(c);
+            }
+        }
+    }
+
+    const conceptMasteryMap = new Map();
+    for (const concept of concepts) {
+        const labelKey = String(concept?.label || concept?.name || concept?.conceptLabel || '').trim().toLowerCase();
+        const mastery = Number(concept?.mastery);
+        if (labelKey.length >= 2 && Number.isFinite(mastery)) {
+            conceptMasteryMap.set(labelKey, clamp(mastery, 0, 1));
+        }
     }
 
     if (!query || records.length === 0) {
@@ -936,6 +1067,8 @@ async function runCognitiveRecall(options = {}) {
             nowMs,
             hasGrowthIntent,
             includeArchived,
+            fsrsConceptIndex,
+            conceptMasteryMap,
         });
         if (temporal.excluded) continue;
 
@@ -975,6 +1108,8 @@ async function runCognitiveRecall(options = {}) {
                 lifecycleReason: temporal.reason,
                 memoryKind: rec.memoryKind,
                 fsrsUrgency: temporal.fsrsUrgency,
+                calibrationBlindspot: Boolean(temporal.calibrationBlindspot),
+                masteryGapBoost: temporal.masteryGapBoost || 0,
                 retrievability: temporal.retrievability,
             },
         });

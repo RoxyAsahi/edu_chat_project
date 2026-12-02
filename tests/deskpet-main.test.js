@@ -85,18 +85,18 @@ test('petPrefs clamps preferences and keeps feet anchored on resize', () => {
     assert.equal(anchored.y + anchored.height, cur.y + cur.height);
 });
 
-test('petAssets lists all built-in VCPChat outfits, blocks path traversal, and imports/deletes custom outfits', async () => {
+test('petAssets lists UniStudy native Unico outfits, retires third-party Nova/sprites, blocks traversal, and imports/deletes custom outfits', async () => {
     const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'unistudy-deskpet-assets-'));
     try {
         const assets = createPetAssets({ srcRoot: SRC_ROOT, dataRoot: tmpRoot });
         const outfits = await assets.listOutfits();
         const ids = outfits.map((o) => o.id);
 
-        assert.ok(ids.includes('builtin:nova-chibi'), 'expected built-in Nova Chibi');
+        assert.equal(ids[0], 'builtin:unico-study', 'expected UniStudy native Unico portrait as default first outfit');
         assert.ok(ids.includes('builtin:codex-unico'), 'expected built-in Unico sprite');
-        assert.ok(!ids.some((id) => /keqing|rana/.test(id)), 'retired sprites are gone');
+        assert.ok(!ids.some((id) => /nova|keqing|rana/.test(id)), 'retired third-party outfits are gone');
+        assert.equal(assets.pickOutfit(outfits, 'builtin:nova-chibi').id, 'builtin:unico-study', 'old Nova choice migrates to Unico portrait');
         assert.equal(assets.pickOutfit(outfits, 'builtin:codex-keqing').id, 'builtin:codex-unico', 'old choice moves to Unico');
-        assert.ok(ids.includes('builtin:unico-study'), 'expected built-in Unico portrait');
         assert.ok(ids.includes('builtin:agent-avatar'), 'expected fallback agent avatar');
 
         // Strict protocol resolution
@@ -107,7 +107,7 @@ test('petAssets lists all built-in VCPChat outfits, blocks path traversal, and i
         assert.equal(assets.resolveProtocolFile('https://example.com/a.png'), null);
 
         // Import & delete custom outfit
-        const sampleSrc = path.join(SRC_ROOT, 'assets', 'deskpet', 'nova', 'chibi', 'portrait.webp');
+        const sampleSrc = path.join(SRC_ROOT, 'assets', 'deskpet', 'unico', 'portrait.webp');
         const imported = await assets.importOutfitFiles([sampleSrc], { name: '测试自定义立绘' });
         assert.equal(imported.success, true);
         assert.ok(imported.outfit.id.startsWith('custom:'));
@@ -115,7 +115,7 @@ test('petAssets lists all built-in VCPChat outfits, blocks path traversal, and i
         const afterImport = await assets.listOutfits();
         assert.ok(afterImport.some((o) => o.id === imported.outfit.id));
 
-        const delBuiltin = await assets.deleteCustomOutfit('builtin:nova-chibi');
+        const delBuiltin = await assets.deleteCustomOutfit('builtin:unico-study');
         assert.equal(delBuiltin.success, false);
 
         const delCustom = await assets.deleteCustomOutfit(imported.outfit.id);
@@ -219,6 +219,20 @@ test('petService registers IPC handlers, updates prefs, and mirrors chat stream 
         const streamEvents = petSent.filter(([ch]) => ch === 'deskpet:stream').map(([, p]) => p.phase);
         assert.deepEqual(streamEvents, ['thinking', 'chunk', 'done']);
 
+        // Study sync: focus start & FSRS due count propagate to DeskPet context + calm focus bubble
+        await ipcHandlers.get('deskpet:sync-context')({}, {
+            agentName: '数学导师',
+            fsrsDueCount: 4,
+            focusStatus: 'running',
+            focusGoal: '微积分例题',
+            focusRemainingMinutes: 25,
+        });
+        const ctxMsg = petSent.filter(([ch]) => ch === 'deskpet:context').pop();
+        assert.equal(ctxMsg?.[1]?.fsrsDueCount, 4);
+        assert.equal(ctxMsg?.[1]?.focusStatus, 'running');
+        const focusBubble = petSent.filter(([ch]) => ch === 'deskpet:bubble').pop();
+        assert.match(focusBubble?.[1]?.text || '', /专注模式已开启.*微积分例题/);
+
         // DND suppresses unsolicited main-window chat stream mirroring
         await ipcHandlers.get('deskpet:update-prefs')({}, { doNotDisturb: true });
         const beforeCount = petSent.length;
@@ -231,9 +245,10 @@ test('petService registers IPC handlers, updates prefs, and mirrors chat stream 
     }
 });
 
-test('retired sprite outfit ids are rewritten when prefs are normalized', () => {
+test('retired third-party outfit ids are rewritten when prefs are normalized', () => {
     const petPrefs = require('../src/modules/main/deskpet/petPrefs');
     assert.equal(petPrefs.normalizePrefs({ outfitId: 'builtin:codex-keqing' }).outfitId, 'builtin:codex-unico');
     assert.equal(petPrefs.normalizePrefs({ outfitId: 'builtin:codex-rana' }).outfitId, 'builtin:codex-unico');
-    assert.equal(petPrefs.normalizePrefs({ outfitId: 'builtin:nova-chibi' }).outfitId, 'builtin:nova-chibi');
+    assert.equal(petPrefs.normalizePrefs({ outfitId: 'builtin:nova-chibi' }).outfitId, 'builtin:unico-study');
+    assert.equal(petPrefs.normalizePrefs({}).outfitId, 'builtin:unico-study');
 });

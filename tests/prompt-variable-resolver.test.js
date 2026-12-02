@@ -68,8 +68,8 @@ test('resolvePromptVariables resolves study profile variables and DailyNoteGuide
     });
 
     assert.match(result.resolvedPrompt, /Alice \/ 高二 @ Dorm A-301 \/ Laptop \+ Pen Tablet/);
-    assert.match(result.resolvedPrompt, /DailyNote/);
-    assert.match(result.resolvedPrompt, /<<<\[TOOL_REQUEST\]>>>/);
+    assert.match(result.resolvedPrompt, /unistudy_daily_note/);
+    assert.doesNotMatch(result.resolvedPrompt, /<<<\[TOOL_REQUEST\]>>>|「始」/);
     assert.match(result.resolvedPrompt, /默认归档到当前学科 \/ Agent：Hornet_验收/);
     assert.doesNotMatch(result.resolvedPrompt, /\[Hornet_验收\]Hornet_验收/);
     assert.deepEqual(result.unresolvedTokens, []);

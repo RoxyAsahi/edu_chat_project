@@ -1,6 +1,6 @@
-// UniStudy VCPChat-style DeskPet Renderer Orchestrator.
+// UniStudy Native Unico DeskPet Renderer Orchestrator.
 // Connects `window.deskpetAPI`, Sprite/Portrait/Avatar backends, race-free foot dock,
-// multi-line quick-ask composer, streaming speech bubble, hover session card, and idle life cycle.
+// multi-line quick-ask composer, streaming speech bubble, focus & FSRS study sync, and idle life cycle.
 
 import { createSpriteBackend } from './spriteBackend.js';
 import { createImageBackend } from './imageBackend.js';
@@ -233,17 +233,27 @@ async function bootstrapDeskpet() {
             sessionStatusEl.textContent = statusText;
         } else if (streaming) {
             sessionStatusEl.textContent = '正在思考与回复中…';
+        } else if (currentContext.focusStatus === 'running') {
+            const goalPart = currentContext.focusGoal ? `：${currentContext.focusGoal}` : '';
+            const remPart = currentContext.focusRemainingMinutes > 0 ? `（约剩 ${currentContext.focusRemainingMinutes} 分钟）` : '';
+            sessionStatusEl.textContent = `专注学习中${goalPart}${remPart}`;
+        } else if (currentContext.focusStatus === 'paused') {
+            sessionStatusEl.textContent = '专注已暂停 · 点击回工作台继续';
         } else if (currentContext.fsrsDueCount > 0) {
-            sessionStatusEl.textContent = `待复习记忆卡片 ${currentContext.fsrsDueCount} 张 · 点击回工作台`;
+            sessionStatusEl.textContent = `今日待复习 ${currentContext.fsrsDueCount} 张 · 点击回工作台开练`;
         } else {
             sessionStatusEl.textContent = '待命中 · 双击桌宠快速提问';
         }
         sessionStopBtn.hidden = !streaming;
 
-        const hasNotify = streaming || unreadSessionEvents > 0;
+        const dueBadgeCount = Number(currentContext.fsrsDueCount || 0);
+        const hasNotify = streaming || unreadSessionEvents > 0 || dueBadgeCount > 0;
         dockEl.dataset.notifications = hasNotify ? 'true' : 'false';
         if (streaming || unreadSessionEvents > 0) {
             sessionCountEl.textContent = String(Math.max(1, unreadSessionEvents));
+            sessionCountEl.hidden = false;
+        } else if (dueBadgeCount > 0) {
+            sessionCountEl.textContent = String(dueBadgeCount);
             sessionCountEl.hidden = false;
         } else {
             sessionCountEl.hidden = true;
@@ -792,9 +802,20 @@ async function bootstrapDeskpet() {
         setTimeout(() => life.triggerAction('cheer'), 520);
     }
     if (!prefs.doNotDisturb) {
+        let greetingText = `嗨！我是 ${currentContext.agentName || 'Unico'} 的桌面伴学宠 Unico～双击我可以随时提问，右键可换装哦！`;
+        let greetingState = '支持拖到屏幕边缘贴边 / 藏边 · Ctrl+滚轮缩放';
+        if (currentContext.focusStatus === 'running') {
+            greetingText = `正在陪你专注${currentContext.focusGoal ? `：${currentContext.focusGoal}` : ''}，加油～`;
+            greetingState = currentContext.focusRemainingMinutes > 0
+                ? `专注中 · 约剩 ${currentContext.focusRemainingMinutes} 分钟`
+                : '专注进行中';
+        } else if (Number(currentContext.fsrsDueCount || 0) > 0) {
+            greetingText = `嗨！今天还有 ${currentContext.fsrsDueCount} 张复习卡到期了，点我可以回工作台开练～`;
+            greetingState = '双击随时提问 · 右键可换装';
+        }
         showBubble({
-            text: `嗨！我是 ${currentContext.agentName || 'Unico'} 的桌面伴学宠～双击我可以随时提问，右键可换装哦！`,
-            stateText: '支持拖到屏幕边缘贴边 / 藏边 · Ctrl+滚轮缩放',
+            text: greetingText,
+            stateText: greetingState,
             autoHide: true,
         });
     }

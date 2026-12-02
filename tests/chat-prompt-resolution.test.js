@@ -329,7 +329,9 @@ test('send-chat-request falls back to the default bubble theme when the configur
     assert.ok(capturedRequest);
     assert.match(capturedRequest.messages[0].content, /原始系统提示词/);
     assert.match(capturedRequest.messages[0].content, /Output formatting requirement:/);
-    assert.match(capturedRequest.messages[0].content, /—— 日记 \(DailyNote\) ——/);
+    assert.match(capturedRequest.messages[0].content, /UniStudy 学科教学视觉规范/);
+    assert.match(capturedRequest.messages[0].content, /—— 长期学习记录（原生工具 unistudy_daily_note） ——/);
+    assert.doesNotMatch(capturedRequest.messages[0].content, /<<<\[TOOL_REQUEST\]>>>|视觉通感/);
 });
 
 test('send-chat-request skips bubble theme injection when the feature is disabled', async (t) => {
@@ -377,7 +379,7 @@ test('send-chat-request skips bubble theme injection when the feature is disable
 
     assert.ok(capturedRequest);
     assert.match(capturedRequest.messages[0].content, /原始系统提示词/);
-    assert.match(capturedRequest.messages[0].content, /—— 日记 \(DailyNote\) ——/);
+    assert.match(capturedRequest.messages[0].content, /—— 长期学习记录（原生工具 unistudy_daily_note） ——/);
 });
 
 test('send-chat-request does not append the bubble theme prompt twice', async (t) => {

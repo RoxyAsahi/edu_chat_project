@@ -150,8 +150,6 @@ function createContentPipeline(deps = {}) {
         getToolResultRegex = null,
         getToolRequestRegex = null,
         replaceToolRequestBlocks = null,
-        getDesktopPushRegex = null,
-        getDesktopPushPartialRegex = null,
     } = deps;
 
     function createContext(inputText, options = {}) {
@@ -184,7 +182,7 @@ function createContentPipeline(deps = {}) {
     function protectThoughtChains(text, ctx) {
         if (
             typeof text !== 'string'
-            || (!text.includes('[--- 模型思考过程') && !text.includes('[--- VCP元思考链') && !/<think(?:ing)?>/i.test(text))
+            || (!text.includes('[--- 模型思考过程') && !/<think(?:ing)?>/i.test(text))
         ) {
             return text;
         }
@@ -231,17 +229,12 @@ function createContentPipeline(deps = {}) {
                 const unistudyStart = lineWithoutEnding.match(
                     /^[ \t]*\[--- 模型思考过程(?::\s*"[^"]*")?\s*---\][ \t]*$/,
                 );
-                const vcpStart = lineWithoutEnding.match(
-                    /^[ \t]*\[--- VCP元思考链(?::\s*"[^"]*")?\s*---\][ \t]*$/,
-                );
                 const conventionalStart = lineWithoutEnding.match(
                     /^[ \t]*<(think(?:ing)?)>[ \t]*$/i,
                 );
 
                 if (unistudyStart) {
                     activeThought = { start: lineMatch.index, type: 'unistudy' };
-                } else if (vcpStart) {
-                    activeThought = { start: lineMatch.index, type: 'vcp' };
                 } else if (conventionalStart) {
                     activeThought = { start: lineMatch.index, type: conventionalStart[1].toLowerCase() };
                 }
@@ -250,9 +243,7 @@ function createContentPipeline(deps = {}) {
 
             const isEnd = activeThought.type === 'unistudy'
                 ? /^[ \t]*\[--- 模型思考过程结束 ---\][ \t]*$/.test(lineWithoutEnding)
-                : activeThought.type === 'vcp'
-                    ? /^[ \t]*\[--- 元思考链结束 ---\][ \t]*$/.test(lineWithoutEnding)
-                    : new RegExp(`^[ \\t]*<\\/${activeThought.type}>[ \\t]*$`, 'i').test(lineWithoutEnding);
+                : new RegExp(`^[ \\t]*<\\/${activeThought.type}>[ \\t]*$`, 'i').test(lineWithoutEnding);
 
             if (isEnd) {
                 ranges.push({
@@ -363,48 +354,6 @@ function createContentPipeline(deps = {}) {
         return result;
     }
 
-    function transformDesktopPush(text, ctx) {
-        const desktopPushRegex = typeof getDesktopPushRegex === 'function' ? getDesktopPushRegex() : null;
-        const desktopPushPartialRegex = typeof getDesktopPushPartialRegex === 'function' ? getDesktopPushPartialRegex() : null;
-        if (!desktopPushRegex || !desktopPushPartialRegex) return text;
-
-        desktopPushRegex.lastIndex = 0;
-        desktopPushPartialRegex.lastIndex = 0;
-
-        let result = text.replace(desktopPushRegex, (match, rawContent) => {
-            const content = rawContent.trim();
-            const escapedPreview = escapeHtml(content.length > 120 ? content.substring(0, 120) + '...' : content);
-            return '<div class="unistudy-desktop-push-placeholder">'
-                + '<div class="unistudy-desktop-push-header">'
-                + '<span class="unistudy-desktop-push-icon material-symbols-outlined" aria-hidden="true">monitor</span>'
-                + '<span class="unistudy-desktop-push-label">已推送到桌面画布</span>'
-                + '</div>'
-                + `<div class="unistudy-desktop-push-preview"><pre>${escapedPreview}</pre></div>`
-                + '</div>';
-        });
-
-        result = result.replace(desktopPushPartialRegex, (match, partialContent) => {
-            const content = partialContent.trim();
-            const lines = content.split('\n');
-            const totalLines = lines.length;
-            const tailLines = lines.slice(-3).join('\n');
-            const escapedPreview = escapeHtml(tailLines.length > 120 ? tailLines.substring(tailLines.length - 120) : tailLines);
-            const lineCountInfo = totalLines > 3 ? `(${totalLines} 行)` : '';
-            return '<div class="unistudy-desktop-push-placeholder constructing">'
-                + '<div class="unistudy-desktop-push-header">'
-                + '<span class="unistudy-desktop-push-icon material-symbols-outlined" aria-hidden="true">monitor</span>'
-                + `<span class="unistudy-desktop-push-label">正在向桌面推送 ${escapeHtml(lineCountInfo)}<span class="thinking-indicator-dots">...</span></span>`
-                + '</div>'
-                + `<div class="unistudy-desktop-push-preview"><pre>${escapedPreview}</pre></div>`
-                + '</div>';
-        });
-
-        desktopPushRegex.lastIndex = 0;
-        desktopPushPartialRegex.lastIndex = 0;
-
-        return result;
-    }
-
     function runFullRenderPipeline(inputText, options = {}) {
         const ctx = createContext(inputText, { ...options, mode: PIPELINE_MODES.FULL_RENDER });
 
@@ -437,7 +386,6 @@ function createContentPipeline(deps = {}) {
         step(ctx, 'deindent-tool-request-blocks', (text) => deIndentToolRequestBlocks(text));
 
         // 6. Structural transformations
-        step(ctx, 'transform-desktop-push', transformDesktopPush);
         step(ctx, 'restore-tool-requests', restoreToolRequests);
 
         // 7. Special blocks (receiving codeBlockMap & thoughtChainMap)

@@ -155,11 +155,7 @@ const MERMAID_CODE_REGEX = /<code.*?>\s*(flowchart|graph|mermaid)\s+([\s\S]*?)<\
 const MERMAID_FENCE_REGEX = /```(mermaid|flowchart|graph)[^\S\n]*\n([\s\S]*?)```/g;
 const CODE_FENCE_REGEX = /```[^\n]*([\s\S]*?)```/g;
 const THOUGHT_CHAIN_REGEX = /\[--- \u6a21\u578b\u601d\u8003\u8fc7\u7a0b(?::\s*"([^"]*)")?\s*---\]([\s\S]*?)\[--- \u6a21\u578b\u601d\u8003\u8fc7\u7a0b\u7ed3\u675f ---\]/gs;
-const VCP_THOUGHT_CHAIN_REGEX = /\[--- VCP\u5143\u601d\u8003\u94fe(?::\s*"([^"]*)")?\s*---\]([\s\S]*?)\[--- \u5143\u601d\u8003\u94fe\u7ed3\u675f ---\]/gs;
 const CONVENTIONAL_THOUGHT_REGEX = /<think(?:ing)?>([\s\S]*?)<\/think(?:ing)?>/gi;
-const ROLE_DIVIDER_REGEX = /<<<\[(END_)?ROLE_DIVIDE_(SYSTEM|ASSISTANT|USER)\]>>>/g;
-const DESKTOP_PUSH_REGEX = /(?<!`)<<<\[DESKTOP_PUSH\]>>>([\s\S]*?)<<<\[DESKTOP_PUSH_END\]>>>(?!`)/gs;
-const DESKTOP_PUSH_PARTIAL_REGEX = /(?<!`)<<<\[DESKTOP_PUSH\]>>>([\s\S]*)$/s; // Handles unfinished blocks while streaming.
 const NOTE_RENDER_SNAPSHOT_SCHEMA_VERSION = 1;
 const NOTE_RENDER_SNAPSHOT_RENDERER = 'unistudy-message-renderer';
 const NOTE_PREVIEW_STYLE_ATTR = 'data-unistudy-note-preview-scope-id';
@@ -254,7 +250,6 @@ function stripReasoningBlocksFromText(text) {
     }
     return text
         .replace(THOUGHT_CHAIN_REGEX, '')
-        .replace(VCP_THOUGHT_CHAIN_REGEX, '')
         .replace(CONVENTIONAL_THOUGHT_REGEX, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
@@ -856,31 +851,9 @@ function transformSpecialBlocks(text, codeBlockMap, thoughtChainMap = null) {
         return renderThoughtChain(theme, rawContent);
     });
 
-    processed = processed.replace(VCP_THOUGHT_CHAIN_REGEX, (match, theme, rawContent) => {
-        return renderThoughtChain(theme || '\u601d\u8003\u8fc7\u7a0b', rawContent);
-    });
-
     // Process conventional thought chains (<think>...</think>).
     processed = processed.replace(CONVENTIONAL_THOUGHT_REGEX, (match, rawContent) => {
         return renderThoughtChain('\u601d\u8003\u8fc7\u7a0b', rawContent);
-    });
-
-    // Desktop push blocks are already handled after code-block protection in preprocessFullContent.
-    // Do not reprocess them here or we risk colliding with code-fence content.
-
-    // Process role dividers.
-    processed = processed.replace(ROLE_DIVIDER_REGEX, (match, isEnd, role) => {
-        const isEndMarker = !!isEnd;
-        const roleLower = role.toLowerCase();
-
-        let label = '';
-        if (roleLower === 'system') label = '\u7cfb\u7edf';
-        else if (roleLower === 'assistant') label = '\u52a9\u624b';
-        else if (roleLower === 'user') label = '\u7528\u6237';
-
-        const actionText = isEndMarker ? '\u7ed3\u675f' : '\u5f00\u59cb';
-
-        return `<div class="unistudy-role-divider role-${roleLower} type-${isEndMarker ? 'end' : 'start'}"><span class="divider-text">\u89d2\u8272\u5206\u9694: ${label} [${actionText}]</span></div>`;
     });
 
     return processed;
@@ -1011,14 +984,6 @@ function extractAssistantScopedStyles(text, scopeId, options = {}) {
         /「始ESCAPE」[\s\S]*?(「末ESCAPE」|$)|「始」[\s\S]*?(「末」|$)/g,
         protectBlock,
     );
-
-    DESKTOP_PUSH_REGEX.lastIndex = 0;
-    textWithProtectedBlocks = textWithProtectedBlocks.replace(DESKTOP_PUSH_REGEX, protectBlock);
-    DESKTOP_PUSH_REGEX.lastIndex = 0;
-
-    DESKTOP_PUSH_PARTIAL_REGEX.lastIndex = 0;
-    textWithProtectedBlocks = textWithProtectedBlocks.replace(DESKTOP_PUSH_PARTIAL_REGEX, protectBlock);
-    DESKTOP_PUSH_PARTIAL_REGEX.lastIndex = 0;
 
     CODE_FENCE_REGEX.lastIndex = 0;
     textWithProtectedBlocks = textWithProtectedBlocks.replace(CODE_FENCE_REGEX, protectBlock);
@@ -2353,8 +2318,6 @@ function initializeMessageRenderer(refs) {
         getToolResultRegex: () => TOOL_RESULT_REGEX,
         getToolRequestRegex: () => TOOL_REGEX,
         getCodeFenceRegex: () => CODE_FENCE_REGEX,
-        getDesktopPushRegex: () => DESKTOP_PUSH_REGEX,
-        getDesktopPushPartialRegex: () => DESKTOP_PUSH_PARTIAL_REGEX,
     });
 
     initializeImageHandler({
@@ -2666,7 +2629,7 @@ function initializeMessageRenderer(refs) {
     const findUnclosedStreamThoughtChain = (text) => {
         if (
             typeof text !== 'string'
-            || (!text.includes('[--- 模型思考过程') && !text.includes('[--- VCP元思考链') && !/<think(?:ing)?>/i.test(text))
+            || (!text.includes('[--- 模型思考过程') && !/<think(?:ing)?>/i.test(text))
         ) {
             return null;
         }
@@ -2695,8 +2658,6 @@ function initializeMessageRenderer(refs) {
                 if (!activeThought) {
                     if (/^[ \t]*\[--- 模型思考过程(?::\s*"[^"]*")?\s*---\][ \t]*$/.test(line)) {
                         activeThought = { startIndex: offset, type: 'unistudy' };
-                    } else if (/^[ \t]*\[--- VCP元思考链(?::\s*"[^"]*")?\s*---\][ \t]*$/.test(line)) {
-                        activeThought = { startIndex: offset, type: 'vcp' };
                     } else {
                         const convStart = line.match(/^[ \t]*<(think(?:ing)?)>[ \t]*(.*)$/i);
                         if (convStart) {
@@ -2710,9 +2671,7 @@ function initializeMessageRenderer(refs) {
                 } else {
                     const isEnd = activeThought.type === 'unistudy'
                         ? /^[ \t]*\[--- 模型思考过程结束 ---\][ \t]*$/.test(line)
-                        : activeThought.type === 'vcp'
-                            ? /^[ \t]*\[--- 元思考链结束 ---\][ \t]*$/.test(line)
-                            : new RegExp(`<\\/${activeThought.type}>[ \\t]*$`, 'i').test(line);
+                        : new RegExp(`<\\/${activeThought.type}>[ \\t]*$`, 'i').test(line);
                     if (isEnd) activeThought = null;
                 }
             }
@@ -3450,7 +3409,7 @@ function scheduleMessagePretextEstimate(messageId, text, contentDiv) {
     // Pretext only estimates plain text wrapping; structured layouts (tools, code, images, tables,
     // HTML blocks) rely on visibilityOptimizer's measured offsetHeight to prevent jump on scroll.
     const containsStructuredLayout =
-        /<<<\[(?:TOOL_REQUEST|ROLE_DIVIDE_|END_ROLE_DIVIDE_|DESKTOP_PUSH)|\[\[(?:VCP|工具)调用结果信息汇总:|<\s*(?:img|table|audio|video|canvas|svg|iframe|style|script)\b|```|~~~|!\[[^\]]*\]\(/i.test(text);
+        /<<<\[TOOL_REQUEST|\[\[工具调用结果信息汇总:|<\s*(?:img|table|audio|video|canvas|svg|iframe|style|script)\b|```|~~~|!\[[^\]]*\]\(/i.test(text);
     if (containsStructuredLayout) return;
 
     const run = () => {

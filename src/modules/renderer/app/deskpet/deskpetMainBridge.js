@@ -28,8 +28,11 @@ export function createDeskpetMainBridge({
     let outfits = [];
     let loadError = '';
     let isLoading = false;
-    let unsubStore = null;
+    let unsubSession = null;
+    let unsubLayout = null;
     let lastSyncedKey = '';
+    let cachedFsrsDueCount = 0;
+    let lastFsrsFetchAt = 0;
 
     const sectionEl = () => documentObj.getElementById('settingsModalSectionDeskpet');
     const topbarBtn = () => documentObj.getElementById('deskpetToggleBtn');
@@ -51,7 +54,7 @@ export function createDeskpetMainBridge({
 
         const prefs = lastStatus?.prefs || {};
         const active = Boolean(lastStatus?.open && lastStatus?.visible);
-        const currentOutfitId = prefs.outfitId || 'builtin:nova-chibi';
+        const currentOutfitId = prefs.outfitId || 'builtin:unico-study';
         const scalePct = Math.round((prefs.scale ?? 1) * 100);
         const opacityPct = Math.round((prefs.opacity ?? 1) * 100);
 
@@ -172,18 +175,48 @@ export function createDeskpetMainBridge({
         }
     }
 
+    async function refreshFsrsDueCount({ force = false } = {}) {
+        if (typeof chatAPI?.dshGetFsrsDashboard !== 'function') return;
+        const now = Date.now();
+        if (!force && now - lastFsrsFetchAt < 30000) return;
+        lastFsrsFetchAt = now;
+        try {
+            const res = await chatAPI.dshGetFsrsDashboard({ excludeDemo: true });
+            const data = res && typeof res === 'object' && 'data' in res ? res.data : res;
+            const nextDue = Math.max(0, Number(data?.summary?.dueCount) || 0);
+            if (nextDue !== cachedFsrsDueCount) {
+                cachedFsrsDueCount = nextDue;
+                syncActiveStudyContext();
+            }
+        } catch (_error) {
+            // Keep previous due count if runtime is still warming up.
+        }
+    }
+
     function syncActiveStudyContext() {
         if (!chatAPI?.deskpetSyncContext || !store?.getState) return;
-        const session = store.getState()?.session || {};
+        const state = store.getState() || {};
+        const session = state.session || {};
+        const layout = state.layout || {};
         const agent = session.currentSelectedItem || null;
         const topicId = session.currentTopicId || '';
         const topic = (session.topics || []).find((t) => t.id === topicId) || null;
+        const focusStatus = layout.focusSessionId
+            ? (layout.pomodoroStatus === 'running' || layout.pomodoroStatus === 'paused' ? layout.pomodoroStatus : 'idle')
+            : 'idle';
+        const focusRemainingMinutes = focusStatus !== 'idle'
+            ? Math.max(1, Math.ceil(Number(layout.pomodoroRemainingSeconds || 0) / 60))
+            : 0;
         const payload = {
             agentId: agent?.id || '',
             agentName: agent?.name || 'Unico',
             topicId,
             topicTitle: topic?.name || '连续学习对话',
             avatarUrl: agent?.avatarUrl || '',
+            fsrsDueCount: cachedFsrsDueCount,
+            focusStatus,
+            focusGoal: focusStatus !== 'idle' ? String(layout.focusGoal || '') : '',
+            focusRemainingMinutes,
         };
         const key = JSON.stringify(payload);
         if (key === lastSyncedKey) return;
@@ -362,9 +395,14 @@ export function createDeskpetMainBridge({
         bindDomEvents();
         bindIpcSubscriptions();
         if (store?.subscribe) {
-            unsubStore = store.subscribe('session', () => syncActiveStudyContext());
+            unsubSession = store.subscribe('session', () => {
+                syncActiveStudyContext();
+                void refreshFsrsDueCount();
+            });
+            unsubLayout = store.subscribe('layout', () => syncActiveStudyContext());
         }
         syncActiveStudyContext();
+        void refreshFsrsDueCount({ force: true });
         void refreshStatus();
     }
 
@@ -374,8 +412,10 @@ export function createDeskpetMainBridge({
         togglePet,
         talkToPet,
         dispose() {
-            unsubStore?.();
-            unsubStore = null;
+            unsubSession?.();
+            unsubSession = null;
+            unsubLayout?.();
+            unsubLayout = null;
         },
     };
 }

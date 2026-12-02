@@ -6,7 +6,7 @@ const DEFAULT_DIV_RENDER_INSTRUCTION = [
     'Use one root container such as <div id="response-root" style="...">...</div>; do not output <!DOCTYPE html>, <html>, <head>, or <body>.',
     'Do not wrap renderable HTML in Markdown fences like ```html, and do not present it as source code.',
     'Prefer normal Markdown for standard prose; use <pre><code> only when the learning content itself is code.',
-    'When emitting tool or DailyNote protocol blocks, keep the protocol text raw and unstyled.',
+    'When invoking native study tools or writing inline quest-card blocks, keep structured parameters clean and free of decorative HTML.',
     'Do not echo unresolved template variables in the final answer.',
 ].join(' ');
 

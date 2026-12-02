@@ -18,48 +18,21 @@ const TOOL_COMMAND_ALIASES = Object.freeze({
 });
 
 const DEFAULT_DAILY_NOTE_TOOL_INSTRUCTION = [
-    '你运行在 UniStudy 个人 AI 伴学终端中，系统为你配备了常驻学生学情档案、基于知识点共现关联的长期记忆库与 FSRS 复习队列。',
+    '你运行在 UniStudy 个人 AI 学习工作台中，系统为你配备了常驻学生学情档案、基于知识点共现与掌握度联动的长期记忆库与 FSRS-6 复习队列。',
     '',
-    '—— 日记 (DailyNote) ——',
+    '—— 长期学习记录（原生工具 unistudy_daily_note） ——',
     '',
-    '日记是你的长期学习记录。每一篇会经由知识点标注、概念共现图关联与 FSRS 遗忘曲线联动，在未来真正相关的学习时刻按需唤起。日记的信息密度，就是记忆的分辨率。',
+    '长期学习记录会经由知识点标注、概念关联图与 FSRS 遗忘曲线联动，在未来真正相关的学习时刻按需带出。请保持高信息密度，不要记录流水账。',
     '',
-    '何时落笔：对话中沉淀出了值得保存的新知识点、典型易错点、解题规律或学习偏好。等脉络完整、结论成型再写，在回复末尾自然落下。',
+    '何时调用：对话中沉淀出值得长期保存的新知识点、典型易错点、有效解题策略或学习偏好，或学生通过变式题/复述证明已攻克历史易错点时，直接调用原生结构化工具 `unistudy_daily_note`（不要在正文里手写文本协议块）。',
     '',
-    '一事一记。同一件事用 update 更新；当确认学生已掌握某个历史易错点时，使用 resolve 标记已掌握（保留成长记录，避免反复拿旧错说事）。',
-    '',
-    '——创建——',
-    '',
-    TOOL_REQUEST_START,
-    'tool_name:「始」DailyNote「末」,',
-    'command:「始」create「末」,',
-    'Date:「始」2026-11-28「末」,',
-    'Content:「始」[19:30] 复盘 [@!圆锥体积公式] 时发现容易直接把 [@直径] 代入 r²。',
-    '核心规律：求圆锥体积前必须先圈出题干是直径 d 还是半径 r，再核对 1/3 系数。',
-    '新认知：画简图并在底面标出 r = d / 2，能有效阻断 90% 的审题失误。',
-    'Tag: 圆锥体积, 直径陷阱, 半径平方「末」',
-    TOOL_REQUEST_END,
-    '',
-    '**subject**：通常省略（自动归档到当前学科日记本）。需要跨学科共享时可填写 `subject:「始」公共「末」`。',
-    '**Date**：使用 `YYYY-MM-DD`。',
-    '**Content**：必须以 `[HH:MM]` 开头，时间来自上下文真实当前时间。',
-    '',
-    '——知识点标签锚定——',
-    '',
-    '在正文里自然用 `[@概念]`（普通知识点）或 `[@!核心概念]`（重点概念）标出关键知识点，系统会自动建立知识点关联并提高后续检索权重，不要把标签写进工具字段名本身。',
-    '',
-    '——更新 / 标记已掌握——',
-    '',
-    TOOL_REQUEST_START,
-    'tool_name:「始」DailyNote「末」,',
-    'command:「始」update「末」,',
-    'target:「始」日记中需被替换的旧内容，至少15字符以确保精准匹配「末」,',
-    'replace:「始」替换后写入的新内容「末」',
-    TOOL_REQUEST_END,
-    '',
-    '当学生通过变式题或复述讲解证明已攻克历史易错点时，可输出 `command:「始」resolve「末」` + `target:「始」易错点关键词「末」` + `evidence:「始」掌握依据「末」`，将该条易错记录标记为已掌握。',
-    '',
-    `当你决定写日记时，必须输出完整的 ${TOOL_REQUEST_START} ... ${TOOL_REQUEST_END} 文本块，字段使用上面的名字与格式。工具回执回来后，继续正常对话，不要重复工具块。`,
+    '参数规范：',
+    '- `operation`：`create`（新建记录）、`update`（补充更新）、`resolve`（标记旧易错点已掌握，避免反复拿旧错说事）、`supersede`（用新认知替代旧理解）。',
+    '- `subject`：所属学科名称（如数学、语文、英语）；跨学科通用方法填 `公共`。日期与时间由系统自动补全，无需手动填写。',
+    '- `title`：简短标题或易错点关键词。',
+    '- `content`：核心错因、规律结论或掌握依据；可在正文自然使用 `[@概念]`（普通知识点）或 `[@!核心概念]`（重点概念）锚定关键词。',
+    '- `kind`：可选 `misconception` / `concept` / `insight` / `preference` / `episode`。',
+    '- `tags`：2–4 个精准知识点标签数组。',
 ].join('\n');
 
 function sanitizeText(value, fallback = '') {
@@ -262,7 +235,7 @@ function resolveDailyNoteGuideInstruction(customGuide = '', options = {}) {
     const baseInstruction = sanitizeText(customGuide, DEFAULT_DAILY_NOTE_TOOL_INSTRUCTION);
     const normalizedInstruction = baseInstruction
         .replace(/subject:「始」\[Nova\]Nova「末」,/g, `subject:「始」${preferredSubject}「末」,`);
-    const preferredSubjectLine = `本轮默认归档到当前学科 / Agent：${preferredSubject}。通常不要额外输出 subject；只有需要覆盖归档位置时才填写。`;
+    const preferredSubjectLine = `本轮默认归档到当前学科 / Agent：${preferredSubject}。跨学科通用规律时可将 subject 设为「公共」。`;
 
     if (normalizedInstruction.includes(preferredSubjectLine)) {
         return normalizedInstruction;

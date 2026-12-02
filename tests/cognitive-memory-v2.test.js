@@ -359,3 +359,67 @@ test('LearnerProfileStore enforces lock protection, TopicMemoReader reads 4 stag
     const afterIdle = await services.studyDreamConsolidator.listProposals({ agentId: 'agent_en' });
     assert.ok(afterIdle.lastRunAt > 0, 'Idle-auto scheduler must actually execute consolidation');
 });
+
+test('cognitiveRecallEngine prioritizes calibration blindspots and weak concept mastery via implicit concept linkage', async () => {
+    const now = Date.now();
+    const records = [
+        {
+            id: 'mem_ordinary',
+            scope: 'agent',
+            dateKey: '2026-11-26',
+            notebookName: '数学',
+            contentMarkdown: '[19:00] 复习函数单调性定义与常见题型总结。',
+            tags: ['函数单调性', '导数应用'],
+            memoryKind: 'concept',
+            lifecycle: { status: 'active', validFrom: now - 2 * 86400000 },
+            createdAt: now - 2 * 86400000,
+        },
+        {
+            id: 'mem_blindspot',
+            scope: 'agent',
+            dateKey: '2026-11-26',
+            notebookName: '数学',
+            contentMarkdown: '[19:00] 复习极值判定与驻点变号检验步骤总结。',
+            tags: ['极值判定', '导数应用'],
+            memoryKind: 'concept',
+            lifecycle: { status: 'active', validFrom: now - 2 * 86400000 },
+            createdAt: now - 2 * 86400000,
+        },
+    ];
+    const fsrsCards = [
+        {
+            id: 'card_extremum',
+            conceptLabel: '极值判定',
+            stability: 2,
+            lapses: 2,
+            dueAt: now - 3600 * 1000,
+            reviewHistory: [{ rating: 1, confidence: 'sure', at: now - 86400000 }],
+        },
+    ];
+    const concepts = [
+        { label: '极值判定', mastery: 0.25 },
+        { label: '函数单调性', mastery: 0.9 },
+    ];
+
+    const recall = await runCognitiveRecall({
+        query: '导数应用 复习总结',
+        records,
+        fsrsCards,
+        concepts,
+        topK: 4,
+        nowMs: now,
+    });
+
+    assert.equal(recall.injected, true);
+    assert.equal(recall.hits[0].id, 'mem_blindspot');
+    assert.equal(recall.hits[0].breakdown.calibrationBlindspot, true);
+    assert.equal(recall.hits[0].breakdown.lifecycleReason, 'calibration-blindspot');
+    assert.ok(recall.hits[0].breakdown.masteryGapBoost > 0);
+    assert.ok(recall.hits[0].score > recall.hits[1].score);
+
+    // Verify tagMemoWave ESM facade points directly to cognitiveRecallEngine SSOT
+    const waveFacade = await import('../src/modules/main/dsh/tagMemoWave.mjs');
+    const cjsEngine = require('../src/modules/main/study/cognitiveRecallEngine');
+    assert.strictEqual(waveFacade.buildBm25Index, cjsEngine.buildBm25Index);
+    assert.strictEqual(waveFacade.propagateTagMemoWave, cjsEngine.propagateTagMemoWave);
+});
