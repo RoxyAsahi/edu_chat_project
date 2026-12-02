@@ -221,7 +221,8 @@
         "tests/kb-guide.test.js",
         "tests/kb-image-import.test.js",
         "tests/kb-reader-view.test.js",
-        "tests/subtitle-text.test.js"
+        "tests/subtitle-text.test.js",
+        "tests/office-viewers.test.js"
       ]
     },
     {

@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-02T22:34:17.566Z",
+  "packages": {
+    "@aiden0z/pptx-renderer": "1.4.0",
+    "docx-preview": "0.4.1",
+    "pdfjs-dist": "5.4.296",
+    "xlsx": "0.18.5"
+  },
+  "bundles": {
+    "pptxRendererKB": 1413,
+    "docxPreviewKB": 170,
+    "xlsxKB": 422,
+    "pdfJsCmaps": 169,
+    "pdfJsStandardFonts": 16
+  }
+}

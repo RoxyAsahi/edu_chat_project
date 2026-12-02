@@ -349,15 +349,70 @@ async function listKnowledgeBaseDocuments(kbId) {
     }));
 }
 
+const MAX_BINARY_PREVIEW_BYTES = 50 * 1024 * 1024;
+
+async function getKnowledgeBaseDocumentBinary(documentId) {
+    const document = await repository.getDocumentById(documentId);
+    if (!document || !document.storedPath) {
+        throw new Error('Knowledge base document not found.');
+    }
+
+    const stat = await fs.stat(document.storedPath);
+    if (stat.size > MAX_BINARY_PREVIEW_BYTES) {
+        throw new Error('文档体积超过 50 MB 预览上限，请切换为纯文本模式阅读。');
+    }
+
+    const buffer = await fs.readFile(document.storedPath);
+    return {
+        documentId: document.id,
+        name: document.name || '',
+        mimeType: inferMimeType(document),
+        size: buffer.length,
+        bytes: new Uint8Array(buffer),
+    };
+}
+
+const VISUAL_OFFICE_MIME_TYPES = new Set([
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
+]);
+
 async function getKnowledgeBaseDocumentViewData(documentId) {
     const document = await repository.getDocumentById(documentId);
     if (!document) {
         throw new Error('Knowledge base document not found.');
     }
 
-    const parsed = await parseKnowledgeBaseDocument(document);
-    const view = buildReaderViewFromParsedDocument(parsed);
-    const resolvedMimeType = String(parsed?.mimeType || inferMimeType(document) || '').toLowerCase();
+    const inferredMimeType = String(inferMimeType(document) || '').toLowerCase();
+    const isVisualOfficeDoc = VISUAL_OFFICE_MIME_TYPES.has(inferredMimeType)
+        || /\.(pdf|pptx|docx|xlsx|xls)$/i.test(String(document.name || ''));
+
+    let view;
+    let resolvedMimeType = inferredMimeType;
+    try {
+        const parsed = await parseKnowledgeBaseDocument(document);
+        view = buildReaderViewFromParsedDocument(parsed);
+        resolvedMimeType = String(parsed?.mimeType || inferredMimeType || '').toLowerCase();
+    } catch (error) {
+        if (!isVisualOfficeDoc || !document.storedPath) {
+            throw error;
+        }
+        // Scanned PDFs, image-only PPTX slides, or non-extractable Office files
+        // still open seamlessly in the renderer's native visual viewer.
+        const isPdf = resolvedMimeType === 'application/pdf' || /\.pdf$/i.test(String(document.name || ''));
+        view = {
+            type: isPdf ? 'pdf' : 'docx',
+            contentType: isPdf ? 'pdf-text' : 'docx-text',
+            mimeType: resolvedMimeType,
+            pages: [],
+            paragraphs: [],
+            textFallbackError: error?.message || '暂未提取到可选中文本，已为你打开原版视觉预览。',
+        };
+    }
+
     if (isImageMimeType(resolvedMimeType) && document.storedPath) {
         view.imagePreviewUrl = pathToFileURL(document.storedPath).href;
     }
@@ -396,4 +451,5 @@ module.exports = {
     generateKnowledgeBaseDocumentGuide: guideService.generateKnowledgeBaseDocumentGuide,
     getKnowledgeBaseDocumentThumbnail: thumbnailService.getKnowledgeBaseDocumentThumbnail,
     getKnowledgeBaseDocumentViewData,
+    getKnowledgeBaseDocumentBinary,
 };

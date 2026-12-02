@@ -194,6 +194,7 @@ const CONTENT_KEYS = [
     'searchKnowledgeBase',
     'getKnowledgeBaseRetrievalDebug',
     'getKnowledgeBaseDocumentViewData',
+    'getKnowledgeBaseDocumentBinary',
     'getKnowledgeBaseDocumentThumbnail',
     'getKnowledgeBaseDocumentGuide',
     'generateKnowledgeBaseDocumentGuide',

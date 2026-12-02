@@ -105,6 +105,15 @@ function getKnowledgeBaseDocumentVisual(documentItem = {}) {
     }
 
     if (
+        mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        || mimeType === 'application/vnd.ms-excel'
+        || name.endsWith('.xlsx')
+        || name.endsWith('.xls')
+    ) {
+        return { icon: 'table_chart', tone: 'doc', spinning: false };
+    }
+
+    if (
         contentType === 'docx-text'
         || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         || name.endsWith('.docx')

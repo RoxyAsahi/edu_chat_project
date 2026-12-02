@@ -183,6 +183,16 @@ function initialize(context = {}) {
         view: null,
     }));
 
+    registerHandle(['get-knowledge-base-document-binary', 'kb:get-document-binary'], withKnowledgeBaseReady(async (_event, documentId) => (
+        ok(await knowledgeBase.getKnowledgeBaseDocumentBinary(documentId))
+    ), {
+        documentId: null,
+        name: '',
+        mimeType: '',
+        size: 0,
+        bytes: null,
+    }));
+
     registerHandle(['get-knowledge-base-document-thumbnail', 'kb:get-document-thumbnail'], withKnowledgeBaseReady(async (_event, documentId) => (
         ok(await knowledgeBase.getKnowledgeBaseDocumentThumbnail(documentId))
     ), {

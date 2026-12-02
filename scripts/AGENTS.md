@@ -17,6 +17,7 @@
 | `scripts/package-electron.js` | `npm run pack` / `npm run dist` | 调用 `electron-builder` 执行目录版或安装包构建 |
 | `scripts/after-pack-win.js` | `build.afterPack` 钩子 | Windows 打包后校验与产物整理：用 rcedit 写入图标和版本信息，rcedit 由 `scripts/lib/rcedit-path.js` 查找 |
 | `scripts/sync-dsh-runtime.js` | `npm run sync:dsh` | 从外部 DSH 工作区同步依赖到 `vendor/dsh-runtime/` |
+| `scripts/sync-office-viewers.js` | `npm run sync:office-viewers` | 将 PPTX / DOCX / PDF / XLSX 纯前端离线预览引擎打包到 `vendor/office-viewers/` |
 
 ### 共享脚本库 (`scripts/lib/`)
 

@@ -3,11 +3,13 @@ import {
     buildLevelRewriteRequest,
     buildReaderSelectionPayload,
     createInitialReaderState,
+    detectVisualOfficeKind,
     getReaderLocatorLabel,
     getReaderNavigationTarget,
     resolveReaderInitialLocation,
     shouldRefreshReaderGuide,
 } from './readerUtils.js';
+import { mountOfficeVisualViewer } from './officeVisualViewer.js';
 import { unicoArtHtml } from '../dom/unicoArt.js';
 
 function escapeHtml(text) {
@@ -126,6 +128,143 @@ function createReaderController(deps = {}) {
     let readerSearchQuery = '';
     let readerSearchMatches = [];
     let readerSearchIndex = -1;
+    let activeVisualHandle = null;
+    let activeVisualDocId = null;
+    let activeVisualMode = 'visual'; // 'visual' | 'text'
+    let visualMountToken = 0;
+    let pendingVisualJumpPage = null;
+
+    function disposeActiveVisualViewer() {
+        visualMountToken += 1;
+        pendingVisualJumpPage = null;
+        if (activeVisualHandle) {
+            try {
+                activeVisualHandle.dispose?.();
+            } catch (_err) {
+                // Ignore viewer cleanup errors.
+            }
+            activeVisualHandle = null;
+        }
+        activeVisualDocId = null;
+    }
+
+    function getActiveVisualKind(reader = state.reader) {
+        return detectVisualOfficeKind(reader);
+    }
+
+    function supportsVisualPreview(reader = state.reader) {
+        return Boolean(
+            reader?.documentId
+            && getActiveVisualKind(reader)
+            && typeof chatAPI?.getKnowledgeBaseDocumentBinary === 'function'
+        );
+    }
+
+    function buildVisualModeSwitchHtml(visualKind, mode) {
+        const formatLabels = {
+            pptx: 'PPTX 幻灯片',
+            docx: 'Word 原版',
+            pdf: 'PDF 原版',
+            xlsx: 'Excel 表格',
+        };
+        const visualLabel = formatLabels[visualKind] || '原版预览';
+        return `
+            <div class="reader-view-mode-bar" role="tablist" aria-label="文档阅读模式">
+                <button type="button" role="tab" class="reader-view-mode-bar__btn ${mode === 'visual' ? 'is-active' : ''}" aria-selected="${mode === 'visual' ? 'true' : 'false'}" data-reader-view-mode="visual">${escapeHtml(visualLabel)}</button>
+                <button type="button" role="tab" class="reader-view-mode-bar__btn ${mode === 'text' ? 'is-active' : ''}" aria-selected="${mode === 'text' ? 'true' : 'false'}" data-reader-view-mode="text">纯文本 / 检索分段</button>
+            </div>
+        `;
+    }
+
+    function bindVisualModeSwitchEvents() {
+        el.readerContent?.querySelectorAll?.('[data-reader-view-mode]')?.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const nextMode = btn.dataset.readerViewMode === 'text' ? 'text' : 'visual';
+                if (nextMode === activeVisualMode) {
+                    return;
+                }
+                if (nextMode === 'text') {
+                    disposeActiveVisualViewer();
+                }
+                activeVisualMode = nextMode;
+                renderReaderPanel();
+            });
+        });
+    }
+
+    async function mountActiveVisualViewer(reader, visualKind, stageEl) {
+        const mountToken = ++visualMountToken;
+        const docId = reader.documentId;
+        activeVisualDocId = docId;
+
+        try {
+            const binaryRes = await chatAPI.getKnowledgeBaseDocumentBinary(docId);
+            if (mountToken !== visualMountToken) {
+                return;
+            }
+            if (!binaryRes?.success || !binaryRes?.bytes) {
+                throw new Error(binaryRes?.error || '无法读取原始文档内容。');
+            }
+            const handle = await mountOfficeVisualViewer({
+                kind: visualKind,
+                container: stageEl,
+                bytes: binaryRes.bytes,
+                documentId: docId,
+                documentName: reader.documentName || '未命名文档',
+                initialPage: pendingVisualJumpPage || reader.activePageNumber || 1,
+                onAskUnico,
+                onInjectSelection: (payload) => {
+                    onInjectSelection({
+                        ...payload,
+                        contentType: reader.contentType,
+                        sourceType: 'reader-selection',
+                    });
+                    ui?.showToastNotification?.('已将选中内容引用到当前对话。', 'success');
+                },
+                onPageChange: (pageNumber) => {
+                    if (state.reader.documentId !== docId) {
+                        return;
+                    }
+                    state.reader.activePageNumber = pageNumber;
+                    if (el.readerLocationBadge) {
+                        el.readerLocationBadge.textContent = getReaderLocatorLabel({
+                            pageNumber,
+                            paragraphIndex: state.reader.activeParagraphIndex,
+                            sectionTitle: state.reader.activeSectionTitle,
+                        });
+                    }
+                },
+                windowObj,
+            });
+            if (mountToken !== visualMountToken) {
+                handle?.dispose?.();
+                return;
+            }
+            activeVisualHandle = handle;
+            if (pendingVisualJumpPage) {
+                const targetPage = pendingVisualJumpPage;
+                pendingVisualJumpPage = null;
+                handle?.jumpToPage?.(targetPage);
+            }
+        } catch (error) {
+            if (mountToken !== visualMountToken) {
+                return;
+            }
+            activeVisualHandle = null;
+            stageEl.innerHTML = `
+                <div class="office-viewer__error">
+                    <strong>原版预览暂不可用</strong>
+                    <span>${escapeHtml(error?.message || '原始文件缺失或格式解析失败，可先阅读纯文本分段。')}</span>
+                    <button type="button" class="office-viewer__btn office-viewer__btn--primary" data-ov-fallback-text>切换到纯文本阅读</button>
+                </div>
+            `;
+            stageEl.querySelector('[data-ov-fallback-text]')?.addEventListener('click', () => {
+                disposeActiveVisualViewer();
+                activeVisualMode = 'text';
+                renderReaderPanel();
+            });
+        }
+    }
 
     function syncReaderSearchUi() {
         const countEl = documentObj?.getElementById?.('workspaceReaderSearchCount');
@@ -146,6 +285,11 @@ function createReaderController(deps = {}) {
     function applyReaderContentSearch(query, jumpDelta = 0) {
         readerSearchQuery = String(query || '');
         const needle = readerSearchQuery.trim().toLowerCase();
+        if (needle && supportsVisualPreview(state.reader) && activeVisualMode === 'visual') {
+            disposeActiveVisualViewer();
+            activeVisualMode = 'text';
+            renderReaderPanel();
+        }
         if (!el.readerContent) {
             readerSearchMatches = [];
             readerSearchIndex = -1;
@@ -225,6 +369,8 @@ function createReaderController(deps = {}) {
     });
 
     function resetReaderState() {
+        disposeActiveVisualViewer();
+        activeVisualMode = 'visual';
         state.reader = createInitialReaderState();
     }
 
@@ -291,12 +437,21 @@ function createReaderController(deps = {}) {
                 el.readerDocumentTitle.removeAttribute('title');
             }
         }
+        const visualKind = getActiveVisualKind(reader);
+        const canUseVisualMode = supportsVisualPreview(reader);
         if (el.readerDocumentMeta) {
+            const visualMetaMap = {
+                pptx: 'PPTX 原版幻灯片',
+                docx: 'Word 原版排版',
+                pdf: 'PDF 原版分页',
+                xlsx: 'Excel 多工作表预览',
+            };
             el.readerDocumentMeta.textContent = reader.documentId
-                ? `${reader.contentType === 'pdf-text'
-                    ? 'PDF 分页阅读'
-                    : (reader.contentType === 'docx-text' ? 'Word 文档' : '文本阅读模式')}`
-                : '可以打开 PDF、Word 和文本资料，选中一段文字就能带到当前对话里问。';
+                ? (visualMetaMap[visualKind]
+                    || (reader.contentType === 'pdf-text'
+                        ? 'PDF 分页阅读'
+                        : (reader.contentType === 'docx-text' ? 'Word 文档' : '文本阅读模式')))
+                : '可以打开 PPTX、Word、PDF、Excel 和文本资料，划选文字或点击幻灯片元素就能带到当前对话里问。';
         }
         if (el.readerLocationBadge) {
             el.readerLocationBadge.textContent = reader.documentId
@@ -352,6 +507,7 @@ function createReaderController(deps = {}) {
         setLeftReaderTab(state.leftReaderActiveTab);
 
         if (!reader.documentId) {
+            el.readerGuideContent.classList?.remove?.('reader-guide-content--collapsed');
             el.readerGuideContent.innerHTML = `
                 <div class="reader-guide-content__title">来源指南</div>
                 <div class="empty-list-state empty-list-state--art">
@@ -361,6 +517,7 @@ function createReaderController(deps = {}) {
                 </div>
             `;
         } else if (reader.guideStatus === 'processing' || reader.guideStatus === 'pending') {
+            el.readerGuideContent.classList?.remove?.('reader-guide-content--collapsed');
             el.readerGuideContent.innerHTML = `
                 <div class="reader-guide-content__title">来源指南</div>
                 <div class="reader-guide-skeleton">
@@ -438,6 +595,7 @@ function createReaderController(deps = {}) {
                 `
                 : '';
 
+            el.readerGuideContent.classList?.toggle?.('reader-guide-content--collapsed', guideCollapsed);
             el.readerGuideContent.innerHTML = `
                 <div class="reader-guide-content__head">
                     <div class="reader-guide-content__title">来源指南</div>
@@ -528,20 +686,44 @@ function createReaderController(deps = {}) {
         }
 
         if (!reader.documentId || !reader.view) {
+            disposeActiveVisualViewer();
             el.readerContent.innerHTML = `
                 <div class="empty-list-state empty-list-state--art">
                     ${unicoArtHtml('point', 'sm')}
                     <strong>在这里读原文</strong>
-                    <span>从右侧「资料库」打开 PDF、Word 或文本资料，原文就会显示在这里，点引用可以直接跳到对应位置。</span>
+                    <span>从右侧「资料库」打开 PPTX、Word、PDF、Excel 或文本资料，原版排版会显示在这里，点引用可以直接跳到对应位置。</span>
                 </div>
             `;
             return;
         }
 
+        if (canUseVisualMode && activeVisualMode === 'visual') {
+            if (activeVisualDocId === reader.documentId && el.readerContent.querySelector?.('[data-reader-visual-stage]')) {
+                return;
+            }
+            disposeActiveVisualViewer();
+            el.readerContent.className = 'reader-content reader-content--visual';
+            el.readerContent.innerHTML = `
+                ${buildVisualModeSwitchHtml(visualKind, 'visual')}
+                <div class="reader-visual-stage" data-reader-visual-stage>
+                    <div class="office-viewer__loading">正在加载原版预览…</div>
+                </div>
+            `;
+            bindVisualModeSwitchEvents();
+            const stageEl = el.readerContent.querySelector('[data-reader-visual-stage]');
+            if (stageEl) {
+                void mountActiveVisualViewer(reader, visualKind, stageEl);
+            }
+            return;
+        }
+
+        disposeActiveVisualViewer();
+        const modeSwitchPrefix = canUseVisualMode ? buildVisualModeSwitchHtml(visualKind, 'text') : '';
+
         if (reader.view.type === 'pdf') {
             const pages = Array.isArray(reader.view.pages) ? reader.view.pages : [];
             el.readerContent.className = 'reader-content reader-content--pdf';
-            el.readerContent.innerHTML = pages.map((page) => `
+            el.readerContent.innerHTML = `${modeSwitchPrefix}${pages.map((page) => `
                 <article class="reader-page ${Number(page.pageNumber) === Number(reader.activePageNumber) ? 'reader-page--active' : ''}" data-reader-page="${page.pageNumber}">
                     <header class="reader-page__header">
                         <strong class="reader-page__title">第 ${page.pageNumber} 页</strong>
@@ -553,7 +735,8 @@ function createReaderController(deps = {}) {
                         `).join('')}
                     </div>
                 </article>
-            `).join('');
+            `).join('')}`;
+            if (canUseVisualMode) bindVisualModeSwitchEvents();
             return;
         }
 
@@ -568,11 +751,13 @@ function createReaderController(deps = {}) {
             const renderedMarkdown = renderReaderMarkdown(markdownSource, renderMarkdownToSafeHtml, getMarkedInstance);
             el.readerContent.className = 'reader-content reader-content--markdown';
             el.readerContent.innerHTML = `
+                ${modeSwitchPrefix}
                 <article class="reader-markdown-doc">
                     ${renderedMarkdown}
                 </article>
                 ${renderReaderImagePreviewMarkup(reader)}
             `;
+            if (canUseVisualMode) bindVisualModeSwitchEvents();
             bindReaderImagePreviewFallback();
             enhanceReaderRenderedContent(el.readerContent, windowObj);
             return;
@@ -594,7 +779,7 @@ function createReaderController(deps = {}) {
         });
 
         el.readerContent.className = 'reader-content reader-content--docx';
-        el.readerContent.innerHTML = `${grouped.map((group) => `
+        el.readerContent.innerHTML = `${modeSwitchPrefix}${grouped.map((group) => `
             <article class="reader-docx-block ${group.paragraphs.some((paragraph) => Number(paragraph.index) === Number(reader.activeParagraphIndex)) ? 'reader-docx-block--active' : ''}" data-reader-section-title="${escapeHtml(group.sectionTitle)}">
                 <header class="reader-docx-block__header">
                     <strong>${escapeHtml(group.sectionTitle)}</strong>
@@ -607,6 +792,7 @@ function createReaderController(deps = {}) {
                 </div>
             </article>
         `).join('')}${renderReaderImagePreviewMarkup(reader)}`;
+        if (canUseVisualMode) bindVisualModeSwitchEvents();
         bindReaderImagePreviewFallback();
     }
 
@@ -628,6 +814,22 @@ function createReaderController(deps = {}) {
         }
 
         renderReaderPanel();
+
+        if (supportsVisualPreview(state.reader) && activeVisualMode === 'visual') {
+            if (pageNumber) {
+                if (activeVisualHandle?.jumpToPage) {
+                    activeVisualHandle.jumpToPage(pageNumber);
+                } else {
+                    pendingVisualJumpPage = pageNumber;
+                }
+                return;
+            }
+            if ((locator.snippet || locator.sectionTitle) && activeVisualHandle?.jumpToText) {
+                activeVisualHandle.jumpToText(locator.snippet || locator.sectionTitle);
+                return;
+            }
+            return;
+        }
 
         let target = null;
         if (paragraphIndex) {
@@ -669,7 +871,7 @@ function createReaderController(deps = {}) {
         const anchorNode = range.commonAncestorContainer?.nodeType === NodeCtor?.TEXT_NODE
             ? range.commonAncestorContainer.parentElement
             : range.commonAncestorContainer;
-        return anchorNode?.closest?.('[data-reader-page], [data-reader-paragraph-index]') || null;
+        return anchorNode?.closest?.('[data-reader-page], [data-reader-paragraph-index], .office-viewer__docx-host, .office-viewer__xlsx-table') || null;
     }
 
     function syncReaderSelectionFromDom() {
@@ -797,11 +999,23 @@ function createReaderController(deps = {}) {
         const view = result.view || {};
         const documentItem = result.document || {};
         const initialLocation = resolveReaderInitialLocation({ locator, view });
+        const switchingDoc = state.reader.documentId !== documentId;
+        if (switchingDoc) {
+            disposeActiveVisualViewer();
+            activeVisualMode = 'visual';
+            const nextVisualKind = detectVisualOfficeKind({
+                documentName: documentItem.name || '',
+                mimeType: documentItem.mimeType || view.mimeType || '',
+                view,
+            });
+            guideCollapsed = Boolean(nextVisualKind && typeof chatAPI?.getKnowledgeBaseDocumentBinary === 'function');
+        }
 
         state.reader = {
             ...createInitialReaderState(),
             documentId,
             documentName: documentItem.name || '未命名文档',
+            mimeType: documentItem.mimeType || view.mimeType || null,
             contentType: documentItem.contentType || view.contentType || null,
             status: documentItem.status || 'done',
             isIndexed: documentItem.isIndexed === true,
@@ -853,6 +1067,13 @@ function createReaderController(deps = {}) {
     }
 
     function navigateReader(step) {
+        if (supportsVisualPreview(state.reader) && activeVisualMode === 'visual' && activeVisualHandle?.jumpToPage) {
+            const current = Number(state.reader.activePageNumber || 1);
+            const next = Math.max(1, current + Number(step || 0));
+            activeVisualHandle.jumpToPage(next);
+            return;
+        }
+
         const nextTarget = getReaderNavigationTarget(state.reader, step);
         if (!nextTarget) {
             return;
@@ -1038,6 +1259,7 @@ function createReaderController(deps = {}) {
 
     function bindEvents() {
         el.workspaceReaderBackBtn?.addEventListener('click', () => {
+            disposeActiveVisualViewer();
             readerSearchQuery = '';
             readerSearchMatches = [];
             readerSearchIndex = -1;

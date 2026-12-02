@@ -30,6 +30,7 @@ const EXPECTED_EXPORT_KEYS = [
     'generateKnowledgeBaseDocumentGuide',
     'getKnowledgeBaseDocumentThumbnail',
     'getKnowledgeBaseDocumentViewData',
+    'getKnowledgeBaseDocumentBinary',
 ];
 
 function loadKnowledgeBaseFacade() {

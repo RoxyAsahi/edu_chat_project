@@ -39,6 +39,8 @@ function isReaderSupportedDocument(documentItem = {}) {
     if (mimeType === 'application/pdf'
         || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         || mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        || mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        || mimeType === 'application/vnd.ms-excel'
         || mimeType === 'application/x-subrip'
         || mimeType === 'text/vtt'
         || mimeType === 'application/xml') {
@@ -46,7 +48,49 @@ function isReaderSupportedDocument(documentItem = {}) {
     }
 
     const name = String(documentItem.name || '').trim().toLowerCase();
-    return /\.(md|markdown|txt|html|htm|pdf|docx|pptx|srt|vtt)$/i.test(name);
+    return /\.(md|markdown|txt|html|htm|pdf|docx|pptx|xlsx|xls|srt|vtt)$/i.test(name);
+}
+
+/**
+ * Determine whether a reader document supports native visual rendering via
+ * bundled ZCode-aligned pure-JS viewers (`pptx` | `docx` | `pdf` | `xlsx`).
+ */
+function detectVisualOfficeKind(doc = {}) {
+    const name = String(doc?.documentName || doc?.name || '').trim().toLowerCase();
+    const mime = String(doc?.mimeType || '').trim().toLowerCase();
+    const viewFormat = String(doc?.view?.format || '').trim().toLowerCase();
+    const viewType = String(doc?.view?.type || '').trim().toLowerCase();
+
+    if (
+        viewFormat === 'pptx'
+        || mime === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        || name.endsWith('.pptx')
+    ) {
+        return 'pptx';
+    }
+    if (
+        viewFormat === 'xlsx'
+        || mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        || mime === 'application/vnd.ms-excel'
+        || name.endsWith('.xlsx')
+        || name.endsWith('.xls')
+    ) {
+        return 'xlsx';
+    }
+    if (
+        viewType === 'pdf'
+        || mime === 'application/pdf'
+        || name.endsWith('.pdf')
+    ) {
+        return 'pdf';
+    }
+    if (
+        mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        || name.endsWith('.docx')
+    ) {
+        return 'docx';
+    }
+    return null;
 }
 
 function getReaderLocatorLabel(ref = {}) {
@@ -332,6 +376,7 @@ export {
     buildInstantSourceGuide,
     buildReaderSelectionPayload,
     createInitialReaderState,
+    detectVisualOfficeKind,
     getReaderLocatorLabel,
     getReaderNavigationTarget,
     isReaderSupportedDocument,

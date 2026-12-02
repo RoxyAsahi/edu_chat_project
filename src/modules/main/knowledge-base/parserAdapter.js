@@ -18,6 +18,8 @@ const {
     parseSubtitles,
     subtitleCuesToParagraphs,
 } = require('./subtitleText');
+const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const XLS_MIME_TYPE = 'application/vnd.ms-excel';
 
 function inferMimeType(document) {
     const mimeType = String(document?.mimeType || '').trim();
@@ -56,6 +58,10 @@ function inferMimeType(document) {
             return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         case '.pptx':
             return PPTX_MIME_TYPE;
+        case '.xlsx':
+            return XLSX_MIME_TYPE;
+        case '.xls':
+            return XLS_MIME_TYPE;
         case '.png':
             return 'image/png';
         case '.jpg':
@@ -98,10 +104,12 @@ function resolveDocumentContentType(mimeType) {
     if (
         mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         || mimeType === PPTX_MIME_TYPE
+        || mimeType === XLSX_MIME_TYPE
+        || mimeType === XLS_MIME_TYPE
         || mimeType === SRT_MIME_TYPE
         || mimeType === VTT_MIME_TYPE
     ) {
-        // Slides and lecture subtitles are stored as structured section paragraphs.
+        // Slides, spreadsheets, and lecture subtitles are stored as structured section paragraphs.
         return 'docx-text';
     }
 
@@ -264,6 +272,51 @@ async function parsePptxStructure(storedPath) {
     };
 }
 
+async function parseSpreadsheetStructure(storedPath) {
+    const XLSX = require('xlsx');
+    const buffer = await require('fs-extra').readFile(storedPath);
+    const workbook = XLSX.read(buffer, { type: 'buffer' });
+    const sheetNames = Array.isArray(workbook?.SheetNames) ? workbook.SheetNames : [];
+    const paragraphs = [];
+    let paragraphIndex = 1;
+
+    for (const sheetName of sheetNames) {
+        const sheet = workbook.Sheets[sheetName];
+        if (!sheet) continue;
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const cleanRows = rows
+            .map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '').trim()) : []))
+            .filter((row) => row.some((cell) => cell.length > 0));
+        if (!cleanRows.length) continue;
+
+        const maxRowsPerBlock = 25;
+        for (let offset = 0; offset < cleanRows.length; offset += maxRowsPerBlock) {
+            const slice = cleanRows.slice(offset, offset + maxRowsPerBlock);
+            const blockText = slice.map((r) => r.join(' | ')).join('\n');
+            paragraphs.push({
+                index: paragraphIndex++,
+                sectionTitle: `工作表：${sheetName}`,
+                text: blockText,
+            });
+        }
+    }
+
+    if (!paragraphs.length) {
+        throw new Error('这份表格里没有读得出的文字数据。');
+    }
+
+    return {
+        text: paragraphs.map((p) => `${p.sectionTitle}\n${p.text}`).join('\n\n').trim(),
+        structure: {
+            type: 'docx',
+            format: 'xlsx',
+            totalSheets: sheetNames.length,
+            sheetNames,
+            paragraphs,
+        },
+    };
+}
+
 async function parseSubtitleStructure(storedPath) {
     const rawBuffer = await require('fs-extra').readFile(storedPath);
     const raw = decodeSubtitleBuffer(rawBuffer);
@@ -313,6 +366,8 @@ async function parseKnowledgeBaseDocument(document) {
         parsed = await parseDocxStructure(document.storedPath);
     } else if (mimeType === PPTX_MIME_TYPE) {
         parsed = await parsePptxStructure(document.storedPath);
+    } else if (mimeType === XLSX_MIME_TYPE || mimeType === XLS_MIME_TYPE) {
+        parsed = await parseSpreadsheetStructure(document.storedPath);
     } else if (mimeType === SRT_MIME_TYPE || mimeType === VTT_MIME_TYPE) {
         parsed = await parseSubtitleStructure(document.storedPath);
     } else {
@@ -341,6 +396,8 @@ async function parseKnowledgeBaseDocument(document) {
 }
 
 module.exports = {
+    XLSX_MIME_TYPE,
+    XLS_MIME_TYPE,
     inferMimeType,
     isImageMimeType,
     parseKnowledgeBaseDocument,

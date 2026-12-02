@@ -21,6 +21,10 @@ UniStudy 随安装包附带下列第三方开源组件。各组件版权归原�
 | `pixi.min.js`、`pixi-unsafe-eval.min.js` | PixiJS | 8.20.1 | MIT | https://github.com/pixijs/pixijs |
 | `emoji-picker-element.bundle.js` | emoji-picker-element | — | Apache-2.0 | https://github.com/nolanlawson/emoji-picker-element |
 | `pyodide.js`、`pyodide.asm.js` | Pyodide（加载器） | 0.25.x | MPL-2.0 | https://github.com/pyodide/pyodide |
+| `office-viewers/pptx-renderer.mjs` | @aiden0z/pptx-renderer | 1.4.0 | Apache-2.0 | https://github.com/aiden0z/pptx-renderer |
+| `office-viewers/docx-preview.mjs` | docx-preview（含 JSZip） | 0.4.1 | Apache-2.0 / MIT | https://github.com/VolodymyrBaydalka/docxjs |
+| `office-viewers/pdfjs/*` | pdfjs-dist（含 CMap 与标准字体） | 5.4.296 | Apache-2.0 | https://github.com/mozilla/pdf.js |
+| `office-viewers/xlsx.mjs` | SheetJS (`xlsx`) | 0.18.5 | Apache-2.0 | https://github.com/SheetJS/sheetjs |
 
 ## 编排运行时（`vendor/dsh-runtime/`）
 
@@ -42,6 +46,7 @@ https://github.com/cordiverse/cordis）。DeepSeek Harness 本身的许可证待
 | pdf-parse | MIT | https://gitlab.com/autokent/pdf-parse |
 | pdf-poppler | ISC | https://github.com/kb47/pdf-poppler |
 | sharp | Apache-2.0 | https://github.com/lovell/sharp |
+| xlsx | Apache-2.0 | https://github.com/SheetJS/sheetjs |
 
 间接依赖的许可证可用 `npx license-checker --production --summary` 查看。
 

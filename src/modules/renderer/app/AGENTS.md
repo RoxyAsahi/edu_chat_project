@@ -49,8 +49,9 @@
 | `src/modules/renderer/app/quiz/quizUtils.js` | `quiz/` | 选择题解析、判题、错题汇总与格式化（纯逻辑） |
 | `src/modules/renderer/app/followUps/followUpController.js` | `followUps/` | 对话结束后推荐追问生成与点击发送 |
 | `src/modules/renderer/app/logs/logsController.js` | `logs/` | 学习日志浏览、按天筛选与条目详情查看 |
-| `src/modules/renderer/app/reader/readerController.js` | `reader/` | 右侧资料阅读器与书架独立阅读器（导读/原文/图片转写/引用滚动） |
-| `src/modules/renderer/app/reader/readerUtils.js` | `reader/` | 阅读器初始状态、段落索引与高亮辅助，以及来源指南与“按我的水平改写”请求文本（`buildInstantSourceGuide`、`buildLevelRewriteRequest`，纯逻辑） |
+| `src/modules/renderer/app/reader/readerController.js` | `reader/` | 右侧资料阅读器与书架独立阅读器（导读/原文/图片转写/引用滚动，以及 PPTX/DOCX/PDF/XLSX 离线原版预览与纯文本检索切换） |
+| `src/modules/renderer/app/reader/officeVisualViewer.js` | `reader/` | 离线纯 JS 原版文档渲染器（按需加载 `vendor/office-viewers/` 中的 `@aiden0z/pptx-renderer`、`docx-preview`、`pdfjs-dist` 与 `xlsx`，提供 PPTX 幻灯片元素点选追问、Word 原版分页与划选引用、PDF 高分画布跳页、Excel 多工作表预览） |
+| `src/modules/renderer/app/reader/readerUtils.js` | `reader/` | 阅读器初始状态、原版可视化格式检测（`detectVisualOfficeKind`）、段落索引与高亮辅助，以及来源指南与“按我的水平改写”请求文本（`buildInstantSourceGuide`、`buildLevelRewriteRequest`，纯逻辑） |
 | `src/modules/renderer/app/shelf/shelfController.js` | `shelf/` | 全屏资料书架总览、分组筛选、导入拖拽与加入当前话题 |
 | `src/modules/renderer/app/topicTitles/topicTitleController.js` | `topicTitles/` | 首轮对话后自动生成话题标题的触发与防重控制 |
 

@@ -24,6 +24,7 @@ function createContentCatalog(ops) {
         searchKnowledgeBase: query((payload) => ops.invoke('kb:search', payload)),
         getKnowledgeBaseRetrievalDebug: query((payload) => ops.invoke('kb:get-retrieval-debug', payload)),
         getKnowledgeBaseDocumentViewData: query((documentId) => ops.invoke('kb:get-document-view-data', documentId)),
+        getKnowledgeBaseDocumentBinary: query((documentId) => ops.invoke('kb:get-document-binary', documentId)),
         getKnowledgeBaseDocumentThumbnail: query((documentId) => ops.invoke('kb:get-document-thumbnail', documentId)),
         getKnowledgeBaseDocumentGuide: query((documentId) => ops.invoke('kb:get-document-guide', documentId)),
         generateKnowledgeBaseDocumentGuide: query((documentId, options) => ops.invoke('kb:generate-document-guide', documentId, options)),
