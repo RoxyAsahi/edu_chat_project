@@ -31,7 +31,7 @@
 |----------|------------|------|
 | `src/modules/main/ipc/` | [ipc/AGENTS.md](./ipc/AGENTS.md) | 13 个领域 IPC 路由处理器 |
 | `src/modules/main/study/` | [study/AGENTS.md](./study/AGENTS.md) | AI 主动记忆 v2、混合检索、学情档案、课后整理与对话编排 |
-| `src/modules/main/dsh/` | [dsh/AGENTS.md](./dsh/AGENTS.md) | DeepSeek Harness 运行时桥接、FSRS、Quest 与 29 插件 |
+| `src/modules/main/dsh/` | [dsh/AGENTS.md](./dsh/AGENTS.md) | DeepSeek Harness 运行时桥接、FSRS、Quest 与 27 插件 |
 | `src/modules/main/knowledge-base/` | [knowledge-base/AGENTS.md](./knowledge-base/AGENTS.md) | 资料书架文档解析、切片、libSQL 向量检索与导读 |
 | `src/modules/main/deskpet/` | [deskpet/AGENTS.md](./deskpet/AGENTS.md) | 透明桌宠窗口管理、`deskpet://` 协议与物理运动 |
 | `src/modules/main/utils/` | [utils/AGENTS.md](./utils/AGENTS.md) | 数据根、设置 Schema、模型服务配置、Prompt 变量与首启种子 |

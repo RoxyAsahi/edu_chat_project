@@ -12,8 +12,6 @@ import {
 } from './plugins/studyDomainPlugins.mjs';
 import {
     vcpTagMemoWavePlugin,
-    vcpToolboxBridgePlugin,
-    vcpVisualSynesthesiaPlugin,
 } from './plugins/vcpEcosystemPlugins.mjs';
 import {
     TUTOR_PERSONA_SECTION_NAME,
@@ -58,8 +56,6 @@ const MOUNTED_PLUGINS = [
     'unistudy-memory-fsrs-plugin',
     'unistudy-quest-lab-plugin',
     'vcp-tagmemo-wave-plugin',
-    'vcp-toolbox-bridge-plugin',
-    'vcp-visual-synesthesia-plugin',
 ];
 
 const REGISTERED_TOOLS = [
@@ -75,8 +71,6 @@ const REGISTERED_TOOLS = [
     'unistudy_record_lab_telemetry',
     'vcp_memo_recall',
     'vcp_memo_save',
-    'vcp_toolbox_status',
-    'vcp_toolbox_call',
 ];
 
 const UNISTUDY_SUBAGENT_PERSONA = [
@@ -373,11 +367,6 @@ export async function createUnistudyDshRuntime(options = {}) {
     });
     options.studyServices?.setDreamLlmProvider?.(invokeCompilerLlm);
 
-    await ctx.plugin(vcpToolboxBridgePlugin, {
-        dsh,
-    });
-
-    await ctx.plugin(vcpVisualSynesthesiaPlugin);
     await ctx.vcpEcosystem.ensureLoaded();
 
     // Observe real DSH in-process subagent delegations for Inspector Trajectory & Telemetry
@@ -1028,15 +1017,8 @@ export async function createUnistudyDshRuntime(options = {}) {
         return { pluginId, updated, catalog };
     }
 
-    async function probeVcpBridge(config = {}) {
-        if (config.saveConfig) {
-            await ctx.vcpEcosystem.updateBridgeConfig({
-                baseUrl: config.baseUrl,
-                key: config.key,
-                enabled: config.enabled,
-            });
-        }
-        return ctx.vcpEcosystem.probeVcpToolbox(config);
+    async function probeVcpBridge() {
+        return ctx.vcpEcosystem.probeVcpToolbox();
     }
 
     async function waveRecall(query = '', recallOptions = {}) {

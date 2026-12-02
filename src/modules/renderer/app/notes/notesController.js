@@ -190,6 +190,7 @@ function createNotesController(deps = {}) {
     const setRightPanelMode = deps.setRightPanelMode || (() => {});
     const showManualNotesLibraryPage = deps.showManualNotesLibraryPage || (() => {});
     const syncWorkspaceView = deps.syncWorkspaceView || (() => {});
+    const onOpenFocus = typeof deps.onOpenFocus === 'function' ? deps.onOpenFocus : null;
     const getCurrentTopic = deps.getCurrentTopic || (() => null);
     const getCurrentTopicDisplayName = deps.getCurrentTopicDisplayName || (() => '请选择一个话题');
     const persistHistory = deps.persistHistory || (async () => {});
@@ -2660,6 +2661,10 @@ function createNotesController(deps = {}) {
             });
         });
         el.openPomodoroBtn?.addEventListener('click', () => {
+            if (onOpenFocus) {
+                onOpenFocus();
+                return;
+            }
             const nextVisible = !state.studioPomodoroVisible;
             state.studioPomodoroVisible = nextVisible;
             if (nextVisible) {

@@ -21,7 +21,7 @@ const SETTINGS_MODAL_META = Object.freeze({
     },
     prompts: {
         title: '学习与记忆',
-        subtitle: '管理视觉通感气泡渲染、学习记忆与高级提示词模板。',
+        subtitle: '管理交互式教学卡片、长期学习记忆与资料检索选项。',
     },
     emoticons: {
         title: '学习与记忆',
@@ -3773,9 +3773,6 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         if (el.studyCityInput) el.studyCityInput.value = settings.studyProfile?.city || '';
         if (el.studyGradeInput) el.studyGradeInput.value = settings.studyProfile?.grade || '';
         if (el.studyLogEnabledInput) el.studyLogEnabledInput.checked = settings.studyLogPolicy?.enabled !== false;
-        if (el.memoryInjectionModeSelect) {
-            el.memoryInjectionModeSelect.value = settings.studyLogPolicy?.memoryInjectionMode === 'system' ? 'system' : 'thinking-tray';
-        }
         if (el.enableCoreLearnerProfileInput) {
             el.enableCoreLearnerProfileInput.checked = settings.studyLogPolicy?.enableCoreLearnerProfile !== false;
         }
@@ -3942,7 +3939,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                 maxToolRounds: 3,
                 memoryTopK: 4,
                 memoryFallbackTopK: 2,
-                memoryInjectionMode: el.memoryInjectionModeSelect?.value === 'system' ? 'system' : 'thinking-tray',
+                memoryInjectionMode: 'thinking-tray',
                 memoryTrayDepth: 1,
                 enableTrayCacheBreakpoint: false,
                 enableCoreLearnerProfile: el.enableCoreLearnerProfileInput?.checked !== false,
@@ -4460,14 +4457,6 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             return;
         }
         handleSubjectSettingsCloseAction(event);
-    }
-
-    function openToolboxDiaryManager(anchorId = '') {
-        openSettingsModal('global', el.globalSettingsBtn || null);
-        const target = anchorId ? documentObj.getElementById(anchorId) : null;
-        if (target && typeof target.scrollIntoView === 'function') {
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
     }
 
     function setPromptVisible(visible) {
@@ -5139,7 +5128,6 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             scheduleGlobalSettingsSave();
         });
         [
-            el.memoryInjectionModeSelect,
             el.enableCoreLearnerProfileInput,
             el.dreamConsolidationModeSelect,
             el.enableLlmDreamSynthesisInput,
@@ -5324,7 +5312,6 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         switchSettingsModalSection,
         openSettingsModal,
         openSubjectSettingsPanel,
-        openToolboxDiaryManager,
         closeSettingsModal,
         closeSubjectSettingsPanel,
         setPromptVisible,

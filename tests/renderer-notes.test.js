@@ -209,6 +209,7 @@ function createNotesDom() {
             <button id="deleteNoteBtn"></button>
             <button id="analyzeNotesBtn"></button>
             <button id="generateQuizBtn"></button>
+            <button id="openPomodoroBtn"></button>
             <div id="quizConfigModal" class="hidden" aria-hidden="true"></div>
             <div id="quizConfigModalBackdrop"></div>
             <button id="quizConfigCloseBtn"></button>
@@ -319,6 +320,7 @@ function createNotesDom() {
             deleteNoteBtn: window.document.getElementById('deleteNoteBtn'),
             analyzeNotesBtn: window.document.getElementById('analyzeNotesBtn'),
             generateQuizBtn: window.document.getElementById('generateQuizBtn'),
+            openPomodoroBtn: window.document.getElementById('openPomodoroBtn'),
             quizConfigModal: window.document.getElementById('quizConfigModal'),
             quizConfigModalBackdrop: window.document.getElementById('quizConfigModalBackdrop'),
             quizConfigCloseBtn: window.document.getElementById('quizConfigCloseBtn'),
@@ -3027,4 +3029,24 @@ test('note detail and cards use rich preview renderer instead of raw HTML text',
     assert.ok(mountCalls.some((call) => call.compact === true && call.targetClass.includes('note-card__studio-preview')));
     assert.ok(mountCalls.some((call) => call.compact === true && call.targetClass.includes('manual-note-card__preview')));
     assert.ok(mountCalls.some((call) => call.compact === false));
+});
+
+test('studio focus button delegates directly to unified onOpenFocus handler when provided', async () => {
+    const { createNotesController } = await loadNotesControllerModule();
+    let focusCalls = 0;
+
+    const { controller, el, store } = createNotesControllerHarness(createNotesController, {
+        depsOverrides: {
+            onOpenFocus: () => {
+                focusCalls += 1;
+            },
+        },
+    });
+
+    controller.bindEvents();
+    el.openPomodoroBtn.click();
+
+    assert.equal(focusCalls, 1);
+    assert.equal(Boolean(store.getState().notes.studioPomodoroVisible), false);
+    assert.equal(el.openPomodoroBtn.classList.contains('notes-tool-tile--active'), false);
 });

@@ -136,7 +136,7 @@ class SettingsManager extends EventEmitter {
                     
                     // Only recover from a backup that contains meaningful user state.
                     const isNonDefault = validatedBackup && (
-                        (Array.isArray(validatedBackup.combinedItemOrder) && validatedBackup.combinedItemOrder.length > 0) ||
+                        (Array.isArray(validatedBackup.agentOrder) && validatedBackup.agentOrder.length > 0) ||
                         (validatedBackup.userName && validatedBackup.userName !== 'User') ||
                         validatedBackup.chatEndpoint
                     );

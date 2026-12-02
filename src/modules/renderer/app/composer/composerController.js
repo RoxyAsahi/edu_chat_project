@@ -900,7 +900,6 @@ function createComposerController(deps = {}) {
             agentName: snapshot?.selectedItem?.name || '',
             avatarUrl: snapshot?.selectedItem?.avatarUrl || '',
             avatarColor: snapshot?.selectedItem?.config?.avatarCalculatedColor || null,
-            isGroupMessage: false,
             source: 'main-chat',
             executionMode: shouldUseStudyToolLoop ? 'tool-orchestrated' : 'direct-stream',
             ...extra,

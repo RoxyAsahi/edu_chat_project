@@ -168,7 +168,6 @@ const THINKING_CHAT_REASONING_EFFORT_SET = new Set(THINKING_CHAT_REASONING_EFFOR
 
 const DEFAULT_SETTINGS = Object.freeze({
     sidebarWidth: 260,
-    notificationsSidebarWidth: 300,
     layoutLeftWidth: null,
     layoutRightWidth: null,
     layoutLeftTopHeight: 360,
@@ -195,9 +194,6 @@ const DEFAULT_SETTINGS = Object.freeze({
     kbScoreThreshold: DEFAULT_KB_SCORE_THRESHOLD,
     // Token window of a model served on this computer; 0 = 8192 (see contextWindow.js).
     localContextWindow: 0,
-    chatLogUrl: '',
-    chatLogKey: '',
-    networkNotesPaths: [],
     // Exams the student set on the review page: [{ id, title, subject, date: 'YYYY-MM-DD' }].
     examPlans: [],
     // 7-day goals on the review page; 0 = that goal is not set.
@@ -218,28 +214,21 @@ const DEFAULT_SETTINGS = Object.freeze({
     agentBubbleThemePrompt: DEFAULT_AGENT_BUBBLE_THEME_PROMPT,
     enableWideChatLayout: false,
     chatBubbleMaxWidthDefault: 82,
-    chatBubbleMaxWidthNotifications: 90,
     chatBubbleMaxWidthNarrow: 85,
-    chatBubbleMaxWidthWideNotifications: 96,
-    chatBubbleMaxWidthWideNarrow: 92,
     chatFontCustom: '',
     chatCodeFontCustom: '',
     chatDiaryFontPreset: 'serif',
     chatDiaryFontCustom: '',
     chatToolFontPreset: 'system',
     chatToolFontCustom: '',
-    enableUserChatBubbleUi: true,
-    showUserMetaInChatBubbleUi: true,
     minChunkBufferSize: 1,
     lastOpenItemId: null,
     lastOpenItemType: null,
     lastOpenTopicId: null,
     userAvatarCalculatedColor: null,
-    combinedItemOrder: [],
     agentOrder: [],
     currentThemeMode: 'system',
     themeLastUpdated: 0,
-    enableThoughtChainInjection: false,
     studyProfile: { ...DEFAULT_STUDY_PROFILE },
     promptVariables: {},
     studyLogPolicy: { ...DEFAULT_STUDY_LOG_POLICY },
@@ -332,11 +321,6 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
 
     if (!Number.isFinite(validated.layoutLeftTopHeight) || validated.layoutLeftTopHeight < 140 || validated.layoutLeftTopHeight > 1600) {
         validated.layoutLeftTopHeight = defaultSettings.layoutLeftTopHeight;
-        hasIssues = true;
-    }
-
-    if (!Array.isArray(validated.networkNotesPaths)) {
-        validated.networkNotesPaths = [];
         hasIssues = true;
     }
 
@@ -470,11 +454,6 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
             sourceSettings.agentBubbleThemePrompt,
             defaultSettings.agentBubbleThemePrompt
         );
-        hasIssues = true;
-    }
-
-    if (!Array.isArray(validated.combinedItemOrder)) {
-        validated.combinedItemOrder = [];
         hasIssues = true;
     }
 

@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、29 个内置插件与 14 个工具、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、TagMemo 标签关联波检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
+`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、27 个内置插件与 12 个工具、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、本地多维学习记忆检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
 
 外部运行时包位于 `vendor/dsh-runtime/`（由 `npm run sync:dsh` 同步），本目录源码保持零 Electron 依赖。
 
@@ -31,7 +31,7 @@
 | `src/modules/main/dsh/questSchema.mjs` | 互动题卡（含 STEM 实验/选择题/步骤卡等）JSON 提取、规范化、严格校验与编译 Prompt | `CARD_TYPES`, `SUPPORTED_CARD_TYPES`, `extractJsonFromLlmOutput`, `validateAndNormalizeCard`, `parseAndValidateQuest`, `buildQuestCompilerPrompt`, `INLINE_QUEST_CARD_TYPES`, `INLINE_QUEST_CARD_PROTOCOL`（对话内联题卡协议，渲染层 `inlineQuestCards.js` 镜像其字段）, `INLINE_LAB_CARD_PREFIX`, `INLINE_LAB_TELEMETRY_PROTOCOL`, `formatInlineLabTelemetry`（对话内 HTML 实验遥测协议与摘要，cardId 以 `inline_lab:` 开头） |
 | `src/modules/main/dsh/tagMemoWave.mjs` | 中文分词、BM25 与标签共现波扩散算法（供记忆与 FSRS 标签共振复用） | `STOPWORDS`, `TAGMEMO_WAVE_DEFAULTS`, `cleanTagList`, `tokenizeText`, `buildBm25Index`, `evaluateIdfContentGate` |
 | `src/modules/main/dsh/plugins/studyDomainPlugins.mjs` | 学习域核心插件集（资料书架检索、主动记忆/渐进话题回溯/学情档案更新、Quest 编排、FSRS 联动；复习达到门槛时在后台拟合个人复习参数并用于排期；答题、概念结果和遥测只立即追加复习日志，整份 learning-state.json 在 1.5 秒无新改动后（最迟 5 秒）合并写一次，退出前由 bridge.flushSync 同步写完，`deferredSaveMs: 0` 关闭合并） | `unistudyKnowledgeBasePlugin`, `unistudyMemoryPlugin`, `unistudyQuestPlugin` |
-| `src/modules/main/dsh/plugins/vcpEcosystemPlugins.mjs` | VCP 兼容生态插件（统一走 `cognitiveRecallEngine` 的 `vcp_memo_recall`、VCP 工具桥、视觉表现提示等） | `vcpTagMemoWavePlugin`, `vcpToolboxBridgePlugin`, `vcpVisualSynesthesiaPlugin`, `UPSTREAM_VCP_MARKETPLACE_CATALOG` |
+| `src/modules/main/dsh/plugins/vcpEcosystemPlugins.mjs` | 统一走 `cognitiveRecallEngine` 的本地多维学习记忆检索插件（`vcp_memo_recall` / `vcp_memo_save`）；旧版 `:6005` 外部 VCPToolBox 桥接与重复视觉提示词插件已下线 | `vcpTagMemoWavePlugin`, `buildTagsForFsrsCard` |
 
 ## 核心契约
 

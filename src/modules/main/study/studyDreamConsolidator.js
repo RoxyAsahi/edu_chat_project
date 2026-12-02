@@ -298,9 +298,9 @@ function createStudyDreamConsolidator(options = {}) {
             try {
                 const sample = activeEntries.slice(0, 6);
                 const prompt = [
-                    '你是 UniStudy 的「伴学梦境巩固引擎」。请阅读以下近期学习记忆碎片，以温柔简练的口吻完成两件事：',
-                    '1) 写一段 80-140 字的复盘叙事（narrative），串联学生的努力与突破；',
-                    '2) 提炼 1 条真正有价值的跨话题学习规律或共性提醒（insightTitle + insightContent + tags）。',
+                    '你是 UniStudy 的「课后学习整理助手」。请阅读以下近期学习记忆记录，以简洁清晰的口吻完成两件事：',
+                    '1) 写一段 80-140 字的复盘总结（narrative），概括学生近期的进步与薄弱环节；',
+                    '2) 提炼 1 条真正实用的跨话题学习提醒（insightTitle + insightContent + tags）。',
                     '仅返回合法 JSON：{"narrative":"...","insightTitle":"...","insightContent":"...","tags":["标签1","标签2"]}',
                     '',
                     ...sample.map((e, idx) => `${idx + 1}. [${e.notebookName || '默认'} · ${e.dateKey}] ${stripTimePrefix(e.contentMarkdown).slice(0, 180)}`),
@@ -327,10 +327,10 @@ function createStudyDreamConsolidator(options = {}) {
                             agentId: targetAgentId || sample[0]?.agentId || 'default',
                             topicId: sample[0]?.topicId || 'default',
                             notebookName: '公共',
-                            title: sanitizeText(parsed.insightTitle, '伴学梦境 · 跨话题学习洞察'),
-                            rationale: '由伴学梦境引擎跨话题联想提炼的共性学习洞察，批准后写入统一记忆库。',
+                            title: sanitizeText(parsed.insightTitle, '课后整理 · 跨话题学习总结'),
+                            rationale: '跨话题汇总提炼的共性学习提醒，经确认后写入学习记忆库。',
                             proposedContent: sanitizeText(parsed.insightContent),
-                            proposedTags: cleanTagList([...(Array.isArray(parsed.tags) ? parsed.tags : []), '梦境感悟']),
+                            proposedTags: cleanTagList([...(Array.isArray(parsed.tags) ? parsed.tags : []), '跨话题总结']),
                             createdAt: now,
                         });
                     }

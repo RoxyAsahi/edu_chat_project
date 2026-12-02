@@ -14,7 +14,9 @@ test('validateSettings normalizes unknown keys, types, and bounds', () => {
     const { validated, hasIssues } = validateSettings({
         sidebarWidth: 9999,
         layoutLeftWidth: 'wide',
+        chatLogUrl: 'http://127.0.0.1:6005/v1/chat/completions',
         networkNotesPaths: 'bad',
+        notificationsSidebarWidth: 420,
         examPlans: [{ id: 'e1', title: '期中', subject: '物理', date: '2026-12-09' }, { date: 'tomorrow' }],
         combinedItemOrder: {},
         agentOrder: 'broken',
@@ -30,9 +32,11 @@ test('validateSettings normalizes unknown keys, types, and bounds', () => {
     assert.equal(validated.userName, 'Alice');
     assert.equal(validated.sidebarWidth, DEFAULT_SETTINGS.sidebarWidth);
     assert.equal(validated.layoutLeftWidth, DEFAULT_SETTINGS.layoutLeftWidth);
-    assert.deepEqual(validated.networkNotesPaths, []);
+    assert.equal('chatLogUrl' in validated, false);
+    assert.equal('networkNotesPaths' in validated, false);
+    assert.equal('notificationsSidebarWidth' in validated, false);
     assert.deepEqual(validated.examPlans, [{ id: 'e1', title: '期中', subject: '物理', date: '2026-12-09' }]);
-    assert.deepEqual(validated.combinedItemOrder, []);
+    assert.equal('combinedItemOrder' in validated, false);
     assert.deepEqual(validated.agentOrder, []);
     assert.equal(validated.thinkingChatReasoningEffort, DEFAULT_SETTINGS.thinkingChatReasoningEffort);
     assert.equal(validated.enableReadAloud, false);
@@ -265,7 +269,7 @@ test('readSettings falls back to defaults when the file is missing', async (t) =
     assert.equal(settings.followUpDefaultModel, DEFAULT_SETTINGS.followUpDefaultModel);
     assert.equal(settings.studyToolDefaultModel, DEFAULT_SETTINGS.studyToolDefaultModel);
     assert.equal(settings.topicTitleDefaultModel, DEFAULT_SETTINGS.topicTitleDefaultModel);
-    assert.equal(settings.enableThoughtChainInjection, false);
+    assert.equal('enableThoughtChainInjection' in settings, false);
 });
 
 test('readSettings fills in missing schema fields from partial settings files', async (t) => {
@@ -338,12 +342,12 @@ test('readSettings recovers from a valid backup when the primary file is corrupt
     await fs.writeJson(`${settingsPath}.backup`, {
         ...DEFAULT_SETTINGS,
         userName: 'Recovered User',
-        combinedItemOrder: ['agent-a'],
+        agentOrder: ['agent-a'],
     }, { spaces: 2 });
 
     const settings = await manager.readSettings();
     assert.equal(settings.userName, 'Recovered User');
-    assert.deepEqual(settings.combinedItemOrder, ['agent-a']);
+    assert.deepEqual(settings.agentOrder, ['agent-a']);
 });
 
 test('writeSettings persists normalized content and refreshes the cache', async (t) => {

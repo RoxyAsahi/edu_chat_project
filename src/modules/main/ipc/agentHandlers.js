@@ -238,19 +238,6 @@ function initialize(context) {
         return loadAgents(settingsManager);
     });
 
-    ipcMain.handle('save-combined-item-order', async (event, orderedItemsWithTypes) => {
-        try {
-            const result = await settingsManager.updateSettings(settings => ({
-                ...settings,
-                combinedItemOrder: orderedItemsWithTypes
-            }));
-            return result;
-        } catch (error) {
-            console.error('Error saving combined item order:', error);
-            return { success: false, error: error.message || '保存项目顺序时发生未知错误' };
-        }
-    });
-
     ipcMain.handle('save-agent-order', async (event, orderedAgentIds) => {
         try {
             const result = await settingsManager.updateSettings(settings => ({

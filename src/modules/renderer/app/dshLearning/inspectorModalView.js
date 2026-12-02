@@ -45,43 +45,43 @@ export function buildLabEffectivenessMarkup(summary) {
 
 export function buildWaveRecallResultMarkup(res) {
     if (!res) {
-        return '<div class="vcp-wave-placeholder">点击上方快捷测试或输入查询词，实测 dsh-vcprag IDF 实词闸门与多跳记忆联想。</div>';
+        return '<div class="vcp-wave-placeholder">点击上方快捷测试或输入查询词，实测本机学习记忆的「闲聊过滤」与「关键词 + 知识点关联」检索效果。</div>';
     }
     const gate = res.idfGate || {};
     const gateBadge = gate.passed
-        ? `<span class="vcp-gate-badge vcp-gate-badge--pass">${iconHtml('check_circle')}<span>IDF 实词闸门放行 · maxIDF=${gate.maxIdf ?? 0} (${escapeHtml(gate.reason || 'verified')})</span></span>`
-        : `<span class="vcp-gate-badge vcp-gate-badge--block">${iconHtml('shield_check')}<span>IDF 实词闸门已拦截噪音 · ${escapeHtml(gate.reason || 'stopwords')}（零噪音注入）</span></span>`;
+        ? `<span class="vcp-gate-badge vcp-gate-badge--pass">${iconHtml('check_circle')}<span>学习问题已放行 · 关键词区分度 ${gate.maxIdf ?? 0}</span></span>`
+        : `<span class="vcp-gate-badge vcp-gate-badge--block">${iconHtml('shield_check')}<span>已过滤日常寒暄 · 不触发无关旧记忆</span></span>`;
     const seedHtml = (res.wave?.seedTags || []).length > 0
         ? (res.wave.seedTags || []).map((t) => `<span class="vcp-tag-pill vcp-tag-pill--seed">${iconHtml('sprout')}<span>${escapeHtml(t.tag)}</span> <em>${t.energy}</em></span>`).join('')
-        : '<span class="dsh-muted">无种子激活</span>';
+        : '<span class="dsh-muted">无直接命中标签</span>';
     const emergentHtml = (res.wave?.emergentTags || []).length > 0
-        ? (res.wave.emergentTags || []).map((t) => `<span class="vcp-tag-pill vcp-tag-pill--emergent" title="${escapeHtml(t.fromTag ? `${t.fromTag} → ${t.tag}` : t.tag)}">${iconHtml('waves')}<span>${t.fromTag ? `${escapeHtml(t.fromTag)}→` : ''}${escapeHtml(t.tag)}</span> <em>hop${t.hop} · ${t.energy}</em></span>`).join('')
-        : '<span class="dsh-muted">无涌现传播</span>';
+        ? (res.wave.emergentTags || []).map((t) => `<span class="vcp-tag-pill vcp-tag-pill--emergent" title="${escapeHtml(t.fromTag ? `${t.fromTag} → ${t.tag}` : t.tag)}">${iconHtml('waves')}<span>${t.fromTag ? `${escapeHtml(t.fromTag)}→` : ''}${escapeHtml(t.tag)}</span> <em>${t.energy}</em></span>`).join('')
+        : '<span class="dsh-muted">无关联扩展标签</span>';
     const hitsHtml = (res.hits || []).length > 0
         ? (res.hits || []).slice(0, 4).map((h, i) => `
             <div class="vcp-wave-hit">
                 <div class="vcp-wave-hit__head">
                     <span class="fsrs-recall-rank">#${i + 1}</span>
                     <strong>[${escapeHtml(h.subject)}] ${escapeHtml(h.title)}</strong>
-                    <span class="fsrs-recall-score">融合 ${(h.fusedScore * 100).toFixed(1)}</span>
+                    <span class="fsrs-recall-score">综合分 ${(h.fusedScore * 100).toFixed(1)}</span>
                 </div>
                 <div class="vcp-wave-mini-bars">
-                    <span>BM25 ${(h.bm25Score * 100).toFixed(0)}%</span>
+                    <span>关键词 ${(h.bm25Score * 100).toFixed(0)}%</span>
                     <div class="vcp-mini-track"><i class="vcp-mini-fill--bm25" style="width:${Math.round(h.bm25Score * 100)}%"></i></div>
-                    <span>Wave ${(h.waveEnergy * 100).toFixed(0)}%</span>
+                    <span>关联度 ${(h.waveEnergy * 100).toFixed(0)}%</span>
                     <div class="vcp-mini-track"><i class="vcp-mini-fill--wave" style="width:${Math.round(h.waveEnergy * 100)}%"></i></div>
                 </div>
                 <p>${renderInlineRichText(h.content)}</p>
             </div>
         `).join('')
-        : `<div class="vcp-wave-empty">${gate.passed ? '这句话没有联想到足够相关的旧记忆。' : '这句话是寒暄或口头语，没有去翻旧记忆，免得干扰回答。'}</div>`;
+        : `<div class="vcp-wave-empty">${gate.passed ? '当前学习记录里还没有与这句话直接相关的旧记忆。' : '这句话是日常寒暄，已自动跳过旧记忆检索。'}</div>`;
 
     return `
         <div class="vcp-wave-result">
             <div class="vcp-wave-gate-row">${gateBadge}</div>
             <div class="vcp-wave-tags-grid">
-                <div><small>种子 Tag（直接命中）</small><div class="dsh-chip-wrap">${seedHtml}</div></div>
-                <div><small>多跳联想标签</small><div class="dsh-chip-wrap">${emergentHtml}</div></div>
+                <div><small>直接命中知识点</small><div class="dsh-chip-wrap">${seedHtml}</div></div>
+                <div><small>关联带出知识点</small><div class="dsh-chip-wrap">${emergentHtml}</div></div>
             </div>
             <div class="vcp-wave-hits">${hitsHtml}</div>
         </div>
@@ -100,7 +100,6 @@ export function createInspectorModalController({
     let inspectorTab = 'runtime';
     let vcpWaveQuery = '圆锥 直径';
     let vcpWaveResult = null;
-    let vcpBridgeProbeResult = null;
 
     function closeInspectorModal() {
         const modal = getEl('dshInspectorModal');
@@ -142,13 +141,13 @@ export function createInspectorModalController({
         const tabsHeaderHtml = `
             <div class="dsh-inspector-tabs" role="tablist">
                 <button type="button" class="dsh-inspector-tab ${inspectorTab === 'runtime' ? 'dsh-inspector-tab--active' : ''}" data-inspector-tab="runtime" role="tab" aria-selected="${inspectorTab === 'runtime'}">
-                    ${iconHtml('bolt')}<span>引擎状态 (${status.mountedPlugins?.length || 29} 插件)</span>
+                    ${iconHtml('bolt')}<span>引擎状态 (${status.mountedPlugins?.length || 27} 插件)</span>
                 </button>
                 <button type="button" class="dsh-inspector-tab ${inspectorTab === 'trajectory' ? 'dsh-inspector-tab--active' : ''}" data-inspector-tab="trajectory" role="tab" aria-selected="${inspectorTab === 'trajectory'}">
                     ${iconHtml('timeline')}<span>会话轨迹回放</span>
                 </button>
                 <button type="button" class="dsh-inspector-tab ${inspectorTab === 'vcp' ? 'dsh-inspector-tab--active' : ''}" data-inspector-tab="vcp" role="tab" aria-selected="${inspectorTab === 'vcp'}">
-                    ${iconHtml('plug')}<span>记忆与插件</span>
+                    ${iconHtml('search')}<span>记忆检索实测</span>
                 </button>
             </div>
         `;
@@ -209,8 +208,7 @@ export function createInspectorModalController({
         } else if (inspectorTab === 'runtime') {
             const allPlugins = status.mountedPlugins || [];
             const corePlugins = allPlugins.filter((p) => p.startsWith('@deepseek-ai/'));
-            const eduPlugins = allPlugins.filter((p) => p.startsWith('unistudy-'));
-            const vcpPlugins = allPlugins.filter((p) => p.startsWith('vcp-'));
+            const eduPlugins = allPlugins.filter((p) => !p.startsWith('@deepseek-ai/'));
             const renderChips = (arr, cls) => arr.map((p) => `<span class="${cls}">${escapeHtml(p)}</span>`).join('');
             const toolsHtml = (status.registeredTools || []).map((t) => `<span class="dsh-tool-chip">${escapeHtml(t)}</span>`).join('');
             const projJson = status.activeSession?.projection
@@ -246,17 +244,13 @@ export function createInspectorModalController({
                             <div class="dsh-chip-wrap">${renderChips(corePlugins, 'dsh-plugin-chip')}</div>
                         </div>
                         <div class="dsh-plugin-tier">
-                            <small>UniStudy 教育领域插件 (${eduPlugins.length})</small>
+                            <small>UniStudy 学习插件 (${eduPlugins.length})</small>
                             <div class="dsh-chip-wrap">${renderChips(eduPlugins, 'dsh-plugin-chip dsh-plugin-chip--edu')}</div>
-                        </div>
-                        <div class="dsh-plugin-tier">
-                            <small>VCP 生态融合插件 (${vcpPlugins.length})</small>
-                            <div class="dsh-chip-wrap">${renderChips(vcpPlugins, 'dsh-plugin-chip dsh-plugin-chip--vcp')}</div>
                         </div>
                     </div>
                 </div>
                 <div class="dsh-inspector-section">
-                    <h4 class="ui-inline-heading">${iconHtml('wrench')}<span>原生 defineTool() 教育、子智能体与 VCP 工具 (${status.registeredTools?.length || 0})</span></h4>
+                    <h4 class="ui-inline-heading">${iconHtml('wrench')}<span>已注册学习工具 (${status.registeredTools?.length || 0})</span></h4>
                     <div class="dsh-chip-wrap">${toolsHtml}</div>
                 </div>
                 <div class="dsh-inspector-actions">
@@ -290,18 +284,14 @@ export function createInspectorModalController({
         } else {
             const vcpList = pluginCatalog?.plugins || [];
             const graphStats = pluginCatalog?.graphStats || { nodeCount: 0, edgeCount: 0, recordCount: 0, diaryCount: 0, topTags: [] };
-            const bridgePlugin = vcpList.find((p) => p.id === 'vcp-toolbox-bridge-plugin');
-            const bridgeCfg = bridgePlugin?.config || { baseUrl: 'http://127.0.0.1:6005', key: '' };
-            const upstreamCatalog = pluginCatalog?.upstreamCatalog || [];
 
             const pluginCardsHtml = vcpList.map((p) => `
                 <div class="vcp-plugin-card ${p.enabled ? 'vcp-plugin-card--on' : ''}">
                     <div class="vcp-plugin-card__head">
                         <div>
                             <strong>${escapeHtml(p.name)}</strong>
-                            <span class="vcp-upstream-pill">对齐 ${escapeHtml(p.upstreamRepo)}</span>
                         </div>
-                        <label class="vcp-toggle-switch" title="实时热切换 插件">
+                        <label class="vcp-toggle-switch" title="实时开关插件">
                             <input type="checkbox" data-vcp-toggle-id="${escapeHtml(p.id)}" ${p.enabled ? 'checked' : ''} />
                             <span class="vcp-toggle-track"><span class="vcp-toggle-thumb"></span></span>
                             <span class="vcp-toggle-label">${p.enabled ? '已启用' : '已停用'}</span>
@@ -315,27 +305,17 @@ export function createInspectorModalController({
             `).join('');
 
             const topTagsHtml = (graphStats.topTags || []).slice(0, 10)
-                .map((t) => `<span class="vcp-tag-pill">${escapeHtml(t.tag)} <em>deg=${t.degree}</em></span>`)
+                .map((t) => `<span class="vcp-tag-pill">${escapeHtml(t.tag)} <em>×${t.occurrences}</em></span>`)
                 .join('');
-
-            const upstreamHtml = upstreamCatalog.map((u) => `
-                <div class="vcp-upstream-row">
-                    <div>
-                        <strong>${escapeHtml(u.name)}</strong> <span class="vcp-star-pill">${iconHtml('star')}<span>${u.stars}</span></span>
-                        <small>${escapeHtml(u.role)}</small>
-                    </div>
-                    <code class="vcp-install-cmd">${escapeHtml(u.installCmd)}</code>
-                </div>
-            `).join('');
 
             body.innerHTML = `
                 ${tabsHeaderHtml}
                 <div class="vcp-hub-shell">
                     <div class="vcp-kpi-bar">
-                        <span class="ui-inline-meta">${iconHtml('waypoints')}<span>记忆共现节点：<strong>${graphStats.nodeCount}</strong></span></span>
-                        <span class="ui-inline-meta">${iconHtml('shuffle')}<span>有向共现边：<strong>${graphStats.edgeCount}</strong></span></span>
-                        <span class="ui-inline-meta">${iconHtml('library')}<span>融合记忆语料：<strong>${graphStats.recordCount}</strong> 条</span></span>
-                        <span class="ui-inline-meta">${iconHtml('notebook')}<span>跨会话日记：<strong>${graphStats.diaryCount ?? 0}</strong> 篇</span></span>
+                        <span class="ui-inline-meta">${iconHtml('waypoints')}<span>知识点节点：<strong>${graphStats.nodeCount}</strong></span></span>
+                        <span class="ui-inline-meta">${iconHtml('shuffle')}<span>共现关联边：<strong>${graphStats.edgeCount}</strong></span></span>
+                        <span class="ui-inline-meta">${iconHtml('library')}<span>真实记忆条目：<strong>${graphStats.recordCount}</strong> 条</span></span>
+                        <span class="ui-inline-meta">${iconHtml('notebook')}<span>学习日记：<strong>${graphStats.diaryCount ?? 0}</strong> 篇</span></span>
                     </div>
 
                     <div class="vcp-plugin-grid">${pluginCardsHtml}</div>
@@ -343,51 +323,22 @@ export function createInspectorModalController({
                     <section class="vcp-panel-box">
                         <div class="vcp-panel-box__head">
                             <div>
-                                <h4 class="ui-inline-heading">${iconHtml('waves')}<span>记忆联想与“防闲聊干扰”现场实测</span></h4>
-                                <small>点一下试试看：闲聊会被自动挡在门外，真正的学习问题会顺着考点网联想到历史错题</small>
+                                <h4 class="ui-inline-heading">${iconHtml('waves')}<span>本地记忆检索与「防闲聊干扰」实测</span></h4>
+                                <small>输入任意一句话测试：日常寒暄自动拦截，学习问题会结合关键词和知识点关联找出历史记录</small>
                             </div>
                             <div class="vcp-preset-btns">
                                 <button type="button" class="ghost-button vcp-preset-btn" data-wave-preset="好的，谢谢，继续吧">${iconHtml('ban')}<span>测闲聊不打扰</span></button>
-                                <button type="button" class="ghost-button vcp-preset-btn" data-wave-preset="圆锥 直径">${iconHtml('cone_3d')}<span>测数学联想</span></button>
-                                <button type="button" class="ghost-button vcp-preset-btn" data-wave-preset="秋思 落字 炼字">${iconHtml('history_edu')}<span>测古诗联想</span></button>
+                                <button type="button" class="ghost-button vcp-preset-btn" data-wave-preset="圆锥 直径">${iconHtml('cone_3d')}<span>测数学检索</span></button>
+                                <button type="button" class="ghost-button vcp-preset-btn" data-wave-preset="一般过去时 did">${iconHtml('history_edu')}<span>测英语检索</span></button>
                             </div>
                         </div>
                         <div class="vcp-wave-form">
-                            <input id="vcpWaveQueryInput" class="fsrs-recall-input vcp-wave-input" type="text" value="${escapeHtml(vcpWaveQuery)}" placeholder="输入学习问题或闲聊语句…" />
+                            <input id="vcpWaveQueryInput" class="fsrs-recall-input vcp-wave-input" type="text" value="${escapeHtml(vcpWaveQuery)}" placeholder="输入学习问题或日常寒暄…" />
                             <button type="button" class="accent-button" id="vcpWaveRunBtn">立即测试</button>
                         </div>
                         <div id="vcpWaveResultHost">${buildWaveRecallResultMarkup(vcpWaveResult)}</div>
-                        ${topTagsHtml ? `<div class="vcp-top-tags"><span>核心高频 Tag：</span>${topTagsHtml}</div>` : ''}
+                        ${topTagsHtml ? `<div class="vcp-top-tags"><span>高频知识点：</span>${topTagsHtml}</div>` : ''}
                     </section>
-
-                    <details class="vcp-panel-box vcp-panel-accordion">
-                        <summary class="vcp-panel-accordion__summary">
-                            <span class="ui-inline-meta">${iconHtml('cable')}<span>VCPToolBox (:6005) 本机桥接配置</span></span>
-                            <small class="ui-inline-meta"><span>按需连接外部工具</span>${iconHtml('chevron_down', 'ui-accordion-chevron')}</small>
-                        </summary>
-                        <div class="vcp-panel-accordion__body">
-                            <div class="vcp-bridge-form">
-                                <input id="vcpBridgeUrlInput" class="fsrs-recall-input" type="text" value="${escapeHtml(bridgeCfg.baseUrl || 'http://127.0.0.1:6005')}" placeholder="http://127.0.0.1:6005" />
-                                <input id="vcpBridgeKeyInput" class="fsrs-recall-input" type="password" value="${escapeHtml(bridgeCfg.key || '')}" placeholder="可选 Bearer Key" />
-                                <button type="button" class="ghost-button" id="vcpBridgeProbeBtn">${iconHtml('search')}<span>检测连通性</span></button>
-                            </div>
-                            <div id="vcpBridgeProbeResult" class="vcp-bridge-status">
-                                ${vcpBridgeProbeResult
-                                    ? `<span class="${vcpBridgeProbeResult.reachable ? 'vcp-gate-badge vcp-gate-badge--pass' : 'vcp-gate-badge vcp-gate-badge--warn'}">${escapeHtml(vcpBridgeProbeResult.message)}</span>`
-                                    : '<span class="dsh-muted">未启动 VCPToolBox 时不影响本地离线运行。</span>'}
-                            </div>
-                        </div>
-                    </details>
-
-                    <details class="vcp-panel-box vcp-panel-accordion">
-                        <summary class="vcp-panel-accordion__summary">
-                            <span class="ui-inline-meta">${iconHtml('store')}<span>官方 DSH Marketplace VCP 兼容映射 (4 款)</span></span>
-                            <small class="ui-inline-meta"><span>展开查看安装命令</span>${iconHtml('chevron_down', 'ui-accordion-chevron')}</small>
-                        </summary>
-                        <div class="vcp-panel-accordion__body">
-                            <div class="vcp-upstream-list">${upstreamHtml}</div>
-                        </div>
-                    </details>
                 </div>
             `;
             syncIcons(body);
@@ -398,7 +349,7 @@ export function createInspectorModalController({
                     const enabled = chk.checked;
                     const toggleRes = await chatAPI?.dshTogglePlugin?.({ pluginId, enabled });
                     if (unwrapIpc(toggleRes)?.updated) {
-                        showToast(`已${enabled ? '启用' : '停用'} 插件 ${pluginId}（热生效）`, 'success');
+                        showToast(`已${enabled ? '启用' : '停用'}插件 ${pluginId}`, 'success');
                         await openInspectorModal('vcp');
                     } else {
                         showToast(toggleRes?.error || '插件切换失败', 'error');
@@ -411,7 +362,7 @@ export function createInspectorModalController({
                 const input = getEl('vcpWaveQueryInput');
                 if (input) input.value = vcpWaveQuery;
                 const host = getEl('vcpWaveResultHost');
-                if (host) host.innerHTML = '<div class="vcp-wave-placeholder">正在计算 BM25 IDF 实词闸门与多跳记忆联想传播…</div>';
+                if (host) host.innerHTML = '<div class="vcp-wave-placeholder">正在检索本地学习记忆与知识点关联…</div>';
                 const waveRes = await chatAPI?.dshWaveRecall?.({ query: vcpWaveQuery });
                 vcpWaveResult = unwrapIpc(waveRes);
                 if (host) {
@@ -426,18 +377,6 @@ export function createInspectorModalController({
             });
             body.querySelectorAll('[data-wave-preset]').forEach((btn) => {
                 btn.addEventListener('click', () => void runWaveTest(btn.getAttribute('data-wave-preset') || ''));
-            });
-
-            getEl('vcpBridgeProbeBtn')?.addEventListener('click', async () => {
-                const baseUrl = getEl('vcpBridgeUrlInput')?.value?.trim() || 'http://127.0.0.1:6005';
-                const key = getEl('vcpBridgeKeyInput')?.value?.trim() || '';
-                const resultHost = getEl('vcpBridgeProbeResult');
-                if (resultHost) resultHost.innerHTML = '<span class="dsh-muted">正在检测 VCPToolBox (/v1/models)…</span>';
-                const probeRes = await chatAPI?.dshProbeVcpBridge?.({ baseUrl, key, saveConfig: true });
-                vcpBridgeProbeResult = unwrapIpc(probeRes) || { reachable: false, message: probeRes?.error || '检测失败' };
-                if (resultHost) {
-                    resultHost.innerHTML = `<span class="${vcpBridgeProbeResult.reachable ? 'vcp-gate-badge vcp-gate-badge--pass' : 'vcp-gate-badge vcp-gate-badge--warn'}">${escapeHtml(vcpBridgeProbeResult.message)}</span>`;
-                }
             });
         }
 

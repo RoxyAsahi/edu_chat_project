@@ -772,32 +772,6 @@
         };
         img.src = imageUrl;
     };
-    uiHelperFunctions.addNetworkPathInput = function(path = '') {
-        const container = document.getElementById('networkNotesPathsContainer');
-        const inputGroup = document.createElement('div');
-        inputGroup.className = 'network-path-input-group';
-    
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.name = 'networkNotesPath';
-        input.placeholder = '例如 \\\\NAS\\Shared\\Notes';
-        input.value = path;
-        input.style.flexGrow = '1';
-    
-        const removeBtn = document.createElement('button');
-        removeBtn.type = 'button';
-        removeBtn.textContent = '删除';
-        removeBtn.className = 'sidebar-button small-button danger-button'; // Re-use existing styles
-        removeBtn.style.width = 'auto';
-        removeBtn.onclick = () => {
-            inputGroup.remove();
-        };
-    
-        inputGroup.appendChild(input);
-        inputGroup.appendChild(removeBtn);
-        container.appendChild(inputGroup);
-    };
-
     uiHelperFunctions.filterAgentList = function(searchTerm) {
         const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
         const itemListUl = document.getElementById('agentList'); // Renamed from agentListUl to itemListUl

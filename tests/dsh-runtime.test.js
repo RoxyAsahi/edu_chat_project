@@ -39,13 +39,13 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
     });
 
     try {
-        // 1. Verify status & all 29 Cordis plugins + 14 native tools mounted via bundled runtime
+        // 1. Verify status & all 27 Cordis plugins + 12 native tools mounted via bundled runtime
         const initialStatus = await runtime.getRuntimeStatus();
         assert.equal(initialStatus.engine, '学习引擎 · 插件运行时');
         assert.equal(initialStatus.dshSource, 'bundled');
         assert.match(initialStatus.dshRoot, /vendor[\\/]dsh-runtime$/);
-        assert.equal(initialStatus.mountedPlugins.length, 29);
-        assert.equal(initialStatus.registeredTools.length, 14);
+        assert.equal(initialStatus.mountedPlugins.length, 27);
+        assert.equal(initialStatus.registeredTools.length, 12);
         assert.ok(initialStatus.registeredTools.includes('study_topic_memo'));
         assert.ok(initialStatus.registeredTools.includes('study_profile_patch'));
         assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/cordis'));
@@ -70,8 +70,9 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         assert.ok(initialStatus.mountedPlugins.includes('unistudy-memory-fsrs-plugin'));
         assert.ok(initialStatus.mountedPlugins.includes('unistudy-quest-lab-plugin'));
         assert.ok(initialStatus.mountedPlugins.includes('vcp-tagmemo-wave-plugin'));
-        assert.ok(initialStatus.mountedPlugins.includes('vcp-toolbox-bridge-plugin'));
-        assert.ok(initialStatus.mountedPlugins.includes('vcp-visual-synesthesia-plugin'));
+        assert.equal(initialStatus.mountedPlugins.includes('vcp-toolbox-bridge-plugin'), false);
+        assert.equal(initialStatus.mountedPlugins.includes('vcp-visual-synesthesia-plugin'), false);
+        assert.equal(initialStatus.registeredTools.includes('vcp_toolbox_call'), false);
 
         // 2. Run a real 2-step dsh-agent-loop turn calling native defineTool() tools + streaming chunks
         let stepCounter = 0;
@@ -289,24 +290,17 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         assert.ok(ranked[0].waveEnergy > 0, 'Fused TagMemo V9.1 wave energy should boost matching FSRS card');
         assert.ok(Array.isArray(ranked[0].activatedTags) && ranked[0].activatedTags.length > 0);
 
-        // 8. Verify VCP Ecosystem Plugins: IDF Content-Word Gate, TagMemo V9.1 Wave, Hot-Toggle, VCP Bridge protocol
+        // 8. Verify Unified Local Memory Recall Plugin (filler gate, live FSRS + saved memo recall, legacy bridge retired)
         const pluginCatalog = await runtime.listPlugins();
-        assert.equal(pluginCatalog.plugins.length, 3);
+        assert.equal(pluginCatalog.plugins.length, 1);
         assert.ok(pluginCatalog.graphStats.nodeCount > 0 && pluginCatalog.graphStats.edgeCount > 0);
 
-        // IDF Gate MUST block oral filler noise ("好的，谢谢，继续吧")
+        // Filler Gate MUST block oral filler noise ("好的，谢谢，继续吧")
         const noiseRecall = await runtime.waveRecall('好的，谢谢，继续吧');
-        assert.equal(noiseRecall.idfGate.passed, false, 'IDF Content-Word Gate must reject oral filler');
+        assert.equal(noiseRecall.idfGate.passed, false, 'Filler gate must reject oral filler');
         assert.equal(noiseRecall.hits.length, 0);
 
-        // IDF Gate MUST pass real domain query ("圆锥 直径") and propagate multi-hop emergent tags
-        const coneRecall = await runtime.waveRecall('圆锥 直径');
-        assert.equal(coneRecall.idfGate.passed, true, 'IDF Gate must pass domain terms');
-        assert.ok(coneRecall.wave.seedTags.length > 0, 'Should activate seed tag');
-        assert.ok(coneRecall.wave.emergentTags.length > 0, 'Should propagate TagMemo V9.1 emergent tags');
-        assert.ok(coneRecall.hits.length > 0, 'Should return fused BM25+Wave memory hits');
-
-        // Save a new TagMemo diary & verify Markdown diary mirror on disk
+        // Save a new local memory diary & verify Markdown mirror on disk + real corpus recall
         const savedMemo = await runtime.vcpEcosystem.saveTagMemo({
             title: '圆锥母线与高区分要点',
             subject: '数学',
@@ -316,21 +310,19 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         assert.ok(savedMemo.id.startsWith('tm_'));
         const diaryDir = path.join(tmpRoot, 'DshLearningState', 'TagMemoDiaries');
         const diaryFiles = await fs.readdir(diaryDir);
-        assert.ok(diaryFiles.some((f) => f.endsWith('.md')), 'TagMemo diary markdown mirror must be written');
+        assert.ok(diaryFiles.some((f) => f.endsWith('.md')), 'Local memory diary markdown mirror must be written');
 
-        // Verify hot-toggle persistence on vcp-visual-synesthesia-plugin
-        assert.equal(runtime.vcpEcosystem.isVisualSynesthesiaEnabled(), true);
-        await runtime.togglePlugin('vcp-visual-synesthesia-plugin', false);
-        assert.equal(runtime.vcpEcosystem.isVisualSynesthesiaEnabled(), false);
+        // Domain query ("圆锥 直径") must match real FSRS cards & saved memos without fake tm_seed_* entries
+        const coneRecall = await runtime.waveRecall('圆锥 直径');
+        assert.equal(coneRecall.idfGate.passed, true, 'Filler gate must pass domain terms');
+        assert.ok(coneRecall.wave.seedTags.length > 0, 'Should activate seed tag');
+        assert.ok(coneRecall.hits.length > 0, 'Should return fused BM25+co-occurrence memory hits');
+        assert.equal(coneRecall.hits.some((h) => String(h.id || '').startsWith('tm_seed_')), false);
 
-        // Verify VCP wire protocol sanitizer & graceful offline probe
-        const { buildVcpToolRequestBody } = await import('../src/modules/main/dsh/plugins/vcpEcosystemPlugins.mjs');
-        const wireBody = buildVcpToolRequestBody('SciCalculator', { expr: '「始」3^2*pi「末」' });
-        assert.match(wireBody, /^<<<\[TOOL_REQUEST\]>>>/);
-        assert.match(wireBody, /tool_name:「始」SciCalculator「末」/);
-        assert.match(wireBody, /expr:「始」3\^2\*pi「末」/);
-        const offlineProbe = await runtime.probeVcpBridge({ baseUrl: 'http://127.0.0.1:19999' });
+        // Legacy external VCPToolBox bridge returns deprecated/offline gracefully
+        const offlineProbe = await runtime.probeVcpBridge();
         assert.equal(offlineProbe.reachable, false);
+        assert.equal(offlineProbe.deprecated, true);
 
         const exported = await runtime.exportExperimentTelemetry();
         assert.ok(exported.lineCount >= 4);

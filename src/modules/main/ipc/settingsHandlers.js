@@ -386,7 +386,6 @@ function initialize(paths) {
             return {
                 error: error.message,
                 sidebarWidth: 260,
-                notificationsSidebarWidth: 300,
                 userAvatarUrl: null,
                 settingsIssues: {
                     hasIssues: false,
@@ -402,7 +401,6 @@ function initialize(paths) {
             // Also protect order fields from being accidentally overwritten by stale renderer snapshots.
             const {
                 userAvatarUrl,
-                combinedItemOrder,
                 agentOrder,
                 clearedSecretPaths,
                 ...settingsToSave

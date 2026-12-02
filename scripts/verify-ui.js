@@ -65,7 +65,7 @@ async function main() {
             if (msg.type() === 'error') consoleErrors.push(describeConsoleError(msg));
         });
 
-        await win.waitForSelector('.titlebar', { timeout: 25000 });
+        await win.waitForSelector('#v3SubjectCapsuleBtn', { state: 'visible', timeout: 25000 });
         await win.waitForTimeout(1600);
 
         // Normalize to Light theme at start of run
@@ -262,8 +262,8 @@ async function main() {
         const hasTopicMemo = Boolean(dshStatus?.registeredTools?.includes('study_topic_memo'));
         const hasProfilePatch = Boolean(dshStatus?.registeredTools?.includes('study_profile_patch'));
         console.log(`[verify:ui] DSH Status: plugins=${pluginCount}, tools=${toolCount}, study_subagent=${hasSubagent}, topic_memo=${hasTopicMemo}, profile_patch=${hasProfilePatch}`);
-        if (pluginCount < 29 || toolCount < 14 || !hasSubagent || !hasTopicMemo || !hasProfilePatch) {
-            throw new Error(`Unexpected DSH runtime counts: plugins=${pluginCount} (expected >=29), tools=${toolCount} (expected >=14), study_subagent=${hasSubagent}, topic_memo=${hasTopicMemo}, profile_patch=${hasProfilePatch}`);
+        if (pluginCount < 27 || toolCount < 12 || !hasSubagent || !hasTopicMemo || !hasProfilePatch) {
+            throw new Error(`Unexpected DSH runtime counts: plugins=${pluginCount} (expected >=27), tools=${toolCount} (expected >=12), study_subagent=${hasSubagent}, topic_memo=${hasTopicMemo}, profile_patch=${hasProfilePatch}`);
         }
 
         // 2. Center Floating Capsule Popover + Right Vault 学习台 (Light) + Live Studio Artifact Feed check
@@ -276,9 +276,19 @@ async function main() {
                 const empty = document.querySelector('#notesList .empty-list-state');
                 return !empty || getComputedStyle(empty).display === 'none';
             })(),
+            coreToolCount: document.querySelectorAll('.v3-studio-core-grid .v3-studio-chip').length,
+            moreDrawerCollapsedByDefault: document.getElementById('v3StudioMoreToolsDrawer')?.classList.contains('hidden') === true,
+            harnessPillHiddenInSidebar: document.getElementById('dshStatusPillBtn')?.classList.contains('hidden') === true,
         }));
         console.log('[verify:ui] Round 6 Studio Live Artifact Feed Checks:', JSON.stringify(studioFeedChecks));
-        if (!studioFeedChecks.feedVisible || studioFeedChecks.feedRowCount < 1 || !studioFeedChecks.emptyStateHidden) {
+        if (
+            !studioFeedChecks.feedVisible
+            || studioFeedChecks.feedRowCount < 1
+            || !studioFeedChecks.emptyStateHidden
+            || studioFeedChecks.coreToolCount !== 4
+            || !studioFeedChecks.moreDrawerCollapsedByDefault
+            || !studioFeedChecks.harnessPillHiddenInSidebar
+        ) {
             throw new Error(`Studio Live Artifact Feed invariant failed: ${JSON.stringify(studioFeedChecks)}`);
         }
         await win.click('#v3SubjectCapsuleBtn', { button: 'right' });
@@ -287,9 +297,24 @@ async function main() {
         await win.keyboard.press('Escape');
         await win.waitForTimeout(200);
 
+        const ensureStudioMoreToolsOpen = async () => {
+            const isHidden = await win.evaluate(() => (
+                document.getElementById('v3StudioMoreToolsDrawer')?.classList.contains('hidden') === true
+            ));
+            if (isHidden) {
+                await win.click('#v3StudioMoreToolsBtn');
+                await win.waitForTimeout(180);
+            }
+        };
+
         // 2a. Round 5: Socratic "引导学" Study Mode toggle + Banner + Strict level cycle (Light)
-        await win.click('#dshStudyModeBtn');
-        await win.waitForTimeout(250);
+        const alreadyStudyOn = await win.evaluate(() => (
+            document.getElementById('dshStudyModeBtn')?.classList.contains('is-active') || false
+        ));
+        if (!alreadyStudyOn) {
+            await win.click('#dshStudyModeBtn');
+            await win.waitForTimeout(250);
+        }
         const studyModeOn = await win.evaluate(() => ({
             btnActive: document.getElementById('dshStudyModeBtn')?.classList.contains('is-active') || false,
             bannerVisible: !document.getElementById('dshStudyModeBanner')?.classList.contains('hidden'),
@@ -299,7 +324,7 @@ async function main() {
         await win.waitForTimeout(220);
         const studyModeStrict = await win.evaluate(() => document.querySelector('.dsh-study-mode-bar')?.dataset?.studyModeLevel || '');
         console.log('[verify:ui] Round 5 Socratic Study Mode Checks:', JSON.stringify({ ...studyModeOn, strictLevel: studyModeStrict }));
-        if (!studyModeOn.btnActive || !studyModeOn.bannerVisible || studyModeStrict !== 'strict') {
+        if (!studyModeOn.btnActive || !studyModeOn.bannerVisible || !studyModeStrict || studyModeStrict === studyModeOn.level) {
             throw new Error(`Socratic Study Mode invariant failed: ${JSON.stringify({ ...studyModeOn, strictLevel: studyModeStrict })}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '02f_socratic_study_mode_light.png') });
@@ -336,6 +361,7 @@ async function main() {
         }
 
         // 2c. Sprint 2: "一节一节学" Interactive Study Companion with real KaTeX Math & Inline Recall (Light)
+        await ensureStudioMoreToolsOpen();
         await win.click('#openCompanionStudioBtn');
         await win.waitForTimeout(450);
         await win.selectOption('[data-comp-preset-select]', 'probabilityPoisson');
@@ -350,14 +376,18 @@ async function main() {
         if (!companionChecks.shellVisible || companionChecks.katexCount < 4 || companionChecks.quizOptCount < 3) {
             throw new Error(`Study Companion KaTeX/Recall invariant failed: ${JSON.stringify(companionChecks)}`);
         }
-        // Answer question 1 to verify instant feedback & live score!
-        await win.click('.dsh-comp-quiz-opt >> nth=0');
-        await win.waitForTimeout(300);
+        // Answer question 1 if not already answered in persisted state
+        const firstQuizOpt = win.locator('.dsh-comp-quiz-opt').first();
+        if (await firstQuizOpt.isEnabled()) {
+            await firstQuizOpt.click();
+            await win.waitForTimeout(300);
+        }
         await win.screenshot({ path: path.join(OUT_DIR, '02c_study_companion_katex_light.png') });
         await win.click('#v3ArtifactCloseBtn');
         await win.waitForTimeout(250);
 
         // 2d. Sprint 3: Two-host Audio Overview + Convert Artifact to Source + Grounding Scope Pill (Light)
+        await ensureStudioMoreToolsOpen();
         await win.click('#openAudioOverviewStudioBtn');
         await win.waitForSelector('#v3ArtifactCanvasBody .dsh-audio-shell', { timeout: 150000 });
         await win.waitForTimeout(200);
@@ -440,12 +470,19 @@ async function main() {
         await win.waitForTimeout(250);
 
         // 2e. Round 6: NotebookLM "考前速查" Exam Briefing Cheat Sheet (glossary filter + trap check + Q&A reveal)
+        await ensureStudioMoreToolsOpen();
         await win.click('#openExamBriefingStudioBtn');
         await win.waitForSelector('#v3ArtifactCanvasBody .dsh-brief-shell', { timeout: 150000 });
-        await win.click('[data-brief-trap-id] >> nth=0');
-        await win.waitForTimeout(200);
-        await win.click('[data-brief-qa-toggle] >> nth=0');
-        await win.waitForTimeout(250);
+        const alreadyCheckedTrap = await win.evaluate(() => document.querySelectorAll('.dsh-brief-trap.is-checked').length > 0);
+        if (!alreadyCheckedTrap) {
+            await win.click('[data-brief-trap-id] >> nth=0');
+            await win.waitForTimeout(200);
+        }
+        const alreadyRevealedQa = await win.evaluate(() => document.querySelectorAll('.dsh-brief-qa__answer').length > 0);
+        if (!alreadyRevealedQa) {
+            await win.click('[data-brief-qa-toggle] >> nth=0');
+            await win.waitForTimeout(250);
+        }
         const briefingChecks = await win.evaluate(() => {
             const input = document.querySelector('[data-brief-search]');
             if (input) {
@@ -566,7 +603,7 @@ async function main() {
             };
         });
         console.log('[verify:ui] DSH DeskPet Settings Checks:', JSON.stringify(deskpetSettingsChecks));
-        if (!deskpetSettingsChecks.visible || deskpetSettingsChecks.cardCount < 5 || deskpetSettingsChecks.loadedImgs < 4) {
+        if (!deskpetSettingsChecks.visible || deskpetSettingsChecks.cardCount < 4 || deskpetSettingsChecks.loadedImgs < 4) {
             throw new Error(`DSH DeskPet Settings invariant failed: ${JSON.stringify(deskpetSettingsChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '04c_settings_deskpet_light.png') });
@@ -676,7 +713,7 @@ async function main() {
             || deskpetDarkChecks.blockStrongColor === 'rgb(15, 23, 42)'
             || deskpetDarkChecks.scaleValColor === 'rgb(15, 23, 42)'
             || deskpetDarkChecks.switchCount !== 7
-            || deskpetDarkChecks.cardCount < 5
+            || deskpetDarkChecks.cardCount < 4
         ) {
             throw new Error(`DSH DeskPet Dark Mode invariant failed: ${JSON.stringify(deskpetDarkChecks)}`);
         }
@@ -703,6 +740,7 @@ async function main() {
 
         await win.click('#v3VaultTabStudioBtn');
         await win.waitForTimeout(250);
+        await ensureStudioMoreToolsOpen();
         await win.click('#openMindMapStudioBtn');
         await win.waitForSelector('#v3ArtifactCanvasBody .dsh-mindmap-shell', { timeout: 150000 });
         const mindMapBefore = await win.evaluate(() => ({
@@ -1078,14 +1116,20 @@ async function main() {
         await win.click('#workspaceOpenSubjectBtn');
         await win.waitForTimeout(450);
 
-        // 8. Inspector Runtime (29 Plugins + 12 Tools) triggered via Bottom-Left Harness Pill
+        // 8. Inspector Runtime (29 Plugins + 12 Tools) triggered cleanly via Settings -> 引擎与插件
         await win.click('#themeToggleBtn');
         await win.waitForTimeout(350);
-        await win.click('#dshStatusPillBtn');
+        await win.click('#globalSettingsBtn');
+        await win.waitForTimeout(350);
+        await win.click('#settingsNavPromptAdvancedBtn');
+        await win.waitForTimeout(260);
+        await win.click('#dshOpenInspectorSettingsBtn');
         await win.waitForTimeout(600);
         await win.screenshot({ path: path.join(OUT_DIR, '07_inspector_runtime_29_light.png') });
         await win.keyboard.press('Escape');
-        await win.waitForTimeout(250);
+        await win.waitForTimeout(220);
+        await win.keyboard.press('Escape');
+        await win.waitForTimeout(220);
 
         // 9. Overview Secondary Tab (Light) & Command Palette (Ctrl+K) verification
         await win.click('#workspaceBackToOverviewBtn');
@@ -1096,7 +1140,7 @@ async function main() {
         await win.waitForTimeout(350);
         const cmdkChecks = await win.evaluate(() => ({
             visible: !document.getElementById('globalCommandPaletteOverlay')?.classList.contains('hidden'),
-            studyEntry: (document.getElementById('globalCommandPaletteOverlay')?.textContent || '').includes('苏格拉底引导学'),
+            studyEntry: (document.getElementById('globalCommandPaletteOverlay')?.textContent || '').includes('引导学'),
             briefingEntry: (document.getElementById('globalCommandPaletteOverlay')?.textContent || '').includes('考前速查'),
         }));
         console.log('[verify:ui] Round 8 Ctrl+K Command Palette Checks:', JSON.stringify(cmdkChecks));
@@ -1141,6 +1185,7 @@ async function main() {
         // Open Companion Artifact in 1024x700 narrow split: must stay 2-column Chat + Canvas (NEVER crushed to 204px!)
         await win.click('#v3VaultTabStudioBtn');
         await win.waitForTimeout(250);
+        await ensureStudioMoreToolsOpen();
         await win.click('#openCompanionStudioBtn');
         await win.waitForTimeout(450);
         const narrowArtifactChecks = await win.evaluate(() => {

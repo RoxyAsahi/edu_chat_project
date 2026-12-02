@@ -159,6 +159,7 @@ let fsrsCardRecorder = null;
 let commandPaletteController = null;
 let chatSearchController = null;
 let artifactCanvasController = null;
+let focusController = null;
 let shelfReaderActiveTab = 'guide';
 let activeManualNotesPanel = 'notes';
 const mobileWorkspaceController = createMobileWorkspaceController({
@@ -435,6 +436,9 @@ notesController = createNotesController({
         notesController?.renderManualNotesLibrary?.();
         void cognitiveMemoryCenter?.refresh?.();
     },
+    onOpenFocus: () => {
+        void focusController?.start?.();
+    },
 });
   logsController = createLogsController({
       store,
@@ -447,7 +451,7 @@ notesController = createNotesController({
       getCurrentTopicName: () => workspaceController?.getCurrentTopicDisplayName?.() || '',
       selectTopic: (...args) => workspaceController?.selectTopic?.(...args),
       openDiaryWall: () => diaryWallController?.open?.(),
-      openDiaryManager: () => settingsController.openToolboxDiaryManager(),
+      openDiaryManager: () => diaryWallController?.open?.(),
   });
 diaryWallController = createDiaryWallController({
     el,
@@ -577,14 +581,15 @@ createSelfTestController({
     },
     downloadText: (filename, content) => triggerTextFileDownload(filename, content, document, window, 'text/markdown;charset=utf-8;'),
 }).bind();
-createFocusController({
+focusController = createFocusController({
     chatAPI,
     store,
     ui,
     island: dynamicIslandController,
     documentObj: document,
     windowObj: window,
-}).bind();
+});
+focusController.bind();
 
 commandPaletteController = createCommandPaletteController({
     documentObj: document,
@@ -1986,7 +1991,6 @@ function buildTopicContext() {
         agentName: session.currentSelectedItem.name,
         avatarUrl: session.currentSelectedItem.avatarUrl,
         avatarColor: session.currentSelectedItem.config?.avatarCalculatedColor || null,
-        isGroupMessage: false,
     };
 }
 
@@ -2456,6 +2460,15 @@ function bindShellEvents() {
             studyArtifactInFlight.delete(STUDY_ARTIFACT_KIND.FEYNMAN);
         }
     }
+
+    const studioMoreBtn = document.getElementById('v3StudioMoreToolsBtn');
+    const studioMoreDrawer = document.getElementById('v3StudioMoreToolsDrawer');
+    studioMoreBtn?.addEventListener('click', () => {
+        if (!studioMoreDrawer) return;
+        const willOpen = studioMoreDrawer.classList.contains('hidden');
+        studioMoreDrawer.classList.toggle('hidden', !willOpen);
+        studioMoreBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
 
     document.getElementById('openCompanionStudioBtn')?.addEventListener('click', () => {
         openStudyCompanion('');

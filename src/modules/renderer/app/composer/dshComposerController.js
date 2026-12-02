@@ -1033,7 +1033,7 @@ export function createDshComposerController(deps = {}) {
                 <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">${hasGoal ? '编辑目标' : '设定目标'}</button>
                 <button type="button" class="v3-micro-pill-btn" data-activity-action="toggle-plan">${planModeActive ? '退出计划' : '计划模式'}</button>
                 <button type="button" class="v3-micro-pill-btn" data-activity-action="toggle-study">${studyModeEnabled ? '关闭引导学' : '引导学'}</button>
-                <button type="button" class="v3-micro-pill-btn" data-activity-action="open-inspector">查看详情</button>
+                <button type="button" class="v3-micro-pill-btn" data-activity-action="open-inspector">运行记录</button>
             </div>
         `;
     }

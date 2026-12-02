@@ -1,10 +1,13 @@
 /**
- * UniStudy 2.0 — VCP Ecosystem Cordis Plugins for DeepSeek Harness (dsh)
+ * UniStudy — Unified Local Memory Recall Plugin for DeepSeek Harness (dsh)
  *
- * Mounts 3 hot-toggleable Cordis plugins adapted directly from the DSH VCP plugin marketplace:
- *   1) `vcp-tagmemo-wave-plugin`     (reedflame40224/vcp-memo TagMemo V9.1 + YumenoSayuri/dsh-vcprag IDF Gate)
- *   2) `vcp-toolbox-bridge-plugin`   (Asaka-RUM/dsh-vcp-bridge HTTP/Bearer protocol to VCPToolBox :6005)
- *   3) `vcp-visual-synesthesia-plugin` (plolpl789/dsh-raw-html-v2 VCP visual rendering discipline)
+ * Mounts `vcp-tagmemo-wave-plugin` backed directly by `cognitiveRecallEngine.js`
+ * (local zero-vector BM25 + tag co-occurrence + anchor gravity + FSRS linkage + filler gate).
+ *
+ * Retired legacy V1 VCP components (no longer mounted):
+ *   - `vcp-toolbox-bridge-plugin` (external localhost:6005 VCPToolBox HTTP bridge)
+ *   - `vcp-visual-synesthesia-plugin` (duplicated UniStudy's main bubble-card prompt setting)
+ *   - Hardcoded demo `customMemories` & external marketplace catalog ads
  */
 
 import fs from 'node:fs/promises';
@@ -12,53 +15,13 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import {
     cleanTagList,
-    buildBm25Index,
-    evaluateIdfContentGate,
-    scoreBm25,
     buildTagCooccurrenceGraph,
-    propagateTagMemoWave,
-    computeItemWaveEnergy,
 } from '../tagMemoWave.mjs';
 
 const require = createRequire(import.meta.url);
 const { runCognitiveRecall } = require('../../study/cognitiveRecallEngine');
 
-export const UPSTREAM_VCP_MARKETPLACE_CATALOG = Object.freeze([
-    {
-        id: 'plolpl789/dsh-raw-html-v2',
-        name: 'dsh-raw-html-v2',
-        stars: 98,
-        role: 'VCP 视觉通感协议渲染器（Slot API 版）',
-        installCmd: 'dsh plugin --profile web add github:plolpl789/dsh-raw-html-v2',
-        mappedLocalPlugin: 'vcp-visual-synesthesia-plugin',
-    },
-    {
-        id: 'YumenoSayuri/dsh-vcprag',
-        name: 'dsh-vcprag',
-        stars: 10,
-        role: 'BM25 + 向量混合检索 · IDF 实词闸门 · 日记式记忆',
-        installCmd: 'dsh plugin --profile web add github:YumenoSayuri/dsh-vcprag',
-        mappedLocalPlugin: 'vcp-tagmemo-wave-plugin',
-    },
-    {
-        id: 'reedflame40224/vcp-memo',
-        name: 'vcp-memo',
-        stars: 2,
-        role: '记忆共现图传播零依赖插件',
-        installCmd: 'dsh plugin --profile web add github:reedflame40224/vcp-memo',
-        mappedLocalPlugin: 'vcp-tagmemo-wave-plugin',
-    },
-    {
-        id: 'Asaka-RUM/dsh-vcp-bridge',
-        name: 'dsh-vcp-bridge',
-        stars: 2,
-        role: 'DSH ↔ 本机 VCPToolBox :6005 万能工具与记忆桥',
-        installCmd: 'dsh plugin --profile web add github:Asaka-RUM/dsh-vcp-bridge',
-        mappedLocalPlugin: 'vcp-toolbox-bridge-plugin',
-    },
-]);
-
-const DEFAULT_VCP_PLUGIN_CONFIG = {
+const DEFAULT_MEMORY_PLUGIN_CONFIG = {
     version: 1,
     plugins: {
         'vcp-tagmemo-wave-plugin': {
@@ -66,76 +29,8 @@ const DEFAULT_VCP_PLUGIN_CONFIG = {
             passiveInjection: true,
             idfGateEnabled: true,
         },
-        'vcp-visual-synesthesia-plugin': {
-            enabled: true,
-            preferInteractiveCards: true,
-        },
-        'vcp-toolbox-bridge-plugin': {
-            enabled: false,
-            baseUrl: 'http://127.0.0.1:6005',
-            key: '',
-            defaultMaid: 'Unico',
-            timeoutMs: 30000,
-        },
     },
-    customMemories: [
-        {
-            id: 'tm_seed_cone_1',
-            title: '圆锥体积 1/3 与半径平方缩放实验记录',
-            subject: '数学',
-            content: '学生通过 3D 实验室拖动半径 r 从 1.5 到 3.0，亲眼验证体积变为 4 倍，明确区分半径 r 与直径 d。',
-            tags: ['圆锥', '体积公式', '半径平方律', '直径防坑', '3D实验', '立体几何'],
-            createdAt: Date.now() - 86400000 * 2,
-        },
-        {
-            id: 'tm_seed_poetry_1',
-            title: '《十五夜望月》“落”字化虚为实赏析笔记',
-            subject: '语文',
-            content: '今夜月明人尽望，不知秋思落谁家。“落”字将抽象秋思化虚为实，与《迢迢牵牛星》叠词炼字同属期中高频考点。',
-            tags: ['古诗赏析', '十五夜望月', '化虚为实', '炼字', '迢迢牵牛星', '形近字擢'],
-            createdAt: Date.now() - 86400000 * 3,
-        },
-        {
-            id: 'tm_seed_english_1',
-            title: '一般过去时助动词 did 照妖镜口诀',
-            subject: '英语',
-            content: '疑问句与否定句中出现 did / didn\'t 后，实义动词必须打回原形（went→go, ate→eat, bought→buy），切忌双重过去式。',
-            tags: ['一般过去时', 'did照妖镜', '动词原形', '不规则动词', '语法排雷'],
-            createdAt: Date.now() - 86400000 * 1,
-        },
-        {
-            id: 'tm_seed_optics_1',
-            title: '凸透镜成像口诀与遮挡半透镜实验记录',
-            subject: '物理',
-            content: '一倍焦距分虚实、二倍焦距分大小；物近像远像变大；虚像不能落在光屏上；遮住透镜一半像仍完整但变暗。',
-            tags: ['凸透镜', '实像与虚像', '焦距分界', '物近像远像变大', '光路实验', '初中物理'],
-            createdAt: Date.now() - 86400000 * 1,
-        },
-        {
-            id: 'tm_seed_elem_cr_1',
-            title: '小学数学“鸡兔同笼”假设法与倒扣分迁移笔记',
-            subject: '小学数学',
-            content: '假设全是鸡，差脚数除以 (4-2) 算出的一定是兔子数量（假鸡得兔）；迁移到竞赛倒扣分题时分差要相加。',
-            tags: ['鸡兔同笼', '假设法', '脚数差', '假鸡得兔', '小学数学'],
-            createdAt: Date.now() - 86400000 * 2,
-        },
-        {
-            id: 'tm_seed_high_deriv_1',
-            title: '高中导数极值变号判定与 x³ 反例备忘',
-            subject: '高中数学',
-            content: 'f\'(x₀)=0 只是极值必要条件而非充分条件，f(x)=x³ 在 x=0 两侧导数恒正不变号故无极值；三次函数有极值需 Δ>0。',
-            tags: ['导数', '极值判定', '切线斜率', '驻点变号', '高中数学', '高考压轴'],
-            createdAt: Date.now() - 86400000 * 1,
-        },
-        {
-            id: 'tm_seed_uni_paper_1',
-            title: '科研论文精读：Split-before-Fit 防数据泄露与消融规范',
-            subject: '大学科研',
-            content: '归一化与 IDF 统计必须在划分 Train/Test 后仅在训练集 fit；消融实验用于验证每个子模块的独立净贡献。',
-            tags: ['论文精读', '数据泄露', '消融实验', '控制变量', '科研规范'],
-            createdAt: Date.now() - 86400000 * 1,
-        },
-    ],
+    customMemories: [],
 };
 
 async function readJsonSafe(filePath, fallback) {
@@ -154,22 +49,6 @@ async function writeJsonAtomic(filePath, data) {
     await fs.rename(tmp, filePath);
 }
 
-/**
- * Format VCPToolBox `/v1/human/tool` request body (exact VCP wire protocol with delimiter guard).
- */
-export function buildVcpToolRequestBody(toolName, params = {}) {
-    const sanitize = (v) => String(v ?? '').replace(/「始」|「末」/g, '');
-    const lines = ['<<<[TOOL_REQUEST]>>>'];
-    lines.push(`tool_name:「始」${sanitize(toolName)}「末」,`);
-    const entries = Object.entries(params || {});
-    entries.forEach(([k, v], idx) => {
-        const comma = idx < entries.length - 1 ? ',' : '';
-        lines.push(`${sanitize(k)}:「始」${sanitize(v)}「末」${comma}`);
-    });
-    lines.push('<<<[END_TOOL_REQUEST]>>>');
-    return lines.join('\n');
-}
-
 export function buildTagsForFsrsCard(card = {}) {
     const base = [];
     if (card.subject) base.push(...String(card.subject).split(/[·\s/]+/).filter(Boolean));
@@ -177,7 +56,7 @@ export function buildTagsForFsrsCard(card = {}) {
     if (Array.isArray(card.misconceptionTags)) base.push(...card.misconceptionTags);
     if (card.sourceRef?.docName) base.push(card.sourceRef.docName.replace(/\.[^.]+$/, ''));
 
-    // Enrich with structured domain tags so co-occurrence links FSRS cards & TagMemo diaries seamlessly
+    // Enrich with structured domain tags so co-occurrence links FSRS cards & StudyLogs seamlessly
     const text = `${card.front || ''} ${card.back || ''} ${card.conceptLabel || ''}`;
     if (/圆锥|圆柱|体积|半径|直径|周长/.test(text)) base.push('圆锥', '体积公式', '直径防坑', '半径平方律');
     if (/秋思|望月|古诗|牵牛|擢|炼字/.test(text)) base.push('古诗赏析', '炼字', '化虚为实', '十五夜望月');
@@ -190,7 +69,7 @@ export function buildTagsForFsrsCard(card = {}) {
 }
 
 /**
- * Shared VCP Ecosystem state manager + Cordis Plugin 1: `vcp-tagmemo-wave-plugin`
+ * Shared local memory plugin manager + Cordis plugin `vcp-tagmemo-wave-plugin`
  */
 export function vcpTagMemoWavePlugin(ctx, config = {}) {
     const { dsh, dataRoot, getLatestUserQuery, studyServices = null, getActiveTopicContext = null } = config;
@@ -206,21 +85,18 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
         if (pluginState) return pluginState;
         if (!loadPromise) {
             loadPromise = (async () => {
-                const loaded = await readJsonSafe(configFile, DEFAULT_VCP_PLUGIN_CONFIG);
-                const loadedMemories = Array.isArray(loaded?.customMemories) && loaded.customMemories.length > 0
-                    ? [...loaded.customMemories]
-                    : structuredClone(DEFAULT_VCP_PLUGIN_CONFIG.customMemories);
-                // Seamlessly merge newly added subject seed diaries (e.g. physics optics) without overwriting user memories
-                for (const seedMemo of DEFAULT_VCP_PLUGIN_CONFIG.customMemories) {
-                    if (!loadedMemories.some((m) => m.id === seedMemo.id)) {
-                        loadedMemories.push(structuredClone(seedMemo));
-                    }
-                }
+                const loaded = await readJsonSafe(configFile, DEFAULT_MEMORY_PLUGIN_CONFIG);
+                // Strip retired hardcoded demo seed entries (`tm_seed_*`) so only real user/saved memories remain
+                const loadedMemories = Array.isArray(loaded?.customMemories)
+                    ? loaded.customMemories.filter((m) => m && typeof m.id === 'string' && !m.id.startsWith('tm_seed_'))
+                    : [];
                 pluginState = {
                     version: 1,
                     plugins: {
-                        ...structuredClone(DEFAULT_VCP_PLUGIN_CONFIG.plugins),
-                        ...(loaded?.plugins || {}),
+                        ...structuredClone(DEFAULT_MEMORY_PLUGIN_CONFIG.plugins),
+                        ...(loaded?.plugins?.['vcp-tagmemo-wave-plugin']
+                            ? { 'vcp-tagmemo-wave-plugin': loaded.plugins['vcp-tagmemo-wave-plugin'] }
+                            : {}),
                     },
                     customMemories: loadedMemories,
                 };
@@ -495,7 +371,6 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
         getAllCorpusRecords,
         runWaveRecall,
         saveTagMemo,
-        isVisualSynesthesiaEnabled: () => pluginState?.plugins?.['vcp-visual-synesthesia-plugin']?.enabled !== false,
         async getPluginConfig(pluginId) {
             const ps = await ensureLoaded();
             return ps.plugins[pluginId] || null;
@@ -510,9 +385,6 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                 ...(patch && typeof patch === 'object' ? patch : {}),
                 ...(enabled !== undefined ? { enabled: Boolean(enabled) } : {}),
             };
-            if (typeof nextCfg.baseUrl === 'string') {
-                nextCfg.baseUrl = nextCfg.baseUrl.trim().replace(/\/+$/, '') || 'http://127.0.0.1:6005';
-            }
             ps.plugins[pluginId] = nextCfg;
             await savePluginState();
             await ctx.unistudyMemory?.appendTelemetry?.('vcp.plugin_toggle', `${nextCfg.enabled ? '启用' : '停用'}插件：${pluginId}`, {
@@ -520,19 +392,6 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                 enabled: Boolean(nextCfg.enabled),
             });
             return ps.plugins[pluginId];
-        },
-        async updateBridgeConfig(patch = {}) {
-            const ps = await ensureLoaded();
-            const current = ps.plugins['vcp-toolbox-bridge-plugin'] || {};
-            ps.plugins['vcp-toolbox-bridge-plugin'] = {
-                ...current,
-                ...(patch.baseUrl !== undefined ? { baseUrl: String(patch.baseUrl).trim().replace(/\/+$/, '') } : {}),
-                ...(patch.key !== undefined ? { key: String(patch.key).trim() } : {}),
-                ...(patch.enabled !== undefined ? { enabled: Boolean(patch.enabled) } : {}),
-                ...(patch.defaultMaid !== undefined ? { defaultMaid: String(patch.defaultMaid).trim() || 'Unico' } : {}),
-            };
-            await savePluginState();
-            return ps.plugins['vcp-toolbox-bridge-plugin'];
         },
         async getTagGraphStats() {
             const records = await getAllCorpusRecords();
@@ -555,194 +414,25 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                 plugins: [
                     {
                         id: 'vcp-tagmemo-wave-plugin',
-                        name: '多跳记忆联想与 IDF 闸门',
-                        upstreamRepo: 'reedflame40224/vcp-memo + YumenoSayuri/dsh-vcprag',
-                        description: '零依赖非对称 Tag 共现图多跳浪潮传播 + 中文 BM25 & IDF 实词闸门（闲聊自动拦截，零噪音注入），并与 FSRS-6 遗忘曲线深度融合。',
+                        name: '本地多维学习记忆检索',
+                        description: '零向量默认本地检索：过滤日常寒暄，结合关键词匹配、知识点共现关联与 FSRS 遗忘紧迫度，从真实学习日志与复习卡中召回相关记录。',
                         tools: ['vcp_memo_recall', 'vcp_memo_save'],
                         enabled: ps.plugins['vcp-tagmemo-wave-plugin']?.enabled !== false,
                         config: ps.plugins['vcp-tagmemo-wave-plugin'],
                     },
-                    {
-                        id: 'vcp-visual-synesthesia-plugin',
-                        name: 'VCP 视觉通感交互卡片协议',
-                        upstreamRepo: 'plolpl789/dsh-raw-html-v2',
-                        description: '对齐 dsh-raw-html-v2 协议，动态向 SystemPrompt 注入高表现力学习卡片规范，支持几何/物理/古诗内联 HTML/SVG/KaTeX 沙盒渲染。',
-                        tools: ['systemPrompt:vcp:visual-synesthesia-protocol'],
-                        enabled: ps.plugins['vcp-visual-synesthesia-plugin']?.enabled !== false,
-                        config: ps.plugins['vcp-visual-synesthesia-plugin'],
-                    },
-                    {
-                        id: 'vcp-toolbox-bridge-plugin',
-                        name: 'VCPToolBox (:6005) 本机外挂插件桥',
-                        upstreamRepo: 'Asaka-RUM/dsh-vcp-bridge',
-                        description: '通过 HTTP Bearer + VCP 定界符协议直连本机 VCPToolBox，按需扩展 300+ 工具；未启动时自动降级离线运行。',
-                        tools: ['vcp_toolbox_status', 'vcp_toolbox_call'],
-                        enabled: Boolean(ps.plugins['vcp-toolbox-bridge-plugin']?.enabled),
-                        config: ps.plugins['vcp-toolbox-bridge-plugin'],
-                    },
                 ],
                 graphStats,
-                upstreamCatalog: UPSTREAM_VCP_MARKETPLACE_CATALOG,
+            };
+        },
+        async probeVcpToolbox() {
+            return {
+                reachable: false,
+                deprecated: true,
+                status: 0,
+                latencyMs: 0,
+                message: '外部 VCPToolBox (:6005) 桥接已下线，UniStudy 已全面采用内置本地记忆与工具引擎。',
             };
         },
     };
 }
 vcpTagMemoWavePlugin.inject = ['tools', 'systemPrompt', 'unistudyMemory'];
-
-/**
- * Cordis Plugin 2: `vcp-toolbox-bridge-plugin` (Asaka-RUM/dsh-vcp-bridge protocol)
- */
-export function vcpToolboxBridgePlugin(ctx, config = {}) {
-    const { dsh } = config;
-    const { defineTool } = dsh;
-
-    async function probeVcpToolbox(override = {}) {
-        const cfg = (await ctx.vcpEcosystem.getPluginConfig('vcp-toolbox-bridge-plugin')) || {};
-        const baseUrl = String(override.baseUrl || cfg.baseUrl || 'http://127.0.0.1:6005').replace(/\/+$/, '');
-        const key = String(override.key !== undefined ? override.key : (cfg.key || '')).trim();
-        const started = Date.now();
-        try {
-            const headers = key ? { Authorization: `Bearer ${key}` } : {};
-            const res = await fetch(`${baseUrl}/v1/models`, {
-                method: 'GET',
-                headers,
-                signal: AbortSignal.timeout(4500),
-            });
-            const latencyMs = Date.now() - started;
-            if (!res.ok) {
-                return {
-                    reachable: false,
-                    baseUrl,
-                    status: res.status,
-                    latencyMs,
-                    message: `VCPToolBox 返回 HTTP ${res.status}（请检查 Key 或服务状态）`,
-                };
-            }
-            const json = await res.json().catch(() => ({}));
-            const modelCount = Array.isArray(json?.data) ? json.data.length : 0;
-            return {
-                reachable: true,
-                baseUrl,
-                status: res.status,
-                latencyMs,
-                modelCount,
-                message: `已连通 VCPToolBox (${baseUrl})，延迟 ${latencyMs}ms，发现 ${modelCount} 个上游模型路由。`,
-            };
-        } catch (error) {
-            return {
-                reachable: false,
-                baseUrl,
-                status: 0,
-                latencyMs: Date.now() - started,
-                message: `未检测到运行中的 VCPToolBox (${baseUrl})：${error.message}（不影响 UniStudy 独立离线运行）`,
-            };
-        }
-    }
-
-    async function callVcpTool(toolName, params = {}) {
-        const cfg = (await ctx.vcpEcosystem.getPluginConfig('vcp-toolbox-bridge-plugin')) || {};
-        if (!cfg.enabled) {
-            return {
-                ok: false,
-                message: 'vcp-toolbox-bridge-plugin 当前处于关闭状态，请在「⚡ dsh → VCP 插件中心」中开启并配置 VCPToolBox 地址。',
-            };
-        }
-        const baseUrl = String(cfg.baseUrl || 'http://127.0.0.1:6005').replace(/\/+$/, '');
-        const bodyText = buildVcpToolRequestBody(toolName, params);
-        const headers = {
-            'Content-Type': 'text/plain; charset=utf-8',
-            ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}),
-        };
-        try {
-            const res = await fetch(`${baseUrl}/v1/human/tool`, {
-                method: 'POST',
-                headers,
-                body: bodyText,
-                signal: AbortSignal.timeout(Number(cfg.timeoutMs || 30000)),
-            });
-            const text = await res.text();
-            return {
-                ok: res.ok,
-                status: res.status,
-                output: text.slice(0, 4000),
-                message: res.ok ? `VCP 工具 ${toolName} 执行完成。` : `VCP 工具调用失败 (HTTP ${res.status})`,
-            };
-        } catch (error) {
-            return {
-                ok: false,
-                status: 0,
-                output: '',
-                message: `无法连接 VCPToolBox (${baseUrl})：${error.message}`,
-            };
-        }
-    }
-
-    ctx.tools.register(defineTool({
-        name: 'vcp_toolbox_status',
-        description: '检查本机或远程 VCPToolBox (:6005) 的连通性状态。',
-        parameters: {},
-        output: {
-            schema: {
-                type: 'object',
-                properties: {
-                    reachable: { type: 'boolean', required: true },
-                    message: { type: 'string', required: true },
-                },
-                additionalProperties: true,
-            },
-            render: (_args, value) => [{ type: 'text', text: value.message }],
-        },
-        isConcurrencySafe: () => true,
-        async execute() {
-            return probeVcpToolbox();
-        },
-    }));
-
-    ctx.tools.register(defineTool({
-        name: 'vcp_toolbox_call',
-        description: '通过 dsh-vcp-bridge 协议调用本机 VCPToolBox 的 300+ 外挂插件（如 SciCalculator / BrowserSearch / DailyNote）。',
-        parameters: {
-            toolName: { type: 'string', required: true, description: 'VCPToolBox 插件名，如 SciCalculator' },
-            params: { type: 'object', additionalProperties: true, description: '传给该 VCP 插件的键值参数' },
-        },
-        output: {
-            schema: {
-                type: 'object',
-                properties: {
-                    ok: { type: 'boolean', required: true },
-                    message: { type: 'string', required: true },
-                },
-                additionalProperties: true,
-            },
-            render: (_args, value) => [{ type: 'text', text: value.output || value.message }],
-        },
-        async execute(args) {
-            return callVcpTool(args.toolName, args.params || {});
-        },
-    }));
-
-    ctx.vcpEcosystem.probeVcpToolbox = probeVcpToolbox;
-    ctx.vcpEcosystem.callVcpTool = callVcpTool;
-}
-vcpToolboxBridgePlugin.inject = ['tools', 'vcpEcosystem'];
-
-/**
- * Cordis Plugin 3: `vcp-visual-synesthesia-plugin` (aligned with plolpl789/dsh-raw-html-v2)
- */
-export function vcpVisualSynesthesiaPlugin(ctx) {
-    ctx.systemPrompt.section({
-        name: 'vcp:visual-synesthesia-protocol',
-        order: 2300,
-        interpolate: false,
-        text: () => {
-            // Checked dynamically at every prompt assembly so hot-toggle works immediately without restart!
-            return ctx.vcpEcosystem?.isVisualSynesthesiaEnabled?.() === false
-                ? ''
-                : [
-                    '【VCP 视觉通感协议 · 高表现力学习卡片】',
-                    '当讲解几何空间变换、物理受力过程、函数图像或古诗意象结构，且可视化卡片明显优于纯文本时，可直接输出干净、内联样式作用域化的 HTML/SVG/KaTeX 交互式学习卡片（兼容 UniStudy 安全沙盒渲染管线）。',
-                ].join('\n');
-        },
-    });
-}
-vcpVisualSynesthesiaPlugin.inject = ['systemPrompt', 'vcpEcosystem'];

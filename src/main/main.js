@@ -1050,12 +1050,14 @@ async function bootstrap() {
 // The loading screen shows while the main process starts its services, so the
 // window appears at once instead of after bootstrap (it used to stay hidden,
 // then blank, until every service was ready). loadMainWindow replaces it.
+let splashLoadPromise = null;
+
 function showStartupSplash() {
     const win = getMainWindow();
     if (!win || win.isDestroyed()) {
         return;
     }
-    win.loadFile(path.join(SRC_ROOT, 'renderer', 'splash.html')).catch(() => {
+    splashLoadPromise = win.loadFile(path.join(SRC_ROOT, 'renderer', 'splash.html')).catch(() => {
         // Replaced by the main page before it finished loading: nothing to do.
     });
 }
@@ -1066,10 +1068,36 @@ async function loadMainWindow() {
         return;
     }
 
+    if (splashLoadPromise) {
+        let timerId = null;
+        try {
+            await Promise.race([
+                splashLoadPromise,
+                new Promise((resolve) => {
+                    timerId = setTimeout(resolve, 600);
+                }),
+            ]);
+        } finally {
+            if (timerId !== null) {
+                clearTimeout(timerId);
+            }
+            splashLoadPromise = null;
+        }
+        if (win.isDestroyed()) {
+            return;
+        }
+    }
+
     const indexPath = path.join(SRC_ROOT, 'renderer', 'index.html');
     try {
         await win.loadFile(indexPath);
     } catch (error) {
+        const isSplashAbort = (error?.errno === -3 || error?.code === 'ERR_ABORTED')
+            && String(error?.message || '').includes('splash.html');
+        if (isSplashAbort && !win.isDestroyed()) {
+            await win.loadFile(indexPath);
+            return;
+        }
         console.error('[UniStudyWindow] Failed to load main renderer:', {
             indexPath,
             error: error?.stack || error,

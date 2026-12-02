@@ -186,8 +186,8 @@
                         </div>
                         <div id="diaryWallCards" class="diary-wall-grid">
                           <div class="empty-list-state">
-                            <strong>还没有日记卡</strong>
-                            <span>首次触发 DailyNote.create 后，这里会按 Agent 展示不同日记本的聚合日记。</span>
+                            <strong>还没有学习记忆</strong>
+                            <span>对话中记录下薄弱点、错因或学习方法后，这里会按学科自动整理成卡片。</span>
                           </div>
                         </div>
                         <div id="cognitiveEntryStream" class="cog-entry-stream hidden" aria-live="polite"></div>
@@ -397,17 +397,14 @@
         </div>
 
         <footer class="v3-sidebar-footer">
-          <button id="v3SidebarUserBtn" class="v3-sidebar-user-btn" type="button" title="个人学习档案与设置" aria-label="个人学习档案">
-            <span id="v3SidebarUserInitials">US</span>
+          <button id="v3SidebarUserBtn" class="v3-sidebar-user-btn" type="button" title="个人学习档案与设置" aria-label="个人学习档案与设置">
+            <span id="v3SidebarUserInitials" class="v3-sidebar-user-btn__avatar">US</span>
+            <span class="v3-sidebar-user-btn__label">学习档案与设置</span>
+            <span class="material-symbols-outlined v3-sidebar-user-btn__icon" aria-hidden="true">tune</span>
           </button>
-          <button id="dshStatusPillBtn" class="v3-sidebar-harness-pill" type="button" title="打开学习引擎监控中心">
-            <span class="v3-sidebar-harness-pill__label">Harness 引擎</span>
-            <span class="v3-sidebar-harness-pill__dots" aria-hidden="true">
-              <i class="v3-dot v3-dot--blue"></i>
-              <i class="v3-dot v3-dot--green"></i>
-              <i class="v3-dot v3-dot--amber"></i>
-            </span>
-            <span id="v3HarnessPluginBadge" class="v3-sidebar-harness-pill__count">29</span>
+          <button id="dshStatusPillBtn" class="v3-sidebar-harness-pill hidden" type="button" aria-hidden="true" tabindex="-1" title="查看学习引擎与插件状态">
+            <span class="v3-sidebar-harness-pill__label">学习引擎</span>
+            <span id="v3HarnessPluginBadge" class="v3-sidebar-harness-pill__count">27</span>
           </button>
         </footer>
 
@@ -452,7 +449,7 @@
                     </button>
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="fork-session" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">git_branch</span>
-                      <span>分叉探索分支</span>
+                      <span>从此处开新分支</span>
                     </button>
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="subject-settings" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">tune</span>
@@ -681,7 +678,7 @@
           <div id="v3VaultTabs" class="v3-vault-tabs" role="tablist" aria-label="右侧栏视图">
             <button id="v3VaultTabLibraryBtn" class="v3-vault-tab v3-vault-tab--active" type="button" role="tab" aria-selected="true" data-vault-tab="library">资料库</button>
             <button id="v3VaultTabStudioBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="studio">学习台</button>
-            <button id="v3VaultTabActivityBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="activity">动态</button>
+            <button id="v3VaultTabActivityBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="activity">话题与记忆</button>
           </div>
 
           <!-- Vault Pane 1: 资料库 (Uploaded Sources + Inline Reader) -->
@@ -783,53 +780,63 @@
             </section>
           </div>
 
-          <!-- Vault Pane 2: 学习台 (Upgraded Clean Studio) -->
+          <!-- Vault Pane 2: 学习台 (4 Core Tools + Collapsible More Learning Tools Drawer) -->
           <div id="v3VaultPaneStudio" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabStudioBtn">
             <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel v3-vault-studio">
               <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel">
-                <div class="v3-studio-featured-grid" aria-label="核心学习产物">
-                  <button id="openCompanionStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="分节学：一节一节讲当前课题，每节先试一题">
-                    <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
-                    <span>分节伴读</span>
-                  </button>
-                  <button id="openMindMapStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="生成交互式思维导图，点击节点即可追问">
-                    <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
-                    <span>思维导图</span>
-                  </button>
-                  <button id="openAudioOverviewStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="双人对话播客概览（离线语音朗读 + 逐句高亮）">
-                    <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
-                    <span>听讲概览</span>
-                  </button>
-                  <button id="openExamBriefingStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="生成考前速查指南（可搜术语表、易错避坑与主动回忆简答）">
-                    <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
-                    <span>考前速查</span>
-                  </button>
-                </div>
-                <div class="v3-studio-action-bar" aria-label="快捷学习生成工具">
-                  <button id="analyzeNotesBtn" class="v3-studio-chip" type="button">
+                <div class="v3-studio-featured-grid v3-studio-core-grid" aria-label="核心学习工具">
+                  <button id="analyzeNotesBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="整理或新建当前话题笔记">
                     <span class="material-symbols-outlined" aria-hidden="true">note_add</span>
                     <span>新建笔记</span>
                   </button>
-                  <button id="generateQuizBtn" class="v3-studio-chip" type="button">
+                  <button id="generateQuizBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按当前学习内容生成选择题">
                     <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
                     <span>出选择题</span>
                   </button>
-                  <button id="generateFlashcardsBtn" class="v3-studio-chip" type="button">
+                  <button id="generateFlashcardsBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="把重点知识整理成记忆闪卡">
                     <span class="material-symbols-outlined" aria-hidden="true">style</span>
                     <span>制闪卡</span>
                   </button>
-                  <button id="openQuestStudioBtn" class="v3-studio-chip" type="button">
-                    <span class="material-symbols-outlined" aria-hidden="true">stadia_controller</span>
-                    <span>动手实验</span>
-                  </button>
-                  <button id="openFsrsStudioBtn" class="v3-studio-chip" type="button">
+                  <button id="openFsrsStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="查看待复习卡片与知识点掌握度">
                     <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
                     <span>复习 <em id="studioFsrsDueBadge" class="studio-due-badge hidden"></em></span>
                   </button>
-                  <button id="openPomodoroBtn" class="v3-studio-chip" type="button">
-                    <span class="material-symbols-outlined" aria-hidden="true">timer</span>
-                    <span>专注</span>
+                </div>
+
+                <div class="v3-studio-more-wrap">
+                  <button id="v3StudioMoreToolsBtn" class="v3-studio-more-toggle" type="button" aria-expanded="false" aria-controls="v3StudioMoreToolsDrawer">
+                    <span class="v3-studio-more-toggle__left">
+                      <span>更多学习工具</span>
+                      <span class="v3-studio-more-toggle__count">6</span>
+                    </span>
+                    <span class="material-symbols-outlined v3-studio-more-toggle__chev" aria-hidden="true">expand_more</span>
                   </button>
+                  <div id="v3StudioMoreToolsDrawer" class="v3-studio-more-drawer hidden" aria-label="扩展学习工具">
+                    <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节学：一节一节讲当前课题，每节先试一题">
+                      <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                      <span>分节伴读</span>
+                    </button>
+                    <button id="openMindMapStudioBtn" class="v3-studio-chip" type="button" title="生成交互式思维导图，点击节点即可追问">
+                      <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
+                      <span>思维导图</span>
+                    </button>
+                    <button id="openExamBriefingStudioBtn" class="v3-studio-chip" type="button" title="生成考前速查指南（术语、易错点与简答回忆）">
+                      <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+                      <span>考前速查</span>
+                    </button>
+                    <button id="openQuestStudioBtn" class="v3-studio-chip" type="button" title="打开交互式动手实验与练习台">
+                      <span class="material-symbols-outlined" aria-hidden="true">stadia_controller</span>
+                      <span>动手实验</span>
+                    </button>
+                    <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时">
+                      <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                      <span>专注计时</span>
+                    </button>
+                    <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="生成双人对话讲解稿并逐句跟读">
+                      <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
+                      <span>听讲概览</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div class="notes-stream v3-studio-stream">
@@ -873,18 +880,18 @@
             </section>
           </div>
 
-          <!-- Vault Pane 3: 动态 (DeepSeek Harness Goal/Plan/Todo, Session Branches & AI Memory) -->
+          <!-- Vault Pane 3: 话题与记忆 -->
           <div id="v3VaultPaneActivity" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabActivityBtn">
             <div class="v3-activity-stack">
-              <section id="v3ActivityHarnessCard" class="v3-activity-card" aria-label="学习引擎实时状态"></section>
+              <section id="v3ActivityHarnessCard" class="v3-activity-card" aria-label="当前学习状态"></section>
 
               <section class="panel workspace-nav workspace-topic-card v3-activity-section">
                 <div class="v3-activity-section__head">
-                  <span>会话与探索分支</span>
+                  <span>本学科话题</span>
                   <div class="v3-activity-section__actions">
-                    <button id="v3ActivityForkBtn" class="v3-micro-pill-btn" type="button" title="从当前对话分叉探索分支">
+                    <button id="v3ActivityForkBtn" class="v3-micro-pill-btn" type="button" title="从当前对话开一条新分支">
                       <span class="material-symbols-outlined" aria-hidden="true">git_branch</span>
-                      <span>分叉</span>
+                      <span>开分支</span>
                     </button>
                     <button id="quickNewTopicBtn" class="v3-icon-btn v3-icon-btn--sm" type="button" title="新建对话段" aria-label="新建话题">
                       <span class="material-symbols-outlined" aria-hidden="true">add</span>
@@ -897,7 +904,7 @@
 
               <section class="v3-activity-section">
                 <div class="v3-activity-section__head">
-                  <span>AI 主动记忆</span>
+                  <span>长期学习记忆</span>
                   <button type="button" class="v3-micro-link-btn" data-activity-action="open-diary">全部记忆</button>
                 </div>
                 <div id="v3ActivityMemoryList" class="v3-activity-memory-list"></div>
@@ -906,8 +913,8 @@
           </div>
         </div>
 
-        <!-- Claude Artifacts × ZCode Side-Pane Live Deliverable Canvas -->
-        <section id="v3ArtifactCanvas" class="v3-artifact-canvas hidden" aria-label="活产物伴读画布">
+        <!-- Right Side-Pane Study Artifact Canvas -->
+        <section id="v3ArtifactCanvas" class="v3-artifact-canvas hidden" aria-label="学习产物侧栏">
           <header class="v3-artifact-header">
             <div class="v3-artifact-switcher-anchor">
               <button id="v3ArtifactSwitcherBtn" class="v3-artifact-switcher-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换当前话题的所有学习产物">
@@ -1505,8 +1512,8 @@
                   <div class="dsh-settings-list">
                     <div class="dsh-settings-row">
                       <div class="dsh-settings-row__main">
-                        <strong>AI 长期学习记忆（DailyNote）</strong>
-                        <span>允许 AI 在学习过程中沉淀每日学习日志，用于跨会话联想与复盘。</span>
+                        <strong>AI 长期学习记忆</strong>
+                        <span>允许 AI 在学习过程中记录薄弱点、错因与有效方法，在后续提问时自动关联。</span>
                       </div>
                       <label class="toggle-switch dsh-settings-row__control" aria-label="启用 AI 长期学习记忆">
                         <input id="studyLogEnabledInput" type="checkbox" />
@@ -1525,8 +1532,8 @@
                     </div>
                     <div class="dsh-settings-row">
                       <div class="dsh-settings-row__main">
-                        <strong>视觉通感气泡渲染（HTML Artifact）</strong>
-                        <span>允许 AI 直接生成可交互、可排版的教学网页卡片嵌入对话流。</span>
+                        <strong>交互式教学卡片渲染</strong>
+                        <span>允许 AI 直接生成可交互、可排版的教学网页、公式图解或 3D 卡片嵌入对话。</span>
                       </div>
                       <label class="toggle-switch dsh-settings-row__control" aria-label="启用气泡渲染提示词">
                         <input id="enableAgentBubbleTheme" type="checkbox" />
@@ -1598,16 +1605,6 @@
                     <p>默认在本机按关键词、知识点之间的关系和遗忘情况找相关记忆，不用另接服务，几乎没有等待。</p>
                   </div>
                   <div class="dsh-settings-list">
-                    <div class="dsh-settings-row">
-                      <div class="dsh-settings-row__main">
-                        <strong>相关记忆插入位置</strong>
-                        <span>按需附在当前提问前，避免每轮改写 System 提示词导致大模型前缀缓存（KV-Cache）失效。</span>
-                      </div>
-                      <select id="memoryInjectionModeSelect" class="dsh-settings-select" aria-label="相关记忆插入位置">
-                        <option value="thinking-tray">按需后置插入（推荐 · 保缓存）</option>
-                        <option value="system">传统 System 头部拼接</option>
-                      </select>
-                    </div>
                     <div class="dsh-settings-row">
                       <div class="dsh-settings-row__main">
                         <strong>常驻学生学情档案</strong>
@@ -1715,7 +1712,7 @@
                   <div class="dsh-disclosure-stack">
                     <details id="dshPromptDisclosureBubble" class="dsh-disclosure">
                       <summary class="dsh-disclosure__summary">
-                        <span class="dsh-disclosure__title">气泡渲染提示词（视觉通感）</span>
+                        <span class="dsh-disclosure__title">交互式教学卡片提示词</span>
                         <span class="dsh-disclosure__hint">约束 HTML/CSS 教学卡片输出规范</span>
                       </summary>
                       <div class="dsh-disclosure__body">
@@ -1726,8 +1723,8 @@
 
                     <details id="dshPromptDisclosureDailyNote" class="dsh-disclosure">
                       <summary class="dsh-disclosure__summary">
-                        <span class="dsh-disclosure__title">DailyNote 学习日志协议</span>
-                        <span class="dsh-disclosure__hint">留空时使用内置默认记忆写入协议</span>
+                        <span class="dsh-disclosure__title">学习记忆写入规则</span>
+                        <span class="dsh-disclosure__hint">留空时使用内置默认学习记忆格式</span>
                       </summary>
                       <div class="dsh-disclosure__body">
                         <textarea id="dailyNoteGuideInput" class="dsh-settings-textarea" rows="5" placeholder="这里定义全局 DailyNote 协议文本。"></textarea>
@@ -1775,20 +1772,20 @@
               <section id="settingsModalSectionPromptAdvanced" class="settings-modal__section hidden" data-settings-section="prompt-advanced">
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
-                    <h3>学习引擎运行时</h3>
-                    <p>内置的学习功能模块：29 个功能插件、12 个学习工具，每次对话的过程都会保存在本机，方便回看。</p>
+                    <h3>学习引擎与插件状态</h3>
+                    <p>查看内置学习模块、工具清单与本机保存的对话运行记录，供进阶排查或演示查看。</p>
                   </div>
                   <div class="dsh-plugin-cards">
                     <article class="dsh-plugin-card">
                       <div class="dsh-plugin-card__head">
                         <div class="dsh-plugin-card__identity">
                           <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
-                          <strong>运行时监控与插件清单</strong>
-                          <span class="dsh-pill-tag">29 个插件 · 12 个工具</span>
+                          <strong>插件与运行状态</strong>
+                          <span class="dsh-pill-tag">开发者 / 演示诊断</span>
                         </div>
                         <button id="dshOpenInspectorSettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">打开监控台</button>
                       </div>
-                      <p class="dsh-plugin-card__desc">查看核心功能（23）、学习插件（3）与扩展插件（3）是否都在正常工作，也可以按 Ctrl+Shift+D 随时打开。</p>
+                      <p class="dsh-plugin-card__desc">检查内置核心插件、学习工具与调用日志是否正常运转，也可按 Ctrl+Shift+D 随时打开。</p>
                     </article>
 
                     <article class="dsh-plugin-card">
@@ -1810,12 +1807,12 @@
                       <div class="dsh-plugin-card__head">
                         <div class="dsh-plugin-card__identity">
                           <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
-                          <strong>多跳记忆联想与 VCP 桥接</strong>
-                          <span class="dsh-pill-tag">IDF Gate</span>
+                          <strong>学习记忆检索实测</strong>
+                          <span class="dsh-pill-tag">关联检索 · 调试</span>
                         </div>
                         <button id="dshOpenVcpHubBtn" class="dsh-btn dsh-btn--secondary" type="button">记忆实测</button>
                       </div>
-                      <p class="dsh-plugin-card__desc">实测多跳语义波召回、IDF 防打扰闸门与 VCPToolBox 本地扩展桥接状态。</p>
+                      <p class="dsh-plugin-card__desc">输入任意问题实测本地关键词与知识点关联检索结果，方便调试与现场演示。</p>
                     </article>
                   </div>
                 </section>
@@ -2048,7 +2045,7 @@
                   <div class="dsh-settings-row">
                     <div class="dsh-settings-row__main">
                       <strong>核心引擎底座</strong>
-                      <span>插件化学习内核（29 个插件）· 联想式长期记忆 · 按遗忘规律排复习 · 3D 动手实验。</span>
+                      <span>插件化学习内核（27 个插件）· 联想式长期记忆 · 按遗忘规律排复习 · 3D 动手实验。</span>
                     </div>
                   </div>
                 </div>

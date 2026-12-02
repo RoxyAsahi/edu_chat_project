@@ -270,7 +270,6 @@ function collectRootElements(rootDocument = document) {
         studyCityInput: rootDocument.getElementById('studyCityInput'),
         studyGradeInput: rootDocument.getElementById('studyGradeInput'),
         studyLogEnabledInput: rootDocument.getElementById('studyLogEnabledInput'),
-        memoryInjectionModeSelect: rootDocument.getElementById('memoryInjectionModeSelect'),
         enableCoreLearnerProfileInput: rootDocument.getElementById('enableCoreLearnerProfileInput'),
         dreamConsolidationModeSelect: rootDocument.getElementById('dreamConsolidationModeSelect'),
         enableLlmDreamSynthesisInput: rootDocument.getElementById('enableLlmDreamSynthesisInput'),

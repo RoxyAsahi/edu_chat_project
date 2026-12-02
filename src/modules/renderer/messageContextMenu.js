@@ -392,7 +392,6 @@ function showContextMenu(event, messageItem, message) {
                     await contextMenuDependencies.finalizeStreamedMessage?.(activeMessageId, 'cancelled_by_user', {
                         agentId: currentSelectedItemVal.id,
                         topicId: currentTopicIdVal,
-                        isGroupMessage: false,
                     }, {
                         error: result?.error || 'Interrupted locally',
                     });
@@ -784,7 +783,6 @@ async function handleRegenerateResponse(originalAssistantMessage) {
         agentName: currentSelectedItemVal.name,
         avatarUrl: currentSelectedItemVal.avatarUrl,
         avatarColor: currentSelectedItemVal.config?.avatarCalculatedColor || null,
-        isGroupMessage: false,
         source: 'message-regeneration',
         executionMode: 'direct-stream',
     };
