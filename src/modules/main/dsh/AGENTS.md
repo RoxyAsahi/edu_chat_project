@@ -2,7 +2,7 @@
 
 ## 概览
 
-`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis `0.2.0-rc.2`）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、40 个内置插件与 26 个原生工具（含确定性数理验算 `unistudy_math_verify`、按需学科教研技能引擎 `skill`、多智能体教研会诊 `team_*`、自主目标闭环 `goal`、全会话脉络大纲与性能遥测 `sessionStats`/`turnOutline`）、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、脱敏家校学情简报导出、开源闪卡包导入、本地多维学习记忆检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
+`src/modules/main/dsh/` 负责将 **DeepSeek Harness（DSH / Cordis `0.2.0-rc.2`）** 编排运行时接入 UniStudy 主进程，提供：CJS↔ESM 动态桥接、42 个内置插件与 26 个原生工具（含确定性数理验算 `unistudy_math_verify`、按需学科教研技能引擎 `skill`、多智能体教研会诊 `team_*`、自主目标闭环 `goal`、全会话脉络大纲与性能遥测 `sessionStats`/`turnOutline`、请求/工具落盘检查点 `session-checkpoint-policy` 与规范消息教学评价 `message-feedback`）、FSRS-6 间隔重复引擎（调度交给 MIT 许可的 ts-fsrs）、互动学习题卡（Quest）Schema 校验、脱敏家校学情简报导出、开源闪卡包导入、本地多维学习记忆检索，以及复用于 UniStudy 模型配置的 LLM 适配器。
 
 外部运行时包位于 `vendor/dsh-runtime/`（由 `npm run sync:dsh` 同步），本目录源码保持零 Electron 依赖。
 

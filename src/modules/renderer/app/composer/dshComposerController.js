@@ -32,6 +32,7 @@ import { upcomingExam, dailyOptionsForExam, examStage, EXAM_STAGE, formatExamCou
 import { rememberPlannedCardIds } from '../dshLearning/fsrsCardRecorder.js';
 import { formatSessionTelemetrySummary } from '../dshLearning/eduSkillsModel.js';
 import { buildTurnOutlineItems, filterTurnOutlineItems } from '../chat/turnNavigatorModel.js';
+import { buildCrossSessionExcerpt, filterReferenceTopics } from './sessionReferenceModel.js';
 
 function escapeHtml(value = '') {
     return String(value ?? '')
@@ -250,6 +251,14 @@ const RAW_SLASH_COMMANDS = Object.freeze([
     },
     {
         group: 'learning',
+        name: 'board',
+        title: '草稿白板',
+        alias: '/board',
+        description: '画几何辅助线、受力图并发给 Unico 批改',
+        icon: 'edit',
+    },
+    {
+        group: 'learning',
         name: 'exam',
         title: '闭卷自测',
         alias: '/exam',
@@ -307,6 +316,14 @@ const RAW_SLASH_COMMANDS = Object.freeze([
         icon: 'inspector',
     },
     {
+        group: 'dsh',
+        name: 'keys',
+        title: '快捷键',
+        alias: '/keys',
+        description: '查看全部快捷指令与键盘快捷键',
+        icon: 'ask',
+    },
+    {
         group: 'quick',
         name: 'thinking',
         title: '回答方式',
@@ -362,6 +379,8 @@ export function createDshComposerController(deps = {}) {
         onOpenFsrs = () => {},
         onOpenSkills = () => {},
         onExportHandout = () => {},
+        onOpenWhiteboard = () => {},
+        onOpenShortcuts = () => {},
         onTeamSnapshot = () => {},
         onOpenInspector = () => {},
         onCreateNewTopic = () => {},
@@ -471,7 +490,7 @@ export function createDshComposerController(deps = {}) {
         }
 
         const triggerHint = menuState.hit?.trigger === '@'
-            ? '引用资料 / 笔记 / 知识点 · ↑↓ 选择 · Enter 插入'
+            ? '引用资料 / 历史话题 / 笔记 / 知识点 · ↑↓ 选择 · Enter 插入'
             : '快捷指令 · ↑↓ 选择 · Enter 执行';
 
         host.innerHTML = `
@@ -580,8 +599,22 @@ export function createDshComposerController(deps = {}) {
                 };
             });
 
+        const topics = Array.isArray(store?.getState?.()?.session?.topics)
+            ? store.getState().session.topics
+            : [];
+        const currentTopicId = getCurrentTopicId?.() || '';
+        const topicItems = filterReferenceTopics(topics, currentTopicId, q, 5).map((t) => ({
+            kind: 'topic',
+            name: t.name,
+            title: t.name,
+            description: '引用历史对话要点',
+            icon: 'fork',
+            ref: t,
+        }));
+
         const groups = [];
         if (docItems.length) groups.push({ source: 'mention:docs', title: '资料', items: docItems });
+        if (topicItems.length) groups.push({ source: 'mention:topics', title: '历史话题', items: topicItems });
         if (noteItems.length) groups.push({ source: 'mention:notes', title: '我的笔记', items: noteItems });
         if (conceptItems.length) groups.push({ source: 'mention:concepts', title: '知识点', items: conceptItems });
         return groups;
@@ -832,6 +865,12 @@ export function createDshComposerController(deps = {}) {
         case 'handout':
             await onExportHandout?.();
             return true;
+        case 'board':
+            onOpenWhiteboard?.();
+            return true;
+        case 'keys':
+            onOpenShortcuts?.();
+            return true;
         case 'fork': {
             if (!ctxParams.agentId || !ctxParams.topicId) {
                 showToast('请先选择一个学习话题后再分叉会话。', 'warning');
@@ -907,6 +946,26 @@ export function createDshComposerController(deps = {}) {
                     documentName: item.title,
                     selectionText: item.ref.summary || `引用学习来源《${item.title}》作为本轮回答依据。`,
                 });
+            } else if (item.kind === 'topic' && item.ref?.id) {
+                const { agentId } = getActiveTopicParams();
+                let excerpt = `【跨话题只读引用 · 《${item.title}》】`;
+                if (agentId && typeof chatAPI?.getChatHistoryPage === 'function') {
+                    try {
+                        const page = await chatAPI.getChatHistoryPage(agentId, item.ref.id, { limit: 12 });
+                        const msgs = Array.isArray(page?.messages)
+                            ? page.messages
+                            : (Array.isArray(page) ? page : []);
+                        excerpt = buildCrossSessionExcerpt(item.title, msgs);
+                    } catch (_err) {
+                        // Fall back to lightweight title reference
+                    }
+                }
+                composerController?.injectSelection?.({
+                    documentId: `session-ref:${item.ref.id}`,
+                    documentName: `历史话题：${item.title}`,
+                    selectionText: excerpt,
+                });
+                showToast(`已关联历史话题《${item.title}》，本轮回答会自动参考其中要点`, 'info');
             }
         }
     }

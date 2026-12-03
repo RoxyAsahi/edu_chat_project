@@ -45,6 +45,8 @@ const MOUNTED_PLUGINS = [
     '@deepseek-ai/dsh-session-projection',
     '@deepseek-ai/dsh-session-stats',
     '@deepseek-ai/dsh-session-turn-outline',
+    '@deepseek-ai/dsh-session-checkpoint-policy',
+    '@deepseek-ai/dsh-message-feedback',
     '@deepseek-ai/dsh-system-prompt',
     '@deepseek-ai/dsh-tools',
     '@deepseek-ai/dsh-tool-call-timeout-policy',
@@ -224,6 +226,8 @@ export async function createUnistudyDshRuntime(options = {}) {
         SessionProjectionRegistry,
         sessionStatsPlugin,
         sessionTurnOutlinePlugin,
+        sessionCheckpointPolicyPlugin,
+        MessageFeedbackService,
         SystemPrompt,
         ToolRuntime,
         timeoutPolicyPlugin,
@@ -261,6 +265,7 @@ export async function createUnistudyDshRuntime(options = {}) {
     await ctx.plugin(SessionProjectionRegistry);
     if (sessionStatsPlugin) await ctx.plugin(sessionStatsPlugin);
     if (sessionTurnOutlinePlugin) await ctx.plugin(sessionTurnOutlinePlugin);
+    if (MessageFeedbackService) await ctx.plugin(MessageFeedbackService, { maxNoteBytes: 4096 });
     await ctx.plugin(TokenMeter);
     await ctx.plugin(ToolResultPruner);
     await ctx.plugin(BasicCompactionEngine, { auto: false, maxTokens: 4096 });
@@ -269,6 +274,7 @@ export async function createUnistudyDshRuntime(options = {}) {
         includeRuntimeContext: false,
     });
     await ctx.plugin(ToolRuntime, { mode: 'native' });
+    if (sessionCheckpointPolicyPlugin) await ctx.plugin(sessionCheckpointPolicyPlugin);
     await ctx.plugin(timeoutPolicyPlugin);
     await ctx.plugin(repeatToolReminderPlugin, { thresholds: [3, 5, 8] });
     await ctx.plugin(UserQuestionService);
@@ -1594,6 +1600,9 @@ export async function createUnistudyDshRuntime(options = {}) {
         const rawState = await ctx.unistudyMemory.getRawState().catch(() => ({ telemetryLog: [] }));
         const telemetryEvents = (rawState.telemetryLog || []).slice(-30).reverse();
         const labEffectiveness = summarizeLabEffectiveness(rawState.telemetryLog || []);
+        const feedbackData = sid
+            ? await listMessageFeedback({ agentId, topicId }).catch(() => ({ items: [], byMessageId: {}, summary: null }))
+            : { items: [], byMessageId: {}, summary: null };
 
         if (!handle?.agent?.session) {
             return {
@@ -1601,6 +1610,8 @@ export async function createUnistudyDshRuntime(options = {}) {
                 seq: 0,
                 surfaceCount: 0,
                 events: [],
+                sessionStats: null,
+                feedbackSummary: feedbackData.summary,
                 telemetryEvents,
                 labEffectiveness,
             };
@@ -1612,9 +1623,30 @@ export async function createUnistudyDshRuntime(options = {}) {
         const allEvents = typeof session.eventAt === 'function'
             ? Array.from({ length: Number(session.seq) || 0 }, (_, idx) => session.eventAt(idx))
             : (Array.isArray(session.events) ? session.events : []);
+        const toolCallStarted = new Map();
+        const stepStarted = new Map();
+        let currentTurn = 0;
+        let currentStep = 0;
+
         for (const evt of allEvents) {
             if (!evt || evt.type === 'assistant/chunk') continue;
+            if (evt.type === 'turn/start' && Number.isFinite(Number(evt.data?.turn))) {
+                currentTurn = Number(evt.data.turn);
+                currentStep = 0;
+            }
+            if (evt.type === 'step/start') {
+                if (Number.isFinite(Number(evt.data?.turn))) currentTurn = Number(evt.data.turn);
+                if (Number.isFinite(Number(evt.data?.step))) currentStep = Number(evt.data.step);
+                if (Number.isFinite(Number(evt.timestamp))) {
+                    stepStarted.set(`${currentTurn}:${currentStep}`, Number(evt.timestamp));
+                }
+            }
             let detail = '';
+            let toolName = '';
+            let callId = '';
+            let isError = false;
+            let durationMs = null;
+
             if (evt.type === 'user/message') {
                 const blocks = evt.data?.content || evt.data?.message?.content || [];
                 const text = Array.isArray(blocks) ? blocks.map((b) => b?.text || '').join(' ').trim() : '';
@@ -1626,9 +1658,24 @@ export async function createUnistudyDshRuntime(options = {}) {
                     : '';
                 const toolCalls = Array.isArray(blocks) ? blocks.filter((b) => b?.type === 'tool-call').length : 0;
                 detail = text ? text.slice(0, 140) : (toolCalls > 0 ? `发起 ${toolCalls} 个工具调用` : '助手消息');
+                const startedAt = stepStarted.get(`${evt.data?.turn ?? currentTurn}:${evt.data?.step ?? currentStep}`);
+                if (Number.isFinite(startedAt) && Number.isFinite(Number(evt.timestamp))) {
+                    durationMs = Math.max(0, Number(evt.timestamp) - startedAt);
+                }
             } else if (evt.type === 'tool/call') {
-                detail = `${evt.data?.name || evt.data?.call?.name || 'tool'}`;
+                toolName = String(evt.data?.name || evt.data?.call?.name || 'tool');
+                callId = String(evt.data?.callId || evt.data?.id || evt.data?.call?.id || '');
+                detail = toolName;
+                if (callId && Number.isFinite(Number(evt.timestamp))) {
+                    toolCallStarted.set(callId, { ts: Number(evt.timestamp), name: toolName });
+                }
             } else if (evt.type === 'tool/result') {
+                callId = String(evt.data?.callId || evt.data?.message?.toolCallId || evt.data?.message?.source?.callId || '');
+                const startInfo = callId ? toolCallStarted.get(callId) : null;
+                toolName = String(evt.data?.name || startInfo?.name || '');
+                if (startInfo && Number.isFinite(Number(evt.timestamp))) {
+                    durationMs = Math.max(0, Number(evt.timestamp) - startInfo.ts);
+                }
                 const blocks = Array.isArray(evt.data?.message?.content) ? evt.data.message.content : [];
                 const parts = [];
                 let nestedErr = false;
@@ -1641,8 +1688,9 @@ export async function createUnistudyDshRuntime(options = {}) {
                         }
                     }
                 }
+                isError = Boolean(evt.data?.isError || nestedErr);
                 const text = parts.join(' ').trim();
-                detail = `${(evt.data?.isError || nestedErr) ? '[ERR] ' : ''}${text.slice(0, 120)}`;
+                detail = `${isError ? '[ERR] ' : ''}${text.slice(0, 120)}`;
             } else if (evt.type === 'plan/mode') {
                 detail = evt.data?.active ? '进入教学计划模式' : '退出教学计划模式';
             } else if (evt.type === 'todo/write') {
@@ -1652,6 +1700,11 @@ export async function createUnistudyDshRuntime(options = {}) {
                 detail = `合并 ${evt.data?.shadowedSeqs?.length || 0} 个节点（~${evt.data?.shadowedTokenCount || 0} tokens）`;
             } else if (evt.type?.startsWith('goal/')) {
                 detail = evt.data?.objective || evt.type;
+            } else if (evt.type === 'feedback/message-put') {
+                const item = evt.data?.item || {};
+                detail = `${item.rating === 'positive' ? '赞同讲透了' : '待改进'}${item.note ? `：${String(item.note).slice(0, 80)}` : ''}`;
+            } else if (evt.type === 'feedback/message-delete') {
+                detail = '撤回教学评价';
             } else if (evt.type === 'session/end-seed') {
                 detail = '会话基线检查点';
             } else if (evt.type === 'turn/end') {
@@ -1660,18 +1713,214 @@ export async function createUnistudyDshRuntime(options = {}) {
             summarized.push({
                 seq: evt.seq,
                 type: evt.type,
+                turn: Number.isFinite(Number(evt.data?.turn)) ? Number(evt.data.turn) : (currentTurn || null),
+                step: Number.isFinite(Number(evt.data?.step)) ? Number(evt.data.step) : (currentStep || null),
                 timestamp: evt.timestamp || null,
+                durationMs,
+                toolName,
+                callId,
+                isError,
                 detail,
             });
         }
 
+        const snapshot = ctx.sessionProjections.snapshot(session);
         return {
             sessionId: String(session.id),
             seq: session.seq,
             surfaceCount: session.surface?.nodes?.length || 0,
             events: summarized.slice(-maxItems).reverse(),
+            sessionStats: snapshot?.values?.sessionStats || null,
+            feedbackSummary: feedbackData.summary,
             telemetryEvents,
             labEffectiveness,
+        };
+    }
+
+    const feedbackFilePath = path.join(dataRoot, 'DshLearningState', 'message-feedback.json');
+    const VALID_FEEDBACK_CATEGORIES = new Set([
+        'task-result',
+        'instruction-following',
+        'product-interaction',
+        'service-stability',
+        'resource-cost',
+        'security-privacy-permission',
+        'other',
+    ]);
+
+    async function readLocalFeedbackStore() {
+        try {
+            const raw = await fs.readFile(feedbackFilePath, 'utf8');
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_err) {
+            return {};
+        }
+    }
+
+    async function writeLocalFeedbackStore(map) {
+        await fs.mkdir(path.dirname(feedbackFilePath), { recursive: true });
+        const tmpPath = `${feedbackFilePath}.${process.pid}.${Date.now()}.tmp`;
+        await fs.writeFile(tmpPath, JSON.stringify(map, null, 2), 'utf8');
+        await fs.rename(tmpPath, feedbackFilePath);
+    }
+
+    function summarizeFeedbackItems(items = []) {
+        const list = Array.isArray(items) ? items : [];
+        const positive = list.filter((i) => i?.rating === 'positive').length;
+        const negative = list.filter((i) => i?.rating === 'negative').length;
+        const total = positive + negative;
+        const satisfactionRate = total > 0 ? Math.round((positive / total) * 100) : null;
+        const issueCounts = new Map();
+        for (const item of list) {
+            if (item?.rating === 'negative' && item.note) {
+                const tag = String(item.note).split('：')[0].trim().slice(0, 32);
+                if (tag) issueCounts.set(tag, (issueCounts.get(tag) || 0) + 1);
+            }
+        }
+        const topIssues = [...issueCounts.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([label, count]) => ({ label, count }));
+        return { total, positive, negative, satisfactionRate, topIssues };
+    }
+
+    function resolveCanonicalAssistantMessageId(session, preferredId = '') {
+        if (!session) return '';
+        const allEvents = typeof session.eventAt === 'function'
+            ? Array.from({ length: Number(session.seq) || 0 }, (_, idx) => session.eventAt(idx))
+            : (Array.isArray(session.events) ? session.events : []);
+        let latestId = '';
+        for (const evt of allEvents) {
+            if (evt?.type === 'assistant/message') {
+                const mid = String(evt.data?.message?.id || '');
+                if (mid) {
+                    if (preferredId && mid === preferredId) return mid;
+                    latestId = mid;
+                }
+            }
+        }
+        return latestId;
+    }
+
+    async function listMessageFeedback({ agentId, topicId } = {}) {
+        const sid = agentId && topicId ? buildTopicSessionId(agentId, topicId) : '';
+        const store = await readLocalFeedbackStore();
+        const topicMap = sid && store[sid] && typeof store[sid] === 'object' ? { ...store[sid] } : {};
+        const items = Object.values(topicMap).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        return {
+            sessionId: sid,
+            items,
+            byMessageId: topicMap,
+            summary: summarizeFeedbackItems(items),
+        };
+    }
+
+    async function putMessageFeedback({
+        agentId,
+        topicId,
+        messageId,
+        dshMessageId = '',
+        rating,
+        category = undefined,
+        note = '',
+    } = {}) {
+        const cleanMsgId = String(messageId || '').trim();
+        const cleanRating = rating === 'positive' || rating === 'negative' ? rating : '';
+        if (!agentId || !topicId || !cleanMsgId || !cleanRating) {
+            throw new Error('评价参数不完整。');
+        }
+        const cleanCategory = VALID_FEEDBACK_CATEGORIES.has(category) ? category : undefined;
+        const cleanNote = String(note || '').trim().slice(0, 400);
+        const sid = buildTopicSessionId(agentId, topicId);
+
+        let canonicalWritten = false;
+        let canonicalMessageId = '';
+        if (ctx.messageFeedback) {
+            const handle = agentHandles.get(sid) || null;
+            const liveSession = handle?.agent?.session || ctx.sessions.get(SessionId(sid));
+            canonicalMessageId = resolveCanonicalAssistantMessageId(liveSession, dshMessageId || cleanMsgId);
+            if (canonicalMessageId) {
+                try {
+                    const listed = await ctx.messageFeedback.list({ sessionId: SessionId(sid) });
+                    const existing = listed?.ok
+                        ? listed.value.items.find((it) => it.messageId === canonicalMessageId)
+                        : null;
+                    const putRes = await ctx.messageFeedback.put({
+                        sessionId: SessionId(sid),
+                        messageId: canonicalMessageId,
+                        rating: cleanRating,
+                        ...(cleanCategory ? { category: cleanCategory } : {}),
+                        ...(cleanNote ? { note: cleanNote } : {}),
+                        ifVersion: existing?.version ?? null,
+                    });
+                    canonicalWritten = Boolean(putRes?.ok);
+                } catch (_err) {
+                    canonicalWritten = false;
+                }
+            }
+        }
+
+        const now = Date.now();
+        const store = await readLocalFeedbackStore();
+        if (!store[sid] || typeof store[sid] !== 'object') store[sid] = {};
+        const prev = store[sid][cleanMsgId];
+        const record = {
+            messageId: cleanMsgId,
+            dshMessageId: canonicalMessageId || dshMessageId || '',
+            rating: cleanRating,
+            ...(cleanCategory ? { category: cleanCategory } : {}),
+            ...(cleanNote ? { note: cleanNote } : {}),
+            canonicalWritten,
+            createdAt: prev?.createdAt || now,
+            updatedAt: now,
+        };
+        store[sid][cleanMsgId] = record;
+        await writeLocalFeedbackStore(store);
+
+        const items = Object.values(store[sid]);
+        return {
+            item: record,
+            canonicalWritten,
+            summary: summarizeFeedbackItems(items),
+        };
+    }
+
+    async function deleteMessageFeedback({ agentId, topicId, messageId, dshMessageId = '' } = {}) {
+        const cleanMsgId = String(messageId || '').trim();
+        if (!agentId || !topicId || !cleanMsgId) {
+            throw new Error('缺少要撤回评价的消息标识。');
+        }
+        const sid = buildTopicSessionId(agentId, topicId);
+        const store = await readLocalFeedbackStore();
+        const existingLocal = store[sid]?.[cleanMsgId] || null;
+        const targetDshId = dshMessageId || existingLocal?.dshMessageId || '';
+        if (ctx.messageFeedback && targetDshId) {
+            try {
+                const listed = await ctx.messageFeedback.list({ sessionId: SessionId(sid) });
+                const existing = listed?.ok
+                    ? listed.value.items.find((it) => it.messageId === targetDshId)
+                    : null;
+                if (existing?.version) {
+                    await ctx.messageFeedback.delete({
+                        sessionId: SessionId(sid),
+                        messageId: targetDshId,
+                        ifVersion: existing.version,
+                    });
+                }
+            } catch (_err) {
+                // Best-effort canonical log delete
+            }
+        }
+        if (store[sid] && store[sid][cleanMsgId]) {
+            delete store[sid][cleanMsgId];
+            await writeLocalFeedbackStore(store);
+        }
+        const items = store[sid] ? Object.values(store[sid]) : [];
+        return {
+            deleted: true,
+            messageId: cleanMsgId,
+            summary: summarizeFeedbackItems(items),
         };
     }
 
@@ -1735,6 +1984,7 @@ export async function createUnistudyDshRuntime(options = {}) {
                 handle = await getOrCreateTopicHandle({ agentId, topicId }).catch(() => null);
             }
         }
+        const fb = await listMessageFeedback({ agentId, topicId }).catch(() => ({ summary: null }));
         if (!handle?.agent?.session) {
             return {
                 sessionId: sid,
@@ -1742,6 +1992,7 @@ export async function createUnistudyDshRuntime(options = {}) {
                 turnOutline: [],
                 agentTeam: null,
                 goal: null,
+                feedbackSummary: fb.summary,
             };
         }
         const snapshot = ctx.sessionProjections.snapshot(handle.agent.session);
@@ -1757,6 +2008,7 @@ export async function createUnistudyDshRuntime(options = {}) {
             turnOutline: Array.isArray(snapshot?.values?.turnOutline) ? snapshot.values.turnOutline : [],
             agentTeam: snapshot?.values?.agentTeam || null,
             goal,
+            feedbackSummary: fb.summary,
         };
     }
 
@@ -1818,6 +2070,9 @@ export async function createUnistudyDshRuntime(options = {}) {
         saveCustomSkill,
         deleteCustomSkill,
         getSessionInsights,
+        listMessageFeedback,
+        putMessageFeedback,
+        deleteMessageFeedback,
         getContextMetrics,
         answerUserQuestion,
         getPlanMode,

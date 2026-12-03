@@ -6,6 +6,26 @@
  */
 import * as contentProcessor from './contentProcessor.js';
 import { formatMessageTimestamp } from './domBuilder.js';
+import {
+    PEDAGOGICAL_FEEDBACK_PRESETS,
+    buildFeedbackPayload,
+    buildFeedbackRepairPrompt,
+} from './app/dshLearning/messageFeedbackModel.js';
+
+const topicMessageFeedbackCache = new Map();
+
+export function hydrateTopicMessageFeedback(agentId, topicId, byMessageId = {}) {
+    if (!agentId || !topicId) return;
+    const key = `${agentId}::${topicId}`;
+    const map = byMessageId && typeof byMessageId === 'object' ? { ...byMessageId } : {};
+    topicMessageFeedbackCache.set(key, map);
+}
+
+export function getCachedMessageFeedback(agentId, topicId, messageId) {
+    if (!agentId || !topicId || !messageId) return null;
+    const topicMap = topicMessageFeedbackCache.get(`${agentId}::${topicId}`);
+    return topicMap?.[messageId] || null;
+}
 
 function escapeHtml(text) {
     return contentProcessor.escapeHtml(text);
@@ -297,6 +317,7 @@ export function renderAssistantMessageActionsBar(messageItem, message, {
     if (!wrapper) return;
 
     wrapper.querySelector('.dsh-message-actions')?.remove();
+    wrapper.querySelector('.dsh-feedback-drawer')?.remove();
 
     const bar = document.createElement('div');
     bar.className = 'dsh-message-actions';
@@ -409,7 +430,7 @@ export function renderAssistantMessageActionsBar(messageItem, message, {
         const branchBtn = document.createElement('button');
         branchBtn.type = 'button';
         branchBtn.className = 'dsh-message-action-btn';
-        branchBtn.title = '从此处分叉 DSH 探索分支';
+        branchBtn.title = '从此处分叉探索分支';
         branchBtn.setAttribute('aria-label', '分叉对话分支');
         branchBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>';
         branchBtn.addEventListener('click', async (ev) => {
@@ -430,7 +451,7 @@ export function renderAssistantMessageActionsBar(messageItem, message, {
             });
             const data = res?.data || res;
             if (data?.childSessionId) {
-                mainRendererReferences.uiHelper?.showToastNotification?.(`已分叉 DSH 探索会话分支（seq=${data.seq ?? 0}）`, 'success');
+                mainRendererReferences.uiHelper?.showToastNotification?.('已从此处开出一条新对话分支', 'success');
             } else {
                 mainRendererReferences.uiHelper?.showToastNotification?.(res?.error || '分叉失败', 'error');
             }
@@ -450,6 +471,147 @@ export function renderAssistantMessageActionsBar(messageItem, message, {
         void onRegenerate?.(message);
     });
     bar.appendChild(regenBtn);
+
+    if (typeof mainRendererReferences.electronAPI?.dshPutMessageFeedback === 'function' && message.id) {
+        const currentItem = mainRendererReferences.currentSelectedItemRef?.get?.();
+        const currentTopicId = mainRendererReferences.currentTopicIdRef?.get?.();
+        const cacheKey = currentItem?.id && currentTopicId ? `${currentItem.id}::${currentTopicId}` : '';
+        let savedFeedback = cacheKey ? (topicMessageFeedbackCache.get(cacheKey)?.[message.id] || null) : null;
+
+        const thumbUpBtn = document.createElement('button');
+        thumbUpBtn.type = 'button';
+        thumbUpBtn.className = 'dsh-message-action-btn dsh-message-action-btn--feedback';
+        thumbUpBtn.dataset.feedbackRating = 'positive';
+        thumbUpBtn.title = '讲透了（记录正向反馈）';
+        thumbUpBtn.setAttribute('aria-label', '讲透了');
+        thumbUpBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+
+        const thumbDownBtn = document.createElement('button');
+        thumbDownBtn.type = 'button';
+        thumbDownBtn.className = 'dsh-message-action-btn dsh-message-action-btn--feedback';
+        thumbDownBtn.dataset.feedbackRating = 'negative';
+        thumbDownBtn.title = '没听懂 / 待改进';
+        thumbDownBtn.setAttribute('aria-label', '没听懂或待改进');
+        thumbDownBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>';
+
+        let feedbackDrawer = null;
+
+        const syncFeedbackVisual = () => {
+            const rating = savedFeedback?.rating || '';
+            thumbUpBtn.classList.toggle('is-active-positive', rating === 'positive');
+            thumbDownBtn.classList.toggle('is-active-negative', rating === 'negative');
+            thumbUpBtn.setAttribute('aria-pressed', rating === 'positive' ? 'true' : 'false');
+            thumbDownBtn.setAttribute('aria-pressed', rating === 'negative' ? 'true' : 'false');
+        };
+
+        const updateLocalCache = (itemOrNull) => {
+            savedFeedback = itemOrNull;
+            if (!cacheKey) return;
+            const prevMap = topicMessageFeedbackCache.get(cacheKey) || {};
+            if (itemOrNull) {
+                prevMap[message.id] = itemOrNull;
+            } else {
+                delete prevMap[message.id];
+            }
+            topicMessageFeedbackCache.set(cacheKey, prevMap);
+        };
+
+        const closeFeedbackDrawer = () => {
+            if (feedbackDrawer) {
+                feedbackDrawer.remove();
+                feedbackDrawer = null;
+            }
+        };
+
+        const submitFeedback = async ({ rating, presetId = '' }) => {
+            const agent = mainRendererReferences.currentSelectedItemRef?.get?.();
+            const topicId = mainRendererReferences.currentTopicIdRef?.get?.();
+            if (!agent?.id || !topicId) return;
+            const payload = buildFeedbackPayload({
+                agentId: agent.id,
+                topicId,
+                messageId: message.id,
+                dshMessageId: message.dshMessageId || '',
+                rating,
+                presetId,
+            });
+            try {
+                const res = await mainRendererReferences.electronAPI.dshPutMessageFeedback(payload);
+                const data = res?.data || res;
+                updateLocalCache(data?.item || { messageId: message.id, rating, note: payload.note });
+                syncFeedbackVisual();
+                if (rating === 'positive') {
+                    closeFeedbackDrawer();
+                    mainRendererReferences.uiHelper?.showToastNotification?.('已记录「讲透了」，会继续保持这种讲解节奏', 'success');
+                } else {
+                    const repairPrompt = buildFeedbackRepairPrompt(presetId);
+                    if (repairPrompt) {
+                        document.dispatchEvent(new CustomEvent('unistudy:fill-composer-draft', {
+                            detail: { text: repairPrompt },
+                        }));
+                    }
+                    closeFeedbackDrawer();
+                    mainRendererReferences.uiHelper?.showToastNotification?.(
+                        repairPrompt ? '已记录反馈，并为你填好重讲请求（确认后发送）' : '已记录教学改进反馈',
+                        'info',
+                    );
+                }
+            } catch (err) {
+                mainRendererReferences.uiHelper?.showToastNotification?.(`记录反馈失败：${err?.message || ''}`, 'error');
+            }
+        };
+
+        thumbUpBtn.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const agent = mainRendererReferences.currentSelectedItemRef?.get?.();
+            const topicId = mainRendererReferences.currentTopicIdRef?.get?.();
+            if (savedFeedback?.rating === 'positive' && agent?.id && topicId && typeof mainRendererReferences.electronAPI?.dshDeleteMessageFeedback === 'function') {
+                await mainRendererReferences.electronAPI.dshDeleteMessageFeedback({
+                    agentId: agent.id,
+                    topicId,
+                    messageId: message.id,
+                }).catch(() => {});
+                updateLocalCache(null);
+                syncFeedbackVisual();
+                return;
+            }
+            await submitFeedback({ rating: 'positive' });
+        });
+
+        thumbDownBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (feedbackDrawer) {
+                closeFeedbackDrawer();
+                return;
+            }
+            feedbackDrawer = document.createElement('div');
+            feedbackDrawer.className = 'dsh-feedback-drawer';
+            feedbackDrawer.setAttribute('role', 'region');
+            feedbackDrawer.setAttribute('aria-label', '选择未听懂的原因');
+            feedbackDrawer.innerHTML = `
+                <span class="dsh-feedback-drawer__label">哪里可以讲得更好？点选后可自动填入重讲请求：</span>
+                <div class="dsh-feedback-drawer__chips">
+                    ${PEDAGOGICAL_FEEDBACK_PRESETS.map((p) => `
+                        <button type="button" class="dsh-feedback-chip" data-fb-preset="${p.id}">${p.label}</button>
+                    `).join('')}
+                </div>
+            `;
+            feedbackDrawer.addEventListener('click', (e) => {
+                const chip = e.target?.closest?.('[data-fb-preset]');
+                if (!chip) return;
+                e.preventDefault();
+                e.stopPropagation();
+                void submitFeedback({ rating: 'negative', presetId: chip.dataset.fbPreset });
+            });
+            bar.insertAdjacentElement('afterend', feedbackDrawer);
+        });
+
+        syncFeedbackVisual();
+        bar.appendChild(thumbUpBtn);
+        bar.appendChild(thumbDownBtn);
+    }
 
     const endMeta = document.createElement('span');
     endMeta.className = 'dsh-message-actions__meta';

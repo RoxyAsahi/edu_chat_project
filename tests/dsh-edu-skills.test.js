@@ -154,6 +154,40 @@ test('DSH runtime live integration: skill tool execution, custom skill override,
         });
         assert.ok(queriedInsights.sessionStats.turns >= 1);
         assert.ok(queriedInsights.turnOutline.length >= 1);
+
+        // 6. Canonical DSH MessageFeedback put -> list -> trajectory enrichment -> delete
+        const putPos = await runtime.putMessageFeedback({
+            agentId: 'math_agent',
+            topicId: 'skill_topic_1',
+            messageId: 'req_skill_turn_1',
+            rating: 'positive',
+            category: 'task-result',
+            note: '步骤很清晰',
+        });
+        assert.equal(putPos.canonicalWritten, true);
+        assert.equal(putPos.item.rating, 'positive');
+        assert.equal(putPos.summary.satisfactionRate, 100);
+
+        const traj = await runtime.getSessionTrajectory({
+            agentId: 'math_agent',
+            topicId: 'skill_topic_1',
+        });
+        assert.ok(traj.sessionStats && traj.sessionStats.turns >= 1);
+        assert.equal(traj.feedbackSummary.positive, 1);
+        assert.ok(traj.events.some((e) => e.type === 'feedback/message-put'));
+        assert.ok(traj.events.some((e) => e.type === 'tool/call' && e.toolName === 'skill'));
+
+        const delRes = await runtime.deleteMessageFeedback({
+            agentId: 'math_agent',
+            topicId: 'skill_topic_1',
+            messageId: 'req_skill_turn_1',
+        });
+        assert.equal(delRes.deleted, true);
+        const afterDelList = await runtime.listMessageFeedback({
+            agentId: 'math_agent',
+            topicId: 'skill_topic_1',
+        });
+        assert.equal(afterDelList.items.length, 0);
     } finally {
         await runtime.dispose();
         await fs.rm(tmpRoot, { recursive: true, force: true });

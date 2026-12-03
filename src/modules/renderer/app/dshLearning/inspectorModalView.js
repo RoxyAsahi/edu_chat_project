@@ -11,6 +11,11 @@ import {
     unwrapIpc,
 } from './dshLearningConstants.js';
 import { unicoArtHtml } from '../dom/unicoArt.js';
+import {
+    buildTrajectoryWaterfallMarkup,
+    filterTrajectoryEvents,
+} from './trajectoryWaterfallModel.js';
+import { formatSessionDurationMs } from './eduSkillsModel.js';
 
 function formatPct(value) {
     return value == null ? '—' : `${Math.round(value * 100)}%`;
@@ -100,6 +105,8 @@ export function createInspectorModalController({
     let inspectorTab = 'runtime';
     let vcpWaveQuery = '圆锥 直径';
     let vcpWaveResult = null;
+    let trajectoryWaterfallMode = 'sequence';
+    let trajectorySearchQuery = '';
 
     function closeInspectorModal() {
         const modal = getEl('dshInspectorModal');
@@ -141,10 +148,10 @@ export function createInspectorModalController({
         const tabsHeaderHtml = `
             <div class="dsh-inspector-tabs" role="tablist">
                 <button type="button" class="dsh-inspector-tab ${inspectorTab === 'runtime' ? 'dsh-inspector-tab--active' : ''}" data-inspector-tab="runtime" role="tab" aria-selected="${inspectorTab === 'runtime'}">
-                    ${iconHtml('bolt')}<span>引擎状态 (${status.mountedPlugins?.length || 27} 插件)</span>
+                    ${iconHtml('bolt')}<span>引擎状态 (${status.mountedPlugins?.length || 42} 插件)</span>
                 </button>
                 <button type="button" class="dsh-inspector-tab ${inspectorTab === 'trajectory' ? 'dsh-inspector-tab--active' : ''}" data-inspector-tab="trajectory" role="tab" aria-selected="${inspectorTab === 'trajectory'}">
-                    ${iconHtml('timeline')}<span>会话轨迹回放</span>
+                    ${iconHtml('timeline')}<span>会话轨迹瀑布</span>
                 </button>
                 <button type="button" class="dsh-inspector-tab ${inspectorTab === 'vcp' ? 'dsh-inspector-tab--active' : ''}" data-inspector-tab="vcp" role="tab" aria-selected="${inspectorTab === 'vcp'}">
                     ${iconHtml('search')}<span>记忆检索实测</span>
@@ -153,27 +160,42 @@ export function createInspectorModalController({
         `;
 
         if (inspectorTab === 'trajectory') {
-            const events = Array.isArray(trajectoryData?.events) ? trajectoryData.events : [];
+            const rawEvents = Array.isArray(trajectoryData?.events) ? trajectoryData.events : [];
+            const filteredEvents = filterTrajectoryEvents(rawEvents, trajectorySearchQuery);
             const telemetryEvents = Array.isArray(trajectoryData?.telemetryEvents) ? trajectoryData.telemetryEvents : [];
-            const rowsHtml = events.length > 0
-                ? events.map((evt) => {
+            const renderTrajRows = (list) => (list.length > 0
+                ? list.map((evt) => {
                     const kind = String(evt.type || 'event');
-                    const badgeCls = kind.startsWith('tool/')
-                        ? 'is-tool'
-                        : (kind.startsWith('compaction/') || kind.startsWith('plan/') || kind.startsWith('todo/') || kind.startsWith('subagent/'))
-                            ? 'is-workflow'
-                            : kind.startsWith('user/')
-                                ? 'is-user'
-                                : 'is-assistant';
+                    const badgeCls = evt.isError
+                        ? 'is-error'
+                        : kind.startsWith('tool/')
+                            ? 'is-tool'
+                            : (kind.startsWith('compaction/') || kind.startsWith('plan/') || kind.startsWith('todo/') || kind.startsWith('subagent/') || kind.startsWith('goal/') || kind.startsWith('feedback/'))
+                                ? 'is-workflow'
+                                : kind.startsWith('user/')
+                                    ? 'is-user'
+                                    : 'is-assistant';
+                    const durBadge = Number.isFinite(Number(evt.durationMs)) && Number(evt.durationMs) > 0
+                        ? `<span class="dsh-traj-dur">${escapeHtml(formatSessionDurationMs(evt.durationMs))}</span>`
+                        : '';
                     return `
-                        <div class="dsh-traj-row">
+                        <div class="dsh-traj-row" data-traj-seq="${evt.seq ?? 0}">
                             <span class="dsh-traj-seq">#${evt.seq ?? 0}</span>
-                            <span class="dsh-traj-badge ${badgeCls}">${escapeHtml(kind)}</span>
+                            <span class="dsh-traj-badge ${badgeCls}">${escapeHtml(evt.toolName ? `${kind} · ${evt.toolName}` : kind)}</span>
                             <span class="dsh-traj-detail">${escapeHtml(evt.detail || '—')}</span>
+                            ${durBadge}
                         </div>
                     `;
                 }).join('')
-                : `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('timeline', 'sm')}<span>这个话题还没有学习记录。发一条消息、让助手用工具或开启计划模式后，这里会按时间显示每一步。</span></div>`;
+                : `<div class="dsh-empty-card dsh-empty-card--art">${unicoArtHtml('timeline', 'sm')}<span>${rawEvents.length > 0 ? '没有找到匹配的事件，试试换个关键词。' : '这个话题还没有学习记录。发一条消息、让助手用工具或开启计划模式后，这里会按时间显示每一步。'}</span></div>`);
+
+            const waterfallHtml = buildTrajectoryWaterfallMarkup({
+                events: rawEvents,
+                sessionStats: trajectoryData?.sessionStats || null,
+                feedbackSummary: trajectoryData?.feedbackSummary || null,
+                mode: trajectoryWaterfallMode,
+                query: trajectorySearchQuery,
+            });
 
             const telemetryHtml = telemetryEvents.length > 0
                 ? telemetryEvents.slice(0, 12).map((item) => `
@@ -188,10 +210,11 @@ export function createInspectorModalController({
 
             body.innerHTML = `
                 ${tabsHeaderHtml}
+                <div data-wf-host>${waterfallHtml}</div>
                 ${labEffectHtml}
                 <div class="dsh-inspector-section">
                     <h4 class="ui-inline-heading">${iconHtml('timeline')}<span>当前话题 DSH JSONL 事件流（Session: ${escapeHtml(trajectoryData?.sessionId || '未建立')} · seq=${trajectoryData?.seq ?? 0} · 活跃节点=${trajectoryData?.surfaceCount ?? 0}）</span></h4>
-                    <div class="dsh-traj-list">${rowsHtml}</div>
+                    <div class="dsh-traj-list" data-traj-list>${renderTrajRows(filteredEvents)}</div>
                 </div>
                 <div class="dsh-inspector-section">
                     <h4 class="ui-inline-heading">${iconHtml('analytics')}<span>近期教学、子智能体与记忆遥测事件</span></h4>
@@ -203,6 +226,41 @@ export function createInspectorModalController({
                 </div>
             `;
             syncIcons(body);
+            const bindWaterfallEvents = () => {
+                const wfHost = body.querySelector('[data-wf-host]');
+                const listEl = body.querySelector('[data-traj-list]');
+                wfHost?.querySelectorAll('[data-wf-mode]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        trajectoryWaterfallMode = btn.dataset.wfMode === 'duration' ? 'duration' : 'sequence';
+                        wfHost.innerHTML = buildTrajectoryWaterfallMarkup({
+                            events: rawEvents,
+                            sessionStats: trajectoryData?.sessionStats || null,
+                            feedbackSummary: trajectoryData?.feedbackSummary || null,
+                            mode: trajectoryWaterfallMode,
+                            query: trajectorySearchQuery,
+                        });
+                        bindWaterfallEvents();
+                    });
+                });
+                const searchEl = wfHost?.querySelector('[data-wf-search]');
+                searchEl?.addEventListener('input', () => {
+                    trajectorySearchQuery = searchEl.value;
+                    if (listEl) {
+                        listEl.innerHTML = renderTrajRows(filterTrajectoryEvents(rawEvents, trajectorySearchQuery));
+                    }
+                });
+                wfHost?.querySelectorAll('[data-wf-seq]').forEach((bar) => {
+                    bar.addEventListener('click', () => {
+                        const seq = bar.dataset.wfSeq;
+                        const row = listEl?.querySelector(`[data-traj-seq="${seq}"]`);
+                        if (!row) return;
+                        listEl.querySelectorAll('.dsh-traj-row.is-focused').forEach((r) => r.classList.remove('is-focused'));
+                        row.classList.add('is-focused');
+                        row.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+                    });
+                });
+            };
+            bindWaterfallEvents();
             getEl('dshTrajRefreshBtn')?.addEventListener('click', () => { void openInspectorModal('trajectory'); });
             getEl('dshInspectorExportBtn')?.addEventListener('click', handleExportJsonl);
         } else if (inspectorTab === 'runtime') {

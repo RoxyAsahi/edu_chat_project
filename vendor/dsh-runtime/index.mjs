@@ -5,7 +5,7 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __knownSymbol = (name18, symbol2) => (symbol2 = Symbol[name18]) ? symbol2 : /* @__PURE__ */ Symbol.for("Symbol." + name18);
+var __knownSymbol = (name19, symbol2) => (symbol2 = Symbol[name19]) ? symbol2 : /* @__PURE__ */ Symbol.for("Symbol." + name19);
 var __typeError = (msg) => {
   throw TypeError(msg);
 };
@@ -24,8 +24,8 @@ var __commonJS = (cb, mod) => function __require2() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
 var __export = (target, all) => {
-  for (var name18 in all)
-    __defProp(target, name18, { get: all[name18], enumerable: true });
+  for (var name19 in all)
+    __defProp(target, name19, { get: all[name19], enumerable: true });
 };
 var __copyProps = (to, from2, except, desc) => {
   if (from2 && typeof from2 === "object" || typeof from2 === "function") {
@@ -46,35 +46,35 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var __decoratorStart = (base) => [, , , __create(base?.[__knownSymbol("metadata")] ?? null)];
 var __decoratorStrings = ["class", "method", "getter", "setter", "accessor", "field", "value", "get", "set"];
 var __expectFn = (fn) => fn !== void 0 && typeof fn !== "function" ? __typeError("Function expected") : fn;
-var __decoratorContext = (kind, name18, done, metadata, fns) => ({ kind: __decoratorStrings[kind], name: name18, metadata, addInitializer: (fn) => done._ ? __typeError("Already initialized") : fns.push(__expectFn(fn || null)) });
+var __decoratorContext = (kind, name19, done, metadata, fns) => ({ kind: __decoratorStrings[kind], name: name19, metadata, addInitializer: (fn) => done._ ? __typeError("Already initialized") : fns.push(__expectFn(fn || null)) });
 var __decoratorMetadata = (array3, target) => __defNormalProp(target, __knownSymbol("metadata"), array3[3]);
 var __runInitializers = (array3, flags, self, value) => {
   for (var i = 0, fns = array3[flags >> 1], n = fns && fns.length; i < n; i++) flags & 1 ? fns[i].call(self) : value = fns[i].call(self, value);
   return value;
 };
-var __decorateElement = (array3, flags, name18, decorators, target, extra2) => {
+var __decorateElement = (array3, flags, name19, decorators, target, extra2) => {
   var fn, it, done, ctx, access2, k = flags & 7, s = !!(flags & 8), p = !!(flags & 16);
   var j = k > 3 ? array3.length + 1 : k ? s ? 1 : 2 : 0, key = __decoratorStrings[k + 5];
   var initializers = k > 3 && (array3[j - 1] = []), extraInitializers = array3[j] || (array3[j] = []);
-  var desc = k && (!p && !s && (target = target.prototype), k < 5 && (k > 3 || !p) && __getOwnPropDesc(k < 4 ? target : { get [name18]() {
+  var desc = k && (!p && !s && (target = target.prototype), k < 5 && (k > 3 || !p) && __getOwnPropDesc(k < 4 ? target : { get [name19]() {
     return __privateGet(this, extra2);
-  }, set [name18](x) {
+  }, set [name19](x) {
     return __privateSet(this, extra2, x);
-  } }, name18));
-  k ? p && k < 4 && __name(extra2, (k > 2 ? "set " : k > 1 ? "get " : "") + name18) : __name(target, name18);
+  } }, name19));
+  k ? p && k < 4 && __name(extra2, (k > 2 ? "set " : k > 1 ? "get " : "") + name19) : __name(target, name19);
   for (var i = decorators.length - 1; i >= 0; i--) {
-    ctx = __decoratorContext(k, name18, done = {}, array3[3], extraInitializers);
+    ctx = __decoratorContext(k, name19, done = {}, array3[3], extraInitializers);
     if (k) {
-      ctx.static = s, ctx.private = p, access2 = ctx.access = { has: p ? (x) => __privateIn(target, x) : (x) => name18 in x };
-      if (k ^ 3) access2.get = p ? (x) => (k ^ 1 ? __privateGet : __privateMethod)(x, target, k ^ 4 ? extra2 : desc.get) : (x) => x[name18];
-      if (k > 2) access2.set = p ? (x, y) => __privateSet(x, target, y, k ^ 4 ? extra2 : desc.set) : (x, y) => x[name18] = y;
+      ctx.static = s, ctx.private = p, access2 = ctx.access = { has: p ? (x) => __privateIn(target, x) : (x) => name19 in x };
+      if (k ^ 3) access2.get = p ? (x) => (k ^ 1 ? __privateGet : __privateMethod)(x, target, k ^ 4 ? extra2 : desc.get) : (x) => x[name19];
+      if (k > 2) access2.set = p ? (x, y) => __privateSet(x, target, y, k ^ 4 ? extra2 : desc.set) : (x, y) => x[name19] = y;
     }
     it = (0, decorators[i])(k ? k < 4 ? p ? extra2 : desc[key] : k > 4 ? void 0 : { get: desc.get, set: desc.set } : target, ctx), done._ = 1;
     if (k ^ 4 || it === void 0) __expectFn(it) && (k > 4 ? initializers.unshift(it) : k ? p ? extra2 = it : desc[key] = it : target = it);
     else if (typeof it !== "object" || it === null) __typeError("Object expected");
     else __expectFn(fn = it.get) && (desc.get = fn), __expectFn(fn = it.set) && (desc.set = fn), __expectFn(fn = it.init) && initializers.unshift(fn);
   }
-  return k || __decoratorMetadata(array3, target), desc && __defProp(target, name18, desc), p ? k ^ 4 ? extra2 : desc : target;
+  return k || __decoratorMetadata(array3, target), desc && __defProp(target, name19, desc), p ? k ^ 4 ? extra2 : desc : target;
 };
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
@@ -192,8 +192,8 @@ function moveFileExW(existingRaw, replacementRaw) {
 function getLastError() {
   return lastWin32Error;
 }
-function createSemaphoreW(_sec, initialCount, maxCount, name18) {
-  const key = String(name18 || "");
+function createSemaphoreW(_sec, initialCount, maxCount, name19) {
+  const key = String(name19 || "");
   let sem = semaphoresByName.get(key);
   if (!sem) {
     sem = { count: Math.max(0, Number(initialCount) || 0), max: Math.max(1, Number(maxCount) || 1), refs: 0 };
@@ -548,8 +548,8 @@ var require_directives = __commonJS({
           this.atNextDocument = false;
         }
         const parts = line.trim().split(/[ \t]+/);
-        const name18 = parts.shift();
-        switch (name18) {
+        const name19 = parts.shift();
+        switch (name19) {
           case "%TAG": {
             if (parts.length !== 2) {
               onError(0, "%TAG directive should contain exactly two parts");
@@ -577,7 +577,7 @@ var require_directives = __commonJS({
             }
           }
           default:
-            onError(0, `Unknown directive ${name18}`, true);
+            onError(0, `Unknown directive ${name19}`, true);
             return false;
         }
       }
@@ -686,9 +686,9 @@ var require_anchors = __commonJS({
     }
     function findNewAnchor(prefix, exclude) {
       for (let i = 1; true; ++i) {
-        const name18 = `${prefix}${i}`;
-        if (!exclude.has(name18))
-          return name18;
+        const name19 = `${prefix}${i}`;
+        if (!exclude.has(name19))
+          return name19;
       }
     }
     function createNodeAnchors(doc, prefix) {
@@ -1723,8 +1723,8 @@ var require_stringify = __commonJS({
         tagObj = tags.find((t) => t.nodeClass && obj instanceof t.nodeClass);
       }
       if (!tagObj) {
-        const name18 = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
-        throw new Error(`Tag not resolved for ${name18} value`);
+        const name19 = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
+        throw new Error(`Tag not resolved for ${name19} value`);
       }
       return tagObj;
     }
@@ -3350,7 +3350,7 @@ var require_timestamp = __commonJS({
       resolve: (str) => parseSexagesimal(str, false),
       stringify: stringifySexagesimal
     };
-    var timestamp = {
+    var timestamp2 = {
       identify: (value) => value instanceof Date,
       default: true,
       tag: "tag:yaml.org,2002:timestamp",
@@ -3359,7 +3359,7 @@ var require_timestamp = __commonJS({
       // assumed to be 00:00:00Z (start of day, UTC).
       test: RegExp("^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})(?:(?:t|T|[ \\t]+)([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}(\\.[0-9]+)?)(?:[ \\t]*(Z|[-+][012]?[0-9](?::[0-9]{2})?))?)?$"),
       resolve(str) {
-        const match = str.match(timestamp.test);
+        const match = str.match(timestamp2.test);
         if (!match)
           throw new Error("!!timestamp expects a date, starting with yyyy-mm-dd");
         const [, year, month, day, hour, minute, second] = match.map(Number);
@@ -3378,7 +3378,7 @@ var require_timestamp = __commonJS({
     };
     exports.floatTime = floatTime;
     exports.intTime = intTime;
-    exports.timestamp = timestamp;
+    exports.timestamp = timestamp2;
   }
 });
 
@@ -3398,7 +3398,7 @@ var require_schema3 = __commonJS({
     var omap = require_omap();
     var pairs = require_pairs();
     var set3 = require_set();
-    var timestamp = require_timestamp();
+    var timestamp2 = require_timestamp();
     var schema = [
       map2.map,
       seq.seq,
@@ -3418,9 +3418,9 @@ var require_schema3 = __commonJS({
       omap.omap,
       pairs.pairs,
       set3.set,
-      timestamp.intTime,
-      timestamp.floatTime,
-      timestamp.timestamp
+      timestamp2.intTime,
+      timestamp2.floatTime,
+      timestamp2.timestamp
     ];
     exports.schema = schema;
   }
@@ -3445,7 +3445,7 @@ var require_tags = __commonJS({
     var pairs = require_pairs();
     var schema$2 = require_schema3();
     var set3 = require_set();
-    var timestamp = require_timestamp();
+    var timestamp2 = require_timestamp();
     var schemas = /* @__PURE__ */ new Map([
       ["core", schema.schema],
       ["failsafe", [map2.map, seq.seq, string5.string]],
@@ -3459,11 +3459,11 @@ var require_tags = __commonJS({
       float: float.float,
       floatExp: float.floatExp,
       floatNaN: float.floatNaN,
-      floatTime: timestamp.floatTime,
+      floatTime: timestamp2.floatTime,
       int: int2.int,
       intHex: int2.intHex,
       intOct: int2.intOct,
-      intTime: timestamp.intTime,
+      intTime: timestamp2.intTime,
       map: map2.map,
       merge: merge3.merge,
       null: _null4.nullTag,
@@ -3471,7 +3471,7 @@ var require_tags = __commonJS({
       pairs: pairs.pairs,
       seq: seq.seq,
       set: set3.set,
-      timestamp: timestamp.timestamp
+      timestamp: timestamp2.timestamp
     };
     var coreKnownTags = {
       "tag:yaml.org,2002:binary": binary.binary,
@@ -3479,7 +3479,7 @@ var require_tags = __commonJS({
       "tag:yaml.org,2002:omap": omap.omap,
       "tag:yaml.org,2002:pairs": pairs.pairs,
       "tag:yaml.org,2002:set": set3.set,
-      "tag:yaml.org,2002:timestamp": timestamp.timestamp
+      "tag:yaml.org,2002:timestamp": timestamp2.timestamp
     };
     function getTags(customTags, schemaName, addMergeTag) {
       const schemaTags = schemas.get(schemaName);
@@ -3723,11 +3723,11 @@ var require_Document = __commonJS({
        * `name` will be used as a prefix for a new unique anchor.
        * If `name` is undefined, the generated anchor will use 'a' as a prefix.
        */
-      createAlias(node, name18) {
+      createAlias(node, name19) {
         if (!node.anchor) {
           const prev = anchors.anchorNames(this);
           node.anchor = // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-          !name18 || prev.has(name18) ? anchors.findNewAnchor(name18 || "a", prev) : name18;
+          !name19 || prev.has(name19) ? anchors.findNewAnchor(name19 || "a", prev) : name19;
         }
         return new Alias.Alias(node.anchor);
       }
@@ -3946,9 +3946,9 @@ var require_errors = __commonJS({
   "../../vchat-develop/deepseek-harness/node_modules/.pnpm/yaml@2.9.0/node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name18, pos, code, message) {
+      constructor(name19, pos, code, message) {
         super();
-        this.name = name18;
+        this.name = name19;
         this.code = code;
         this.message = message;
         this.pos = pos;
@@ -4588,8 +4588,8 @@ var require_resolve_flow_collection = __commonJS({
       if (ce?.source === expectedEnd)
         cePos = ce.offset + ce.source.length;
       else {
-        const name18 = fcName[0].toUpperCase() + fcName.substring(1);
-        const msg = atRoot ? `${name18} must end with a ${expectedEnd}` : `${name18} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
+        const name19 = fcName[0].toUpperCase() + fcName.substring(1);
+        const msg = atRoot ? `${name19} must end with a ${expectedEnd}` : `${name19} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
         onError(offset, atRoot ? "MISSING_CHAR" : "BAD_INDENT", msg);
         if (ce && ce.source.length !== 1)
           ee.unshift(ce);
@@ -8077,12 +8077,12 @@ function applyTraceable(proxy, value, thisArg, args) {
   if (!value[symbols.invoke]) return Reflect.apply(value, thisArg, args);
   return value[symbols.invoke].apply(proxy, args);
 }
-function createCallable(name18, proto, tracker) {
+function createCallable(name19, proto, tracker) {
   const self = function(...args) {
     const proxy = createTraceable(self["ctx"], self, tracker);
     return applyTraceable(proxy, self, this, args);
   };
-  defineProperty(self, "name", name18);
+  defineProperty(self, "name", name19);
   return Object.setPrototypeOf(self, proto);
 }
 function handleError(info, reason, getOuterStack) {
@@ -8135,8 +8135,8 @@ var EventsService = class {
       property: "ctx",
       noShadow: true
     });
-    this.on("internal/listener", function(name18, listener, options) {
-      if (name18 === "internal/update" && !options.global) {
+    this.on("internal/listener", function(name19, listener, options) {
+      if (name19 === "internal/update" && !options.global) {
         const hooks = this.fiber._hooks["internal/update"] ??= new DisposableList();
         const method = options.prepend ? "unshift" : "push";
         return hooks[method](listener);
@@ -8162,12 +8162,12 @@ var EventsService = class {
    */
   dispatch(type, args) {
     const thisArg = typeof args[0] === "object" || typeof args[0] === "function" ? args.shift() : null;
-    const name18 = args.shift();
-    if (!name18.startsWith("internal/")) {
-      this.emit("internal/dispatch", type, name18, args, thisArg);
+    const name19 = args.shift();
+    if (!name19.startsWith("internal/")) {
+      this.emit("internal/dispatch", type, name19, args, thisArg);
     }
     const filter = thisArg?.[Context.filter];
-    return (this._hooks[name18] || []).filter((hook) => hook.global || !filter || filter.call(thisArg, hook.ctx)).map((hook) => hook.callback.bind(thisArg));
+    return (this._hooks[name19] || []).filter((hook) => hook.global || !filter || filter.call(thisArg, hook.ctx)).map((hook) => hook.callback.bind(thisArg));
   }
   /**
    * Run listeners concurrently and wait for all of them.
@@ -8273,16 +8273,16 @@ var EventsService = class {
    * @param options — listener options; a boolean is shorthand for `prepend`.
    * @returns a disposer removing the listener; `true` if it was still registered.
    */
-  on(name18, listener, options) {
+  on(name19, listener, options) {
     if (typeof options !== "object") {
       options = { prepend: options };
     }
     this.ctx.fiber.assertActive();
     listener = this.ctx.reflect.bind(listener);
-    const result = this.bail(this.ctx, "internal/listener", name18, listener, options);
+    const result = this.bail(this.ctx, "internal/listener", name19, listener, options);
     if (result) return result;
-    const hooks = this._hooks[name18] ||= [];
-    const label = `ctx.on(${typeof name18 === "string" ? JSON.stringify(name18) : name18.toString()})`;
+    const hooks = this._hooks[name19] ||= [];
+    const label = `ctx.on(${typeof name19 === "string" ? JSON.stringify(name19) : name19.toString()})`;
     return this.register(label, hooks, listener, options);
   }
   /**
@@ -8293,8 +8293,8 @@ var EventsService = class {
    * @param options — listener options; a boolean is shorthand for `prepend`.
    * @returns a disposer removing the listener; `true` if it was still registered.
    */
-  once(name18, listener, options) {
-    const dispose = this.on(name18, function(...args) {
+  once(name19, listener, options) {
+    const dispose = this.on(name19, function(...args) {
       dispose();
       return listener.apply(this, args);
     }, options);
@@ -8332,10 +8332,10 @@ var Logger = class {
     if (!exporter.colors) return "" + value;
     return `\x1B[3${code < 8 ? code : "8;5;" + code}${exporter.colors >= 2 ? decoration : ""}m${value}\x1B[0m`;
   }
-  static code(name18, level) {
+  static code(name19, level) {
     let hash2 = 0;
-    for (let i = 0; i < name18.length; i++) {
-      hash2 = (hash2 << 3) - hash2 + name18.charCodeAt(i) + 13;
+    for (let i = 0; i < name19.length; i++) {
+      hash2 = (hash2 << 3) - hash2 + name19.charCodeAt(i) + 13;
       hash2 |= 0;
     }
     const colors = !level ? [] : level >= 2 ? c256 : c16;
@@ -8521,13 +8521,13 @@ var LoggerService = class _LoggerService {
     }
     return Object.assign({}, ...configs);
   }
-  [symbols.invoke](name18) {
+  [symbols.invoke](name19) {
     const config2 = this._resolveConfig();
     const fiber = (this.ctx[symbols.shadow] ?? this.ctx).fiber;
-    name18 ??= config2.name;
-    name18 ??= hyphenate(fiber.name);
+    name19 ??= config2.name;
+    name19 ??= hyphenate(fiber.name);
     return new Logger({
-      name: name18,
+      name: name19,
       level: config2.level,
       meta: { fiber: new WeakRef(fiber) }
     }, this);
@@ -8628,9 +8628,9 @@ var Fiber = class {
    * @param runtime — the shared plugin runtime, or `null` for the root fiber.
    * @param getOuterStack — captures the caller stack for effect diagnostics.
    */
-  constructor(parent, config2, inject17, runtime, getOuterStack) {
+  constructor(parent, config2, inject18, runtime, getOuterStack) {
     this.parent = parent;
-    this.inject = inject17;
+    this.inject = inject18;
     this.runtime = runtime;
     this._config = config2;
     const collect = (dispose) => {
@@ -8642,9 +8642,9 @@ var Fiber = class {
       const injectEntries = Object.entries(this.inject);
       if (injectEntries.length) {
         this.ctx[Context.intercept] = Object.create(parent[Context.intercept]);
-        for (const [name18, config3] of injectEntries) {
+        for (const [name19, config3] of injectEntries) {
           if (isNullable(config3)) continue;
-          this.ctx[Context.intercept][name18] = config3;
+          this.ctx[Context.intercept][name19] = config3;
         }
       }
       this._runner = {
@@ -8693,8 +8693,8 @@ var Fiber = class {
         throw error51;
       }
       if (this.uid !== null && parent.fiber.state !== 5 /* UNLOADING */) {
-        for (const name18 of Object.keys(this.inject)) {
-          this._checkImpl(name18);
+        for (const name19 of Object.keys(this.inject)) {
+          this._checkImpl(name19);
         }
         this._refresh();
       }
@@ -8951,24 +8951,24 @@ var Fiber = class {
       this.ctx.reflect.notify([impl.name]);
     }
   }
-  _checkImpl(name18) {
-    const impl = this.ctx.reflect._getImpl(name18, true);
-    if (!impl) return delete this._store[name18];
+  _checkImpl(name19) {
+    const impl = this.ctx.reflect._getImpl(name19, true);
+    if (!impl) return delete this._store[name19];
     try {
       if (impl.check && !impl.check.call(getTraceable(this.ctx, impl.value))) {
-        return delete this._store[name18];
+        return delete this._store[name19];
       }
     } catch (error51) {
       impl.fiber.ctx.logger.error(error51);
-      return delete this._store[name18];
+      return delete this._store[name19];
     }
-    this._store[name18] = impl;
+    this._store[name19] = impl;
   }
   _refresh() {
     let epoch = false;
     epoch = "";
-    for (const name18 of Object.keys(this.inject)) {
-      const impl = this._store[name18];
+    for (const name19 of Object.keys(this.inject)) {
+      const impl = this._store[name19];
       if (!impl) {
         epoch = INACTIVE;
         break;
@@ -9197,11 +9197,11 @@ var ReflectService = class {
    * fiber is currently active.
    * @returns the service value, or `undefined` when not (yet) provided.
    */
-  get(name18, strict = true) {
-    return getTraceable(this.ctx, this._getImpl(name18, strict)?.value);
+  get(name19, strict = true) {
+    return getTraceable(this.ctx, this._getImpl(name19, strict)?.value);
   }
-  _getImpl(name18, strict = true) {
-    const key = this.ctx[symbols.isolate][name18];
+  _getImpl(name19, strict = true) {
+    const key = this.ctx[symbols.isolate][name19];
     const impl = key && this.store[key];
     if (!impl) return;
     if (strict && impl.fiber.state !== 2 /* ACTIVE */) return;
@@ -9216,14 +9216,14 @@ var ReflectService = class {
    * @returns `true` on success.
    * @throws when `name` was never provided, or was provided by another fiber.
    */
-  set(name18, value, error51) {
-    const key = this.ctx[symbols.isolate][name18];
+  set(name19, value, error51) {
+    const key = this.ctx[symbols.isolate][name19];
     const impl = this.store[key];
     if (!impl) {
-      throw new Error(`cannot set property "${name18}" without provide`);
+      throw new Error(`cannot set property "${name19}" without provide`);
     }
     if (impl.fiber !== this.ctx.fiber) {
-      throw new Error(`cannot set property "${name18}" in multiple fibers`);
+      throw new Error(`cannot set property "${name19}" in multiple fibers`);
     }
     impl.value = value;
     return true;
@@ -9238,32 +9238,32 @@ var ReflectService = class {
    * @param check — optional availability predicate for dependents.
    * @returns a disposer that unregisters the service.
    */
-  provide(name18, value, check2) {
+  provide(name19, value, check2) {
     return this.ctx.fiber.effect(() => {
-      if (!this.props[name18]) {
-        this.props[name18] ??= { type: "service" };
-      } else if (this.props[name18].type !== "service") {
-        throw new Error(`property "${name18}" is already declared as ${this.props[name18].type}`);
+      if (!this.props[name19]) {
+        this.props[name19] ??= { type: "service" };
+      } else if (this.props[name19].type !== "service") {
+        throw new Error(`property "${name19}" is already declared as ${this.props[name19].type}`);
       }
-      this.props[name18] = { type: "service" };
-      this.ctx.root[symbols.isolate][name18] ??= Symbol(name18);
-      const key = this.ctx[symbols.isolate][name18];
-      const impl = { name: name18, value, fiber: this.ctx.fiber, check: check2 };
+      this.props[name19] = { type: "service" };
+      this.ctx.root[symbols.isolate][name19] ??= Symbol(name19);
+      const key = this.ctx[symbols.isolate][name19];
+      const impl = { name: name19, value, fiber: this.ctx.fiber, check: check2 };
       if (this.store[key]) {
-        throw new Error(`service "${name18}" has been registered at <${this.store[key].fiber.name}>`);
+        throw new Error(`service "${name19}" has been registered at <${this.store[key].fiber.name}>`);
       }
       this.store[key] = impl;
-      this.ctx.fiber.store[name18] = impl;
+      this.ctx.fiber.store[name19] = impl;
       if (this.ctx.fiber.state === 2 /* ACTIVE */) {
-        this.notify([name18]);
+        this.notify([name19]);
       }
       return async () => {
         delete this.store[key];
-        const fibers = this.notify([name18]);
+        const fibers = this.notify([name19]);
         await Promise.allSettled(fibers.map((fiber) => fiber.await()));
-        delete this.ctx.fiber.store[name18];
+        delete this.ctx.fiber.store[name19];
       };
-    }, `ctx.provide(${JSON.stringify(name18)})`);
+    }, `ctx.provide(${JSON.stringify(name19)})`);
   }
   /**
    * Re-evaluate every fiber that requires one of the given services.
@@ -9272,26 +9272,26 @@ var ReflectService = class {
    * @param filter — restricts notification to matching isolation scopes.
    * @returns the fibers whose dependency state was refreshed.
    */
-  notify(names, filter = (ctx, name18) => ctx[symbols.isolate][name18] === this.ctx[symbols.isolate][name18]) {
+  notify(names, filter = (ctx, name19) => ctx[symbols.isolate][name19] === this.ctx[symbols.isolate][name19]) {
     const fibers = [];
     for (const runtime of this.ctx.registry.values()) {
       for (const fiber of runtime.fibers) {
         let hasUpdate = false;
-        for (const name18 of names) {
-          if (!(name18 in fiber.inject)) continue;
-          if (!filter(fiber.ctx, name18)) continue;
+        for (const name19 of names) {
+          if (!(name19 in fiber.inject)) continue;
+          if (!filter(fiber.ctx, name19)) continue;
           hasUpdate = true;
-          fiber._checkImpl(name18);
+          fiber._checkImpl(name19);
         }
         if (!hasUpdate) continue;
         fiber._refresh();
         fibers.push(fiber);
       }
     }
-    for (const name18 of names) {
+    for (const name19 of names) {
       const self = Object.create(this.ctx);
-      self[symbols.filter] = (target) => filter(target, name18);
-      this.ctx.events.emit(self, "internal/service", name18, this._getImpl(name18, false)?.value);
+      self[symbols.filter] = (target) => filter(target, name19);
+      this.ctx.events.emit(self, "internal/service", name19, this._getImpl(name19, false)?.value);
     }
     return fibers;
   }
@@ -9302,14 +9302,14 @@ var ReflectService = class {
    * @param options — the `get` hook and optional `set` hook.
    * @returns a disposer that removes the accessor.
    */
-  accessor(name18, options) {
+  accessor(name19, options) {
     return this.ctx.fiber.effect(() => {
-      if (name18 in this.props) {
-        throw new Error(`property "${name18}" is already declared as ${this.props[name18].type}`);
+      if (name19 in this.props) {
+        throw new Error(`property "${name19}" is already declared as ${this.props[name19].type}`);
       }
-      this.props[name18] = { type: "accessor", ...options };
-      return () => delete this.props[name18];
-    }, `ctx.accessor(${JSON.stringify(name18)})`);
+      this.props[name19] = { type: "accessor", ...options };
+      return () => delete this.props[name19];
+    }, `ctx.accessor(${JSON.stringify(name19)})`);
   }
   /**
    * Expose selected members of a service directly on `ctx`.
@@ -9377,21 +9377,21 @@ var ReflectService = class {
 function isApplicable(object3) {
   return object3 && typeof object3 === "object" && typeof object3.apply === "function";
 }
-function Inject(name18, config2) {
+function Inject(name19, config2) {
   return function(value, decorator) {
     if (decorator.kind === "class") {
       if (!Object.hasOwn(value, "inject")) {
         defineProperty(value, "inject", Object.create(Object.getPrototypeOf(value).inject ?? null));
         defineProperty(value.inject, symbols.checkProto, true);
       }
-      value.inject[name18] = config2;
+      value.inject[name19] = config2;
     } else if (decorator.kind === "method") {
-      const inject17 = (value[symbols.metadata] ??= {}).inject ??= /* @__PURE__ */ Object.create(null);
-      inject17[name18] = config2;
+      const inject18 = (value[symbols.metadata] ??= {}).inject ??= /* @__PURE__ */ Object.create(null);
+      inject18[name19] = config2;
       decorator.addInitializer(function() {
         const property2 = this[symbols.tracker]?.property;
         (this[symbols.initHooks] ??= []).push(() => {
-          this.ctx.inject(inject17, (ctx) => {
+          this.ctx.inject(inject18, (ctx) => {
             return value.call(property2 ? withProps(this, { [property2]: ctx }) : this);
           });
         });
@@ -9402,20 +9402,20 @@ function Inject(name18, config2) {
   };
 }
 ((Inject2) => {
-  function resolve8(inject17, result = /* @__PURE__ */ Object.create(null)) {
-    if (!inject17) return result;
-    if (Array.isArray(inject17)) {
-      for (const name18 of inject17) {
-        result[name18] = null;
+  function resolve8(inject18, result = /* @__PURE__ */ Object.create(null)) {
+    if (!inject18) return result;
+    if (Array.isArray(inject18)) {
+      for (const name19 of inject18) {
+        result[name19] = null;
       }
-    } else if (Reflect.has(inject17, symbols.checkProto)) {
-      Object.assign(result, resolve8(Object.getPrototypeOf(inject17)));
-      for (const name18 of Object.keys(inject17)) {
-        result[name18] = inject17[name18] ?? null;
+    } else if (Reflect.has(inject18, symbols.checkProto)) {
+      Object.assign(result, resolve8(Object.getPrototypeOf(inject18)));
+      for (const name19 of Object.keys(inject18)) {
+        result[name19] = inject18[name19] ?? null;
       }
     } else {
-      for (const name18 of Object.keys(inject17)) {
-        result[name18] = inject17[name18] ?? null;
+      for (const name19 of Object.keys(inject18)) {
+        result[name19] = inject18[name19] ?? null;
       }
     }
     return result;
@@ -9517,8 +9517,8 @@ var RegistryService = class {
    * @param callback — plugin body called with `(ctx, config)`.
    * @returns the fiber; awaiting it settles once loading finished.
    */
-  inject(inject17, callback) {
-    return this.plugin({ inject: inject17, apply: callback, name: callback.name });
+  inject(inject18, callback) {
+    return this.plugin({ inject: inject18, apply: callback, name: callback.name });
   }
   /**
    * Start a plugin in the current context and return its fiber.
@@ -9538,9 +9538,9 @@ var RegistryService = class {
     this.ctx.fiber.assertActive();
     let runtime = this._internal.get(callback);
     if (!runtime) {
-      let name18 = plugin.name;
-      if (name18 === "apply") name18 = void 0;
-      runtime = { name: name18, callback, fibers: new DisposableList(), Config: plugin.Config };
+      let name19 = plugin.name;
+      if (name19 === "apply") name19 = void 0;
+      runtime = { name: name19, callback, fibers: new DisposableList(), Config: plugin.Config };
       this._internal.set(callback, runtime);
     }
     const fiber = new Fiber(this.ctx, config2, Inject.resolve(plugin.inject), runtime, getOuterStack);
@@ -9626,14 +9626,14 @@ var Context = class _Context {
    * @param label — scope label to join; defaults to a fresh unique symbol.
    * @returns a child context whose `name` service resolves in the new scope.
    */
-  isolate(name18, label) {
+  isolate(name19, label) {
     const shadow = Object.create(this[symbols.isolate]);
-    shadow[name18] = label ?? Symbol(name18);
+    shadow[name19] = label ?? Symbol(name19);
     return this.extend({ [symbols.isolate]: shadow });
   }
-  intercept(name18, config2) {
+  intercept(name19, config2) {
     const intercept = Object.create(this[symbols.intercept]);
-    intercept[name18] = config2;
+    intercept[name19] = config2;
     return this.extend({ [symbols.intercept]: intercept });
   }
 };
@@ -9650,21 +9650,21 @@ var Service = class _Service {
    * @param ctx — the context to register in (stored as `this.ctx`).
    * @param name — the service name; defaults to the static `provide` field.
    */
-  constructor(ctx, name18) {
+  constructor(ctx, name19) {
     this.ctx = ctx;
-    name18 ??= this.constructor["provide"];
+    name19 ??= this.constructor["provide"];
     let self = this;
     const tracker = {
-      associate: name18,
+      associate: name19,
       property: "ctx"
     };
     if (self[symbols.invoke]) {
-      self = createCallable(name18, joinPrototype(Object.getPrototypeOf(this), Function.prototype), tracker);
+      self = createCallable(name19, joinPrototype(Object.getPrototypeOf(this), Function.prototype), tracker);
     }
     self.ctx = ctx;
-    self.name = name18;
+    self.name = name19;
     defineProperty(self, symbols.tracker, tracker);
-    self.ctx.reflect.provide(name18, self, this[symbols.check]);
+    self.ctx.reflect.provide(name19, self, this[symbols.check]);
     return self;
   }
   ctx;
@@ -10001,12 +10001,12 @@ function assertNever(value, context) {
   const rendered = JSON.stringify(value) ?? String(value);
   throw new Error(`unreachable variant${context ? ` in ${context}` : ""}: ${rendered}`);
 }
-function hasIntrinsicConstructor(prototype, name18) {
+function hasIntrinsicConstructor(prototype, name19) {
   const descriptor = Object.getOwnPropertyDescriptor(prototype, "constructor");
   const constructor = descriptor?.value;
   if (typeof constructor !== "function") return false;
   try {
-    return constructor.name === name18 && constructor.prototype === prototype && Function.prototype.toString.call(constructor) === Function.prototype.toString.call(name18 === "Array" ? Array : Object);
+    return constructor.name === name19 && constructor.prototype === prototype && Function.prototype.toString.call(constructor) === Function.prototype.toString.call(name19 === "Array" ? Array : Object);
   } catch {
     return false;
   }
@@ -10817,11 +10817,11 @@ Schema.extend("transform", (data, { inner, callback, preserve }, options) => {
   }
 });
 var formatters = {};
-function defineMethod(name18, keys2, format) {
-  formatters[name18] = format;
+function defineMethod(name19, keys2, format) {
+  formatters[name19] = format;
   Object.assign(Schema, {
-    [name18](...args) {
-      const schema = new Schema({ type: name18 });
+    [name19](...args) {
+      const schema = new Schema({ type: name19 });
       keys2.forEach((key, index) => {
         switch (key) {
           case "sKey":
@@ -10861,11 +10861,11 @@ function defineMethod(name18, keys2, format) {
             schema[key] = args[index];
         }
       });
-      if (name18 === "object" || name18 === "dict") {
+      if (name19 === "object" || name19 === "dict") {
         schema.meta.default = {};
-      } else if (name18 === "array" || name18 === "tuple") {
+      } else if (name19 === "array" || name19 === "tuple") {
         schema.meta.default = [];
-      } else if (name18 === "bitset") {
+      } else if (name19 === "bitset") {
         schema.meta.default = 0;
       }
       return schema;
@@ -10922,9 +10922,9 @@ var TimeoutReason = class extends Error {
   name = "TimeoutReason";
 };
 var MAX_TIMER_DELAY_MS = 2147483647;
-function assertTimerDelay(timeoutMs, name18) {
+function assertTimerDelay(timeoutMs, name19) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_DELAY_MS) {
-    throw new Error(`${name18} must be a positive finite number no greater than ${MAX_TIMER_DELAY_MS}`);
+    throw new Error(`${name19} must be a positive finite number no greater than ${MAX_TIMER_DELAY_MS}`);
   }
 }
 function deadline(upstream, timeoutMs, code) {
@@ -11281,8 +11281,8 @@ function toolDeclarations(tools, mode, history) {
       return declarations;
     case "addition-only": {
       const activeNames = new Set(tools?.map((tool) => tool.name));
-      for (const name18 of declarations.keys()) {
-        if (!activeNames.has(name18)) declarations.delete(name18);
+      for (const name19 of declarations.keys()) {
+        if (!activeNames.has(name19)) declarations.delete(name19);
       }
       return declarations;
     }
@@ -13087,7 +13087,7 @@ var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
 });
 // @__NO_SIDE_EFFECTS__
-function $constructor(name18, initializer3, params) {
+function $constructor(name19, initializer3, params) {
   function init(inst, def) {
     if (!inst._zod) {
       Object.defineProperty(inst, "_zod", {
@@ -13099,10 +13099,10 @@ function $constructor(name18, initializer3, params) {
         enumerable: false
       });
     }
-    if (inst._zod.traits.has(name18)) {
+    if (inst._zod.traits.has(name19)) {
       return;
     }
-    inst._zod.traits.add(name18);
+    inst._zod.traits.add(name19);
     initializer3(inst, def);
     const proto = _.prototype;
     const keys2 = Object.keys(proto);
@@ -13116,12 +13116,12 @@ function $constructor(name18, initializer3, params) {
   const Parent = params?.Parent ?? Object;
   class Definition extends Parent {
   }
-  Object.defineProperty(Definition, "name", { value: name18 });
+  Object.defineProperty(Definition, "name", { value: name19 });
   function _(def) {
-    var _a7;
+    var _a9;
     const inst = params?.Parent ? new Definition() : this;
     init(inst, def);
-    (_a7 = inst._zod).deferred ?? (_a7.deferred = []);
+    (_a9 = inst._zod).deferred ?? (_a9.deferred = []);
     for (const fn of inst._zod.deferred) {
       fn();
     }
@@ -13132,10 +13132,10 @@ function $constructor(name18, initializer3, params) {
     value: (inst) => {
       if (params?.Parent && inst instanceof params.Parent)
         return true;
-      return inst?._zod?.traits?.has(name18);
+      return inst?._zod?.traits?.has(name19);
     }
   });
-  Object.defineProperty(_, "name", { value: name18 });
+  Object.defineProperty(_, "name", { value: name19 });
   return _;
 }
 var $brand = /* @__PURE__ */ Symbol("zod_brand");
@@ -13145,8 +13145,8 @@ var $ZodAsyncError = class extends Error {
   }
 };
 var $ZodEncodeError = class extends Error {
-  constructor(name18) {
-    super(`Encountered unidirectional transform during encode: ${name18}`);
+  constructor(name19) {
+    super(`Encountered unidirectional transform during encode: ${name19}`);
     this.name = "ZodEncodeError";
   }
 };
@@ -13739,8 +13739,8 @@ function explicitlyAborted(x, startIndex = 0) {
 }
 function prefixIssues(path, issues) {
   return issues.map((iss) => {
-    var _a7;
-    (_a7 = iss).path ?? (_a7.path = []);
+    var _a9;
+    (_a9 = iss).path ?? (_a9.path = []);
     iss.path.unshift(path);
     return iss;
   });
@@ -13925,7 +13925,7 @@ function formatError(error51, mapper = (issue2) => issue2.message) {
 function treeifyError(error51, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
   const processError = (error52, path = []) => {
-    var _a7, _b2;
+    var _a9, _b3;
     for (const issue2 of error52.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
         issue2.errors.map((issues) => processError({ issues }, [...path, ...issue2.path]));
@@ -13946,11 +13946,11 @@ function treeifyError(error51, mapper = (issue2) => issue2.message) {
           const terminal = i === fullpath.length - 1;
           if (typeof el === "string") {
             curr.properties ?? (curr.properties = {});
-            (_a7 = curr.properties)[el] ?? (_a7[el] = { errors: [] });
+            (_a9 = curr.properties)[el] ?? (_a9[el] = { errors: [] });
             curr = curr.properties[el];
           } else {
             curr.items ?? (curr.items = []);
-            (_b2 = curr.items)[el] ?? (_b2[el] = { errors: [] });
+            (_b3 = curr.items)[el] ?? (_b3[el] = { errors: [] });
             curr = curr.items[el];
           }
           if (terminal) {
@@ -14242,10 +14242,10 @@ var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
 // ../../vchat-develop/deepseek-harness/node_modules/.pnpm/zod@4.4.3/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
-  var _a7;
+  var _a9;
   inst._zod ?? (inst._zod = {});
   inst._zod.def = def;
-  (_a7 = inst._zod).onattach ?? (_a7.onattach = []);
+  (_a9 = inst._zod).onattach ?? (_a9.onattach = []);
 });
 var numericOriginMap = {
   number: "number",
@@ -14311,8 +14311,8 @@ var $ZodCheckGreaterThan = /* @__PURE__ */ $constructor("$ZodCheckGreaterThan", 
 var $ZodCheckMultipleOf = /* @__PURE__ */ $constructor("$ZodCheckMultipleOf", (inst, def) => {
   $ZodCheck.init(inst, def);
   inst._zod.onattach.push((inst2) => {
-    var _a7;
-    (_a7 = inst2._zod.bag).multipleOf ?? (_a7.multipleOf = def.value);
+    var _a9;
+    (_a9 = inst2._zod.bag).multipleOf ?? (_a9.multipleOf = def.value);
   });
   inst._zod.check = (payload) => {
     if (typeof payload.value !== typeof def.value)
@@ -14445,9 +14445,9 @@ var $ZodCheckBigIntFormat = /* @__PURE__ */ $constructor("$ZodCheckBigIntFormat"
   };
 });
 var $ZodCheckMaxSize = /* @__PURE__ */ $constructor("$ZodCheckMaxSize", (inst, def) => {
-  var _a7;
+  var _a9;
   $ZodCheck.init(inst, def);
-  (_a7 = inst._zod.def).when ?? (_a7.when = (payload) => {
+  (_a9 = inst._zod.def).when ?? (_a9.when = (payload) => {
     const val = payload.value;
     return !nullish(val) && val.size !== void 0;
   });
@@ -14473,9 +14473,9 @@ var $ZodCheckMaxSize = /* @__PURE__ */ $constructor("$ZodCheckMaxSize", (inst, d
   };
 });
 var $ZodCheckMinSize = /* @__PURE__ */ $constructor("$ZodCheckMinSize", (inst, def) => {
-  var _a7;
+  var _a9;
   $ZodCheck.init(inst, def);
-  (_a7 = inst._zod.def).when ?? (_a7.when = (payload) => {
+  (_a9 = inst._zod.def).when ?? (_a9.when = (payload) => {
     const val = payload.value;
     return !nullish(val) && val.size !== void 0;
   });
@@ -14501,9 +14501,9 @@ var $ZodCheckMinSize = /* @__PURE__ */ $constructor("$ZodCheckMinSize", (inst, d
   };
 });
 var $ZodCheckSizeEquals = /* @__PURE__ */ $constructor("$ZodCheckSizeEquals", (inst, def) => {
-  var _a7;
+  var _a9;
   $ZodCheck.init(inst, def);
-  (_a7 = inst._zod.def).when ?? (_a7.when = (payload) => {
+  (_a9 = inst._zod.def).when ?? (_a9.when = (payload) => {
     const val = payload.value;
     return !nullish(val) && val.size !== void 0;
   });
@@ -14531,9 +14531,9 @@ var $ZodCheckSizeEquals = /* @__PURE__ */ $constructor("$ZodCheckSizeEquals", (i
   };
 });
 var $ZodCheckMaxLength = /* @__PURE__ */ $constructor("$ZodCheckMaxLength", (inst, def) => {
-  var _a7;
+  var _a9;
   $ZodCheck.init(inst, def);
-  (_a7 = inst._zod.def).when ?? (_a7.when = (payload) => {
+  (_a9 = inst._zod.def).when ?? (_a9.when = (payload) => {
     const val = payload.value;
     return !nullish(val) && val.length !== void 0;
   });
@@ -14560,9 +14560,9 @@ var $ZodCheckMaxLength = /* @__PURE__ */ $constructor("$ZodCheckMaxLength", (ins
   };
 });
 var $ZodCheckMinLength = /* @__PURE__ */ $constructor("$ZodCheckMinLength", (inst, def) => {
-  var _a7;
+  var _a9;
   $ZodCheck.init(inst, def);
-  (_a7 = inst._zod.def).when ?? (_a7.when = (payload) => {
+  (_a9 = inst._zod.def).when ?? (_a9.when = (payload) => {
     const val = payload.value;
     return !nullish(val) && val.length !== void 0;
   });
@@ -14589,9 +14589,9 @@ var $ZodCheckMinLength = /* @__PURE__ */ $constructor("$ZodCheckMinLength", (ins
   };
 });
 var $ZodCheckLengthEquals = /* @__PURE__ */ $constructor("$ZodCheckLengthEquals", (inst, def) => {
-  var _a7;
+  var _a9;
   $ZodCheck.init(inst, def);
-  (_a7 = inst._zod.def).when ?? (_a7.when = (payload) => {
+  (_a9 = inst._zod.def).when ?? (_a9.when = (payload) => {
     const val = payload.value;
     return !nullish(val) && val.length !== void 0;
   });
@@ -14620,7 +14620,7 @@ var $ZodCheckLengthEquals = /* @__PURE__ */ $constructor("$ZodCheckLengthEquals"
   };
 });
 var $ZodCheckStringFormat = /* @__PURE__ */ $constructor("$ZodCheckStringFormat", (inst, def) => {
-  var _a7, _b2;
+  var _a9, _b3;
   $ZodCheck.init(inst, def);
   inst._zod.onattach.push((inst2) => {
     const bag = inst2._zod.bag;
@@ -14631,7 +14631,7 @@ var $ZodCheckStringFormat = /* @__PURE__ */ $constructor("$ZodCheckStringFormat"
     }
   });
   if (def.pattern)
-    (_a7 = inst._zod).check ?? (_a7.check = (payload) => {
+    (_a9 = inst._zod).check ?? (_a9.check = (payload) => {
       def.pattern.lastIndex = 0;
       if (def.pattern.test(payload.value))
         return;
@@ -14646,7 +14646,7 @@ var $ZodCheckStringFormat = /* @__PURE__ */ $constructor("$ZodCheckStringFormat"
       });
     });
   else
-    (_b2 = inst._zod).check ?? (_b2.check = () => {
+    (_b3 = inst._zod).check ?? (_b3.check = () => {
     });
 });
 var $ZodCheckRegex = /* @__PURE__ */ $constructor("$ZodCheckRegex", (inst, def) => {
@@ -14833,7 +14833,7 @@ var version2 = {
 
 // ../../vchat-develop/deepseek-harness/node_modules/.pnpm/zod@4.4.3/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
-  var _a7;
+  var _a9;
   inst ?? (inst = {});
   inst._zod.def = def;
   inst._zod.bag = inst._zod.bag || {};
@@ -14848,7 +14848,7 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
     }
   }
   if (checks.length === 0) {
-    (_a7 = inst._zod).deferred ?? (_a7.deferred = []);
+    (_a9 = inst._zod).deferred ?? (_a9.deferred = []);
     inst._zod.deferred?.push(() => {
       inst._zod.run = inst._zod.parse;
     });
@@ -23991,7 +23991,7 @@ function initializeContext(params) {
   };
 }
 function process2(schema, ctx, _params = { path: [], schemaPath: [] }) {
-  var _a7;
+  var _a9;
   const def = schema._zod.def;
   const seen = ctx.seen.get(schema);
   if (seen) {
@@ -24039,7 +24039,7 @@ function process2(schema, ctx, _params = { path: [], schemaPath: [] }) {
     delete result.schema.default;
   }
   if (ctx.io === "input" && "_prefault" in result.schema)
-    (_a7 = result.schema).default ?? (_a7.default = result.schema._prefault);
+    (_a9 = result.schema).default ?? (_a9.default = result.schema._prefault);
   delete result.schema._prefault;
   const _result = ctx.seen.get(schema);
   return _result.schema;
@@ -27254,15 +27254,15 @@ var NamedEntries = class {
    * @param value - borrowed value to retain.
    * @returns an idempotent undo that removes only this insertion.
    */
-  insert(name18, value) {
+  insert(name19, value) {
     const data = this.data;
-    if (data.has(name18)) throw this.duplicateError(name18);
-    data.set(name18, value);
+    if (data.has(name19)) throw this.duplicateError(name19);
+    data.set(name19, value);
     let active = true;
     return () => {
       if (!active) return;
       active = false;
-      data.delete(name18);
+      data.delete(name19);
       if (data.size === 0 && this.data === data) this.data = /* @__PURE__ */ new Map();
     };
   }
@@ -27271,16 +27271,16 @@ var NamedEntries = class {
    * @param name - name to resolve.
    * @returns the retained value, or `undefined` when absent.
    */
-  get(name18) {
-    return this.data.get(name18);
+  get(name19) {
+    return this.data.get(name19);
   }
   /**
    * Test one name for membership.
    * @param name - name to test.
    * @returns whether the table contains that name.
    */
-  has(name18) {
-    return this.data.has(name18);
+  has(name19) {
+    return this.data.has(name19);
   }
   /**
    * Iterate live names in insertion order.
@@ -27393,7 +27393,7 @@ var ScopedLayers = class {
   merge(scope2, pick3) {
     const merged = new Map(pick3(this.global).entries());
     for (const layer of this.chainLayers(scope2)) {
-      for (const [name18, value] of pick3(layer).entries()) merged.set(name18, value);
+      for (const [name19, value] of pick3(layer).entries()) merged.set(name19, value);
     }
     return merged;
   }
@@ -27602,6 +27602,9 @@ function isSurfaceEvent(event) {
   if (!SURFACE_EVENT_TYPES.has(event.type)) return false;
   const candidate = event;
   return candidate.surfaceOp !== void 0;
+}
+function isAppendSurfaceEvent(event) {
+  return isSurfaceEvent(event) && event.surfaceOp === "append";
 }
 function isReplacementSurfaceEvent(event) {
   return isSurfaceEvent(event) && event.surfaceOp !== "append";
@@ -28501,15 +28504,15 @@ function hasProviderModel(value) {
 function collectSessionCallbacks(ctx, args) {
   return [...ctx.events.dispatch("emit", args)];
 }
-function invokeContainedSessionObservers(ctx, name18, id, args, callbacks) {
+function invokeContainedSessionObservers(ctx, name19, id, args, callbacks) {
   for (const callback of callbacks) {
     try {
       const returned = callback(...args);
       void Promise.resolve(returned).catch((error51) => {
-        ctx.logger.warn(`session "${id}": ${name18} listener rejected: ${String(error51)}`);
+        ctx.logger.warn(`session "${id}": ${name19} listener rejected: ${String(error51)}`);
       });
     } catch (error51) {
-      ctx.logger.warn(`session "${id}": ${name18} listener threw: ${String(error51)}`);
+      ctx.logger.warn(`session "${id}": ${name19} listener threw: ${String(error51)}`);
     }
   }
 }
@@ -35891,8 +35894,8 @@ var JsonlSessionHandle = class {
 };
 var JsonlBackendTracker = class {
   /** @param name - backend label used in in-memory revision tokens and teardown errors. */
-  constructor(name18) {
-    this.name = name18;
+  constructor(name19) {
+    this.name = name19;
   }
   name;
   /** Every open handle; teardown closes what remains. */
@@ -36153,14 +36156,14 @@ async function publishNewFileWin32(existing, replacement) {
 }
 async function acquireLockHandleWin32(path) {
   const api = await win32();
-  const name18 = `Local\\dsh-session-lock-${createHash2("sha256").update(resolve2(path).toLowerCase()).digest("hex")}`;
-  const handle = api.createSemaphoreW(null, 1, 1, name18);
-  if (handle === 0) throw win32Error("CreateSemaphoreW", api.getLastError(), path, name18);
+  const name19 = `Local\\dsh-session-lock-${createHash2("sha256").update(resolve2(path).toLowerCase()).digest("hex")}`;
+  const handle = api.createSemaphoreW(null, 1, 1, name19);
+  if (handle === 0) throw win32Error("CreateSemaphoreW", api.getLastError(), path, name19);
   const wait = api.waitForSingleObject(handle, 0);
   if (wait === WAIT_OBJECT_0) return handle;
   api.closeHandle(handle);
-  if (wait === WAIT_TIMEOUT) throw win32Error("WaitForSingleObject", ERROR_SHARING_VIOLATION, path, name18);
-  throw win32Error("WaitForSingleObject", api.getLastError(), path, name18);
+  if (wait === WAIT_TIMEOUT) throw win32Error("WaitForSingleObject", ERROR_SHARING_VIOLATION, path, name19);
+  throw win32Error("WaitForSingleObject", api.getLastError(), path, name19);
 }
 async function releaseLockHandleWin32(handle) {
   const api = await win32();
@@ -37458,7 +37461,7 @@ async function inspectExpectedCurrent(currentPath, internals, inspect2) {
     const expectedName = basename(currentPath);
     const names = await internals.fs.readdir(dirname(currentPath));
     if (!names.includes(expectedName)) {
-      const noncanonical = names.find((name18) => name18.toLowerCase() === expectedName.toLowerCase());
+      const noncanonical = names.find((name19) => name19.toLowerCase() === expectedName.toLowerCase());
       if (noncanonical !== void 0) {
         throw new Error(`target resolves to noncanonical directory entry "${noncanonical}"`);
       }
@@ -39626,367 +39629,13 @@ function apply3(ctx) {
   ctx.sessionProjections.register(turnOutlineProjectionDefinition);
 }
 
-// ../../vchat-develop/deepseek-harness/packages/core/system-prompt/src/index.ts
-var SECTION_ORDERS = {
-  HARNESS_IDENTITY: -1e3,
-  DEPLOYMENT_PERSONA_PREFIX: 0,
-  PLAN_POLICY: 500,
-  TEAM_POLICY: 600,
-  PTC_ONLY: 800,
-  FILE_REFERENCE: 900,
-  TOOL_BASH: 1e3,
-  TOOL_PWSH: 1010,
-  TOOL_READ: 1100,
-  TOOL_WRITE: 1200,
-  TOOL_EDIT: 1300,
-  TOOL_GLOB: 1400,
-  TOOL_GREP: 1500,
-  TOOL_JOBS: 1600,
-  TOOL_PTY: 1700,
-  TOOL_WEB_SEARCH: 2e3,
-  TOOL_WEB_FETCH: 2100,
-  TOOL_LSP: 2200,
-  TOOL_SESSION_QUERY: 2300,
-  TOOL_GOAL: 2400,
-  TOOL_WORKFLOW: 2600,
-  TOOL_RALPH: 2700,
-  TOOL_SUBAGENT: 2800,
-  TOOL_REPORT: 2900,
-  TOOL_COMPUTER_USE: 3e3,
-  MCP_SERVERS: 3100,
-  TOOLS_SDK: 5e3,
-  DELIVERABLE_FILE_REFERENCES: 9e3,
-  STRUCTURED_OUTPUT: 9900,
-  // Local paths and endpoints follow reusable instructions.
-  HARNESS_SOURCE: 1e4,
-  WEB_SURFACE: 10100,
-  DEPLOYMENT_PERSONA_SUFFIX: 10200
-};
-var CONTEXT_ORDERS = {
-  SANDBOX_POLICY: 110,
-  APPROVAL_POLICY: 115,
-  SUBAGENT_DELEGATION: 120
-};
-var PERSONA_PREFIX_SECTION = "deployment:persona-prefix";
-var PERSONA_SUFFIX_SECTION = "deployment:persona-suffix";
-var VARIABLE_NAME = /^[a-z][a-z0-9_]*$/;
-var GROUP_AT = /^\{\{([^{}]*)\}\}/;
-var TOOL_ORDER_REST = "<unlisted-tools>";
-function validateToolOrder(toolOrder) {
-  if (toolOrder === void 0) return void 0;
-  const seen = /* @__PURE__ */ new Set();
-  for (const name18 of toolOrder) {
-    if (seen.has(name18)) throw new Error(`toolOrder lists "${name18}" more than once`);
-    seen.add(name18);
-  }
-  if (!seen.has(TOOL_ORDER_REST)) {
-    throw new Error(`toolOrder must contain the "${TOOL_ORDER_REST}" rest entry (where unlisted tools are inserted)`);
-  }
-  return toolOrder;
-}
-function orderTools(tools, toolOrder, knownNames) {
-  const reserved = tools.find((tool) => tool.name === TOOL_ORDER_REST);
-  if (reserved !== void 0) {
-    throw new Error(`tool provider returned reserved tool name "${TOOL_ORDER_REST}" (reserved for toolOrder's rest entry)`);
-  }
-  if (toolOrder === void 0) return tools.sort(compareToolNames);
-  const unknown2 = toolOrder.filter((name18) => name18 !== TOOL_ORDER_REST && !knownNames.has(name18));
-  if (unknown2.length > 0) {
-    throw new Error(`toolOrder lists unregistered tool${unknown2.length > 1 ? "s" : ""} ${unknown2.map((name18) => `"${name18}"`).join(", ")}; known tools: ${[...knownNames].sort().join(", ") || "(none)"}`);
-  }
-  const listed = new Set(toolOrder);
-  const rest = tools.filter((tool) => !listed.has(tool.name)).sort(compareToolNames);
-  return toolOrder.flatMap((name18) => name18 === TOOL_ORDER_REST ? rest : tools.filter((tool) => tool.name === name18));
-}
-function compareNames(a, b) {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-function comparePromptSections(a, b) {
-  return a.order - b.order || compareNames(a.name, b.name);
-}
-function compareToolNames(a, b) {
-  return compareNames(a.name, b.name);
-}
-function renderPrompt(assembly) {
-  return assembly.sections.map((section) => section.interpolate === false ? section.text : interpolate(section, assembly.variables, "section")).filter((text2) => text2.length > 0).join("\n\n");
-}
-function joinContextSections(sections) {
-  const body = sections.map((section) => section.text).join("\n\n");
-  if (body.length === 0) return "";
-  return `Current runtime context. This snapshot supersedes earlier runtime-context snapshots.
-
-${body}`;
-}
-function renderContextSections(assembly) {
-  return assembly.contexts.map((context) => ({ name: context.name, text: interpolate(context, assembly.variables, "context") })).filter((section) => section.text.length > 0);
-}
-function interpolate(input, variables, kind) {
-  const text2 = input.text;
-  let result = "";
-  let last = 0;
-  for (let open4 = text2.indexOf("{{"); open4 >= 0; open4 = text2.indexOf("{{", last)) {
-    const group = GROUP_AT.exec(text2.slice(open4));
-    if (group === null) {
-      if (text2.indexOf("}}", open4 + 2) >= 0) {
-        throw new Error(`malformed prompt variable reference at "${text2.slice(open4, open4 + 16)}\u2026" in ${kind} "${input.name}" (references are complete simple {{name}} groups)`);
-      }
-      result += text2.slice(last, open4 + 2);
-      last = open4 + 2;
-      continue;
-    }
-    const name18 = group[0].slice(2, -2);
-    if (!VARIABLE_NAME.test(name18)) {
-      throw new Error(`malformed prompt variable reference "{{${name18}}}" in ${kind} "${input.name}" (variable names match ${String(VARIABLE_NAME)})`);
-    }
-    if (!Object.hasOwn(variables, name18)) {
-      const known = Object.keys(variables);
-      throw new Error(`unknown prompt variable "{{${name18}}}" in ${kind} "${input.name}"; registered variables: ${known.length > 0 ? known.join(", ") : "(none)"}`);
-    }
-    const value = variables[name18];
-    if (value === void 0) {
-      throw new Error(`prompt variable "{{${name18}}}" has no value for this assembly (${kind} "${input.name}")`);
-    }
-    result += text2.slice(last, open4) + value;
-    last = open4 + group[0].length;
-  }
-  return result + text2.slice(last);
-}
-var PromptLayer = class {
-  sections;
-  contexts;
-  runtimeContextSuppressors = new AnonymousEntries();
-  toolProviders = new AnonymousEntries();
-  variables;
-  /**
-   * Create one prompt layer with diagnostics specific to its ownership scope.
-   * @param scope - the scoped owner, or `undefined` for global registrations.
-   */
-  constructor(scope2) {
-    this.sections = new NamedEntries((name18) => new Error(scope2 === void 0 ? `prompt section "${name18}" is already registered (for a per-agent override, register through that agent's \`agent.ctx\` instead)` : `prompt section "${name18}" is already registered in this scope`));
-    this.contexts = new NamedEntries((name18) => new Error(scope2 === void 0 ? `prompt context "${name18}" is already registered (for a per-agent override, register through that agent's \`agent.ctx\` instead)` : `prompt context "${name18}" is already registered in this scope`));
-    this.variables = new NamedEntries((name18) => new Error(scope2 === void 0 ? `prompt variable "${name18}" is already registered (for a per-agent value, register through that agent's \`agent.ctx\` instead)` : `prompt variable "${name18}" is already registered in this scope`));
-  }
-  /** @returns whether this layer owns no prompt registrations. */
-  isEmpty() {
-    return this.sections.isEmpty() && this.contexts.isEmpty() && this.runtimeContextSuppressors.isEmpty() && this.toolProviders.isEmpty() && this.variables.isEmpty();
-  }
-};
-var SystemPrompt = class extends Service {
-  static Config = src_default2.object({
-    includeHarnessIdentity: src_default2.boolean().default(true),
-    includeRuntimeContext: src_default2.boolean().default(true),
-    personaPrefix: src_default2.string().default(""),
-    personaSuffix: src_default2.string().default(""),
-    // Preserve omission because an explicit empty order lacks the rest marker.
-    toolOrder: src_default2.array(src_default2.string()).default(void 0)
-  });
-  layers = new ScopedLayers(
-    (scope2) => new PromptLayer(scope2),
-    () => {
-      this.ctx.emit("system-prompt/change");
-    }
-  );
-  toolOrder;
-  constructor(ctx, config2) {
-    super(ctx, "systemPrompt");
-    this.toolOrder = validateToolOrder(config2.toolOrder);
-    if (config2.includeHarnessIdentity ?? true) {
-      this.section({
-        name: "harness:identity",
-        order: this.getSectionOrder("HARNESS_IDENTITY"),
-        text: "You are an AI agent powered by DeepSeek Harness."
-      });
-    }
-    this.section({
-      name: PERSONA_PREFIX_SECTION,
-      order: this.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX"),
-      // The fallback narrows the optional input type; the schema already defaults it.
-      text: config2.personaPrefix ?? ""
-    });
-    this.section({
-      name: PERSONA_SUFFIX_SECTION,
-      order: this.getSectionOrder("DEPLOYMENT_PERSONA_SUFFIX"),
-      text: config2.personaSuffix ?? ""
-    });
-    if (!(config2.includeRuntimeContext ?? true)) this.suppressRuntimeContext();
-  }
-  /**
-   * Register an ordered prompt section in the calling context's scope. A scoped
-   * section shadows a global section with the same name; duplicates within one
-   * layer and non-finite orders throw. Registration and disposal emit
-   * `system-prompt/change`.
-   * @param section - the section to register.
-   * @returns the exact Cordis effect disposer.
-   */
-  section(section) {
-    if (!Number.isFinite(section.order)) {
-      throw new TypeError(`prompt section "${section.name}" order must be a finite number`);
-    }
-    return this.layers.effect(
-      this.ctx,
-      (layer) => layer.sections.insert(section.name, section),
-      { label: "systemPrompt.section()" }
-    );
-  }
-  /**
-   * Resolve the centrally owned placement of a repository prompt section.
-   * @param name - stable section placement name.
-   * @returns the section's numeric sort order.
-   */
-  getSectionOrder(name18) {
-    return SECTION_ORDERS[name18];
-  }
-  /**
-   * Resolve the centrally owned placement of a repository runtime context.
-   * @param name - stable context placement name.
-   * @returns the context's numeric sort order.
-   */
-  getContextOrder(name18) {
-    return CONTEXT_ORDERS[name18];
-  }
-  /**
-   * Register ordered dynamic context in the calling context's scope. Scoped
-   * entries shadow global entries with the same name.
-   * @param context - the context contribution to register.
-   * @returns the exact Cordis effect disposer.
-   */
-  context(context) {
-    if (!Number.isFinite(context.order)) {
-      throw new TypeError(`prompt context "${context.name}" order must be a finite number`);
-    }
-    return this.layers.effect(
-      this.ctx,
-      (layer) => layer.contexts.insert(context.name, context),
-      { label: "systemPrompt.context()" }
-    );
-  }
-  /**
-   * Suppress every dynamic runtime-context contribution in the calling
-   * context's scope without changing the services that own or enforce those
-   * facts. Multiple suppressors remain independently disposable.
-   * @returns the exact Cordis effect disposer.
-   */
-  suppressRuntimeContext() {
-    return this.layers.effect(
-      this.ctx,
-      (layer) => layer.runtimeContextSuppressors.append(true),
-      { label: "systemPrompt.suppressRuntimeContext()" }
-    );
-  }
-  /**
-   * Register a tool-schema provider in the calling context's scope. Global and
-   * matching scoped providers both contribute; returning the reserved
-   * {@link TOOL_ORDER_REST} name makes assembly fail.
-   * @param provider - evaluated for each assembly with its context.
-   * @returns the exact Cordis effect disposer.
-   */
-  tools(provider) {
-    return this.layers.effect(
-      this.ctx,
-      (layer) => layer.toolProviders.append(provider),
-      { label: "systemPrompt.tools()" }
-    );
-  }
-  /**
-   * Register a prompt variable in the calling context's scope. Scoped values
-   * shadow globals; invalid or duplicate names throw. A provider may return
-   * `undefined`, but rendering a section that references that value then fails.
-   * @param name - the `[a-z][a-z0-9_]*` reference name.
-   * @param provider - evaluated for each assembly.
-   * @returns the exact Cordis effect disposer.
-   */
-  variable(name18, provider) {
-    if (!VARIABLE_NAME.test(name18)) {
-      throw new Error(`invalid prompt variable name "${name18}" (must match ${String(VARIABLE_NAME)})`);
-    }
-    return this.layers.effect(
-      this.ctx,
-      (layer) => layer.variables.insert(name18, provider),
-      { label: "systemPrompt.variable()" }
-    );
-  }
-  /**
-   * Assemble global and scoped providers, detach tool parameters, apply
-   * canonical ordering, then run the assembly waterfall. Scoped sections and
-   * variables shadow globals. The returned waterfall value is authoritative
-   * except that an effective complete section is restored afterwards as the
-   * sole prompt section.
-   * @param context - the optional scope and plugin-defined assembly fields.
-   * @returns the post-waterfall assembly with any complete prompt enforced.
-   */
-  // Keep configuration failures on the declared asynchronous error path.
-  async assemble(context = {}) {
-    const scope2 = context.scope;
-    const scopeLayers = this.layers.chainLayers(scope2);
-    const runtimeContextSuppressed = !this.layers.global.runtimeContextSuppressors.isEmpty() || scopeLayers.some((layer) => !layer.runtimeContextSuppressors.isEmpty());
-    const variables = {};
-    for (const [name18, provider] of this.layers.global.variables.entries()) {
-      variables[name18] = provider(context);
-    }
-    for (const layer of scopeLayers) {
-      for (const [name18, provider] of layer.variables.entries()) {
-        variables[name18] = provider(context);
-      }
-    }
-    const sectionByName = this.layers.merge(scope2, (layer) => layer.sections);
-    const contextByName = this.layers.merge(scope2, (layer) => layer.contexts);
-    const providers = [
-      ...this.layers.global.toolProviders.values(),
-      ...scopeLayers.flatMap((layer) => [...layer.toolProviders.values()])
-    ];
-    const collected = [];
-    const knownNames = /* @__PURE__ */ new Set();
-    for (const provider of providers) {
-      const result = provider(context);
-      const schemas = result.schemas.map(({ name: name18, description: description3, parameters, deferLoading }) => ({
-        name: name18,
-        description: description3,
-        parameters: structuredClone(parameters),
-        ...deferLoading === true ? { deferLoading } : {}
-      }));
-      const acceptedKnownNames = result.knownNames ?? schemas.map((tool) => tool.name);
-      collected.push(...schemas);
-      for (const name18 of acceptedKnownNames) knownNames.add(name18);
-    }
-    const sectionDefinitions = [...sectionByName.values()].sort(comparePromptSections);
-    const completeSections = sectionDefinitions.filter((section) => section.complete === true);
-    if (completeSections.length > 1) {
-      throw new Error(`multiple complete prompt sections are active: ${completeSections.map((section) => JSON.stringify(section.name)).join(", ")}`);
-    }
-    let completeSection;
-    const sections = sectionDefinitions.map((section) => {
-      const assembled = {
-        name: section.name,
-        text: typeof section.text === "function" ? section.text(context) : section.text,
-        ...section.interpolate !== void 0 ? { interpolate: section.interpolate } : {}
-      };
-      if (section.complete === true) completeSection = { ...assembled };
-      return assembled;
-    });
-    const assembly = {
-      sections,
-      contexts: runtimeContextSuppressed ? [] : [...contextByName.values()].sort((a, b) => a.order - b.order).map((entry) => ({
-        name: entry.name,
-        text: typeof entry.text === "function" ? entry.text(context) : entry.text
-      })),
-      tools: orderTools(collected, this.toolOrder, knownNames),
-      variables
-    };
-    const transformed = await this.ctx.waterfall(
-      scopeTarget(this, scope2),
-      "system-prompt/assemble",
-      assembly,
-      context,
-      () => Promise.resolve(assembly)
-    );
-    if (completeSection === void 0 && !runtimeContextSuppressed) return transformed;
-    return {
-      ...transformed,
-      sections: completeSection === void 0 ? transformed.sections : [completeSection],
-      contexts: runtimeContextSuppressed ? [] : transformed.contexts
-    };
-  }
-};
+// ../../vchat-develop/deepseek-harness/packages/session/session-checkpoint-policy/src/index.ts
+var src_exports4 = {};
+__export(src_exports4, {
+  apply: () => apply4,
+  inject: () => inject4,
+  name: () => name4
+});
 
 // ../../vchat-develop/deepseek-harness/packages/core/tools/src/json-schema.ts
 var JsonSchemaError = class extends HarnessError {
@@ -40010,12 +39659,12 @@ var CONSTRAINT_KEYWORDS = /* @__PURE__ */ new Set([
 ]);
 var ANNOTATION_KEYWORDS = /* @__PURE__ */ new Set(["description", "title", "default", "examples"]);
 var SCHEMA_TYPES = ["object", "array", "string", "number", "integer", "boolean", "null"];
-function hasIntrinsicConstructor2(prototype, name18) {
+function hasIntrinsicConstructor2(prototype, name19) {
   const descriptor = Object.getOwnPropertyDescriptor(prototype, "constructor");
   const constructor = descriptor?.value;
   if (typeof constructor !== "function") return false;
   try {
-    return constructor.name === name18 && constructor.prototype === prototype && Function.prototype.toString.call(constructor) === `function ${name18}() { [native code] }`;
+    return constructor.name === name19 && constructor.prototype === prototype && Function.prototype.toString.call(constructor) === `function ${name19}() { [native code] }`;
   } catch {
     return false;
   }
@@ -40814,7 +40463,7 @@ function resolveFlavor(peekRuntime) {
   }
   const flavor = RUN_CODE_FLAVORS[runtime.language];
   if (!Object.hasOwn(RUN_CODE_FLAVORS, runtime.language) || flavor === void 0) {
-    const known = Object.keys(RUN_CODE_FLAVORS).map((name18) => JSON.stringify(name18)).join(", ");
+    const known = Object.keys(RUN_CODE_FLAVORS).map((name19) => JSON.stringify(name19)).join(", ");
     throw new Error(`dsh-tools: no run_code schema flavor registered for runtime language ${JSON.stringify(runtime.language)} (known: ${known})`);
   }
   return flavor;
@@ -41057,9 +40706,9 @@ function createRunCodeTool(registry2, options) {
       };
       const runOver = () => runController.signal.aborted;
       const binding = (schema) => async (rawArgs) => {
-        const { name: name18 } = schema;
+        const { name: name19 } = schema;
         if (runOver()) {
-          throw new Error(`run_code run is over (${String(runController.signal.reason)}); ${name18} not dispatched`);
+          throw new Error(`run_code run is over (${String(runController.signal.reason)}); ${name19} not dispatched`);
         }
         const normalized = jsonNormalizeArgs(rawArgs);
         const n = ++dispatches;
@@ -41067,7 +40716,7 @@ function createRunCodeTool(registry2, options) {
         const input = {
           callId: subCallId,
           rootCallId: exec.rootCallId,
-          name: name18,
+          name: name19,
           schema,
           arguments: normalized.dispatched,
           ...exec.agent ? { agent: exec.agent } : {},
@@ -41086,7 +40735,7 @@ function createRunCodeTool(registry2, options) {
                 exec,
                 agent,
                 subCallId,
-                name: name18,
+                name: name19,
                 isError: result.isError,
                 // The registry deep-froze this projection at result
                 // finalization; append snapshots the final copy again, so
@@ -41097,7 +40746,7 @@ function createRunCodeTool(registry2, options) {
                 rootCallId: exec.rootCallId,
                 parentCallId: exec.callId,
                 subCallId,
-                name: name18,
+                name: name19,
                 // The SIBLING parse of the dispatched value: byte-identical JSON,
                 // but a separate object — a tool mutating its args cannot desync
                 // this record from what it actually received.
@@ -41118,14 +40767,14 @@ function createRunCodeTool(registry2, options) {
             // declared; fail-closed exclusive when undeclared/invalid.
             classify: () => registry2.executionMode(input).kind,
             abandon: () => {
-              reject2(new Error(`run_code run is over (${String(runController.signal.reason)}); ${name18} tool call abandoned`));
+              reject2(new Error(`run_code run is over (${String(runController.signal.reason)}); ${name19} tool call abandoned`));
             },
             async start() {
               exec.agent?.session.append("tool/ptc-dispatch-start", {
                 rootCallId: exec.rootCallId,
                 parentCallId: exec.callId,
                 subCallId,
-                name: name18,
+                name: name19,
                 arguments: normalized.logged
               });
               const prepared = await scheduler3.prepare(input);
@@ -41160,7 +40809,7 @@ function createRunCodeTool(registry2, options) {
           void drive();
         });
         if (runOver()) {
-          throw new Error(`run_code run is over (${String(runController.signal.reason)}); ${name18} result discarded`);
+          throw new Error(`run_code run is over (${String(runController.signal.reason)}); ${name19} result discarded`);
         }
         if (outcome.isError) throw new Error(outcome.message);
         return outcome.value;
@@ -41241,8 +40890,8 @@ File sandbox: ${result.sandbox.mode}${result.sandbox.enforcement === void 0 ? ""
 
 // ../../vchat-develop/deepseek-harness/packages/core/tools/src/ts-types.ts
 var IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-function renderKey(name18) {
-  return IDENTIFIER.test(name18) ? name18 : JSON.stringify(name18);
+function renderKey(name19) {
+  return IDENTIFIER.test(name19) ? name19 : JSON.stringify(name19);
 }
 function pad(indent) {
   return "  ".repeat(indent);
@@ -41332,9 +40981,9 @@ function renderSupportedSchema(schema, indent) {
         const entry = frame.entries[index];
         const child = frame.childDocuments[index];
         if (entry === void 0 || child === void 0) throw new Error("missing object property type");
-        const [name18, prop] = entry;
+        const [name19, prop] = entry;
         for (const line of docLines(prop.description, frame.indent + 1)) parts.push("\n", line);
-        parts.push("\n", `${pad(frame.indent + 1)}${renderKey(name18)}${required2.has(name18) ? "" : "?"}: `, child, ";");
+        parts.push("\n", `${pad(frame.indent + 1)}${renderKey(name19)}${required2.has(name19) ? "" : "?"}: `, child, ";");
       }
       parts.push("\n", `${pad(frame.indent)}}`);
       const declared = typeDocumentFrom(parts);
@@ -41423,7 +41072,7 @@ function renderBashExample(schemas) {
   const parameters = bash.parameters;
   if (parameters.type !== "object") return "";
   const required2 = parameters.required ?? [];
-  if (required2.some((name18) => name18 !== "command" && name18 !== "description")) return "";
+  if (required2.some((name19) => name19 !== "command" && name19 !== "description")) return "";
   if (!acceptsExampleString(parameters.properties?.command, "pwd")) return "";
   const needsDescription = required2.includes("description");
   if (needsDescription && !acceptsExampleString(parameters.properties?.description, "Show current directory")) return "";
@@ -41468,8 +41117,8 @@ ${declaration}
 
 // ../../vchat-develop/deepseek-harness/packages/core/tools/src/py-types.ts
 var IDENTIFIER2 = new RegExp("^[\\p{XID_Start}_]\\p{XID_Continue}*$", "u");
-function isBareIdentifier(name18) {
-  return IDENTIFIER2.test(name18) && name18.normalize("NFKC") === name18;
+function isBareIdentifier(name19) {
+  return IDENTIFIER2.test(name19) && name19.normalize("NFKC") === name19;
 }
 var RESERVED = /* @__PURE__ */ new Set([
   "False",
@@ -41543,15 +41192,15 @@ function capClassNameBase(base) {
 }
 function allocateClassName(base, state) {
   const capped = capClassNameBase(base);
-  let name18 = capped;
-  if (state.usedClassNames.has(name18)) {
+  let name19 = capped;
+  if (state.usedClassNames.has(name19)) {
     let n = state.nextClassCounter.get(capped) ?? 2;
     while (state.usedClassNames.has(`${capped}${n}`)) n++;
-    name18 = `${capped}${n}`;
+    name19 = `${capped}${n}`;
     state.nextClassCounter.set(capped, n + 1);
   }
-  state.usedClassNames.add(name18);
-  return name18;
+  state.usedClassNames.add(name19);
+  return name19;
 }
 function childClassName(base, segment) {
   return capClassNameBase(`${base}${segment}`.normalize("NFKC"));
@@ -41612,10 +41261,10 @@ function renderType(schema, className, state) {
           continue;
         }
         const node2 = frame.node;
-        const name18 = frame.allocated;
-        if (node2 === void 0 || name18 === void 0) throw new Error("missing typeddict frame state");
+        const name19 = frame.allocated;
+        if (node2 === void 0 || name19 === void 0) throw new Error("missing typeddict frame state");
         const required2 = new Set(node2.required);
-        const lines = [`class ${name18}(TypedDict):`];
+        const lines = [`class ${name19}(TypedDict):`];
         for (let index = 0; index < frame.entries.length; index++) {
           const entry = frame.entries[index];
           const fieldType = frame.childTypes[index];
@@ -41635,7 +41284,7 @@ function renderType(schema, className, state) {
         }
         if (lines.length === 1) lines.push(`${pad2(1)}pass`);
         state.classes.push(lines.join("\n"));
-        finish(name18);
+        finish(name19);
         continue;
       }
       frame.phase = "children";
@@ -41683,7 +41332,7 @@ function renderType(schema, className, state) {
         }
         case "object": {
           const entries = Object.entries(node.properties ?? {});
-          if (className === "" || !entries.every(([name18]) => isBareIdentifier(name18) && !RESERVED.has(name18) && !(name18.startsWith("__") && !name18.endsWith("__")))) {
+          if (className === "" || !entries.every(([name19]) => isBareIdentifier(name19) && !RESERVED.has(name19) && !(name19.startsWith("__") && !name19.endsWith("__")))) {
             state.typing.add("Any");
             finish("dict[str, Any]");
             break;
@@ -41863,16 +41512,16 @@ var ToolLayer = class {
    */
   mode;
   constructor(scope2) {
-    this.tools = new NamedEntries((name18) => new Error(scope2 === void 0 ? `tool "${name18}" is already registered (for a per-agent variant, register through that agent's \`agent.ctx\` instead)` : `tool "${name18}" is already registered in this scope`));
+    this.tools = new NamedEntries((name19) => new Error(scope2 === void 0 ? `tool "${name19}" is already registered (for a per-agent variant, register through that agent's \`agent.ctx\` instead)` : `tool "${name19}" is already registered in this scope`));
   }
   /** Whether every contribution table in this aggregate layer is empty. */
   isEmpty() {
     return this.tools.isEmpty() && this.restrictions.isEmpty() && this.guards.isEmpty() && this.mode === void 0;
   }
   /** Whether every compiled restriction in this layer admits a global tool name. */
-  admits(name18) {
+  admits(name19) {
     for (const filter of this.restrictions.values()) {
-      if (filter.allow !== void 0 && !filter.allow.has(name18) || filter.deny !== void 0 && filter.deny.has(name18)) return false;
+      if (filter.allow !== void 0 && !filter.allow.has(name19) || filter.deny !== void 0 && filter.deny.has(name19)) return false;
     }
     return true;
   }
@@ -42110,7 +41759,7 @@ var ToolRuntime = class extends Service {
       throw new Error(`dsh-tools: mode "${mode}" requires a PTC runtime \u2014 load a ctx.ptcRuntime implementation (e.g. @deepseek-ai/dsh-ptc-runtime-node) or set tools mode to "native"`);
     }
     if (!Object.hasOwn(SDK_RENDERERS, runtime.language)) {
-      const known = Object.keys(SDK_RENDERERS).map((name18) => JSON.stringify(name18)).join(", ");
+      const known = Object.keys(SDK_RENDERERS).map((name19) => JSON.stringify(name19)).join(", ");
       throw new Error(`dsh-tools: no SDK renderer registered for runtime language ${JSON.stringify(runtime.language)} (known: ${known})`);
     }
     return runtime;
@@ -42122,22 +41771,22 @@ var ToolRuntime = class extends Service {
    * @returns the exact disposer that unregisters the tool.
    */
   register(definition) {
-    const name18 = definition.name;
+    const name19 = definition.name;
     const output = definition.output;
     if (output === void 0 || typeof output !== "object" || typeof output.render !== "function" || output.presentationMeta !== void 0 && typeof output.presentationMeta !== "function") {
-      throw new TypeError(`tool "${name18}" must declare output { schema, render, presentationMeta? }`);
+      throw new TypeError(`tool "${name19}" must declare output { schema, render, presentationMeta? }`);
     }
     assertSupportedJsonSchema(output.schema);
     const timeoutMs = definition.timeoutMs;
     if (timeoutMs !== void 0 && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
-      throw new TypeError(`tool "${name18}" timeoutMs must be a positive finite number`);
+      throw new TypeError(`tool "${name19}" timeoutMs must be a positive finite number`);
     }
-    if (name18 === RUN_CODE_NAME) {
+    if (name19 === RUN_CODE_NAME) {
       throw new Error(`tool name "${RUN_CODE_NAME}" is reserved for the PTC mode presentation transport and cannot be registered or shadowed`);
     }
     return this.layers.effect(
       this.ctx,
-      (layer) => layer.tools.insert(name18, definition),
+      (layer) => layer.tools.insert(name19, definition),
       { label: "tools.register()" }
     );
   }
@@ -42166,7 +41815,7 @@ var ToolRuntime = class extends Service {
       throw new Error(`tools.restrict() cannot name reserved PTC mode presentation transport "${RUN_CODE_NAME}"; restrict end-capability tools instead`);
     }
     const known = this.view(scope2).restrictableNames;
-    const unknown2 = [...allow ?? [], ...deny ?? []].filter((name18) => !known.has(name18));
+    const unknown2 = [...allow ?? [], ...deny ?? []].filter((name19) => !known.has(name19));
     if (unknown2.length > 0) {
       throw new Error(`tools.restrict() names unknown global tool${unknown2.length > 1 ? "s" : ""} ${unknown2.map((n) => `"${n}"`).join(", ")}; known global tools: ${[...known].sort().join(", ") || "(none)"}`);
     }
@@ -42232,20 +41881,20 @@ var ToolRuntime = class extends Service {
     const inherited = new Map(this.layers.global.tools.entries());
     for (const layer of layers) {
       if (layer === own) continue;
-      for (const [name18, definition] of layer.tools.entries()) inherited.set(name18, definition);
+      for (const [name19, definition] of layer.tools.entries()) inherited.set(name19, definition);
     }
     const visible = /* @__PURE__ */ new Map();
     const knownNames = /* @__PURE__ */ new Set();
     const restrictableNames = /* @__PURE__ */ new Set();
-    for (const [name18, definition] of inherited) {
-      knownNames.add(name18);
-      restrictableNames.add(name18);
-      if (layers.every((layer) => layer.admits(name18))) visible.set(name18, definition);
+    for (const [name19, definition] of inherited) {
+      knownNames.add(name19);
+      restrictableNames.add(name19);
+      if (layers.every((layer) => layer.admits(name19))) visible.set(name19, definition);
     }
     if (own !== void 0) {
-      for (const [name18, definition] of own.tools.entries()) {
-        knownNames.add(name18);
-        visible.set(name18, definition);
+      for (const [name19, definition] of own.tools.entries()) {
+        knownNames.add(name19);
+        visible.set(name19, definition);
       }
     }
     if (this.modeFor(scope2) !== "native") {
@@ -42262,8 +41911,8 @@ var ToolRuntime = class extends Service {
    * @param scope - the viewing scope (the agent); omitted = the global view.
    * @returns the definition the scope resolves, or undefined when none is visible.
    */
-  get(name18, scope2) {
-    return this.view(scope2).visible.get(name18);
+  get(name19, scope2) {
+    return this.view(scope2).visible.get(name19);
   }
   /**
    * Resolve the definition that MAY EXECUTE for a call, applying the mode
@@ -42278,10 +41927,10 @@ var ToolRuntime = class extends Service {
    * @param nested - whether the call is a transport sub-dispatch, not a model-direct call.
    * @returns the definition that may run, or undefined when the call must be rejected.
    */
-  resolveExecution(name18, scope2, nested) {
-    const tool = this.get(name18, scope2);
+  resolveExecution(name19, scope2, nested) {
+    const tool = this.get(name19, scope2);
     if (tool === void 0) return void 0;
-    if (this.collapses(name18, scope2, nested)) return void 0;
+    if (this.collapses(name19, scope2, nested)) return void 0;
     return tool;
   }
   /**
@@ -42308,13 +41957,13 @@ var ToolRuntime = class extends Service {
   }
   /** Project one definition onto the model-facing schema fields. */
   schemaOf(definition, detachParameters) {
-    const { name: name18, description: description3, parameters, deferLoading } = definition;
+    const { name: name19, description: description3, parameters, deferLoading } = definition;
     const detached = detachParameters ? snapshotJsonValue(parameters) : parameters;
     if (detached === void 0) {
-      throw new Error(`tool "${name18}" parameters must be lossless JSON before schema projection`);
+      throw new Error(`tool "${name19}" parameters must be lossless JSON before schema projection`);
     }
     return {
-      name: name18,
+      name: name19,
       description: description3,
       parameters: detached,
       ...deferLoading === true ? { deferLoading } : {}
@@ -42375,8 +42024,8 @@ var ToolRuntime = class extends Service {
    * @param scope - the viewing scope whose effective presentation mode applies.
    * @param nested - whether the call is a transport sub-dispatch, not a model-direct call.
    */
-  collapses(name18, scope2, nested) {
-    return !nested && this.modeFor(scope2) === "ptc" && name18 !== RUN_CODE_NAME;
+  collapses(name19, scope2, nested) {
+    return !nested && this.modeFor(scope2) === "ptc" && name19 !== RUN_CODE_NAME;
   }
   /**
    * Execute through pre-policy, guards, around-dispatch, post-policy,
@@ -42415,18 +42064,18 @@ var ToolRuntime = class extends Service {
     const token = createExecutionToken();
     const callId = exec.callId;
     const rootCallId = exec.rootCallId ?? callId;
-    const name18 = exec.name;
+    const name19 = exec.name;
     const agent = exec.agent;
     const parent = exec.parent;
     const signal = exec.signal;
-    const visible = this.get(name18, agent);
-    const collapsed = visible !== void 0 && this.collapses(name18, agent, parent !== void 0);
+    const visible = this.get(name19, agent);
+    const collapsed = visible !== void 0 && this.collapses(name19, agent, parent !== void 0);
     const concludingExecutions = this.concludingExecutions;
     const base = {
       token,
       callId,
       rootCallId,
-      name: name18,
+      name: name19,
       signal,
       ...agent !== void 0 ? { agent } : {},
       ...parent !== void 0 ? { parent } : {},
@@ -42462,8 +42111,8 @@ var ToolRuntime = class extends Service {
           kind: "final-result",
           exec: execution,
           result: toolErrorResult(new ToolNotFoundError(
-            name18,
-            `only \`${RUN_CODE_NAME}\` is callable directly \u2014 call \`${name18}\` from inside a \`${RUN_CODE_NAME}\` program instead`
+            name19,
+            `only \`${RUN_CODE_NAME}\` is callable directly \u2014 call \`${name19}\` from inside a \`${RUN_CODE_NAME}\` program instead`
           ))
         };
       }
@@ -42937,17 +42586,700 @@ function toolAbortedBeforeDispatchResult(prior) {
   };
 }
 
+// ../../vchat-develop/deepseek-harness/packages/session/session-checkpoint-policy/src/index.ts
+var name4 = "session-checkpoint-policy";
+var inject4 = ["llm", "sessionPersistence", "sessions", "tools"];
+function afterCheckpoint(ctx, session, next) {
+  return (async function* () {
+    await ctx.sessions.flush(session);
+    yield* next();
+  })();
+}
+function abortedBeforeDispatchResult() {
+  return {
+    content: [{ type: "text", text: "Error: tool call aborted before dispatch" }],
+    isError: true,
+    error: {
+      message: "tool call aborted before dispatch",
+      info: { name: "AbortError", code: TOOL_ABORTED_BEFORE_DISPATCH }
+    }
+  };
+}
+function apply4(ctx) {
+  ctx.on("llm/stream", (options, next) => {
+    if (options.sessionId === void 0) return next();
+    const session = ctx.sessions.get(options.sessionId);
+    return session === void 0 ? next() : afterCheckpoint(ctx, session, next);
+  });
+  ctx.on("tools/execute", async (exec, next) => {
+    if (exec.agent === void 0 || exec.parent !== void 0) return next();
+    await ctx.sessions.flush(exec.agent.session);
+    if (exec.signal.aborted) return abortedBeforeDispatchResult();
+    return next();
+  });
+  ctx.on("agent/pre-step", async ({ agent }, next) => {
+    await ctx.sessions.flush(agent.session);
+    return next();
+  });
+}
+
+// ../../vchat-develop/deepseek-harness/packages/feedback/message-feedback/src/index.ts
+import { Buffer as Buffer2 } from "node:buffer";
+import { randomUUID as randomUUID3 } from "node:crypto";
+import { isDeepStrictEqual as isDeepStrictEqual3 } from "node:util";
+
+// ../../vchat-develop/deepseek-harness/packages/util/home-paths/src/index.ts
+import { opendir, realpath as realpath2 } from "node:fs/promises";
+import { homedir } from "node:os";
+import { basename as basename3, dirname as dirname3, join as join6, resolve as resolve4 } from "node:path";
+var DSH_HOME_DIR_NAME = ".dsh";
+var DEFAULT_DSH_HOME_DISPLAY = `~/${DSH_HOME_DIR_NAME}`;
+var DSH_HOME_ENV = "DSH_HOME";
+async function canonicalizeWatchPath(path) {
+  let current = resolve4(path);
+  const missing = [];
+  while (true) {
+    try {
+      const canonical = await realpath2(current);
+      if (missing.length > 0) {
+        const directory = await opendir(canonical);
+        await directory.close();
+      }
+      return join6(canonical, ...missing.reverse());
+    } catch (error51) {
+      if (error51.code !== "ENOENT") throw error51;
+      const parent = dirname3(current);
+      if (parent === current) throw error51;
+      missing.push(basename3(current));
+      current = parent;
+    }
+  }
+}
+function defaultDshHome() {
+  return join6(homedir(), DSH_HOME_DIR_NAME);
+}
+function expandHomePath(path) {
+  if (path === "~") return homedir();
+  if (path.startsWith("~/") || path.startsWith("~\\")) return join6(homedir(), path.slice(2));
+  return path;
+}
+function resolveDshHome(configured, env = process.env) {
+  const fromEnv = env[DSH_HOME_ENV];
+  const selected = configured ?? (fromEnv !== void 0 && fromEnv.trim().length > 0 ? fromEnv : defaultDshHome());
+  return resolve4(expandHomePath(selected));
+}
+
+// ../../vchat-develop/deepseek-harness/packages/feedback/command-feedback/src/index.ts
+var FEEDBACK_CATEGORIES = [
+  "task-result",
+  "instruction-following",
+  "product-interaction",
+  "service-stability",
+  "resource-cost",
+  "security-privacy-permission",
+  "other"
+];
+function recordFeedback(session, entry) {
+  const text2 = entry.text?.trim() ?? "";
+  session.append("feedback/record", {
+    ...text2.length === 0 ? {} : { text: text2 },
+    ...entry.category === void 0 ? {} : { category: entry.category }
+  });
+}
+var _record_dec, _a4, _init2;
+var SessionFeedbackService = class extends (_a4 = TypertRemoteService, _record_dec = [Remote("record")], _a4) {
+  /**
+   * @param ctx - Host context carrying the live Session store.
+   */
+  constructor(ctx) {
+    super(ctx, "sessionFeedback");
+    __runInitializers(_init2, 5, this);
+  }
+  record(request) {
+    const session = this.ctx.sessions.get(request.sessionId);
+    if (session === void 0) {
+      return Promise.resolve({ ok: false, error: { code: "session-not-found", sessionId: request.sessionId } });
+    }
+    recordFeedback(session, request);
+    return Promise.resolve({ ok: true, value: { recorded: true } });
+  }
+};
+_init2 = __decoratorStart(_a4);
+__decorateElement(_init2, 1, "record", _record_dec, SessionFeedbackService);
+__decoratorMetadata(_init2, SessionFeedbackService);
+__publicField(SessionFeedbackService, "inject", ["sessions"]);
+
+// ../../vchat-develop/deepseek-harness/packages/feedback/message-feedback/src/index.ts
+var timestamp = external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+var itemSchema = external_exports.object({
+  messageId: external_exports.string().min(1),
+  rating: external_exports.enum(["positive", "negative"]),
+  note: external_exports.string().refine((note) => note.trim().length > 0).optional(),
+  category: external_exports.enum(FEEDBACK_CATEGORIES).optional(),
+  version: external_exports.uuid(),
+  createdAt: timestamp,
+  updatedAt: timestamp
+}).refine((item) => item.updatedAt >= item.createdAt);
+var putSchema = external_exports.object({ sessionId: external_exports.string().min(1), item: itemSchema });
+var deleteSchema = external_exports.object({ sessionId: external_exports.string().min(1), messageId: external_exports.string().min(1) });
+function snapshotItem(item) {
+  return Object.freeze({ ...item });
+}
+function success2(value) {
+  return Object.freeze({ ok: true, value });
+}
+function rejected(error51) {
+  return Object.freeze({ ok: false, error: Object.freeze(error51) });
+}
+function currentItems(sessionId, events) {
+  const items = /* @__PURE__ */ new Map();
+  for (const event of events) {
+    switch (event.type) {
+      case "feedback/message-put":
+        putSchema.parse(event.data);
+        if (event.data.sessionId === sessionId) items.set(event.data.item.messageId, event.data.item);
+        break;
+      case "feedback/message-delete":
+        deleteSchema.parse(event.data);
+        if (event.data.sessionId === sessionId) items.delete(event.data.messageId);
+        break;
+      default:
+        break;
+    }
+  }
+  return [...items.values()];
+}
+var _delete_dec, _put_dec, _list_dec, _a5, _init3, _b;
+var MessageFeedbackService = class extends (_b = TypertRemoteService) {
+  /**
+   * @param ctx - Host context carrying Session persistence and live owners.
+   * @param config - Required note-size policy.
+   */
+  constructor(ctx, config2) {
+    super(ctx, "messageFeedback");
+    __runInitializers(_init3, 5, this);
+    __publicField(this, "maxNoteBytes");
+    __publicField(this, "operationTails", /* @__PURE__ */ new Map());
+    __publicField(this, "mutationAdmissionOpen", true);
+    if (!Number.isSafeInteger(config2.maxNoteBytes) || config2.maxNoteBytes < 1) {
+      throw new TypeError("message-feedback: maxNoteBytes must be a positive safe integer");
+    }
+    this.maxNoteBytes = config2.maxNoteBytes;
+  }
+  [(_a5 = Service.init, _list_dec = [Remote("list")], _put_dec = [Remote("put")], _delete_dec = [Remote("delete")], _a5)]() {
+    this.ctx.effect(() => async () => {
+      this.mutationAdmissionOpen = false;
+      await Promise.all(this.operationTails.values());
+    }, "message-feedback.drain");
+  }
+  list(request) {
+    return this.enqueue(request.sessionId, () => this.withSession(request.sessionId, false, (events) => success2(Object.freeze({ items: Object.freeze(currentItems(request.sessionId, events).map(snapshotItem)) }))));
+  }
+  put(request) {
+    const note = this.resolveNote(request.note);
+    if (!note.ok) return Promise.resolve(note);
+    return this.enqueue(request.sessionId, () => this.withSession(request.sessionId, true, async (events, append) => {
+      const items = currentItems(request.sessionId, events);
+      if (!events.some((event) => event.type === "assistant/message" && isAppendSurfaceEvent(event) && deriveEventMessage(event)?.id === request.messageId)) {
+        return rejected({ code: "target-not-found", sessionId: request.sessionId, messageId: request.messageId });
+      }
+      const existing = items.find((item2) => item2.messageId === request.messageId);
+      if (request.ifVersion !== (existing?.version ?? null)) {
+        return rejected(this.versionConflict(existing ?? null));
+      }
+      if (existing !== void 0 && existing.rating === request.rating && existing.note === note.value && existing.category === request.category) {
+        await append();
+        return success2(snapshotItem(existing));
+      }
+      const now = Date.now();
+      const item = {
+        messageId: request.messageId,
+        rating: request.rating,
+        ...note.value === void 0 ? {} : { note: note.value },
+        ...request.category === void 0 ? {} : { category: request.category },
+        version: randomUUID3(),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: existing === void 0 ? now : Math.max(now, existing.updatedAt)
+      };
+      await append({ type: "feedback/message-put", data: { sessionId: request.sessionId, item } });
+      return success2(snapshotItem(item));
+    }));
+  }
+  delete(request) {
+    return this.enqueue(request.sessionId, () => this.withSession(request.sessionId, true, async (events, append) => {
+      const existing = currentItems(request.sessionId, events).find((item) => item.messageId === request.messageId);
+      if (existing !== void 0) {
+        if (request.ifVersion !== existing.version) return rejected(this.versionConflict(existing));
+        await append({ type: "feedback/message-delete", data: { sessionId: request.sessionId, messageId: request.messageId } });
+      } else {
+        await append();
+      }
+      return success2(Object.freeze({ absent: true }));
+    }));
+  }
+  /** Hold cold write ownership across read/compare/append; use live owners directly. */
+  async withSession(sessionId, write2, operation) {
+    if (this.ctx.sessions.get(sessionId) === void 0 && await this.ctx.sessionPersistence.stat(sessionId) === void 0 && this.ctx.sessions.get(sessionId) === void 0) {
+      return rejected({ code: "session-not-found", sessionId });
+    }
+    const live = this.ctx.sessions.get(sessionId);
+    if (live !== void 0) {
+      return operation(live.snapshotEvents(), async (event) => {
+        if (event !== void 0) {
+          live.append(event.type, event.data);
+        }
+        const last = live.snapshotEvents().at(-1);
+        if (!await this.ctx.sessions.flush(live)) {
+          throw new Error(
+            `message-feedback: no durability listener participated for live session '${sessionId}'`
+          );
+        }
+        const handle2 = await this.ctx.sessionPersistence.open(sessionId, "read");
+        try {
+          const { events: stored } = await handle2.read(last?.seq ?? 0, 1);
+          if (!isDeepStrictEqual3(
+            [handle2.header.id, handle2.header.createdAt, handle2.header.cwd],
+            [live.header.id, live.header.createdAt, live.header.cwd]
+          ) || last !== void 0 && !isDeepStrictEqual3(stored[0], last)) {
+            throw new Error(`message-feedback: feedback prefix is not durable for live session '${sessionId}'`);
+          }
+        } finally {
+          await handle2.close();
+        }
+      });
+    }
+    const handle = await this.ctx.sessionPersistence.open(sessionId, write2 ? "write" : "read");
+    try {
+      const { events } = await handle.read();
+      return await operation(events, async (event) => {
+        const entry = event === void 0 ? void 0 : { ...event, seq: SessionSeq(events.length), time: Date.now() };
+        if (entry !== void 0) await handle.append([entry]);
+        await handle.flush();
+        if (entry !== void 0) {
+          try {
+            await this.ctx.parallel("feedback/committed", {
+              meta: handle.header,
+              inheritedEventCount: handle.inheritedEventCount,
+              events: [...events, entry]
+            });
+          } catch (error51) {
+            this.ctx.logger.warn("message-feedback: committed feedback observer failed", error51);
+          }
+        }
+      });
+    } finally {
+      await handle.close();
+    }
+  }
+  resolveNote(note) {
+    if (note === void 0) return success2(void 0);
+    if (note.trim().length === 0) return rejected({ code: "note-blank" });
+    const actualBytes = Buffer2.byteLength(note, "utf8");
+    if (actualBytes > this.maxNoteBytes) {
+      return rejected({ code: "note-too-large", maxBytes: this.maxNoteBytes, actualBytes });
+    }
+    return success2(note);
+  }
+  versionConflict(current) {
+    return { code: "version-conflict", current: current === null ? null : snapshotItem(current) };
+  }
+  /** Serialize complete operations and drain their handles before disposal. */
+  enqueue(sessionId, operation) {
+    if (!this.mutationAdmissionOpen) return Promise.reject(new Error("message-feedback: service is disposing"));
+    const previous = this.operationTails.get(sessionId) ?? Promise.resolve();
+    const result = previous.then(operation);
+    const tail = result.then(() => void 0, () => void 0);
+    this.operationTails.set(sessionId, tail);
+    return result.finally(() => {
+      if (this.operationTails.get(sessionId) === tail) this.operationTails.delete(sessionId);
+    });
+  }
+};
+_init3 = __decoratorStart(_b);
+__decorateElement(_init3, 1, "list", _list_dec, MessageFeedbackService);
+__decorateElement(_init3, 1, "put", _put_dec, MessageFeedbackService);
+__decorateElement(_init3, 1, "delete", _delete_dec, MessageFeedbackService);
+__decoratorMetadata(_init3, MessageFeedbackService);
+__publicField(MessageFeedbackService, "inject", ["sessionPersistence", "sessions"]);
+/** Loader validation for the required note-size policy. */
+__publicField(MessageFeedbackService, "Config", src_default2.object({
+  maxNoteBytes: src_default2.number().step(1).min(1).required()
+}));
+var src_default5 = MessageFeedbackService;
+
+// ../../vchat-develop/deepseek-harness/packages/core/system-prompt/src/index.ts
+var SECTION_ORDERS = {
+  HARNESS_IDENTITY: -1e3,
+  DEPLOYMENT_PERSONA_PREFIX: 0,
+  PLAN_POLICY: 500,
+  TEAM_POLICY: 600,
+  PTC_ONLY: 800,
+  FILE_REFERENCE: 900,
+  TOOL_BASH: 1e3,
+  TOOL_PWSH: 1010,
+  TOOL_READ: 1100,
+  TOOL_WRITE: 1200,
+  TOOL_EDIT: 1300,
+  TOOL_GLOB: 1400,
+  TOOL_GREP: 1500,
+  TOOL_JOBS: 1600,
+  TOOL_PTY: 1700,
+  TOOL_WEB_SEARCH: 2e3,
+  TOOL_WEB_FETCH: 2100,
+  TOOL_LSP: 2200,
+  TOOL_SESSION_QUERY: 2300,
+  TOOL_GOAL: 2400,
+  TOOL_WORKFLOW: 2600,
+  TOOL_RALPH: 2700,
+  TOOL_SUBAGENT: 2800,
+  TOOL_REPORT: 2900,
+  TOOL_COMPUTER_USE: 3e3,
+  MCP_SERVERS: 3100,
+  TOOLS_SDK: 5e3,
+  DELIVERABLE_FILE_REFERENCES: 9e3,
+  STRUCTURED_OUTPUT: 9900,
+  // Local paths and endpoints follow reusable instructions.
+  HARNESS_SOURCE: 1e4,
+  WEB_SURFACE: 10100,
+  DEPLOYMENT_PERSONA_SUFFIX: 10200
+};
+var CONTEXT_ORDERS = {
+  SANDBOX_POLICY: 110,
+  APPROVAL_POLICY: 115,
+  SUBAGENT_DELEGATION: 120
+};
+var PERSONA_PREFIX_SECTION = "deployment:persona-prefix";
+var PERSONA_SUFFIX_SECTION = "deployment:persona-suffix";
+var VARIABLE_NAME = /^[a-z][a-z0-9_]*$/;
+var GROUP_AT = /^\{\{([^{}]*)\}\}/;
+var TOOL_ORDER_REST = "<unlisted-tools>";
+function validateToolOrder(toolOrder) {
+  if (toolOrder === void 0) return void 0;
+  const seen = /* @__PURE__ */ new Set();
+  for (const name19 of toolOrder) {
+    if (seen.has(name19)) throw new Error(`toolOrder lists "${name19}" more than once`);
+    seen.add(name19);
+  }
+  if (!seen.has(TOOL_ORDER_REST)) {
+    throw new Error(`toolOrder must contain the "${TOOL_ORDER_REST}" rest entry (where unlisted tools are inserted)`);
+  }
+  return toolOrder;
+}
+function orderTools(tools, toolOrder, knownNames) {
+  const reserved = tools.find((tool) => tool.name === TOOL_ORDER_REST);
+  if (reserved !== void 0) {
+    throw new Error(`tool provider returned reserved tool name "${TOOL_ORDER_REST}" (reserved for toolOrder's rest entry)`);
+  }
+  if (toolOrder === void 0) return tools.sort(compareToolNames);
+  const unknown2 = toolOrder.filter((name19) => name19 !== TOOL_ORDER_REST && !knownNames.has(name19));
+  if (unknown2.length > 0) {
+    throw new Error(`toolOrder lists unregistered tool${unknown2.length > 1 ? "s" : ""} ${unknown2.map((name19) => `"${name19}"`).join(", ")}; known tools: ${[...knownNames].sort().join(", ") || "(none)"}`);
+  }
+  const listed = new Set(toolOrder);
+  const rest = tools.filter((tool) => !listed.has(tool.name)).sort(compareToolNames);
+  return toolOrder.flatMap((name19) => name19 === TOOL_ORDER_REST ? rest : tools.filter((tool) => tool.name === name19));
+}
+function compareNames(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+function comparePromptSections(a, b) {
+  return a.order - b.order || compareNames(a.name, b.name);
+}
+function compareToolNames(a, b) {
+  return compareNames(a.name, b.name);
+}
+function renderPrompt(assembly) {
+  return assembly.sections.map((section) => section.interpolate === false ? section.text : interpolate(section, assembly.variables, "section")).filter((text2) => text2.length > 0).join("\n\n");
+}
+function joinContextSections(sections) {
+  const body = sections.map((section) => section.text).join("\n\n");
+  if (body.length === 0) return "";
+  return `Current runtime context. This snapshot supersedes earlier runtime-context snapshots.
+
+${body}`;
+}
+function renderContextSections(assembly) {
+  return assembly.contexts.map((context) => ({ name: context.name, text: interpolate(context, assembly.variables, "context") })).filter((section) => section.text.length > 0);
+}
+function interpolate(input, variables, kind) {
+  const text2 = input.text;
+  let result = "";
+  let last = 0;
+  for (let open4 = text2.indexOf("{{"); open4 >= 0; open4 = text2.indexOf("{{", last)) {
+    const group = GROUP_AT.exec(text2.slice(open4));
+    if (group === null) {
+      if (text2.indexOf("}}", open4 + 2) >= 0) {
+        throw new Error(`malformed prompt variable reference at "${text2.slice(open4, open4 + 16)}\u2026" in ${kind} "${input.name}" (references are complete simple {{name}} groups)`);
+      }
+      result += text2.slice(last, open4 + 2);
+      last = open4 + 2;
+      continue;
+    }
+    const name19 = group[0].slice(2, -2);
+    if (!VARIABLE_NAME.test(name19)) {
+      throw new Error(`malformed prompt variable reference "{{${name19}}}" in ${kind} "${input.name}" (variable names match ${String(VARIABLE_NAME)})`);
+    }
+    if (!Object.hasOwn(variables, name19)) {
+      const known = Object.keys(variables);
+      throw new Error(`unknown prompt variable "{{${name19}}}" in ${kind} "${input.name}"; registered variables: ${known.length > 0 ? known.join(", ") : "(none)"}`);
+    }
+    const value = variables[name19];
+    if (value === void 0) {
+      throw new Error(`prompt variable "{{${name19}}}" has no value for this assembly (${kind} "${input.name}")`);
+    }
+    result += text2.slice(last, open4) + value;
+    last = open4 + group[0].length;
+  }
+  return result + text2.slice(last);
+}
+var PromptLayer = class {
+  sections;
+  contexts;
+  runtimeContextSuppressors = new AnonymousEntries();
+  toolProviders = new AnonymousEntries();
+  variables;
+  /**
+   * Create one prompt layer with diagnostics specific to its ownership scope.
+   * @param scope - the scoped owner, or `undefined` for global registrations.
+   */
+  constructor(scope2) {
+    this.sections = new NamedEntries((name19) => new Error(scope2 === void 0 ? `prompt section "${name19}" is already registered (for a per-agent override, register through that agent's \`agent.ctx\` instead)` : `prompt section "${name19}" is already registered in this scope`));
+    this.contexts = new NamedEntries((name19) => new Error(scope2 === void 0 ? `prompt context "${name19}" is already registered (for a per-agent override, register through that agent's \`agent.ctx\` instead)` : `prompt context "${name19}" is already registered in this scope`));
+    this.variables = new NamedEntries((name19) => new Error(scope2 === void 0 ? `prompt variable "${name19}" is already registered (for a per-agent value, register through that agent's \`agent.ctx\` instead)` : `prompt variable "${name19}" is already registered in this scope`));
+  }
+  /** @returns whether this layer owns no prompt registrations. */
+  isEmpty() {
+    return this.sections.isEmpty() && this.contexts.isEmpty() && this.runtimeContextSuppressors.isEmpty() && this.toolProviders.isEmpty() && this.variables.isEmpty();
+  }
+};
+var SystemPrompt = class extends Service {
+  static Config = src_default2.object({
+    includeHarnessIdentity: src_default2.boolean().default(true),
+    includeRuntimeContext: src_default2.boolean().default(true),
+    personaPrefix: src_default2.string().default(""),
+    personaSuffix: src_default2.string().default(""),
+    // Preserve omission because an explicit empty order lacks the rest marker.
+    toolOrder: src_default2.array(src_default2.string()).default(void 0)
+  });
+  layers = new ScopedLayers(
+    (scope2) => new PromptLayer(scope2),
+    () => {
+      this.ctx.emit("system-prompt/change");
+    }
+  );
+  toolOrder;
+  constructor(ctx, config2) {
+    super(ctx, "systemPrompt");
+    this.toolOrder = validateToolOrder(config2.toolOrder);
+    if (config2.includeHarnessIdentity ?? true) {
+      this.section({
+        name: "harness:identity",
+        order: this.getSectionOrder("HARNESS_IDENTITY"),
+        text: "You are an AI agent powered by DeepSeek Harness."
+      });
+    }
+    this.section({
+      name: PERSONA_PREFIX_SECTION,
+      order: this.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX"),
+      // The fallback narrows the optional input type; the schema already defaults it.
+      text: config2.personaPrefix ?? ""
+    });
+    this.section({
+      name: PERSONA_SUFFIX_SECTION,
+      order: this.getSectionOrder("DEPLOYMENT_PERSONA_SUFFIX"),
+      text: config2.personaSuffix ?? ""
+    });
+    if (!(config2.includeRuntimeContext ?? true)) this.suppressRuntimeContext();
+  }
+  /**
+   * Register an ordered prompt section in the calling context's scope. A scoped
+   * section shadows a global section with the same name; duplicates within one
+   * layer and non-finite orders throw. Registration and disposal emit
+   * `system-prompt/change`.
+   * @param section - the section to register.
+   * @returns the exact Cordis effect disposer.
+   */
+  section(section) {
+    if (!Number.isFinite(section.order)) {
+      throw new TypeError(`prompt section "${section.name}" order must be a finite number`);
+    }
+    return this.layers.effect(
+      this.ctx,
+      (layer) => layer.sections.insert(section.name, section),
+      { label: "systemPrompt.section()" }
+    );
+  }
+  /**
+   * Resolve the centrally owned placement of a repository prompt section.
+   * @param name - stable section placement name.
+   * @returns the section's numeric sort order.
+   */
+  getSectionOrder(name19) {
+    return SECTION_ORDERS[name19];
+  }
+  /**
+   * Resolve the centrally owned placement of a repository runtime context.
+   * @param name - stable context placement name.
+   * @returns the context's numeric sort order.
+   */
+  getContextOrder(name19) {
+    return CONTEXT_ORDERS[name19];
+  }
+  /**
+   * Register ordered dynamic context in the calling context's scope. Scoped
+   * entries shadow global entries with the same name.
+   * @param context - the context contribution to register.
+   * @returns the exact Cordis effect disposer.
+   */
+  context(context) {
+    if (!Number.isFinite(context.order)) {
+      throw new TypeError(`prompt context "${context.name}" order must be a finite number`);
+    }
+    return this.layers.effect(
+      this.ctx,
+      (layer) => layer.contexts.insert(context.name, context),
+      { label: "systemPrompt.context()" }
+    );
+  }
+  /**
+   * Suppress every dynamic runtime-context contribution in the calling
+   * context's scope without changing the services that own or enforce those
+   * facts. Multiple suppressors remain independently disposable.
+   * @returns the exact Cordis effect disposer.
+   */
+  suppressRuntimeContext() {
+    return this.layers.effect(
+      this.ctx,
+      (layer) => layer.runtimeContextSuppressors.append(true),
+      { label: "systemPrompt.suppressRuntimeContext()" }
+    );
+  }
+  /**
+   * Register a tool-schema provider in the calling context's scope. Global and
+   * matching scoped providers both contribute; returning the reserved
+   * {@link TOOL_ORDER_REST} name makes assembly fail.
+   * @param provider - evaluated for each assembly with its context.
+   * @returns the exact Cordis effect disposer.
+   */
+  tools(provider) {
+    return this.layers.effect(
+      this.ctx,
+      (layer) => layer.toolProviders.append(provider),
+      { label: "systemPrompt.tools()" }
+    );
+  }
+  /**
+   * Register a prompt variable in the calling context's scope. Scoped values
+   * shadow globals; invalid or duplicate names throw. A provider may return
+   * `undefined`, but rendering a section that references that value then fails.
+   * @param name - the `[a-z][a-z0-9_]*` reference name.
+   * @param provider - evaluated for each assembly.
+   * @returns the exact Cordis effect disposer.
+   */
+  variable(name19, provider) {
+    if (!VARIABLE_NAME.test(name19)) {
+      throw new Error(`invalid prompt variable name "${name19}" (must match ${String(VARIABLE_NAME)})`);
+    }
+    return this.layers.effect(
+      this.ctx,
+      (layer) => layer.variables.insert(name19, provider),
+      { label: "systemPrompt.variable()" }
+    );
+  }
+  /**
+   * Assemble global and scoped providers, detach tool parameters, apply
+   * canonical ordering, then run the assembly waterfall. Scoped sections and
+   * variables shadow globals. The returned waterfall value is authoritative
+   * except that an effective complete section is restored afterwards as the
+   * sole prompt section.
+   * @param context - the optional scope and plugin-defined assembly fields.
+   * @returns the post-waterfall assembly with any complete prompt enforced.
+   */
+  // Keep configuration failures on the declared asynchronous error path.
+  async assemble(context = {}) {
+    const scope2 = context.scope;
+    const scopeLayers = this.layers.chainLayers(scope2);
+    const runtimeContextSuppressed = !this.layers.global.runtimeContextSuppressors.isEmpty() || scopeLayers.some((layer) => !layer.runtimeContextSuppressors.isEmpty());
+    const variables = {};
+    for (const [name19, provider] of this.layers.global.variables.entries()) {
+      variables[name19] = provider(context);
+    }
+    for (const layer of scopeLayers) {
+      for (const [name19, provider] of layer.variables.entries()) {
+        variables[name19] = provider(context);
+      }
+    }
+    const sectionByName = this.layers.merge(scope2, (layer) => layer.sections);
+    const contextByName = this.layers.merge(scope2, (layer) => layer.contexts);
+    const providers = [
+      ...this.layers.global.toolProviders.values(),
+      ...scopeLayers.flatMap((layer) => [...layer.toolProviders.values()])
+    ];
+    const collected = [];
+    const knownNames = /* @__PURE__ */ new Set();
+    for (const provider of providers) {
+      const result = provider(context);
+      const schemas = result.schemas.map(({ name: name19, description: description3, parameters, deferLoading }) => ({
+        name: name19,
+        description: description3,
+        parameters: structuredClone(parameters),
+        ...deferLoading === true ? { deferLoading } : {}
+      }));
+      const acceptedKnownNames = result.knownNames ?? schemas.map((tool) => tool.name);
+      collected.push(...schemas);
+      for (const name19 of acceptedKnownNames) knownNames.add(name19);
+    }
+    const sectionDefinitions = [...sectionByName.values()].sort(comparePromptSections);
+    const completeSections = sectionDefinitions.filter((section) => section.complete === true);
+    if (completeSections.length > 1) {
+      throw new Error(`multiple complete prompt sections are active: ${completeSections.map((section) => JSON.stringify(section.name)).join(", ")}`);
+    }
+    let completeSection;
+    const sections = sectionDefinitions.map((section) => {
+      const assembled = {
+        name: section.name,
+        text: typeof section.text === "function" ? section.text(context) : section.text,
+        ...section.interpolate !== void 0 ? { interpolate: section.interpolate } : {}
+      };
+      if (section.complete === true) completeSection = { ...assembled };
+      return assembled;
+    });
+    const assembly = {
+      sections,
+      contexts: runtimeContextSuppressed ? [] : [...contextByName.values()].sort((a, b) => a.order - b.order).map((entry) => ({
+        name: entry.name,
+        text: typeof entry.text === "function" ? entry.text(context) : entry.text
+      })),
+      tools: orderTools(collected, this.toolOrder, knownNames),
+      variables
+    };
+    const transformed = await this.ctx.waterfall(
+      scopeTarget(this, scope2),
+      "system-prompt/assemble",
+      assembly,
+      context,
+      () => Promise.resolve(assembly)
+    );
+    if (completeSection === void 0 && !runtimeContextSuppressed) return transformed;
+    return {
+      ...transformed,
+      sections: completeSection === void 0 ? transformed.sections : [completeSection],
+      contexts: runtimeContextSuppressed ? [] : transformed.contexts
+    };
+  }
+};
+
 // ../../vchat-develop/deepseek-harness/packages/guard/timeout-policy/src/index.ts
-var src_exports4 = {};
-__export(src_exports4, {
+var src_exports5 = {};
+__export(src_exports5, {
   TOOL_TIMEOUT: () => TOOL_TIMEOUT,
-  apply: () => apply4,
-  inject: () => inject4,
-  name: () => name4
+  apply: () => apply5,
+  inject: () => inject5,
+  name: () => name5
 });
 var TOOL_TIMEOUT = "TOOL_TIMEOUT";
-var name4 = "timeout-policy";
-var inject4 = ["tools"];
+var name5 = "timeout-policy";
+var inject5 = ["tools"];
 function toolTimeoutResult(timeoutMs) {
   const message = `tool call timed out after ${timeoutMs}ms`;
   return {
@@ -42956,7 +43288,7 @@ function toolTimeoutResult(timeoutMs) {
     error: { message, info: { name: "ToolTimeoutError", code: TOOL_TIMEOUT } }
   };
 }
-function apply4(ctx) {
+function apply5(ctx) {
   ctx.on("tools/execute", async (exec, next) => {
     var _stack = [];
     try {
@@ -42983,13 +43315,13 @@ function apply4(ctx) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/guard/repeat-tool-reminder/src/index.ts
-var src_exports5 = {};
-__export(src_exports5, {
+var src_exports6 = {};
+__export(src_exports6, {
   Config: () => Config2,
-  apply: () => apply5,
-  name: () => name5
+  apply: () => apply6,
+  name: () => name6
 });
-var name5 = "repeat-tool-reminder";
+var name6 = "repeat-tool-reminder";
 var Config2 = src_default2.object({
   thresholds: src_default2.array(src_default2.number()).default([3, 5, 8]),
   include: src_default2.array(src_default2.string()).default([]),
@@ -43045,7 +43377,7 @@ function validateThresholds(values) {
 function prependContext(ours, theirs) {
   return [ours, ...theirs ?? []];
 }
-function apply5(ctx, config2) {
+function apply6(ctx, config2) {
   const thresholds = validateThresholds(config2.thresholds);
   const thresholdSet = new Set(thresholds);
   const includePatterns = config2.include.map(wildcardToRegExp);
@@ -43131,14 +43463,14 @@ function resolveConfig2(config2 = {}) {
   }
   return deepFreeze(structuredClone(resolved));
 }
-function assertPositiveInteger(name18, value) {
+function assertPositiveInteger(name19, value) {
   if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`ToolResultPruneConfig: ${name18} (${value}) must be a positive integer`);
+    throw new Error(`ToolResultPruneConfig: ${name19} (${value}) must be a positive integer`);
   }
 }
-function assertNonNegativeInteger(name18, value) {
+function assertNonNegativeInteger(name19, value) {
   if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`ToolResultPruneConfig: ${name18} (${value}) must be a non-negative integer`);
+    throw new Error(`ToolResultPruneConfig: ${name19} (${value}) must be a non-negative integer`);
   }
 }
 
@@ -43263,7 +43595,7 @@ var ToolResultPruner = class extends Service {
     return { pruned, charsRemoved };
   }
 };
-var src_default5 = ToolResultPruner;
+var src_default6 = ToolResultPruner;
 
 // ../../vchat-develop/deepseek-harness/packages/compaction/compaction/src/brand.ts
 function CompactionId(id) {
@@ -43514,10 +43846,10 @@ function resolveRetention(config2, fallback) {
   if (config2.retainRatio !== void 0) return { retainRatio: config2.retainRatio };
   return fallback;
 }
-function validateRatioRetention(thresholdRatio, retention, name18) {
+function validateRatioRetention(thresholdRatio, retention, name19) {
   if (retention.retainRatio !== void 0 && retention.retainRatio >= thresholdRatio) {
     throw new Error(
-      `${name18}: retainRatio (${retention.retainRatio}) must be less than the resolved thresholdRatio (${thresholdRatio})`
+      `${name19}: retainRatio (${retention.retainRatio}) must be less than the resolved thresholdRatio (${thresholdRatio})`
     );
   }
 }
@@ -43528,8 +43860,8 @@ function resolveModelPolicies(configured) {
   }
   const seen = /* @__PURE__ */ new Set();
   return configured.map((source2, index) => {
-    const name18 = `BasicCompactionConfig: modelPolicies[${index}]`;
-    assertModelPolicy(source2, name18);
+    const name19 = `BasicCompactionConfig: modelPolicies[${index}]`;
+    assertModelPolicy(source2, name19);
     const key = `${source2.provider}\0${source2.model}`;
     if (seen.has(key)) {
       throw new Error(
@@ -43540,14 +43872,14 @@ function resolveModelPolicies(configured) {
     return { ...source2 };
   });
 }
-function assertModelPolicy(source2, name18) {
-  if (!isUnknownRecord(source2)) throw new Error(`${name18} must be an object`);
-  validateKeys2(source2, MODEL_POLICY_KEYS, name18);
-  assertNonEmptyString(`${name18}.provider`, source2.provider);
-  assertNonEmptyString(`${name18}.model`, source2.model);
-  validatePolicy(source2, name18);
+function assertModelPolicy(source2, name19) {
+  if (!isUnknownRecord(source2)) throw new Error(`${name19} must be an object`);
+  validateKeys2(source2, MODEL_POLICY_KEYS, name19);
+  assertNonEmptyString(`${name19}.provider`, source2.provider);
+  assertNonEmptyString(`${name19}.model`, source2.model);
+  validatePolicy(source2, name19);
 }
-function validatePolicy(config2, name18) {
+function validatePolicy(config2, name19) {
   const thresholdRatio = config2.thresholdRatio;
   const headroomTokens = config2.headroomTokens;
   const retainRatio = config2.retainRatio;
@@ -43555,70 +43887,70 @@ function validatePolicy(config2, name18) {
   const maxTokens = config2.maxTokens;
   const compactionRetries = config2.compactionRetries;
   const maxOverflowRetries = config2.maxOverflowRetries;
-  if (thresholdRatio !== void 0) assertRatio(`${name18}.thresholdRatio`, thresholdRatio);
-  if (headroomTokens !== void 0) assertNonNegativeInteger2(`${name18}.headroomTokens`, headroomTokens);
-  if (retainRatio !== void 0) assertRatio(`${name18}.retainRatio`, retainRatio);
-  if (retainTokens !== void 0) assertNonNegativeInteger2(`${name18}.retainTokens`, retainTokens);
+  if (thresholdRatio !== void 0) assertRatio(`${name19}.thresholdRatio`, thresholdRatio);
+  if (headroomTokens !== void 0) assertNonNegativeInteger2(`${name19}.headroomTokens`, headroomTokens);
+  if (retainRatio !== void 0) assertRatio(`${name19}.retainRatio`, retainRatio);
+  if (retainTokens !== void 0) assertNonNegativeInteger2(`${name19}.retainTokens`, retainTokens);
   if (retainRatio !== void 0 && retainTokens !== void 0) {
-    throw new Error(`${name18}: retainRatio and retainTokens are mutually exclusive`);
+    throw new Error(`${name19}: retainRatio and retainTokens are mutually exclusive`);
   }
-  if (maxTokens !== void 0) assertPositiveInteger2(`${name18}.maxTokens`, maxTokens);
+  if (maxTokens !== void 0) assertPositiveInteger2(`${name19}.maxTokens`, maxTokens);
   if (compactionRetries !== void 0) {
-    assertNonNegativeInteger2(`${name18}.compactionRetries`, compactionRetries);
+    assertNonNegativeInteger2(`${name19}.compactionRetries`, compactionRetries);
   }
   if (maxOverflowRetries !== void 0) {
-    assertNonNegativeInteger2(`${name18}.maxOverflowRetries`, maxOverflowRetries);
+    assertNonNegativeInteger2(`${name19}.maxOverflowRetries`, maxOverflowRetries);
   }
-  validateSummarizationPair(config2, name18);
+  validateSummarizationPair(config2, name19);
 }
-function validateSummarizationPair(config2, name18) {
+function validateSummarizationPair(config2, name19) {
   const provider = config2.summarizationProvider;
   const model = config2.summarizationModel;
   if (provider !== void 0 && typeof provider !== "string") {
-    throw new Error(`${name18}.summarizationProvider must be a string`);
+    throw new Error(`${name19}.summarizationProvider must be a string`);
   }
   if (model !== void 0 && typeof model !== "string") {
-    throw new Error(`${name18}.summarizationModel must be a string`);
+    throw new Error(`${name19}.summarizationModel must be a string`);
   }
   if (provider === void 0 && model === void 0) return;
   if (provider === void 0 || model === void 0 || provider.length === 0 !== (model.length === 0)) {
     throw new Error(
-      `${name18}: summarizationProvider and summarizationModel must be set together as an empty or non-empty pair`
+      `${name19}: summarizationProvider and summarizationModel must be set together as an empty or non-empty pair`
     );
   }
 }
-function validateKeys2(config2, keys2, name18) {
+function validateKeys2(config2, keys2, name19) {
   for (const key of Object.keys(config2)) {
-    if (!keys2.has(key)) throw new Error(`${name18}: unknown key "${key}"`);
+    if (!keys2.has(key)) throw new Error(`${name19}: unknown key "${key}"`);
   }
 }
 function isUnknownRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function assertNonEmptyString(name18, value) {
+function assertNonEmptyString(name19, value) {
   if (typeof value !== "string" || value.length === 0) {
-    throw new Error(`${name18} must be a non-empty string`);
+    throw new Error(`${name19} must be a non-empty string`);
   }
 }
-function assertPositiveInteger2(name18, value) {
+function assertPositiveInteger2(name19, value) {
   if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-    throw new Error(`${name18} (${String(value)}) must be a positive integer`);
+    throw new Error(`${name19} (${String(value)}) must be a positive integer`);
   }
 }
-function assertNonNegativeInteger2(name18, value) {
+function assertNonNegativeInteger2(name19, value) {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-    throw new Error(`${name18} (${String(value)}) must be a non-negative integer`);
+    throw new Error(`${name19} (${String(value)}) must be a non-negative integer`);
   }
 }
-function assertRatio(name18, value) {
+function assertRatio(name19, value) {
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0 || value > 1) {
-    throw new Error(`${name18} (${String(value)}) must be a number in (0, 1]`);
+    throw new Error(`${name19} (${String(value)}) must be a number in (0, 1]`);
   }
 }
 
 // ../../vchat-develop/deepseek-harness/packages/compaction/compaction-basic/src/region.ts
-import { randomUUID as randomUUID3 } from "node:crypto";
-import { isDeepStrictEqual as isDeepStrictEqual3 } from "node:util";
+import { randomUUID as randomUUID4 } from "node:crypto";
+import { isDeepStrictEqual as isDeepStrictEqual4 } from "node:util";
 
 // ../../vchat-develop/deepseek-harness/packages/compaction/compaction-basic/src/summarizer.ts
 var SUMMARY_OPEN_TAG = "<compacted-summary>";
@@ -43791,7 +44123,7 @@ async function compactSurfaceRegion(dependencies, session, start, end, agent, op
     }
     owner = entryState.openTurn;
   }
-  const compactionId = CompactionId(randomUUID3());
+  const compactionId = CompactionId(randomUUID4());
   const lifecycle = {
     compactionId,
     ...options.sourceCommandId === void 0 ? {} : { sourceCommandId: options.sourceCommandId },
@@ -43968,7 +44300,7 @@ async function summarizeCompaction(dependencies, prepared, agent, compactionId, 
 }
 function assertWholeSurfaceUnchanged(dependencies, session, prepared) {
   const current = dependencies.meter.measure(session);
-  if (!isDeepStrictEqual3(current.nodes, prepared.measurement.nodes)) {
+  if (!isDeepStrictEqual4(current.nodes, prepared.measurement.nodes)) {
     throw new SurfaceChangedError("compaction: session surface changed during summarization");
   }
 }
@@ -43982,11 +44314,11 @@ function assertSelectedSpanStable(dependencies, session, prepared) {
       { cause: error51 }
     );
   }
-  if (!isDeepStrictEqual3([...current.shadowedSeqs], [...prepared.shadowedSeqs])) {
+  if (!isDeepStrictEqual4([...current.shadowedSeqs], [...prepared.shadowedSeqs])) {
     throw new SurfaceChangedError("compaction: the selected span changed during summarization");
   }
   const measured = dependencies.meter.measure(session).nodes.slice(current.startIdx, current.endIdx + 1);
-  if (!isDeepStrictEqual3(measured, prepared.selectedNodes)) {
+  if (!isDeepStrictEqual4(measured, prepared.selectedNodes)) {
     throw new SurfaceChangedError("compaction: the selected span was rewritten during summarization");
   }
 }
@@ -44387,14 +44719,14 @@ var BasicCompactionEngine = class extends CompactionEngine {
     };
   }
 };
-var src_default6 = BasicCompactionEngine;
+var src_default7 = BasicCompactionEngine;
 
 // ../../vchat-develop/deepseek-harness/packages/compaction/compaction-image-offload/src/index.ts
-var src_exports6 = {};
-__export(src_exports6, {
-  apply: () => apply6,
-  inject: () => inject5,
-  name: () => name6
+var src_exports7 = {};
+__export(src_exports7, {
+  apply: () => apply7,
+  inject: () => inject6,
+  name: () => name7
 });
 
 // ../../vchat-develop/deepseek-harness/packages/compaction/compaction-image-offload/src/image-offload.ts
@@ -44428,9 +44760,9 @@ function offloadOldestImages(session, sourceEventSeqs, count) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/compaction/compaction-image-offload/src/index.ts
-var name6 = "compaction-image-offload";
-var inject5 = ["agents", "sessions"];
-function apply6(ctx) {
+var name7 = "compaction-image-offload";
+var inject6 = ["agents", "sessions"];
+function apply7(ctx) {
   ctx.sessions.registerMessageProjection(imageOffloadProjection);
   ctx.on("agent/request-error", ({ agent, failure }, next) => {
     if (failure.code !== IMAGE_OFFLOAD_REQUIRED_CODE || failure.offloadImages === void 0) return next();
@@ -44764,11 +45096,11 @@ function restoreUserQuestionError(reason) {
   }
   return reason;
 }
-var _attachWait_dec, _answer_dec, _a4, _init2;
-var UserQuestionService = class extends (_a4 = TypertRemoteService, _answer_dec = [Remote], _attachWait_dec = [Remote({ mode: "stream" })], _a4) {
+var _attachWait_dec, _answer_dec, _a6, _init4;
+var UserQuestionService = class extends (_a6 = TypertRemoteService, _answer_dec = [Remote], _attachWait_dec = [Remote({ mode: "stream" })], _a6) {
   constructor(ctx) {
     super(ctx, "userQuestions");
-    __runInitializers(_init2, 5, this);
+    __runInitializers(_init4, 5, this);
     __publicField(this, "waits", /* @__PURE__ */ new Map());
     __publicField(this, "queuedReplies", /* @__PURE__ */ new WeakMap());
     ctx.inject(["sessionProjections"], (projectionCtx) => {
@@ -44987,19 +45319,19 @@ var UserQuestionService = class extends (_a4 = TypertRemoteService, _answer_dec 
     }
   }
 };
-_init2 = __decoratorStart(_a4);
-__decorateElement(_init2, 1, "answer", _answer_dec, UserQuestionService);
-__decorateElement(_init2, 1, "attachWait", _attachWait_dec, UserQuestionService);
-__decoratorMetadata(_init2, UserQuestionService);
+_init4 = __decoratorStart(_a6);
+__decorateElement(_init4, 1, "answer", _answer_dec, UserQuestionService);
+__decorateElement(_init4, 1, "attachWait", _attachWait_dec, UserQuestionService);
+__decoratorMetadata(_init4, UserQuestionService);
 __publicField(UserQuestionService, "Config", src_default2.object({}));
 
 // ../../vchat-develop/deepseek-harness/packages/interaction/tool-ask-user/src/index.ts
-var src_exports7 = {};
-__export(src_exports7, {
+var src_exports8 = {};
+__export(src_exports8, {
   Config: () => Config3,
-  apply: () => apply7,
-  inject: () => inject6,
-  name: () => name7
+  apply: () => apply8,
+  inject: () => inject7,
+  name: () => name8
 });
 
 // ../../vchat-develop/deepseek-harness/packages/interaction/tool-ask-user/src/timed.ts
@@ -45156,10 +45488,10 @@ var Config3 = src_default2.object({
   mode: src_default2.union(["legacy", "timed"]).default("legacy"),
   timeout: src_default2.union([-1, src_default2.number().step(1).min(1).max(2147483)]).default(120)
 });
-var name7 = "tool-ask-user";
-var inject6 = ["tools", "userQuestions"];
+var name8 = "tool-ask-user";
+var inject7 = ["tools", "userQuestions"];
 var description2 = "Ask the user a concise question when you need confirmation, a choice, or missing information before proceeding.";
-function apply7(ctx, config2 = {}) {
+function apply8(ctx, config2 = {}) {
   if (config2.mode === "timed") {
     registerTimedAskUser(ctx, config2.timeout);
     return;
@@ -45248,7 +45580,7 @@ function apply7(ctx, config2 = {}) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/goal/goal/src/index.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID5 } from "node:crypto";
 
 // ../../vchat-develop/deepseek-harness/packages/core/agent/src/index.ts
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -45338,27 +45670,27 @@ function agentEvents(ctx, agent, carrier = agentCarrier(agent)) {
     { ...payload, agent }
   );
   return {
-    emit(name18, payload) {
-      const args = [carrier, name18, fused(payload)];
+    emit(name19, payload) {
+      const args = [carrier, name19, fused(payload)];
       const callbacks = ctx.events.dispatch("emit", args);
       for (const callback of callbacks) {
         try {
           const returned = callback(...args);
           void Promise.resolve(returned).catch((error51) => {
-            ctx.logger.warn(`agent event "${name18}" listener rejected: ${String(error51)}`);
+            ctx.logger.warn(`agent event "${name19}" listener rejected: ${String(error51)}`);
           });
         } catch (error51) {
-          ctx.logger.warn(`agent event "${name18}" listener threw: ${String(error51)}`);
+          ctx.logger.warn(`agent event "${name19}" listener threw: ${String(error51)}`);
         }
       }
     },
-    async serial(name18, payload) {
+    async serial(name19, payload) {
       const serial = ctx.serial;
-      return await serial(carrier, name18, fused(payload));
+      return await serial(carrier, name19, fused(payload));
     },
-    waterfall(name18, payload, ...rest) {
+    waterfall(name19, payload, ...rest) {
       const waterfall = ctx.waterfall;
-      return waterfall(carrier, name18, fused(payload), ...rest);
+      return waterfall(carrier, name19, fused(payload), ...rest);
     }
   };
 }
@@ -46119,11 +46451,11 @@ function resolveBlockReason(reason) {
   }
   return { code, message: message.trim() };
 }
-var _remoteExportCreate_dec, _clear_dec, _complete_dec, _resume_dec, _pause_dec, _edit_dec, _get_dec, _a5, _init3;
-var GoalService = class extends (_a5 = TypertRemoteService, _get_dec = [Remote("get")], _edit_dec = [Remote("edit")], _pause_dec = [Remote("pause")], _resume_dec = [Remote("resume")], _complete_dec = [Remote("complete")], _clear_dec = [Remote("clear")], _remoteExportCreate_dec = [Remote("create")], _a5) {
+var _remoteExportCreate_dec, _clear_dec, _complete_dec, _resume_dec, _pause_dec, _edit_dec, _get_dec, _a7, _init5;
+var GoalService = class extends (_a7 = TypertRemoteService, _get_dec = [Remote("get")], _edit_dec = [Remote("edit")], _pause_dec = [Remote("pause")], _resume_dec = [Remote("resume")], _complete_dec = [Remote("complete")], _clear_dec = [Remote("clear")], _remoteExportCreate_dec = [Remote("create")], _a7) {
   constructor(ctx, config2 = {}) {
     super(ctx, "goals");
-    __runInitializers(_init3, 5, this);
+    __runInitializers(_init5, 5, this);
     __publicField(this, "resolved");
     __publicField(this, "runtimeStates", /* @__PURE__ */ new WeakMap());
     this.resolved = {
@@ -46173,7 +46505,7 @@ var GoalService = class extends (_a5 = TypertRemoteService, _get_dec = [Remote("
     }
     const now = Date.now();
     const goal = {
-      id: GoalId(`goal-${randomUUID4()}`),
+      id: GoalId(`goal-${randomUUID5()}`),
       revision: 1,
       objective: spec.objective,
       phase: "active",
@@ -46423,27 +46755,27 @@ var GoalService = class extends (_a5 = TypertRemoteService, _get_dec = [Remote("
     return { ref: { id: view.id, revision: view.revision } };
   }
 };
-_init3 = __decoratorStart(_a5);
-__decorateElement(_init3, 1, "get", _get_dec, GoalService);
-__decorateElement(_init3, 1, "edit", _edit_dec, GoalService);
-__decorateElement(_init3, 1, "pause", _pause_dec, GoalService);
-__decorateElement(_init3, 1, "resume", _resume_dec, GoalService);
-__decorateElement(_init3, 1, "complete", _complete_dec, GoalService);
-__decorateElement(_init3, 1, "clear", _clear_dec, GoalService);
-__decorateElement(_init3, 1, "remoteExportCreate", _remoteExportCreate_dec, GoalService);
-__decoratorMetadata(_init3, GoalService);
+_init5 = __decoratorStart(_a7);
+__decorateElement(_init5, 1, "get", _get_dec, GoalService);
+__decorateElement(_init5, 1, "edit", _edit_dec, GoalService);
+__decorateElement(_init5, 1, "pause", _pause_dec, GoalService);
+__decorateElement(_init5, 1, "resume", _resume_dec, GoalService);
+__decorateElement(_init5, 1, "complete", _complete_dec, GoalService);
+__decorateElement(_init5, 1, "clear", _clear_dec, GoalService);
+__decorateElement(_init5, 1, "remoteExportCreate", _remoteExportCreate_dec, GoalService);
+__decoratorMetadata(_init5, GoalService);
 __publicField(GoalService, "inject", ["agents", "sessionProjections"]);
 __publicField(GoalService, "Config", src_default2.object({
   defaultMaxGoalRounds: src_default2.number().default(256)
 }));
 
 // ../../vchat-develop/deepseek-harness/packages/goal/tool-goal/src/index.ts
-var src_exports8 = {};
-__export(src_exports8, {
+var src_exports9 = {};
+__export(src_exports9, {
   Config: () => Config4,
-  apply: () => apply8,
-  inject: () => inject7,
-  name: () => name8
+  apply: () => apply9,
+  inject: () => inject8,
+  name: () => name9
 });
 
 // ../../vchat-develop/deepseek-harness/packages/goal/tool-goal/src/authority.ts
@@ -46509,8 +46841,8 @@ The goal is marked blocked and this autonomous run is ending. Write the closing 
 }
 
 // ../../vchat-develop/deepseek-harness/packages/goal/tool-goal/src/index.ts
-var name8 = "tool-goal";
-var inject7 = ["agents", "goals", "tools", "systemPrompt", "sessionProjections"];
+var name9 = "tool-goal";
+var inject8 = ["agents", "goals", "tools", "systemPrompt", "sessionProjections"];
 var Config4 = src_default2.object({
   blockedAfterConsecutiveRounds: src_default2.number().step(1).min(1).default(3)
 });
@@ -46605,7 +46937,7 @@ var GOAL_OUTPUT = {
 function present(title, kind, rawInput) {
   return { card: "generic", title, kind, ...rawInput === void 0 ? {} : { rawInput } };
 }
-function apply8(ctx, config2) {
+function apply9(ctx, config2) {
   const resolved = resolveConfig4(config2);
   ctx.systemPrompt.section({
     name: "tool:goal",
@@ -46746,14 +47078,14 @@ function apply8(ctx, config2) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/goal/goal-round-driver/src/index.ts
-var src_exports9 = {};
-__export(src_exports9, {
-  apply: () => apply9,
-  inject: () => inject8,
-  name: () => name9,
+var src_exports10 = {};
+__export(src_exports10, {
+  apply: () => apply10,
+  inject: () => inject9,
+  name: () => name10,
   renderGoalRoundPrompt: () => renderGoalRoundPrompt
 });
-import { isDeepStrictEqual as isDeepStrictEqual4 } from "node:util";
+import { isDeepStrictEqual as isDeepStrictEqual5 } from "node:util";
 
 // ../../vchat-develop/deepseek-harness/packages/goal/goal-round-driver/src/prompt.ts
 function renderGoalRoundPrompt(goal, round) {
@@ -46769,8 +47101,8 @@ Continue working toward the objective in this same session. Treat the current wo
 }
 
 // ../../vchat-develop/deepseek-harness/packages/goal/goal-round-driver/src/index.ts
-var name9 = "goal-round-driver";
-var inject8 = ["agents", "goals", "sessions"];
+var name10 = "goal-round-driver";
+var inject9 = ["agents", "goals", "sessions"];
 function isGoalRoundSource(source2) {
   return source2.kind === "goal" && source2.round > 0;
 }
@@ -46778,7 +47110,7 @@ function sameRound(source2, round) {
   return source2.goalId === round.goalId && source2.revision === round.revision && source2.round === round.round;
 }
 function sameQueued(content, source2, attempt) {
-  return isGoalRoundSource(source2) && sameRound(source2, attempt) && isDeepStrictEqual4(content, attempt.content);
+  return isGoalRoundSource(source2) && sameRound(source2, attempt) && isDeepStrictEqual5(content, attempt.content);
 }
 function goalRef2(goal) {
   return { id: goal.id, revision: goal.revision };
@@ -46786,7 +47118,7 @@ function goalRef2(goal) {
 function renderThrown(value) {
   return value instanceof Error ? value.message : String(value);
 }
-function apply9(ctx) {
+function apply10(ctx) {
   const states = /* @__PURE__ */ new Map();
   function stateFor(agent) {
     const existing = states.get(agent);
@@ -47415,18 +47747,18 @@ var PlanModeController = class extends Service {
     });
   }
 };
-var src_default7 = PlanModeController;
+var src_default8 = PlanModeController;
 
 // ../../vchat-develop/deepseek-harness/packages/todo/tool-todo/src/index.ts
-var src_exports10 = {};
-__export(src_exports10, {
+var src_exports11 = {};
+__export(src_exports11, {
   Config: () => Config5,
-  apply: () => apply10,
-  inject: () => inject9,
-  name: () => name10
+  apply: () => apply11,
+  inject: () => inject10,
+  name: () => name11
 });
-var name10 = "tool-todo";
-var inject9 = ["tools", "sessionProjections"];
+var name11 = "tool-todo";
+var inject10 = ["tools", "sessionProjections"];
 var STATUSES = ["pending", "in_progress", "completed"];
 var Config5 = src_default2.object({
   allowParallelInProgress: src_default2.boolean().required()
@@ -47466,7 +47798,7 @@ var todosProjectionSchema = external_exports.union([
   })),
   external_exports.null()
 ]);
-function apply10(ctx, config2) {
+function apply11(ctx, config2) {
   const allowParallel = config2.allowParallelInProgress;
   ctx.sessionProjections.register({
     key: "todos",
@@ -47564,8 +47896,8 @@ var MAX_COLLECT_ATTEMPTS = 2;
 var RUNTIME_PROVIDER = "runtime";
 var RUNTIME_RANK = 250;
 var BUNDLED_SKILL_RANK = 600;
-function isSkillName(name18) {
-  return SKILL_NAME.test(name18);
+function isSkillName(name19) {
+  return SKILL_NAME.test(name19);
 }
 function isModelInvocable(skill) {
   return skill.invocation.modelInvocable;
@@ -47628,7 +47960,7 @@ var SkillLayer = class {
   /** Runtime skills registered through contexts carrying this scope. */
   runtime = /* @__PURE__ */ new Map();
   constructor(scope2) {
-    this.providers = new NamedEntries((name18) => new Error(scope2 === void 0 ? `a skill provider named "${name18}" is already registered` : `a skill provider named "${name18}" is already registered in this scope`));
+    this.providers = new NamedEntries((name19) => new Error(scope2 === void 0 ? `a skill provider named "${name19}" is already registered` : `a skill provider named "${name19}" is already registered in this scope`));
   }
   /** Whether every contribution table in this aggregate layer is empty. */
   isEmpty() {
@@ -47683,8 +48015,8 @@ var SkillRegistry = class extends Service {
     };
     try {
       provider = create(control);
-      const name18 = provider.name;
-      if (name18 === RUNTIME_PROVIDER) {
+      const name19 = provider.name;
+      if (name19 === RUNTIME_PROVIDER) {
         throw new Error(`"${RUNTIME_PROVIDER}" is reserved for runtime skill registrations`);
       }
       const order = this.nextProviderOrder;
@@ -47692,12 +48024,12 @@ var SkillRegistry = class extends Service {
       return this.layers.effect(
         this.ctx,
         (layer) => {
-          const undo = layer.providers.insert(name18, { provider, order });
-          registration = { layer, name: name18 };
+          const undo = layer.providers.insert(name19, { provider, order });
+          registration = { layer, name: name19 };
           return () => {
             registration = void 0;
             undo();
-            lifecycle.abort(new Error(`skill provider "${name18}" disposed`));
+            lifecycle.abort(new Error(`skill provider "${name19}" disposed`));
           };
         },
         { label: "skills.registerProvider()" }
@@ -47775,11 +48107,11 @@ var SkillRegistry = class extends Service {
    *   `cwd` selects workspace-sensitive skills, and `signal` cancels work.
    * @returns the full skill, including body content, or `undefined`.
    */
-  async get(name18, options = {}) {
-    if (!isSkillName(name18)) return void 0;
+  async get(name19, options = {}) {
+    if (!isSkillName(name19)) return void 0;
     const collected = await this.collect(options);
     throwIfAborted(options.signal);
-    const match = collected.entries.get(name18);
+    const match = collected.entries.get(name19);
     if (match === void 0) return void 0;
     const definition = await waitWithAbort2(
       match.provider.get(match.candidate, options),
@@ -47998,7 +48330,7 @@ function validateRuntimeSkill(skill) {
   validateInvocation(skill.invocation, `runtime skill "${skill.name}"`);
 }
 function validateDefinition(skill) {
-  const name18 = skill.name;
+  const name19 = skill.name;
   const description3 = skill.description;
   const whenToUse = skill.whenToUse;
   const invocation = skill.invocation;
@@ -48006,21 +48338,21 @@ function validateDefinition(skill) {
   const provider = skill.provider;
   const content = skill.content;
   const path = skill.path;
-  if (typeof name18 !== "string") throw new TypeError("loaded skill name must be a string");
-  if (!SKILL_NAME.test(name18)) throw new Error(`loaded skill has invalid name "${name18}"`);
-  if (typeof description3 !== "string") throw new TypeError(`loaded skill "${name18}" description must be a string`);
-  if (description3.length === 0) throw new Error(`loaded skill "${name18}" requires a description`);
-  validateInvocation(invocation, `loaded skill "${name18}"`);
-  if (whenToUse !== void 0 && typeof whenToUse !== "string") throw new TypeError(`loaded skill "${name18}" whenToUse must be a string`);
-  if (typeof source2 !== "string") throw new TypeError(`loaded skill "${name18}" source must be a string`);
-  if (typeof provider !== "string") throw new TypeError(`loaded skill "${name18}" provider must be a string`);
-  if (typeof content !== "string") throw new TypeError(`loaded skill "${name18}" content must be a string`);
-  if (path !== void 0 && typeof path !== "string") throw new TypeError(`loaded skill "${name18}" path must be a string`);
+  if (typeof name19 !== "string") throw new TypeError("loaded skill name must be a string");
+  if (!SKILL_NAME.test(name19)) throw new Error(`loaded skill has invalid name "${name19}"`);
+  if (typeof description3 !== "string") throw new TypeError(`loaded skill "${name19}" description must be a string`);
+  if (description3.length === 0) throw new Error(`loaded skill "${name19}" requires a description`);
+  validateInvocation(invocation, `loaded skill "${name19}"`);
+  if (whenToUse !== void 0 && typeof whenToUse !== "string") throw new TypeError(`loaded skill "${name19}" whenToUse must be a string`);
+  if (typeof source2 !== "string") throw new TypeError(`loaded skill "${name19}" source must be a string`);
+  if (typeof provider !== "string") throw new TypeError(`loaded skill "${name19}" provider must be a string`);
+  if (typeof content !== "string") throw new TypeError(`loaded skill "${name19}" content must be a string`);
+  if (path !== void 0 && typeof path !== "string") throw new TypeError(`loaded skill "${name19}" path must be a string`);
 }
 function toSummary(skill) {
-  const { name: name18, description: description3, whenToUse, invocation, source: source2, provider, resourceBase } = skill;
+  const { name: name19, description: description3, whenToUse, invocation, source: source2, provider, resourceBase } = skill;
   return {
-    name: name18,
+    name: name19,
     ...skill.path === void 0 ? {} : { path: skill.path },
     description: description3,
     ...whenToUse !== void 0 ? { whenToUse } : {},
@@ -48054,9 +48386,9 @@ function compareCodePoints(left, right) {
 function compareIndexedCandidates(left, right) {
   return left.candidate.rank - right.candidate.rank || left.providerOrder - right.providerOrder || left.localOrder - right.localOrder;
 }
-function assertPositiveInteger3(name18, value, minimum = 1) {
+function assertPositiveInteger3(name19, value, minimum = 1) {
   if (!Number.isInteger(value) || value < minimum) {
-    throw new Error(`skill: ${name18} must be an integer greater than or equal to ${minimum}`);
+    throw new Error(`skill: ${name19} must be an integer greater than or equal to ${minimum}`);
   }
 }
 function waitWithAbort2(promise2, signal) {
@@ -48100,16 +48432,16 @@ function errorMessage3(error51) {
     return "[unrenderable thrown value]";
   }
 }
-var src_default8 = SkillRegistry;
+var src_default9 = SkillRegistry;
 
 // ../../vchat-develop/deepseek-harness/packages/skill/skill-filesystem/src/index.ts
-var src_exports11 = {};
-__export(src_exports11, {
+var src_exports12 = {};
+__export(src_exports12, {
   Config: () => Config6,
   FileSystemSkillProvider: () => FileSystemSkillProvider,
-  apply: () => apply11,
-  inject: () => inject10,
-  name: () => name11
+  apply: () => apply12,
+  inject: () => inject11,
+  name: () => name12
 });
 import { access, lstat as lstat3, readdir as readdir4, readFile, realpath as realpath4, stat as stat8 } from "node:fs/promises";
 import { unwatchFile as unwatchFile2, watchFile as watchFile2 } from "node:fs";
@@ -48123,7 +48455,7 @@ import { readdir as readdir3, stat as stat7 } from "node:fs/promises";
 import * as sp2 from "node:path";
 
 // ../../vchat-develop/deepseek-harness/node_modules/.pnpm/readdirp@5.0.0/node_modules/readdirp/index.js
-import { lstat, readdir as readdir2, realpath as realpath2, stat as stat5 } from "node:fs/promises";
+import { lstat, readdir as readdir2, realpath as realpath3, stat as stat5 } from "node:fs/promises";
 import { join as pjoin, relative as prelative, resolve as presolve, sep as psep } from "node:path";
 import { Readable as Readable2 } from "node:stream";
 var EntryTypes = {
@@ -48313,7 +48645,7 @@ var ReaddirpStream = class extends Readable2 {
     if (stats && stats.isSymbolicLink()) {
       const full = entry.fullPath;
       try {
-        const entryRealPath = await realpath2(full);
+        const entryRealPath = await realpath3(full);
         const entryRealPathStats = await lstat(entryRealPath);
         if (entryRealPathStats.isFile()) {
           return "file";
@@ -49850,49 +50182,6 @@ var chokidar_default = { watch, FSWatcher };
 
 // ../../vchat-develop/deepseek-harness/packages/skill/skill-filesystem/src/index.ts
 var import_yaml = __toESM(require_dist(), 1);
-
-// ../../vchat-develop/deepseek-harness/packages/util/home-paths/src/index.ts
-import { opendir, realpath as realpath3 } from "node:fs/promises";
-import { homedir } from "node:os";
-import { basename as basename5, dirname as dirname5, join as join8, resolve as resolve6 } from "node:path";
-var DSH_HOME_DIR_NAME = ".dsh";
-var DEFAULT_DSH_HOME_DISPLAY = `~/${DSH_HOME_DIR_NAME}`;
-var DSH_HOME_ENV = "DSH_HOME";
-async function canonicalizeWatchPath(path) {
-  let current = resolve6(path);
-  const missing = [];
-  while (true) {
-    try {
-      const canonical = await realpath3(current);
-      if (missing.length > 0) {
-        const directory = await opendir(canonical);
-        await directory.close();
-      }
-      return join8(canonical, ...missing.reverse());
-    } catch (error51) {
-      if (error51.code !== "ENOENT") throw error51;
-      const parent = dirname5(current);
-      if (parent === current) throw error51;
-      missing.push(basename5(current));
-      current = parent;
-    }
-  }
-}
-function defaultDshHome() {
-  return join8(homedir(), DSH_HOME_DIR_NAME);
-}
-function expandHomePath(path) {
-  if (path === "~") return homedir();
-  if (path.startsWith("~/") || path.startsWith("~\\")) return join8(homedir(), path.slice(2));
-  return path;
-}
-function resolveDshHome(configured, env = process.env) {
-  const fromEnv = env[DSH_HOME_ENV];
-  const selected = configured ?? (fromEnv !== void 0 && fromEnv.trim().length > 0 ? fromEnv : defaultDshHome());
-  return resolve6(expandHomePath(selected));
-}
-
-// ../../vchat-develop/deepseek-harness/packages/skill/skill-filesystem/src/index.ts
 var PROJECT_DSH_RANK = 100;
 var PROJECT_AGENTS_RANK = 200;
 var CUSTOM_RANK = 300;
@@ -49901,8 +50190,8 @@ var USER_AGENTS_RANK = 500;
 var DEFAULT_WATCH_STABILITY_THRESHOLD_MS = 200;
 var DEFAULT_WATCH_POLL_INTERVAL_MS = 100;
 var DEFAULT_WATCH_MAX_PROJECTS = 128;
-var name11 = "skill-filesystem";
-var inject10 = ["skills"];
+var name12 = "skill-filesystem";
+var inject11 = ["skills"];
 var Config6 = src_default2.object({
   providerName: src_default2.string().min(1).default("filesystem"),
   includeDefaultRoots: src_default2.boolean().default(true),
@@ -49917,7 +50206,7 @@ var Config6 = src_default2.object({
   watchFollowSymlinks: src_default2.boolean().default(true),
   bundledSkillDir: src_default2.string()
 });
-function apply11(ctx, config2 = {}) {
+function apply12(ctx, config2 = {}) {
   let provider;
   ctx.skills.registerProvider((control) => {
     provider = new FileSystemSkillProvider(ctx, control, config2);
@@ -50481,14 +50770,14 @@ async function parseSkillFile(path, ctx, signal, trustedHost = false) {
     ctx.logger.warn(`skill file ${path} ignored: missing YAML frontmatter`);
     return void 0;
   }
-  const name18 = stringField(parsed.data, "name");
+  const name19 = stringField(parsed.data, "name");
   const description3 = stringField(parsed.data, "description");
-  if (name18 === void 0 || description3 === void 0) {
+  if (name19 === void 0 || description3 === void 0) {
     ctx.logger.warn(`skill file ${path} ignored: frontmatter requires name and description`);
     return void 0;
   }
-  if (!isSkillName(name18)) {
-    ctx.logger.warn(`skill file ${path} ignored: invalid skill name "${name18}"`);
+  if (!isSkillName(name19)) {
+    ctx.logger.warn(`skill file ${path} ignored: invalid skill name "${name19}"`);
     return void 0;
   }
   let invocation;
@@ -50499,7 +50788,7 @@ async function parseSkillFile(path, ctx, signal, trustedHost = false) {
     return void 0;
   }
   return {
-    name: name18,
+    name: name19,
     description: description3,
     ...optionalString(parsed.data, "whenToUse"),
     invocation,
@@ -50692,16 +50981,16 @@ function errorMessage4(error51) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/skill/tool-skill/src/index.ts
-var src_exports12 = {};
-__export(src_exports12, {
+var src_exports13 = {};
+__export(src_exports13, {
   Config: () => Config7,
-  apply: () => apply12,
-  inject: () => inject11,
-  name: () => name12
+  apply: () => apply13,
+  inject: () => inject12,
+  name: () => name13
 });
 import { createHash as createHash5 } from "node:crypto";
-var name12 = "tool-skill";
-var inject11 = ["agents", "tools", "skills"];
+var name13 = "tool-skill";
+var inject12 = ["agents", "tools", "skills"];
 var DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 500;
 function catalogSourceEntries(skills, descriptionMaxLength) {
   return skills.map((skill) => ({
@@ -50712,7 +51001,7 @@ function catalogSourceEntries(skills, descriptionMaxLength) {
 var Config7 = src_default2.object({
   catalogDescriptionMaxLength: src_default2.number().default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH)
 });
-function apply12(ctx, config2 = {}) {
+function apply13(ctx, config2 = {}) {
   const catalogDescriptionMaxLength = config2.catalogDescriptionMaxLength ?? DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH;
   assertPositiveInteger5("catalogDescriptionMaxLength", catalogDescriptionMaxLength, 3);
   const skillTool = defineTool({
@@ -50802,11 +51091,11 @@ function apply12(ctx, config2 = {}) {
     signal.throwIfAborted();
     const lookup = { cwd: agent.session.header.cwd, signal, scope: agent };
     const injections = [];
-    for (const name18 of names) {
-      const skill = await ctx.skills.get(name18, lookup);
+    for (const name19 of names) {
+      const skill = await ctx.skills.get(name19, lookup);
       signal.throwIfAborted();
       if (skill === void 0 || !isUserInvocable(skill)) continue;
-      const source2 = { kind: "skill-invocation", name: name18, form: "instructions" };
+      const source2 = { kind: "skill-invocation", name: name19, form: "instructions" };
       injections.push(createUserMessage({
         content: [{ type: "text", text: renderSkillContent(skill) }],
         source: source2
@@ -50910,9 +51199,9 @@ function readCatalogEntries(source2) {
   const readable = [];
   for (const entry of entries) {
     if (typeof entry !== "object" || entry === null) return void 0;
-    const { name: name18, description: description3 } = entry;
-    if (typeof name18 !== "string" || name18 === "" || typeof description3 !== "string") return void 0;
-    readable.push({ name: name18, description: description3 });
+    const { name: name19, description: description3 } = entry;
+    if (typeof name19 !== "string" || name19 === "" || typeof description3 !== "string") return void 0;
+    readable.push({ name: name19, description: description3 });
   }
   return readable;
 }
@@ -50945,9 +51234,9 @@ function catalogDescription(value, maxLength) {
   const normalized = value.replaceAll(/\s+/g, " ").trim();
   return normalized.length <= maxLength ? normalized : `${normalized.slice(0, maxLength - 3)}...`;
 }
-function assertPositiveInteger5(name18, value, minimum = 1) {
+function assertPositiveInteger5(name19, value, minimum = 1) {
   if (!Number.isInteger(value) || value < minimum) {
-    throw new Error(`tool-skill: ${name18} must be an integer greater than or equal to ${minimum}`);
+    throw new Error(`tool-skill: ${name19} must be an integer greater than or equal to ${minimum}`);
   }
 }
 var SKILL_GESTURE = /(^|\s)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=\s|$)/g;
@@ -50958,8 +51247,8 @@ function invokedSkillNames(messages) {
     for (const block of message.content) {
       if (block.type !== "text") continue;
       for (const match of block.text.matchAll(SKILL_GESTURE)) {
-        const name18 = match[2];
-        if (name18 !== void 0 && !names.includes(name18)) names.push(name18);
+        const name19 = match[2];
+        if (name19 !== void 0 && !names.includes(name19)) names.push(name19);
       }
     }
   }
@@ -50967,12 +51256,12 @@ function invokedSkillNames(messages) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/context/time-context/src/index.ts
-var src_exports13 = {};
-__export(src_exports13, {
+var src_exports14 = {};
+__export(src_exports14, {
   Config: () => Config8,
-  apply: () => apply13,
-  inject: () => inject12,
-  name: () => name13
+  apply: () => apply14,
+  inject: () => inject13,
+  name: () => name14
 });
 
 // ../../vchat-develop/deepseek-harness/packages/context/time-context/src/request-zone.ts
@@ -51044,7 +51333,7 @@ function formatTimestamp(now, formatter, timeZone) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/context/time-context/src/index.ts
-var name13 = "time-context";
+var name14 = "time-context";
 var timeContextStateSchema = external_exports.object({
   /** Time of the latest model-visible event (user/assistant message, tool result), or null. */
   lastMessageTime: external_exports.number().nullable(),
@@ -51053,7 +51342,7 @@ var timeContextStateSchema = external_exports.object({
   /** Latest injection time in the open turn, or null before that turn receives one. */
   lastTurnInjectionTime: external_exports.number().nullable()
 });
-var inject12 = ["agents", "sessionProjections"];
+var inject13 = ["agents", "sessionProjections"];
 var Config8 = src_default2.object({
   timeZone: src_default2.string(),
   refreshIntervalMs: src_default2.number()
@@ -51099,7 +51388,7 @@ function validateRefreshInterval(refreshIntervalMs) {
     );
   }
 }
-function apply13(ctx, config2) {
+function apply14(ctx, config2) {
   const timeZone = config2.timeZone;
   const refreshIntervalMs = config2.refreshIntervalMs ?? 6e5;
   validateRefreshInterval(refreshIntervalMs);
@@ -51129,7 +51418,7 @@ function apply13(ctx, config2) {
         return state.lastTurnInjectionTime === null ? state : { ...state, lastTurnInjectionTime: null };
       }
       if (event.type === "user/message") {
-        const injected = event.data.source.kind === name13;
+        const injected = event.data.source.kind === name14;
         const withMessage = state.lastMessageTime === event.time ? state : { ...state, lastMessageTime: event.time };
         if (!injected) return withMessage;
         return {
@@ -51172,7 +51461,7 @@ function apply13(ctx, config2) {
         ...decision.messages,
         createUserMessage({
           content: [{ type: "text", text: text2 }],
-          source: { kind: name13, form: "snapshot", sections: [{ name: name13, text: text2 }] }
+          source: { kind: name14, form: "snapshot", sections: [{ name: name14, text: text2 }] }
         })
       ]
     };
@@ -51328,7 +51617,7 @@ function assertSubagentMaxDepth(maxDepth) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent/src/lifecycle.ts
-import { randomUUID as randomUUID5 } from "node:crypto";
+import { randomUUID as randomUUID6 } from "node:crypto";
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent/src/assistant-output.ts
 var AssistantOutputFold = class {
@@ -51380,23 +51669,23 @@ function SubagentRunId(id) {
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent/src/lifecycle.ts
 function createLifecycleEmitter(ctx, carrier) {
-  return (name18, info, parent) => {
-    const dispatchArgs = parent === void 0 ? [name18, info] : [carrier(parent), name18, info];
+  return (name19, info, parent) => {
+    const dispatchArgs = parent === void 0 ? [name19, info] : [carrier(parent), name19, info];
     for (const callback of ctx.events.dispatch("emit", dispatchArgs)) {
       try {
         const returned = callback(info);
         void Promise.resolve(returned).catch((error51) => {
-          ctx.logger.warn(`subagent: ${name18} listener rejected: ${renderThrown2(error51)}`);
+          ctx.logger.warn(`subagent: ${name19} listener rejected: ${renderThrown2(error51)}`);
         });
       } catch (error51) {
-        ctx.logger.warn(`subagent: ${name18} listener threw: ${renderThrown2(error51)}`);
+        ctx.logger.warn(`subagent: ${name19} listener threw: ${renderThrown2(error51)}`);
       }
     }
   };
 }
 function observeRun(emit, provider, parent, run) {
   const identity2 = {
-    runId: SubagentRunId(randomUUID5()),
+    runId: SubagentRunId(randomUUID6()),
     provider,
     id: run.id,
     local: run.localAgent !== void 0
@@ -51418,7 +51707,7 @@ function observeRun(emit, provider, parent, run) {
   return run;
 }
 function createActivationObserver(emit, provider, childId, parent) {
-  const identity2 = { runId: SubagentRunId(randomUUID5()), provider, id: childId, local: true };
+  const identity2 = { runId: SubagentRunId(randomUUID6()), provider, id: childId, local: true };
   let boundary = SessionLogOffset(0);
   let captured = { stopReason: "completed" };
   const terminal = (failure) => failure === void 0 ? captured : { stopReason: "error" };
@@ -51482,7 +51771,7 @@ function renderThrown2(value) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent/src/continuation.ts
-import { randomUUID as randomUUID6 } from "node:crypto";
+import { randomUUID as randomUUID7 } from "node:crypto";
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent/src/child-agent.ts
 var SubagentDepthError = class extends Error {
@@ -52686,7 +52975,7 @@ var SubagentContinuationManager = class {
     this.activations.assertAdmitting(parent);
     const persistence = this.requirePersistence();
     assertSubagentMaxDepth(request.maxDepth);
-    const childId = spec.childId ?? brandString(randomUUID6());
+    const childId = spec.childId ?? brandString(randomUUID7());
     this.activations.assertChildIdAvailable(childId);
     const childDepth = resolveChildDepth(parent, request.maxDepth);
     const agentOptions = resolveChildAgentOptions(parent, request.agentOptions, childDepth);
@@ -53361,12 +53650,12 @@ async function settleRun(run) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent/src/index.ts
-var _interruptByParent_dec, _prompt_dec, _a6, _init4, _b;
-var SubagentRuntime = class extends (_b = TypertRemoteService) {
+var _interruptByParent_dec, _prompt_dec, _a8, _init6, _b2;
+var SubagentRuntime = class extends (_b2 = TypertRemoteService) {
   constructor(ctx, config2) {
     super(ctx, "subagents");
     this.config = config2;
-    __runInitializers(_init4, 5, this);
+    __runInitializers(_init6, 5, this);
     __publicField(this, "providers", /* @__PURE__ */ new Map());
     __publicField(this, "continuations");
     /**
@@ -53378,7 +53667,7 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
     this.emitLifecycle = createLifecycleEmitter(this.ctx, (parent) => scopeTarget(this, parent));
     ctx.inject(["agents"], (childCtx) => {
       const manager = new continuation_default(childCtx, {
-        prepareContinuable: (name18, request) => this.prepareContinuable(name18, request),
+        prepareContinuable: (name19, request) => this.prepareContinuable(name19, request),
         observeActivation: (provider, childId, parent) => this.observeActivation(provider, childId, parent)
       }, () => this.config.maxActiveSubagents.get());
       this.continuations = manager;
@@ -53450,7 +53739,7 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
    * @param delivery - Queue as a distinct turn or Steer at the nearest step.
    * @returns the accepted message's inbox id.
    */
-  [(_a6 = deliverSubagentPrompt, _prompt_dec = [Remote("prompt")], _interruptByParent_dec = [Remote("interruptByParent")], _a6)](parent, childId, content, source2, signal, delivery) {
+  [(_a8 = deliverSubagentPrompt, _prompt_dec = [Remote("prompt")], _interruptByParent_dec = [Remote("interruptByParent")], _a8)](parent, childId, content, source2, signal, delivery) {
     return delivery === "steer" ? this.requireContinuations().steerPrompt(parent, childId, content, source2, signal) : this.requireContinuations().queuePrompt(parent, childId, content, source2, signal);
   }
   /**
@@ -53603,15 +53892,15 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
    * @returns the exact Cordis effect disposer.
    */
   registerProvider(provider) {
-    const name18 = provider.name;
+    const name19 = provider.name;
     return this.ctx.effect(function* () {
-      if (this.providers.has(name18)) {
-        throw new SubagentError(`a subagent provider named "${name18}" is already registered`, "DUPLICATE_PROVIDER");
+      if (this.providers.has(name19)) {
+        throw new SubagentError(`a subagent provider named "${name19}" is already registered`, "DUPLICATE_PROVIDER");
       }
-      this.providers.set(name18, provider);
+      this.providers.set(name19, provider);
       yield () => {
-        this.providers.delete(name18);
-        this.emitLifecycle("subagent/provider-removed", name18);
+        this.providers.delete(name19);
+        this.emitLifecycle("subagent/provider-removed", name19);
       };
       this.ctx.emit("subagent/provider-added", provider);
     }.bind(this), "subagents.registerProvider()");
@@ -53621,8 +53910,8 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
    * @param name - the provider name.
    * @returns the provider, or undefined when absent.
    */
-  getProvider(name18) {
-    return this.providers.get(name18);
+  getProvider(name19) {
+    return this.providers.get(name19);
   }
   /**
    * List registered provider names in insertion order.
@@ -53643,14 +53932,14 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
    * @param request - child label, prompt, parent, signal, and optional capabilities.
    * @returns the published holder-owned run.
    */
-  async start(name18, request) {
-    const provider = this.expectProvider(name18);
+  async start(name19, request) {
+    const provider = this.expectProvider(name19);
     this.assertCapabilities(provider, request);
     assertSubagentMaxDepth(request.maxDepth);
     if (request.outputSchema !== void 0) assertObjectJsonSchema(request.outputSchema);
     const descriptor = snapshotSubagentDescriptor({
       mode: "one-shot",
-      provider: name18,
+      provider: name19,
       ...request.label !== void 0 ? { label: request.label } : {}
     });
     const resolved = { ...request, descriptor };
@@ -53671,15 +53960,15 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
         throw error51;
       }
     }
-    return observeRun(this.emitLifecycle, name18, request.parent, run);
+    return observeRun(this.emitLifecycle, name19, request.parent, run);
   }
   /**
    * Resolve one provider's detached continuable-creation contribution. Method
    * presence on the provider IS the capability, so a provider without it is
    * rejected before the manager reserves any child resources.
    */
-  async prepareContinuable(name18, request) {
-    const provider = this.expectProvider(name18);
+  async prepareContinuable(name19, request) {
+    const provider = this.expectProvider(name19);
     if (provider.prepareContinuable === void 0) {
       throw new SubagentError(
         `subagent provider "${provider.name}" does not support continuable children (no prepareContinuable capability)`,
@@ -53689,10 +53978,10 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
     return provider.prepareContinuable(request);
   }
   /** Look up a provider for dispatch or fail loud. */
-  expectProvider(name18) {
-    const provider = this.providers.get(name18);
+  expectProvider(name19) {
+    const provider = this.providers.get(name19);
     if (provider === void 0) {
-      throw new SubagentError(`no subagent provider registered for "${name18}"`, "NO_PROVIDER");
+      throw new SubagentError(`no subagent provider registered for "${name19}"`, "NO_PROVIDER");
     }
     return provider;
   }
@@ -53732,27 +54021,27 @@ var SubagentRuntime = class extends (_b = TypertRemoteService) {
     }
   }
 };
-_init4 = __decoratorStart(_b);
-__decorateElement(_init4, 1, "prompt", _prompt_dec, SubagentRuntime);
-__decorateElement(_init4, 1, "interruptByParent", _interruptByParent_dec, SubagentRuntime);
-__decoratorMetadata(_init4, SubagentRuntime);
+_init6 = __decoratorStart(_b2);
+__decorateElement(_init6, 1, "prompt", _prompt_dec, SubagentRuntime);
+__decorateElement(_init6, 1, "interruptByParent", _interruptByParent_dec, SubagentRuntime);
+__decoratorMetadata(_init6, SubagentRuntime);
 __publicField(SubagentRuntime, "Config", src_default2.object({
   maxDepth: src_default2.number().step(1).min(0).max(Number.MAX_SAFE_INTEGER).default(1).volatile(),
   maxActiveSubagents: src_default2.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(8).volatile()
 }));
-var src_default9 = SubagentRuntime;
+var src_default10 = SubagentRuntime;
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent-spawn-in-process/src/index.ts
-var src_exports14 = {};
-__export(src_exports14, {
+var src_exports15 = {};
+__export(src_exports15, {
   Config: () => Config9,
-  apply: () => apply14,
-  inject: () => inject13,
-  name: () => name14
+  apply: () => apply15,
+  inject: () => inject14,
+  name: () => name15
 });
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent-in-process-driver/src/index.ts
-import { randomUUID as randomUUID7 } from "node:crypto";
+import { randomUUID as randomUUID8 } from "node:crypto";
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent-in-process-driver/src/structured.ts
 var STRUCTURED_OUTPUT_TOOL = "structured_output";
@@ -53855,7 +54144,7 @@ async function startInProcessRun(request, options) {
   if (request.signal.aborted) throw prePublicationAbort();
   const parent = request.parent;
   const childDepth = resolveChildDepth(parent, request.maxDepth);
-  const childId = brandString(randomUUID7());
+  const childId = brandString(randomUUID8());
   const seed = options.seed;
   const activationBoundary = SessionLogOffset(seed?.length ?? 0);
   const inherited = captureDelegatedPolicyOverrides(parent);
@@ -53944,14 +54233,14 @@ function readResult(child, boundary, cancelled, structured) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent-spawn-in-process/src/index.ts
-var name14 = "subagent-spawn-in-process";
-var inject13 = ["subagents"];
+var name15 = "subagent-spawn-in-process";
+var inject14 = ["subagents"];
 var Config9 = src_default2.object({
   providerName: src_default2.string().default("spawn")
 });
 var SpawnInProcessProvider = class {
-  constructor(name18) {
-    this.name = name18;
+  constructor(name19) {
+    this.name = name19;
   }
   name;
   capabilities = {
@@ -53970,20 +54259,20 @@ var SpawnInProcessProvider = class {
     return Promise.resolve({});
   }
 };
-function apply14(ctx, config2) {
+function apply15(ctx, config2) {
   ctx.subagents.registerProvider(new SpawnInProcessProvider(config2.providerName));
 }
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/subagent-fork-in-process/src/index.ts
-var src_exports15 = {};
-__export(src_exports15, {
+var src_exports16 = {};
+__export(src_exports16, {
   Config: () => Config10,
-  apply: () => apply15,
-  inject: () => inject14,
-  name: () => name15
+  apply: () => apply16,
+  inject: () => inject15,
+  name: () => name16
 });
-var name15 = "subagent-fork-in-process";
-var inject14 = ["subagents"];
+var name16 = "subagent-fork-in-process";
+var inject15 = ["subagents"];
 var Config10 = src_default2.object({
   providerName: src_default2.string().default("fork")
 });
@@ -53994,8 +54283,8 @@ function completedTurnPrefix(parent) {
   return events.slice(0, lastEnd.seq + 1);
 }
 var ForkInProcessProvider = class {
-  constructor(name18) {
-    this.name = name18;
+  constructor(name19) {
+    this.name = name19;
   }
   name;
   capabilities = {
@@ -54020,17 +54309,17 @@ var ForkInProcessProvider = class {
     return Promise.resolve(seed.length > 0 ? { seed } : {});
   }
 };
-function apply15(ctx, config2) {
+function apply16(ctx, config2) {
   ctx.subagents.registerProvider(new ForkInProcessProvider(config2.providerName));
 }
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/tool-subagent/src/index.ts
-var src_exports16 = {};
-__export(src_exports16, {
+var src_exports17 = {};
+__export(src_exports17, {
   Config: () => Config11,
-  apply: () => apply16,
-  inject: () => inject15,
-  name: () => name16
+  apply: () => apply17,
+  inject: () => inject16,
+  name: () => name17
 });
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/tool-subagent/src/model-selection.ts
@@ -54214,8 +54503,8 @@ function recordSubagentModelSelection(projections, session, allowedModels) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/subagent/tool-subagent/src/index.ts
-var name16 = "tool-subagent";
-var inject15 = ["tools", "subagents", "systemPrompt", "sessionProjections"];
+var name17 = "tool-subagent";
+var inject16 = ["tools", "subagents", "systemPrompt", "sessionProjections"];
 var Config11 = src_default2.object({
   provider: src_default2.string().required(),
   toolName: src_default2.string().default("subagent"),
@@ -54329,7 +54618,7 @@ function resolveDelegationRun(request, options) {
     runInBackground: request.run_in_background ?? options.continuable
   };
 }
-function apply16(ctx, config2, session) {
+function apply17(ctx, config2, session) {
   if (config2.maxDepth !== "provider-managed") assertSubagentMaxDepth(config2.maxDepth);
   if (config2.toolFilter !== void 0 && config2.toolFilter.allow === void 0 && config2.toolFilter.deny === void 0) {
     throw new Error("tool-subagent: `toolFilter` is configured but names neither `allow` nor `deny` \u2014 remove the key or fill the filter");
@@ -54542,8 +54831,8 @@ function apply16(ctx, config2, session) {
     runtimeCtx.on("subagent/provider-added", (subagentProvider) => {
       if (subagentProvider.name === config2.provider && mounted === void 0) mount(subagentProvider);
     });
-    runtimeCtx.on("subagent/provider-removed", (name18) => {
-      if (name18 !== config2.provider || mounted === void 0) return;
+    runtimeCtx.on("subagent/provider-removed", (name19) => {
+      if (name19 !== config2.provider || mounted === void 0) return;
       mounted.disposeTool();
       mounted = void 0;
     });
@@ -54873,7 +55162,7 @@ var TeamRuntimeLifecycle = class {
 };
 
 // ../../vchat-develop/deepseek-harness/packages/experimental/agent-team/src/mailbox.ts
-import { randomUUID as randomUUID9 } from "node:crypto";
+import { randomUUID as randomUUID10 } from "node:crypto";
 
 // ../../vchat-develop/deepseek-harness/packages/experimental/agent-team/src/persisted.ts
 async function readPersistedSession(persistence, id, signal) {
@@ -54887,7 +55176,7 @@ async function readPersistedSession(persistence, id, signal) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/experimental/agent-team/src/roster.ts
-import { randomUUID as randomUUID8 } from "node:crypto";
+import { randomUUID as randomUUID9 } from "node:crypto";
 
 // ../../vchat-develop/deepseek-harness/packages/experimental/agent-team/src/session-message.ts
 function pendingInboxMessages(events) {
@@ -54935,13 +55224,13 @@ function writeScope(value) {
 // ../../vchat-develop/deepseek-harness/packages/experimental/agent-team/src/roster.ts
 var MEMBER_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 function resolveActiveMember(root, state, rawName) {
-  const name18 = rawName.trim();
-  if (name18 === "lead") return { id: root.id, name: name18 };
-  const member = state.members.find((candidate) => candidate.name === name18);
+  const name19 = rawName.trim();
+  if (name19 === "lead") return { id: root.id, name: name19 };
+  const member = state.members.find((candidate) => candidate.name === name19);
   if (member === void 0 || member.phase !== "active") {
-    throw new TeamError(`active teammate "${name18}" not found`, "TEAM_MEMBER_NOT_FOUND");
+    throw new TeamError(`active teammate "${name19}" not found`, "TEAM_MEMBER_NOT_FOUND");
   }
-  return { id: member.id, name: name18 };
+  return { id: member.id, name: name19 };
 }
 var TeamRoster = class {
   /**
@@ -55117,12 +55406,12 @@ var TeamRoster = class {
     const signal = AbortSignal.any([request.signal, this.lifecycle.signal]);
     signal.throwIfAborted();
     const root = membership.root;
-    const name18 = this.memberName(request.name);
+    const name19 = this.memberName(request.name);
     const description3 = requiredText(request.description, "description", 200);
-    const childId = brandString(randomUUID8());
+    const childId = brandString(randomUUID9());
     const member = {
       id: childId,
-      name: name18,
+      name: name19,
       description: description3,
       provider: requiredText(request.provider, "provider", 200),
       context: request.context,
@@ -55130,8 +55419,8 @@ var TeamRoster = class {
     };
     await this.journal.transact(root.id, async () => {
       const state = this.journal.state(root);
-      if (state.members.some((member2) => member2.name === name18)) {
-        throw new TeamError(`teammate name "${name18}" was already used in this Team`, "TEAM_MEMBER_NAME_TAKEN");
+      if (state.members.some((member2) => member2.name === name19)) {
+        throw new TeamError(`teammate name "${name19}" was already used in this Team`, "TEAM_MEMBER_NAME_TAKEN");
       }
       if (state.members.length >= this.maxMembers) {
         throw new TeamError(`Team member limit ${this.maxMembers} reached`, "TEAM_MEMBER_LIMIT");
@@ -55162,7 +55451,7 @@ var TeamRoster = class {
         await this.stopTeammates(root, [childId]);
         if (phase === "active") {
           throw new TeamError(
-            `teammate "${name18}" became active while its creator reported failure`,
+            `teammate "${name19}" became active while its creator reported failure`,
             "TEAM_PROVISIONING_CONFLICT",
             { cause: error51 }
           );
@@ -55179,7 +55468,7 @@ var TeamRoster = class {
     const settledPhase = await this.settleProvisioning(root, active);
     if (settledPhase === "failed") {
       const conflict = new TeamError(
-        `teammate "${name18}" was reconciled as failed while creation was in progress`,
+        `teammate "${name19}" was reconciled as failed while creation was in progress`,
         "TEAM_PROVISIONING_CONFLICT"
       );
       try {
@@ -55420,7 +55709,7 @@ var TeamMailbox = class {
         );
       }
       const queued2 = {
-        id: TeamMessageId(`team-message-${randomUUID9()}`),
+        id: TeamMessageId(`team-message-${randomUUID10()}`),
         senderId: caller.id,
         senderName: membership.name,
         targetId: target.id,
@@ -56168,9 +56457,9 @@ var DEFAULT_MAX_TASKS = 256;
 var DEFAULT_MAX_PENDING_MESSAGES = 64;
 var DEFAULT_MAX_MESSAGE_BYTES = 65536;
 var DEFAULT_DISPOSAL_TIMEOUT_MS = 5e3;
-function positiveLimit(name18, value) {
+function positiveLimit(name19, value) {
   if (!Number.isSafeInteger(value) || value < 1) {
-    throw new TeamError(`${name18} must be a positive safe integer`, "TEAM_INVALID_CONFIG");
+    throw new TeamError(`${name19} must be a positive safe integer`, "TEAM_INVALID_CONFIG");
   }
   return value;
 }
@@ -56372,18 +56661,18 @@ var TeamService = class extends Service {
     if (failures.length > 0) throw new AggregateError(failures, "Agent Teams runtime disposal failed");
   }
 };
-var src_default10 = TeamService;
+var src_default11 = TeamService;
 
 // ../../vchat-develop/deepseek-harness/packages/experimental/tool-agent-team/src/index.ts
-var src_exports17 = {};
-__export(src_exports17, {
+var src_exports18 = {};
+__export(src_exports18, {
   Config: () => Config12,
-  apply: () => apply17,
-  inject: () => inject16,
-  name: () => name17
+  apply: () => apply18,
+  inject: () => inject17,
+  name: () => name18
 });
-var name17 = "tool-agent-team";
-var inject16 = ["agents", "agentTeams", "tools", "systemPrompt"];
+var name18 = "tool-agent-team";
+var inject17 = ["agents", "agentTeams", "tools", "systemPrompt"];
 var Config12 = src_default2.object({
   freshProvider: src_default2.string().default("spawn"),
   forkProvider: src_default2.string().default("fork")
@@ -56412,8 +56701,8 @@ var MEMBER_VIEW_SCHEMA = {
   }
 };
 function modelMember(member) {
-  const { id: _id, name: name18, ...details } = member;
-  return { target: name18, ...details };
+  const { id: _id, name: name19, ...details } = member;
+  return { target: name19, ...details };
 }
 var TASK_VIEW_SCHEMA = {
   type: "object",
@@ -56708,7 +56997,7 @@ To message another teammate, use send_message({ target: "<teammate name>", messa
     for (const dispose of disposers.reverse()) void dispose();
   };
 }
-function apply17(ctx, config2 = {}) {
+function apply18(ctx, config2 = {}) {
   const resolved = {
     freshProvider: config2.freshProvider ?? "spawn",
     forkProvider: config2.forkProvider ?? "fork"
@@ -56733,7 +57022,7 @@ function apply17(ctx, config2 = {}) {
 }
 
 // ../../vchat-develop/deepseek-harness/packages/core/agent-loop/src/index.ts
-import { randomUUID as randomUUID10 } from "node:crypto";
+import { randomUUID as randomUUID11 } from "node:crypto";
 
 // ../../vchat-develop/deepseek-harness/packages/core/agent-loop/src/inbox.ts
 var inboxProjectionSchema = external_exports.object({
@@ -58059,7 +58348,7 @@ var AgentLoop = class extends Service {
     for (const { id, sessionId, cwd, resumeSessionId, ...options } of this.config.agents) {
       const meta3 = cwd === void 0 ? {} : { cwd };
       if (resumeSessionId === void 0 || resumeSessionId === "") {
-        const configuredId = sessionId ?? brandString(`${id}-session-${randomUUID10()}`);
+        const configuredId = sessionId ?? brandString(`${id}-session-${randomUUID11()}`);
         const persistence = sessionId === void 0 ? void 0 : ctx.get("sessionPersistence");
         if (persistence === void 0) {
           const startup = this.create(configuredId, options, meta3).then(() => void 0, (error51) => {
@@ -58509,31 +58798,33 @@ var BUNDLED_DSH_PACKAGES = {
   SystemPrompt,
   ToolRuntime,
   defineTool,
-  timeoutPolicyPlugin: src_exports4,
-  repeatToolReminderPlugin: src_exports5,
-  ToolResultPruner: ToolResultPruner || src_default5,
-  BasicCompactionEngine: BasicCompactionEngine || src_default6,
-  compactionImageOffloadPlugin: src_exports6,
+  timeoutPolicyPlugin: src_exports5,
+  repeatToolReminderPlugin: src_exports6,
+  ToolResultPruner: ToolResultPruner || src_default6,
+  BasicCompactionEngine: BasicCompactionEngine || src_default7,
+  compactionImageOffloadPlugin: src_exports7,
   UserQuestionService,
   UserQuestionError,
-  toolAskUser: src_exports7,
+  toolAskUser: src_exports8,
   GoalService,
-  toolGoalPlugin: src_exports8,
-  goalRoundDriverPlugin: src_exports9,
-  PlanModeController: PlanModeController || src_default7,
-  toolTodoPlugin: src_exports10,
-  SkillRegistry: SkillRegistry || src_default8,
-  skillFilesystemPlugin: src_exports11,
-  toolSkillPlugin: src_exports12,
+  toolGoalPlugin: src_exports9,
+  goalRoundDriverPlugin: src_exports10,
+  PlanModeController: PlanModeController || src_default8,
+  toolTodoPlugin: src_exports11,
+  SkillRegistry: SkillRegistry || src_default9,
+  skillFilesystemPlugin: src_exports12,
+  toolSkillPlugin: src_exports13,
   sessionStatsPlugin: src_exports2,
   sessionTurnOutlinePlugin: src_exports3,
-  timeContextPlugin: src_exports13,
-  SubagentRuntime: SubagentRuntime || src_default9,
-  subagentSpawnInProcessPlugin: src_exports14,
-  subagentForkInProcessPlugin: src_exports15,
-  toolSubagentPlugin: src_exports16,
-  TeamService: TeamService || src_default10,
-  toolAgentTeamPlugin: src_exports17,
+  sessionCheckpointPolicyPlugin: src_exports4,
+  MessageFeedbackService: MessageFeedbackService || src_default5,
+  timeContextPlugin: src_exports14,
+  SubagentRuntime: SubagentRuntime || src_default10,
+  subagentSpawnInProcessPlugin: src_exports15,
+  subagentForkInProcessPlugin: src_exports16,
+  toolSubagentPlugin: src_exports17,
+  TeamService: TeamService || src_default11,
+  toolAgentTeamPlugin: src_exports18,
   AgentRegistry,
   AgentLoop,
   zod: external_exports

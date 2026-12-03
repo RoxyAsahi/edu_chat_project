@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "engine": "DeepSeek Harness (dsh) · Bundled Cordis Runtime",
-  "bundledAt": "2026-12-02T23:16:24.051Z",
+  "bundledAt": "2026-12-02T23:54:48.596Z",
   "upstreamCommit": "639ed01539",
-  "entryCount": 37,
+  "entryCount": 39,
   "entries": [
     "vendor/cordis/src/index.ts",
     "vendor/timer/src/index.ts",
@@ -15,6 +15,8 @@
     "packages/session/session-projection/src/index.ts",
     "packages/session/session-stats/src/index.ts",
     "packages/session/session-turn-outline/src/index.ts",
+    "packages/session/session-checkpoint-policy/src/index.ts",
+    "packages/feedback/message-feedback/src/index.ts",
     "packages/core/system-prompt/src/index.ts",
     "packages/core/tools/src/index.ts",
     "packages/guard/timeout-policy/src/index.ts",
@@ -50,6 +52,6 @@
     }
   ],
   "bundleFile": "index.mjs",
-  "bundleSizeBytes": 2319751,
-  "bundleSizeMB": 2.21
+  "bundleSizeBytes": 2332482,
+  "bundleSizeMB": 2.22
 }

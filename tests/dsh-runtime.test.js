@@ -44,8 +44,10 @@ test('real DeepSeek Harness (dsh) Cordis runtime boots, executes native tools, f
         assert.equal(initialStatus.engine, '学习引擎 · 插件运行时');
         assert.equal(initialStatus.dshSource, 'bundled');
         assert.match(initialStatus.dshRoot, /vendor[\\/]dsh-runtime$/);
-        assert.equal(initialStatus.mountedPlugins.length, 40);
+        assert.equal(initialStatus.mountedPlugins.length, 42);
         assert.equal(initialStatus.registeredTools.length, 26);
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-session-checkpoint-policy'));
+        assert.ok(initialStatus.mountedPlugins.includes('@deepseek-ai/dsh-message-feedback'));
         assert.ok(initialStatus.registeredTools.includes('skill'));
         assert.ok(initialStatus.registeredTools.includes('get_goal'));
         assert.ok(initialStatus.registeredTools.includes('create_goal'));

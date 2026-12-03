@@ -25,6 +25,8 @@
 | `src/modules/renderer/app/artifacts/selectionActionBar.js` | Controller | 聊天气泡划词浮动工具条（解释、摘录笔记、生成闪卡/费曼练习） | `normalizeHighlightedExcerpt`, `isEligibleSelectionText`, `createSelectionActionBarController` |
 | `src/modules/renderer/app/artifacts/recallExportUtils.js` | Model | Anki CSV 转义导出、错题/未掌握闪卡筛选与 FSRS 掌握度分级统计 | `escapeCsvCell`, `flashcardsToAnkiCsv`, `getMissedQuizIndices`, `getMissedFlashcardIndices`, `getMasteryTier`, `countFsrsMasteryTiers` |
 | `src/modules/renderer/app/artifacts/sessionHandoutModel.js` | Model | 结构化学习复盘讲义导出（纯函数）：清洗对话流噪声、汇总每轮问答、当前学习目标、数理验算结论与引用资料，输出离线 Markdown 与零脚本 CSP A4 打印 HTML（配合 `/handout` 导出 PDF/MD） | `buildSessionHandout`；`tests/renderer-edu-synergy.test.js` |
+| `src/modules/renderer/app/artifacts/studyWhiteboardModel.js` | Model | 互动手写草稿白板纯逻辑（参考 ZCode Whiteboard 并做学科升级）：6 种绘图工具（画笔/直线/受力箭头/方框/圆/橡皮）、3 种学科底图（白纸/方格纸/直角坐标系）、撤销重做栈、Canvas 2D 确定性渲染与引导批改 Prompt 生成 | `WHITEBOARD_TOOLS`, `WHITEBOARD_BACKGROUNDS`, `createWhiteboardState`, `createWhiteboardStroke`, `pushWhiteboardStroke`, `undoWhiteboardStroke`, `redoWhiteboardStroke`, `clearWhiteboardStrokes`, `setWhiteboardBackground`, `serializeWhiteboardState`, `deserializeWhiteboardState`, `buildWhiteboardAskPrompt`, `drawStudyWhiteboard`；`tests/renderer-edu-synergy.test.js` |
+| `src/modules/renderer/app/artifacts/studyWhiteboardView.js` | View | 手写草稿白板侧栏画布视图（停靠 `#v3ArtifactCanvas`）：指针手绘、学科底图切换、本地自动存盘、导出 PNG 及一键「发给 Unico 批改思路」（生成 PNG 附件送入输入框） | `createStudyWhiteboardArtifact` |
 
 ## 核心契约
 

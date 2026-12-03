@@ -25,8 +25,8 @@ const SHORTCUT_ITEMS = Object.freeze([
     { keys: 'Ctrl + Shift + D', desc: '打开运行记录（排查问题时用）' },
     { keys: 'Ctrl + Alt + Shift + P', desc: '显示 / 隐藏桌宠' },
     { keys: 'Ctrl + Alt + Shift + M', desc: '唤出桌宠并直接打字提问' },
-    { keys: '/', desc: '在输入框里打开学习工具（分节学、思维导图、讲给我听……）' },
-    { keys: '@', desc: '在输入框里引用资料、笔记和知识点' },
+    { keys: '/', desc: '在输入框里打开学习工具（草稿白板、学科讲法、教研会诊、导出讲义……）' },
+    { keys: '@', desc: '在输入框里引用资料、笔记、知识点与历史话题' },
     { keys: '1 – 4 / Space', desc: '在「分节学」里选 A–D，或翻开当前闪卡' },
     { keys: '← / →', desc: '在测验、闪卡和「听讲概览」里切换上一项 / 下一项' },
     { keys: 'Ctrl + 滚轮', desc: '缩放思维导图，双击空白处看整张图' },
@@ -118,9 +118,9 @@ export function createCommandPaletteController(deps = {}) {
         const icons = {
             today: 'checklist', goal: 'target', focus: 'timer',
             study: 'school', plan: 'checklist', ask: 'quiz', skill: 'auto_stories', team: 'groups', companion: 'menu_book', mindmap: 'account_tree', audio: 'podcasts',
-            quest: 'sports_esports', feynman: 'record_voice_over', exam: 'fact_check', briefing: 'fact_check',
+            quest: 'sports_esports', board: 'draw', feynman: 'record_voice_over', exam: 'fact_check', briefing: 'fact_check',
             fsrs: 'neurology', handout: 'description',
-            compact: 'compress', fork: 'git_branch', recall: 'psychology',
+            compact: 'compress', fork: 'git_branch', keys: 'keyboard', recall: 'psychology',
         };
         for (const name of Object.keys(icons)) {
             const copy = UI_COMMANDS[name];

@@ -51,6 +51,8 @@ import {
     generateStudyArtifact as runStudyArtifactGeneration,
 } from '../modules/renderer/app/artifacts/artifactGeneration.js';
 import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
+import { createStudyWhiteboardArtifact } from '../modules/renderer/app/artifacts/studyWhiteboardView.js';
+import { hydrateTopicMessageFeedback } from '../modules/renderer/dshMessageBlocks.js';
 import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
 import {
     INLINE_QUEST_DRAFT_EVENT, INLINE_QUEST_FSRS_EVENT, buildPretestRequest, mergePretestDraft,
@@ -625,6 +627,8 @@ dshComposerController = createDshComposerController({
     onOpenInspector: (tab) => dshLearningController?.openInspectorModal?.(tab),
     onOpenSkills: (tab) => { void eduSkillsController?.open?.(tab || 'skills'); },
     onExportHandout: () => { void exportCurrentSessionHandout(); },
+    onOpenWhiteboard: () => { openStudyWhiteboardCanvas(); },
+    onOpenShortcuts: () => { commandPaletteController?.openShortcuts?.(); },
     onTeamSnapshot: (team) => eduSkillsController?.updateTeamDock?.(team),
     onCreateNewTopic: () => el.quickNewTopicBtn?.click?.(),
     onSwitchChatMode: (mode) => composerController?.setChatModelMode?.(mode),
@@ -1966,6 +1970,19 @@ async function renderCurrentHistory() {
             });
             return;
         }
+        if (session.currentSelectedItem?.id && session.currentTopicId && typeof chatAPI?.dshListMessageFeedback === 'function') {
+            try {
+                const fbRes = unwrapDshIpc(await chatAPI.dshListMessageFeedback({
+                    agentId: session.currentSelectedItem.id,
+                    topicId: session.currentTopicId,
+                }));
+                if (fbRes?.byMessageId) {
+                    hydrateTopicMessageFeedback(session.currentSelectedItem.id, session.currentTopicId, fbRes.byMessageId);
+                }
+            } catch (_err) {
+                // Non-blocking feedback hydration
+            }
+        }
         await messageRenderer.renderHistory(session.currentChatHistory, true);
         followUpController?.decorateChatMessages?.();
         notesController?.decorateChatMessages?.();
@@ -2565,11 +2582,56 @@ function bindShellEvents() {
     document.getElementById('openAudioOverviewStudioBtn')?.addEventListener('click', () => {
         void openAudioOverviewCanvas();
     });
+    function openStudyWhiteboardCanvas() {
+        const session = getSessionSlice();
+        const subjectName = String(
+            session.currentSelectedItem?.config?.name
+            || session.currentSelectedItem?.name
+            || '当前学科'
+        ).trim();
+        const topicTitle = String(
+            workspaceController?.getCurrentTopicDisplayName?.()
+            || '草稿白板'
+        ).trim();
+        const artifact = createStudyWhiteboardArtifact({
+            subjectName,
+            topicTitle,
+            agentId: session.currentSelectedItem?.id || '',
+            topicId: session.currentTopicId || '',
+            windowObj: window,
+            ui,
+            onAttachWhiteboardImage: async (pngFile) => {
+                if (!pngFile) return;
+                await composerController?.addFiles?.([pngFile], 'drop');
+            },
+            onFillComposer: (promptText) => {
+                if (!promptText || !el.messageInput) return;
+                el.messageInput.value = promptText;
+                el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+                ui?.autoResizeTextarea?.(el.messageInput);
+                el.messageInput.focus();
+            },
+        });
+        artifactCanvasController?.registerCustomArtifact?.(artifact);
+        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    }
+
     document.getElementById('openEduSkillsStudioBtn')?.addEventListener('click', () => {
         void eduSkillsController?.open?.('skills');
     });
     document.getElementById('exportSessionHandoutStudioBtn')?.addEventListener('click', () => {
         void exportCurrentSessionHandout();
+    });
+    document.getElementById('openWhiteboardStudioBtn')?.addEventListener('click', () => {
+        openStudyWhiteboardCanvas();
+    });
+    document.addEventListener('unistudy:fill-composer-draft', (event) => {
+        const text = String(event?.detail?.text || '').trim();
+        if (!text || !el.messageInput) return;
+        el.messageInput.value = text;
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        ui?.autoResizeTextarea?.(el.messageInput);
+        el.messageInput.focus();
     });
     document.addEventListener('unistudy:open-audio-overview', () => {
         void openAudioOverviewCanvas();

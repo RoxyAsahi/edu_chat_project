@@ -11,6 +11,7 @@ export const ARTIFACT_KIND_META = Object.freeze({
     audio: { label: '听讲概览', icon: 'podcasts', badge: '播客' },
     briefing: { label: '考前速查', icon: 'fact_check', badge: '速查' },
     feynman: { label: '费曼检验', icon: 'record_voice_over', badge: '费曼' },
+    whiteboard: { label: '草稿白板', icon: 'draw', badge: '白板' },
     quiz: { label: '随堂测验', icon: 'quiz', badge: '测验' },
     flashcards: { label: '记忆闪卡', icon: 'style', badge: '闪卡' },
     analysis: { label: '深度分析', icon: 'insights', badge: '分析' },

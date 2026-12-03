@@ -6623,3 +6623,417 @@ body.dark-theme .edu-team-card__roles li {
   width: 100%;
   height: 30px;
 }
+
+/* ============================================================================
+ * ZCode-Inspired Interactive Study Whiteboard (.study-wb*)
+ * ============================================================================ */
+.study-wb {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 440px;
+}
+
+.study-wb__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(15, 23, 42, 0.1);
+  background: var(--dsw-alias-bg-elevated, #f8fafc);
+}
+
+body.dark-theme .study-wb__toolbar {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: #1a1e27;
+}
+
+.study-wb__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.study-wb__sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(15, 23, 42, 0.12);
+  margin: 0 2px;
+}
+
+body.dark-theme .study-wb__sep {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.study-wb__btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+  background: var(--dsw-alias-bg-surface, #ffffff);
+  color: var(--ink, #1e293b);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 110ms ease, border-color 110ms ease;
+}
+
+.study-wb__btn--compact {
+  padding: 0 7px;
+}
+
+.study-wb__btn:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.study-wb__btn.is-active {
+  border-color: transparent;
+  background: var(--dsw-alias-button-primary-fill, #0f172a);
+  color: var(--dsw-alias-label-primary-foreground, #ffffff);
+}
+
+.study-wb__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+body.dark-theme .study-wb__btn {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #222734;
+  color: #e2e8f0;
+}
+
+body.dark-theme .study-wb__btn.is-active {
+  background: var(--dsw-alias-button-primary-fill, #f8fafc);
+  color: var(--dsw-alias-label-primary-foreground, #0f172a);
+}
+
+.study-wb__btn--danger {
+  color: #dc2626;
+}
+
+body.dark-theme .study-wb__btn--danger {
+  color: #f87171;
+}
+
+.study-wb__swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+.study-wb__swatch.is-active {
+  outline: 2px solid var(--accent, #3964fe);
+  outline-offset: 1px;
+}
+
+.study-wb__stage {
+  flex: 1 1 auto;
+  min-height: 300px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+  background: var(--dsw-alias-bg-elevated, #f1f5f9);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.dark-theme .study-wb__stage {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #14171f;
+}
+
+.study-wb__canvas {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 1200 / 760;
+  display: block;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.08);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.study-wb__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.study-wb__footer-left,
+.study-wb__footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.study-wb__count {
+  font-size: 11.5px;
+  color: var(--muted, #64748b);
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+}
+
+.study-wb__cta {
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--dsw-alias-button-primary-fill, #0f172a);
+  color: var(--dsw-alias-label-primary-foreground, #ffffff);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.study-wb__cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* ============================================================================
+ * 3-Lane Interactive Trajectory Waterfall in Inspector (.dsh-wf-*)
+ * ============================================================================ */
+.dsh-wf-card {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(15, 23, 42, 0.1);
+  background: var(--dsw-alias-bg-elevated, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.dark-theme .dsh-wf-card {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: #1a1e27;
+}
+
+.dsh-wf-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.dsh-wf-kpi {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: var(--dsw-alias-bg-surface, #ffffff);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.dark-theme .dsh-wf-kpi {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: #212632;
+}
+
+.dsh-wf-kpi span {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+}
+
+.dsh-wf-kpi strong {
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #1e293b);
+}
+
+body.dark-theme .dsh-wf-kpi strong {
+  color: #f1f5f9;
+}
+
+.dsh-wf-kpi.is-warn strong {
+  color: #dc2626;
+}
+
+body.dark-theme .dsh-wf-kpi.is-warn strong {
+  color: #f87171;
+}
+
+.dsh-wf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dsh-wf-modes {
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+body.dark-theme .dsh-wf-modes {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.dsh-wf-mode-btn {
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted, #64748b);
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.dsh-wf-mode-btn.is-active {
+  background: var(--dsw-alias-bg-surface, #ffffff);
+  color: var(--ink, #0f172a);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+body.dark-theme .dsh-wf-mode-btn.is-active {
+  background: #2b3140;
+  color: #f8fafc;
+}
+
+.dsh-wf-search {
+  width: 220px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 0.5px solid rgba(15, 23, 42, 0.14);
+  background: var(--dsw-alias-bg-surface, #ffffff);
+  color: var(--ink, #1e293b);
+  font-size: 12px;
+  outline: none;
+}
+
+body.dark-theme .dsh-wf-search {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #12151d;
+  color: #e6edf3;
+}
+
+.dsh-wf-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dsh-wf-lane {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.dsh-wf-lane__label {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dsh-wf-lane__track {
+  position: relative;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.045);
+  overflow: hidden;
+}
+
+body.dark-theme .dsh-wf-lane__track {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dsh-wf-turn-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(15, 23, 42, 0.14);
+  pointer-events: none;
+}
+
+body.dark-theme .dsh-wf-turn-line {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dsh-wf-span {
+  position: absolute;
+  top: 3px;
+  height: 14px;
+  min-width: 5px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0.9;
+  transition: opacity 100ms ease, transform 100ms ease;
+}
+
+.dsh-wf-span:hover {
+  opacity: 1;
+  transform: scaleY(1.12);
+}
+
+.dsh-wf-span.is-lane-0 {
+  background: #64748b;
+}
+
+.dsh-wf-span.is-lane-1 {
+  background: #3964fe;
+}
+
+.dsh-wf-span.is-lane-2 {
+  background: #16a34a;
+}
+
+.dsh-wf-span.is-error {
+  background: #dc2626;
+}
+
+.dsh-wf-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted, #64748b);
+}
+
+.dsh-traj-dur {
+  margin-left: auto;
+  flex: none;
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-traj-row.is-focused {
+  background: color-mix(in srgb, var(--accent, #3964fe) 12%, transparent);
+  border-radius: 6px;
+}
+
+.dsh-traj-badge.is-error {
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+}
+
+body.dark-theme .dsh-traj-badge.is-error {
+  background: rgba(248, 113, 113, 0.2);
+  color: #f87171;
+}

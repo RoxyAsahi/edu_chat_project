@@ -394,6 +394,24 @@ function initialize(context = {}) {
         withRuntime('dsh:get-session-insights', (rt) => rt.getSessionInsights(params || {}))
     ));
 
+    ipcMain.handle('dsh:message-feedback-list', async (_event, params = {}) => (
+        withRuntime('dsh:message-feedback-list', (rt) => rt.listMessageFeedback(params || {}))
+    ));
+
+    ipcMain.handle('dsh:message-feedback-put', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) {
+            return fail('只允许主窗口提交教学评价。');
+        }
+        return withRuntime('dsh:message-feedback-put', (rt) => rt.putMessageFeedback(params || {}));
+    });
+
+    ipcMain.handle('dsh:message-feedback-delete', async (event, params = {}) => {
+        if (!isMainWindowSender(event)) {
+            return fail('只允许主窗口撤回教学评价。');
+        }
+        return withRuntime('dsh:message-feedback-delete', (rt) => rt.deleteMessageFeedback(params || {}));
+    });
+
     // Sandboxed zero-script HTML/Markdown export (used by PPTX-to-PDF and Study Session Handout).
     ipcMain.handle('dsh:export-printable-document', async (event, params = {}) => {
         if (!isMainWindowSender(event)) return fail('只有主窗口可以导出学习文档。');
