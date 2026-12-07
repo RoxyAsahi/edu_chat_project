@@ -115,10 +115,10 @@
                 <small>按类型与学科</small>
               </div>
               <div class="manual-notes-library-page__filter-stack">
-                <div id="manualNotesLibraryPanelSwitch" class="notes-studio-panel-switch manual-notes-library-page__switch" role="tablist" aria-label="笔记页面面板">
-                  <button id="manualNotesLibraryNotesTabBtn" class="notes-studio-panel-switch__btn notes-studio-panel-switch__btn--active" type="button" role="tab" aria-selected="true" aria-controls="manualNotesLibraryNotesPanel">笔记</button>
+                <div id="manualNotesLibraryPanelSwitch" class="notes-studio-panel-switch manual-notes-library-page__switch" role="tablist" aria-label="复习页面面板">
+                  <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn notes-studio-panel-switch__btn--active" type="button" role="tab" aria-selected="true" aria-controls="fsrsCognitivePanel">今日复习</button>
+                  <button id="manualNotesLibraryNotesTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="manualNotesLibraryNotesPanel">我的笔记</button>
                   <button id="manualNotesLibraryDiaryTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="diaryWallModal">AI 主动记忆</button>
-                  <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="fsrsCognitivePanel">待复习 · 掌握程度</button>
                 </div>
                 <div id="manualNotesLibrarySubjectTabsWrapper" class="manual-notes-library-page__subject-tabs-wrapper">
                   <div id="manualNotesLibrarySubjectTabs" class="manual-notes-library-page__subject-tabs" aria-label="按学科筛选收藏笔记" role="tablist">
@@ -396,8 +396,8 @@
           <ul id="agentList" class="v3-subject-list" aria-label="全部学科"></ul>
         </div>
 
-        <footer class="v3-sidebar-footer">
-          <button id="v3SidebarUserBtn" class="v3-sidebar-user-btn" type="button" title="个人学习档案与设置" aria-label="个人学习档案与设置">
+        <footer class="v3-sidebar-footer hidden" aria-hidden="true">
+          <button id="v3SidebarUserBtn" class="v3-sidebar-user-btn" type="button" tabindex="-1" title="个人学习档案与设置" aria-label="个人学习档案与设置">
             <span id="v3SidebarUserInitials" class="v3-sidebar-user-btn__avatar">US</span>
             <span class="v3-sidebar-user-btn__label">学习档案与设置</span>
             <span class="material-symbols-outlined v3-sidebar-user-btn__icon" aria-hidden="true">tune</span>
@@ -427,6 +427,9 @@
       <section class="chat-stage v3-chat-stage">
           <header class="chat-stage__header v3-floating-header">
             <div class="v3-floating-header__left">
+              <button id="v3LeftSidebarToggleBtn" class="v3-floating-icon-pill" type="button" aria-controls="workspaceSidebar" aria-expanded="true" title="收起左侧栏" aria-label="收起左侧栏">
+                <span class="material-symbols-outlined" aria-hidden="true">panel_left_close</span>
+              </button>
               <button id="stageBackToChatBtn" class="v3-floating-pill v3-floating-pill--back hidden" type="button" title="返回对话" aria-label="返回对话">
                 <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                 <span>返回对话</span>
@@ -435,11 +438,11 @@
 
             <div class="v3-floating-header__center">
               <div class="v3-capsule-anchor">
-                <button id="v3SubjectCapsuleBtn" class="v3-subject-capsule" type="button" aria-controls="workspaceSidebar" aria-expanded="true" title="收起左侧栏（右键打开快捷菜单）">
+                <button id="v3SubjectCapsuleBtn" class="v3-subject-capsule" type="button" aria-haspopup="menu" aria-controls="v3CapsulePopover" aria-expanded="false" title="切换话题、新建分支与学科设置">
                   <span id="v3CapsuleAvatar" class="v3-subject-orb v3-subject-orb--xs" aria-hidden="true">🎓</span>
                   <span id="v3CapsuleSubjectName" class="v3-subject-capsule__name">未选择学科</span>
                   <span id="v3CapsuleBranchBadge" class="v3-subject-capsule__branch hidden"></span>
-                  <span id="v3CapsuleSidebarIcon" class="material-symbols-outlined v3-subject-capsule__toggle-icon" aria-hidden="true">panel_left_close</span>
+                  <span id="v3CapsuleSidebarIcon" class="material-symbols-outlined v3-subject-capsule__chev" aria-hidden="true">expand_more</span>
                 </button>
                 <div id="v3CapsulePopover" class="v3-capsule-popover hidden" role="menu" aria-label="学科会话与快捷操作">
                   <div class="v3-capsule-popover__group">
@@ -554,7 +557,7 @@
                       <path d="M12 5v14"></path>
                     </svg>
                   </button>
-                  <button id="dshPlanModeBtn" class="dsh-plan-mode-btn v3-composer-mode-chip" type="button" title="切换教学计划模式 (/plan)：先拆解步骤计划再执行" aria-pressed="false" disabled>
+                  <button id="dshPlanModeBtn" class="dsh-plan-mode-btn v3-composer-mode-chip hidden" type="button" title="切换教学计划模式 (/plan)：先拆解步骤计划再执行" aria-pressed="false" aria-hidden="true" tabindex="-1" disabled>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect x="3" y="5" width="6" height="6" rx="1"></rect>
                       <path d="m3 17 2 2 4-4"></path>
@@ -651,9 +654,12 @@
       <aside id="settingsPanel" class="settings-panel settings-panel--notes-only v3-right-vault" aria-label="学科资料库与学习台">
         <div id="notesPanelTab" class="side-panel-pane side-panel-pane--active v3-vault-shell">
           <div class="v3-vault-top">
-            <button id="v3VaultSearchBtn" class="v3-icon-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
-              <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            </button>
+            <div class="v3-vault-top__left">
+              <button id="v3VaultSearchBtn" class="v3-icon-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              </button>
+              <span id="v3VaultCompactMeta" class="v3-vault-compact-meta">0 份资料 · 0 篇笔记</span>
+            </div>
             <div class="v3-vault-top__right">
               <button id="v3VaultExpandBtn" class="v3-icon-btn" type="button" title="切换宽幅视图" aria-label="切换宽幅视图">
                 <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
@@ -669,7 +675,7 @@
             <input id="v3VaultSearchInput" class="v3-vault-search__input" type="text" placeholder="搜索资料、笔记或会话…" />
           </div>
 
-          <header id="v3VaultHero" class="v3-vault-hero">
+          <header id="v3VaultHero" class="v3-vault-hero hidden" aria-hidden="true">
             <div id="v3VaultHeroAvatar" class="v3-subject-orb v3-subject-orb--hero" aria-hidden="true">🎓</div>
             <h2 id="v3VaultHeroTitle" class="v3-vault-hero__title">未选择学科</h2>
             <p id="v3VaultHeroMeta" class="v3-vault-hero__meta">0 份资料 · 0 篇笔记</p>
@@ -785,6 +791,14 @@
             <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel v3-vault-studio">
               <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel">
                 <div class="v3-studio-featured-grid v3-studio-core-grid" aria-label="核心学习工具">
+                  <button id="openWhiteboardStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="打开手写草稿白板：画几何辅助线、受力箭头并发给 Unico 批改 (/board)">
+                    <span class="material-symbols-outlined" aria-hidden="true">draw</span>
+                    <span>草稿白板</span>
+                  </button>
+                  <button id="openEduSkillsStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="学科讲法模板与多角色教研会诊 (/skill /team)">
+                    <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+                    <span>学科讲法</span>
+                  </button>
                   <button id="analyzeNotesBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="整理或新建当前话题笔记">
                     <span class="material-symbols-outlined" aria-hidden="true">note_add</span>
                     <span>新建笔记</span>
@@ -793,25 +807,26 @@
                     <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
                     <span>出选择题</span>
                   </button>
-                  <button id="generateFlashcardsBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="把重点知识整理成记忆闪卡">
-                    <span class="material-symbols-outlined" aria-hidden="true">style</span>
-                    <span>制闪卡</span>
-                  </button>
-                  <button id="openFsrsStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="查看待复习卡片与知识点掌握度">
-                    <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
-                    <span>复习 <em id="studioFsrsDueBadge" class="studio-due-badge hidden"></em></span>
-                  </button>
+                </div>
+
+                <div class="hidden" aria-hidden="true">
+                  <button id="openFsrsStudioBtn" type="button" tabindex="-1">复习 <em id="studioFsrsDueBadge" class="studio-due-badge hidden"></em></button>
+                  <button id="openQuestStudioBtn" type="button" tabindex="-1">动手实验</button>
                 </div>
 
                 <div class="v3-studio-more-wrap">
                   <button id="v3StudioMoreToolsBtn" class="v3-studio-more-toggle" type="button" aria-expanded="false" aria-controls="v3StudioMoreToolsDrawer">
                     <span class="v3-studio-more-toggle__left">
                       <span>更多学习工具</span>
-                      <span class="v3-studio-more-toggle__count">9</span>
+                      <span class="v3-studio-more-toggle__count">7</span>
                     </span>
                     <span class="material-symbols-outlined v3-studio-more-toggle__chev" aria-hidden="true">expand_more</span>
                   </button>
                   <div id="v3StudioMoreToolsDrawer" class="v3-studio-more-drawer hidden" aria-label="扩展学习工具">
+                    <button id="generateFlashcardsBtn" class="v3-studio-chip" type="button" title="把重点知识整理成记忆闪卡">
+                      <span class="material-symbols-outlined" aria-hidden="true">style</span>
+                      <span>制闪卡</span>
+                    </button>
                     <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节学：一节一节讲当前课题，每节先试一题">
                       <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
                       <span>分节伴读</span>
@@ -824,29 +839,17 @@
                       <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
                       <span>考前速查</span>
                     </button>
-                    <button id="openQuestStudioBtn" class="v3-studio-chip" type="button" title="打开交互式动手实验与练习台">
-                      <span class="material-symbols-outlined" aria-hidden="true">stadia_controller</span>
-                      <span>动手实验</span>
-                    </button>
-                    <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时">
-                      <span class="material-symbols-outlined" aria-hidden="true">timer</span>
-                      <span>专注计时</span>
-                    </button>
                     <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="生成双人对话讲解稿并逐句跟读">
                       <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
                       <span>听讲概览</span>
-                    </button>
-                    <button id="openEduSkillsStudioBtn" class="v3-studio-chip" type="button" title="学科讲法模板与多角色教研会诊 (/skill /team)">
-                      <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
-                      <span>学科讲法</span>
                     </button>
                     <button id="exportSessionHandoutStudioBtn" class="v3-studio-chip" type="button" title="将本课对话、目标与笔记导出为可打印复盘讲义 (/handout)">
                       <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
                       <span>复盘讲义</span>
                     </button>
-                    <button id="openWhiteboardStudioBtn" class="v3-studio-chip" type="button" title="打开手写草稿白板：画几何辅助线、受力箭头并发给 Unico 批改 (/board)">
-                      <span class="material-symbols-outlined" aria-hidden="true">draw</span>
-                      <span>草稿白板</span>
+                    <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时">
+                      <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                      <span>专注计时</span>
                     </button>
                   </div>
                 </div>
@@ -1410,27 +1413,27 @@
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
                     <h3>学习者档案</h3>
-                    <p>自动注入到对话提示词变量中，帮助 AI 按年级和背景因材施教。</p>
+                    <p>帮助 Unico 按你的年级和学习背景自动调节讲解深度与出题难度。</p>
                   </div>
                   <div class="dsh-settings-list">
                     <div class="dsh-settings-row">
                       <div class="dsh-settings-row__main">
                         <strong>学生姓名</strong>
-                        <span>对应变量 <code>{{StudentName}}</code></span>
+                        <span>用于个性称呼与脱敏家校学情简报</span>
                       </div>
                       <input id="studentNameInput" class="dsh-settings-input" type="text" placeholder="未设置" />
                     </div>
                     <div class="dsh-settings-row">
                       <div class="dsh-settings-row__main">
                         <strong>所在城市</strong>
-                        <span>对应变量 <code>{{City}}</code></span>
+                        <span>用于结合当地教材版本与考纲背景</span>
                       </div>
                       <input id="studyCityInput" class="dsh-settings-input" type="text" placeholder="未设置" />
                     </div>
                     <div class="dsh-settings-row">
                       <div class="dsh-settings-row__main">
                         <strong>年级</strong>
-                        <span>对应变量 <code>{{Grade}}</code>，用于调节讲解深度与出题难度</span>
+                        <span>用于自动调节讲解深度与出题难度</span>
                       </div>
                       <input id="studyGradeInput" class="dsh-settings-input" type="text" placeholder="例如 六年级 / 初二 / 高三 / 大一" />
                     </div>

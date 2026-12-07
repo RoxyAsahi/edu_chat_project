@@ -1370,6 +1370,7 @@ function setManualNotesLibraryPanel(panel, options = {}) {
     el.fsrsCognitivePanel?.classList.toggle('manual-notes-library-page__panel--active', showFsrs);
     el.fsrsCognitivePanel?.setAttribute('aria-hidden', showFsrs ? 'false' : 'true');
     el.manualNotesLibraryFilters?.classList.toggle('hidden', !showNotes);
+    el.manualNotesLibrarySubjectTabsWrapper?.classList.toggle('hidden', !showNotes);
     el.manualNotesLibraryTools?.classList.toggle('hidden', !showNotes);
     el.manualNotesLibraryNotesTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showNotes);
     el.manualNotesLibraryDiaryTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showDiary);
@@ -1478,7 +1479,6 @@ function setRightVaultTab(tab = 'library') {
 }
 
 function syncRightVaultHeroMeta() {
-    if (!el.v3VaultHeroMeta) return;
     const docs = Array.isArray(store.getState().source?.topicKnowledgeBaseDocuments)
         ? store.getState().source.topicKnowledgeBaseDocuments
         : [];
@@ -1490,7 +1490,9 @@ function syncRightVaultHeroMeta() {
     if (topics.length > 1) {
         parts.push(`${topics.length} 段会话`);
     }
-    el.v3VaultHeroMeta.textContent = parts.join(' · ');
+    const text = parts.join(' · ');
+    if (el.v3VaultHeroMeta) el.v3VaultHeroMeta.textContent = text;
+    if (el.v3VaultCompactMeta) el.v3VaultCompactMeta.textContent = text;
 }
 
 async function refreshVaultActivityMemory() {
@@ -1555,19 +1557,20 @@ async function refreshVaultActivityMemory() {
 
 function syncLeftPanelCollapsedUi(collapsed) {
     const isCollapsed = Boolean(collapsed);
-    if (!el.v3SubjectCapsuleBtn) return;
-    el.v3SubjectCapsuleBtn.classList.toggle('is-sidebar-collapsed', isCollapsed);
-    el.v3SubjectCapsuleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-    el.v3SubjectCapsuleBtn.title = isCollapsed
-        ? '展开左侧栏（右键打开快捷菜单）'
-        : '收起左侧栏（右键打开快捷菜单）';
-    const iconSpan = el.v3SubjectCapsuleBtn.querySelector('.v3-subject-capsule__toggle-icon');
-    if (iconSpan) {
-        iconSpan.textContent = isCollapsed ? 'panel_left_open' : 'panel_left_close';
-        delete iconSpan.dataset.lucideRendered;
-        delete iconSpan.dataset.lucideOriginalIcon;
+    const toggleBtn = el.v3LeftSidebarToggleBtn;
+    if (toggleBtn) {
+        toggleBtn.classList.toggle('is-sidebar-collapsed', isCollapsed);
+        toggleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+        toggleBtn.title = isCollapsed ? '展开左侧学科栏' : '收起左侧学科栏';
+        toggleBtn.setAttribute('aria-label', isCollapsed ? '展开左侧学科栏' : '收起左侧学科栏');
+        const iconSpan = toggleBtn.querySelector('.material-symbols-outlined');
+        if (iconSpan) {
+            iconSpan.textContent = isCollapsed ? 'panel_left_open' : 'panel_left_close';
+            delete iconSpan.dataset.lucideRendered;
+            delete iconSpan.dataset.lucideOriginalIcon;
+        }
+        window.unistudyLucideIcons?.render?.(toggleBtn);
     }
-    window.unistudyLucideIcons?.render?.(el.v3SubjectCapsuleBtn);
 }
 
 function syncRightPanelCollapsedUi(collapsed) {
@@ -1639,7 +1642,8 @@ function setLeftSidebarMode(mode) {
     });
     el.workspaceSidebar?.classList.toggle('workspace-sidebar--reader', isReader);
     el.settingsPanel?.classList.toggle('v3-right-vault--reader', isReader);
-    el.v3VaultHero?.classList.toggle('hidden', isReader);
+    el.v3VaultHero?.classList.add('hidden');
+    el.v3VaultCompactMeta?.classList.toggle('hidden', isReader);
     el.v3VaultTabs?.classList.toggle('hidden', isReader);
     el.sourceSidebarCard?.classList.toggle('hidden', isReader);
     el.workspaceReaderPanel?.classList.toggle('hidden', !isReader);
@@ -2250,7 +2254,7 @@ function bindShellEvents() {
     });
 
     el.manualNotesLibraryBtn?.addEventListener('click', () => {
-        setManualNotesLibraryPanel('notes');
+        setManualNotesLibraryPanel('fsrs');
     });
 
     el.sourceShelfBtn?.addEventListener('click', () => {

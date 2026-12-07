@@ -6,7 +6,7 @@ import { DEFAULT_AGENT_BUBBLE_THEME_PROMPT, DEFAULT_RENDERING_PROMPT } from '../
 const SETTINGS_MODAL_META = Object.freeze({
     profile: {
         title: '通用设置',
-        subtitle: '管理外观主题、学习者档案与提示词基础变量。',
+        subtitle: '管理外观主题、学习者档案与工作台偏好。',
     },
     services: {
         title: '模型服务',

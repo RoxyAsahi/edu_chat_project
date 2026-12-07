@@ -491,7 +491,9 @@ export function createDshComposerController(deps = {}) {
 
         const triggerHint = menuState.hit?.trigger === '@'
             ? '引用资料 / 历史话题 / 笔记 / 知识点 · ↑↓ 选择 · Enter 插入'
-            : '快捷指令 · ↑↓ 选择 · Enter 执行';
+            : menuState.hit?.fromLauncher
+                ? '快速添加内容或启动本课工具 · 输入 / 查看全部指令'
+                : '快捷指令 · ↑↓ 选择 · Enter 执行';
 
         host.innerHTML = `
             <div class="dsh-trigger-menu__viewport" role="listbox">${sectionsHtml}</div>
@@ -526,8 +528,29 @@ export function createDshComposerController(deps = {}) {
         return cachedConcepts;
     }
 
-    function buildSlashGroups(query = '') {
+    function buildLauncherGroups() {
+        const pick = (names) => names
+            .map((name) => SLASH_COMMANDS.find((cmd) => cmd.name === name))
+            .filter(Boolean);
+        return [
+            {
+                source: 'slash:compose',
+                title: '添加内容',
+                items: pick(['attach', 'board', 'emoticon']),
+            },
+            {
+                source: 'slash:understand',
+                title: '本课常用',
+                items: pick(['study', 'skill', 'team', 'goal', 'handout']),
+            },
+        ].filter((g) => g.items.length > 0);
+    }
+
+    function buildSlashGroups(query = '', { fromLauncher = false } = {}) {
         const q = String(query || '').trim().toLowerCase();
+        if (fromLauncher && !q) {
+            return buildLauncherGroups();
+        }
         const filtered = SLASH_COMMANDS.filter((cmd) => {
             if (!q) return true;
             return cmd.name.toLowerCase().includes(q)
@@ -647,7 +670,7 @@ export function createDshComposerController(deps = {}) {
         }
 
         if (hit.trigger === '/') {
-            const slashGroups = buildSlashGroups(hit.query);
+            const slashGroups = buildSlashGroups(hit.query, { fromLauncher: Boolean(hit.fromLauncher) });
             if (slashGroups.length === 0) {
                 closeTriggerMenu();
                 return;
@@ -1120,11 +1143,11 @@ export function createDshComposerController(deps = {}) {
         const todoTotal = Array.isArray(activeTodos) ? activeTodos.length : 0;
         const todoDone = todoTotal > 0 ? activeTodos.filter((t) => t.status === 'completed').length : 0;
         const statusChips = [
-            planModeActive
-                ? '<span class="v3-activity-chip v3-activity-chip--active">教学计划模式中</span>'
-                : '<span class="v3-activity-chip">常规教学流</span>',
             studyModeEnabled
                 ? `<span class="v3-activity-chip v3-activity-chip--active">引导学·${escapeHtml(STUDY_MODE_LEVELS[studyModeLevel]?.label || '循序启发')}</span>`
+                : '',
+            planModeActive
+                ? '<span class="v3-activity-chip v3-activity-chip--active">计划模式</span>'
                 : '',
             todoTotal > 0
                 ? `<span class="v3-activity-chip">待办 ${todoDone}/${todoTotal}</span>`
@@ -1133,15 +1156,12 @@ export function createDshComposerController(deps = {}) {
 
         host.innerHTML = `
             <div class="v3-activity-card__top">
-                <span class="v3-activity-card__title">学习状态</span>
+                <span class="v3-activity-card__title">本课目标</span>
                 <div class="v3-activity-card__chips">${statusChips}</div>
             </div>
-            <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '还没给这个学科定学习目标，点下方「设定目标」就能定一个。'}</p>
+            <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '还没定本课学习目标，设定后会置顶提醒保持专注。'}</p>
             <div class="v3-activity-card__actions">
                 <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">${hasGoal ? '编辑目标' : '设定目标'}</button>
-                <button type="button" class="v3-micro-pill-btn" data-activity-action="toggle-plan">${planModeActive ? '退出计划' : '计划模式'}</button>
-                <button type="button" class="v3-micro-pill-btn" data-activity-action="toggle-study">${studyModeEnabled ? '关闭引导学' : '引导学'}</button>
-                <button type="button" class="v3-micro-pill-btn" data-activity-action="open-inspector">运行记录</button>
             </div>
         `;
     }
@@ -1771,6 +1791,12 @@ export function createDshComposerController(deps = {}) {
         }
 
         const percent = Math.max(0, Math.min(100, Number(metrics.percent) || 0));
+        // Progressive disclosure: hide developer token percentage during normal study (< 70%);
+        // only surface a gentle tidy reminder when the conversation gets genuinely long.
+        if (percent < 70 && !contextPopoverOpen) {
+            host.innerHTML = '';
+            return;
+        }
         const usedTokens = Number(metrics.usedTokens) || 0;
         const contextWindow = Number(metrics.contextWindow) || 128000;
         const breakdown = metrics.breakdown || { systemTokens: 0, toolsTokens: 0, messageTokens: 0 };

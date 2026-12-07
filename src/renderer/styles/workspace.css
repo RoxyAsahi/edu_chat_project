@@ -13765,3 +13765,264 @@ body.dark-theme .v3-sidebar-footer .v3-sidebar-user-btn {
 .v3-sidebar-harness-pill.hidden {
   display: none !important;
 }
+
+/* ============================================================================
+ * First-Principles UI/UX Simplification & Unico Art Cohesion Overrides
+ * ============================================================================ */
+
+/* Compact collapsible Exam Planner on Review page (Review cards own the first screen) */
+details.exam-planner {
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--ui-radius-card, 12px);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.exam-planner__summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.exam-planner__summary::-webkit-details-marker {
+  display: none;
+}
+
+.exam-planner__title-inline {
+  font-size: var(--text-ui-base, 14px);
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.exam-planner__toggle-hint {
+  flex: none;
+  font-size: var(--text-ui-sm, 12px);
+  font-weight: 500;
+  color: var(--dsw-alias-state-business-primary);
+  white-space: nowrap;
+}
+
+.exam-planner__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+
+.exam-planner__scope {
+  white-space: nowrap;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+/* FSRS Mastery Graph compact export dropdown (docs/DESIGN.md menu tokens) */
+.fsrs-export-menu {
+  position: relative;
+}
+
+.fsrs-export-menu__trigger {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.fsrs-export-menu__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.fsrs-export-menu__panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  min-width: 176px;
+  padding: var(--ui-menu-padding, 4px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-menu-gap, 2px);
+  border-radius: var(--ui-radius-menu, 10px);
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-menu-surface-fill, var(--dsw-alias-bg-layer-1));
+  backdrop-filter: var(--dsw-menu-backdrop-filter, blur(16px));
+  box-shadow: var(--dsw-elevation-panel);
+}
+
+body.dark-theme .fsrs-export-menu__panel {
+  background: var(--dsw-alias-bg-layer-2);
+  border-color: var(--dsw-alias-border-l3);
+}
+
+.fsrs-export-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--ui-radius-menu-item, 6px);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--text-ui-caption, 13px);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fsrs-export-menu__item:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.fsrs-export-menu__item .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* First-Principles Two-Column Today Hub (Unico Art-Matched, Serene Hierarchy) */
+.app-home--learning {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.home-grid.home-grid--two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.9fr) !important;
+  grid-template-rows: auto !important;
+  grid-template-areas: none !important;
+  gap: 18px;
+  align-items: start;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding-bottom: 12px;
+}
+
+.home-grid.home-grid--two-col > .home-primary-col,
+.home-grid.home-grid--two-col > .home-secondary-col {
+  grid-area: auto !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+body.dark-theme .home-diary {
+  background: var(--panel) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: var(--ink) !important;
+}
+
+.home-hero.home-hero--wide {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+}
+
+.home-hero__visual--art {
+  width: 94px;
+  height: 94px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ui-radius-card, 12px);
+  background: color-mix(in srgb, var(--dsw-static-deepseek-500) 7%, var(--dsw-alias-bg-layer-2));
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+
+body.dark-theme .home-hero__visual--art {
+  background: color-mix(in srgb, var(--dsw-static-deepseek-500) 14%, var(--dsw-alias-bg-layer-2));
+  border-color: var(--dsw-alias-border-l2);
+}
+
+.home-hero__visual--art .home-hero__avatar,
+.home-hero__unico {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  display: block;
+}
+
+.home-subjects__head-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-subjects__intro-visual--mini {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ui-radius-control, 8px);
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+
+.home-subjects__intro-visual--mini .home-subjects__intro-unico {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.home-subjects--compact .home-subjects__sub {
+  margin: 2px 0 0;
+  font-size: var(--text-ui-sm, 12px);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.home-flow.home-flow--collapsible {
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--ui-radius-card, 12px);
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.home-flow__summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.home-flow__summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-flow__summary-title {
+  font-size: var(--text-ui-base, 14px);
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.home-flow__summary-hint {
+  font-size: var(--text-ui-sm, 12px);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.home-flow--collapsible[open] .home-flow__grid {
+  padding: 0 16px 14px;
+}
+
+@media (max-width: 980px) {
+  .home-grid.home-grid--two-col {
+    grid-template-columns: 1fr !important;
+  }
+}

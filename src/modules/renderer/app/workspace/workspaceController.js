@@ -565,6 +565,7 @@ function createWorkspaceController(deps = {}) {
         el.v3CapsulePopover.classList.add('hidden');
         if (el.v3SubjectCapsuleBtn) {
             el.v3SubjectCapsuleBtn.dataset.popoverOpen = 'false';
+            el.v3SubjectCapsuleBtn.setAttribute('aria-expanded', 'false');
         }
     }
 
@@ -576,6 +577,7 @@ function createWorkspaceController(deps = {}) {
             el.v3CapsulePopover.classList.remove('hidden');
             if (el.v3SubjectCapsuleBtn) {
                 el.v3SubjectCapsuleBtn.dataset.popoverOpen = 'true';
+                el.v3SubjectCapsuleBtn.setAttribute('aria-expanded', 'true');
             }
         } else {
             closeCapsulePopover();
@@ -2836,10 +2838,14 @@ function createWorkspaceController(deps = {}) {
                 filterAgents();
             }
         });
-        el.v3SubjectCapsuleBtn?.addEventListener('click', (event) => {
+        el.v3LeftSidebarToggleBtn?.addEventListener('click', (event) => {
             event.stopPropagation();
             closeCapsulePopover();
             toggleLeftPanelCollapsed();
+        });
+        el.v3SubjectCapsuleBtn?.addEventListener('click', (event) => {
+            event.stopPropagation();
+            toggleCapsulePopover();
         });
         el.v3SubjectCapsuleBtn?.addEventListener('contextmenu', (event) => {
             event.preventDefault();

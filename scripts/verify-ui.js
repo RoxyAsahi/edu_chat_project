@@ -88,59 +88,59 @@ async function main() {
             throw new Error(`V3 workbench boot invariant failed: ${JSON.stringify(bootChecks)}`);
         }
 
-        // 1. V3 Workbench Direct Landing (Light) — Left Subject Switcher + Center Capsule + Right Vault 资料库
-        // Verify subject capsule left-click collapses & expands the left sidebar, and right-click opens the quick popover!
-        await win.click('#v3SubjectCapsuleBtn');
+        // 1. V3 Workbench Direct Landing (Light) — Left Subject Switcher + Dedicated Left Toggle + Center Capsule Popover + Right Vault 资料库
+        // Verify dedicated #v3LeftSidebarToggleBtn left-click collapses & expands the left sidebar cleanly!
+        await win.click('#v3LeftSidebarToggleBtn');
         await win.waitForTimeout(260);
         const capsuleCollapsedChecks = await win.evaluate(() => {
             const layout = document.getElementById('workspaceSubjectPage');
             const sidebar = document.getElementById('workspaceSidebar');
-            const capsule = document.getElementById('v3SubjectCapsuleBtn');
+            const toggleBtn = document.getElementById('v3LeftSidebarToggleBtn');
             const sidebarRect = sidebar?.getBoundingClientRect?.();
             const chatRect = document.querySelector('.chat-stage')?.getBoundingClientRect?.();
             return {
                 leftCollapsedClass: layout?.classList.contains('layout--left-collapsed') || false,
                 sidebarHidden: !sidebarRect || sidebarRect.width === 0 || getComputedStyle(sidebar).display === 'none',
                 chatStageWidth: Math.round(chatRect?.width || 0),
-                capsuleCollapsedClass: capsule?.classList.contains('is-sidebar-collapsed') || false,
-                ariaExpanded: capsule?.getAttribute('aria-expanded') || '',
+                toggleCollapsedClass: toggleBtn?.classList.contains('is-sidebar-collapsed') || false,
+                ariaExpanded: toggleBtn?.getAttribute('aria-expanded') || '',
                 popoverHidden: document.getElementById('v3CapsulePopover')?.classList.contains('hidden') !== false,
             };
         });
-        console.log('[verify:ui] Capsule Left-Sidebar Collapse Checks:', JSON.stringify(capsuleCollapsedChecks));
+        console.log('[verify:ui] Dedicated Left-Sidebar Collapse Checks:', JSON.stringify(capsuleCollapsedChecks));
         if (
             !capsuleCollapsedChecks.leftCollapsedClass
             || !capsuleCollapsedChecks.sidebarHidden
             || capsuleCollapsedChecks.chatStageWidth < 500
-            || !capsuleCollapsedChecks.capsuleCollapsedClass
+            || !capsuleCollapsedChecks.toggleCollapsedClass
             || capsuleCollapsedChecks.ariaExpanded !== 'false'
             || !capsuleCollapsedChecks.popoverHidden
         ) {
-            throw new Error(`Capsule left-sidebar collapse invariant failed: ${JSON.stringify(capsuleCollapsedChecks)}`);
+            throw new Error(`Left-sidebar collapse invariant failed: ${JSON.stringify(capsuleCollapsedChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '01b_v3_left_sidebar_collapsed_light.png') });
 
-        // Click capsule again to re-expand the left sidebar
-        await win.click('#v3SubjectCapsuleBtn');
+        // Click left toggle button again to re-expand the left sidebar
+        await win.click('#v3LeftSidebarToggleBtn');
         await win.waitForTimeout(260);
         const capsuleExpandedChecks = await win.evaluate(() => {
             const layout = document.getElementById('workspaceSubjectPage');
             const sidebar = document.getElementById('workspaceSidebar');
-            const capsule = document.getElementById('v3SubjectCapsuleBtn');
+            const toggleBtn = document.getElementById('v3LeftSidebarToggleBtn');
             const sidebarRect = sidebar?.getBoundingClientRect?.();
             return {
                 leftCollapsedClass: layout?.classList.contains('layout--left-collapsed') || false,
                 sidebarWidth: Math.round(sidebarRect?.width || 0),
-                ariaExpanded: capsule?.getAttribute('aria-expanded') || '',
+                ariaExpanded: toggleBtn?.getAttribute('aria-expanded') || '',
             };
         });
-        console.log('[verify:ui] Capsule Left-Sidebar Expand Checks:', JSON.stringify(capsuleExpandedChecks));
+        console.log('[verify:ui] Dedicated Left-Sidebar Expand Checks:', JSON.stringify(capsuleExpandedChecks));
         if (
             capsuleExpandedChecks.leftCollapsedClass
             || capsuleExpandedChecks.sidebarWidth < 160
             || capsuleExpandedChecks.ariaExpanded !== 'true'
         ) {
-            throw new Error(`Capsule left-sidebar expand invariant failed: ${JSON.stringify(capsuleExpandedChecks)}`);
+            throw new Error(`Left-sidebar expand invariant failed: ${JSON.stringify(capsuleExpandedChecks)}`);
         }
 
         // 1c. Dynamic 0..N Pinned Subjects Drag-to-Pin / Reorder / Drag-to-Unpin E2E (matches Grokbot!)
@@ -238,8 +238,8 @@ async function main() {
             throw new Error(`Dynamic drag-to-unpin invariant failed: ${JSON.stringify(afterUnpinChecks)}`);
         }
 
-        // Right-click capsule to switch to an original topic with real uploaded sources if available so we visually verify time-grouped file rows!
-        await win.click('#v3SubjectCapsuleBtn', { button: 'right' });
+        // Left-click capsule directly opens the topic & branch menu!
+        await win.click('#v3SubjectCapsuleBtn');
         await win.waitForTimeout(250);
         const nonBranchTopic = win.locator('#v3CapsuleTopicsList .v3-capsule-popover__topic').last();
         if (await nonBranchTopic.count()) {
@@ -279,6 +279,8 @@ async function main() {
             coreToolCount: document.querySelectorAll('.v3-studio-core-grid .v3-studio-chip').length,
             moreDrawerCollapsedByDefault: document.getElementById('v3StudioMoreToolsDrawer')?.classList.contains('hidden') === true,
             harnessPillHiddenInSidebar: document.getElementById('dshStatusPillBtn')?.classList.contains('hidden') === true,
+            vaultHeroHidden: document.getElementById('v3VaultHero')?.classList.contains('hidden') === true,
+            studioDeckHiddenByDefault: document.getElementById('studioInteractiveDeck')?.classList.contains('hidden') === true,
         }));
         console.log('[verify:ui] Round 6 Studio Live Artifact Feed Checks:', JSON.stringify(studioFeedChecks));
         if (
@@ -288,10 +290,12 @@ async function main() {
             || studioFeedChecks.coreToolCount !== 4
             || !studioFeedChecks.moreDrawerCollapsedByDefault
             || !studioFeedChecks.harnessPillHiddenInSidebar
+            || !studioFeedChecks.vaultHeroHidden
+            || !studioFeedChecks.studioDeckHiddenByDefault
         ) {
             throw new Error(`Studio Live Artifact Feed invariant failed: ${JSON.stringify(studioFeedChecks)}`);
         }
-        await win.click('#v3SubjectCapsuleBtn', { button: 'right' });
+        await win.click('#v3SubjectCapsuleBtn');
         await win.waitForTimeout(300);
         await win.screenshot({ path: path.join(OUT_DIR, '02_v3_capsule_studio_light.png') });
         await win.keyboard.press('Escape');
@@ -910,16 +914,18 @@ async function main() {
         await win.waitForTimeout(350);
         const activityChecks = await win.evaluate(() => {
             const memText = document.getElementById('v3ActivityMemoryList')?.textContent || '';
-            const studyBtn = document.querySelector('#v3ActivityHarnessCard [data-activity-action="toggle-study"]');
+            const goalBtn = document.querySelector('#v3ActivityHarnessCard [data-activity-action="open-goal"]');
+            const duplicatePlanBtn = document.querySelector('#v3ActivityHarnessCard [data-activity-action="toggle-plan"]');
             const visibleToasts = document.querySelectorAll('#floating-toast-notifications-container .floating-toast-notification:not(.exiting)').length;
             return {
                 hasDailyNoteLeak: /DailyNote\s+\d{4}/i.test(memText),
-                hasStudyToggle: Boolean(studyBtn),
+                hasGoalAction: Boolean(goalBtn),
+                noDuplicatePlanBtn: !duplicatePlanBtn,
                 visibleToasts,
             };
         });
         console.log('[verify:ui] Phase VI Activity & Toast Checks:', JSON.stringify(activityChecks));
-        if (activityChecks.hasDailyNoteLeak || !activityChecks.hasStudyToggle || activityChecks.visibleToasts > 2) {
+        if (activityChecks.hasDailyNoteLeak || !activityChecks.hasGoalAction || !activityChecks.noDuplicatePlanBtn || activityChecks.visibleToasts > 2) {
             throw new Error(`Phase VI Activity / Toast invariant failed: ${JSON.stringify(activityChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '06_v3_activity_fork_todo_dark.png') });
@@ -946,9 +952,26 @@ async function main() {
             }
         }
 
-        // 7b. Notes & Review Dark Mode check (no raw topic_* IDs leaked, no blinding white cards + search/sort/export toolbar)
+        // 7b. Review Default Landing Check (今日复习 first!) + Notes Library Dark Mode check
         await win.click('#manualNotesLibraryBtn');
         await win.waitForTimeout(550);
+        const reviewLandingChecks = await win.evaluate(() => ({
+            fsrsVisibleByDefault: !document.getElementById('fsrsCognitivePanel')?.classList.contains('hidden'),
+            subjectFilterHiddenOnFsrs: document.getElementById('manualNotesLibrarySubjectTabsWrapper')?.classList.contains('hidden') === true,
+            exportMenuPresent: Boolean(document.querySelector('.fsrs-export-menu')),
+            examPlannerCollapsedByDefault: !document.querySelector('details.exam-planner')?.hasAttribute('open'),
+        }));
+        console.log('[verify:ui] First-Principles Review Landing Checks:', JSON.stringify(reviewLandingChecks));
+        if (
+            !reviewLandingChecks.fsrsVisibleByDefault
+            || !reviewLandingChecks.subjectFilterHiddenOnFsrs
+            || !reviewLandingChecks.exportMenuPresent
+            || !reviewLandingChecks.examPlannerCollapsedByDefault
+        ) {
+            throw new Error(`First-Principles Review Landing invariant failed: ${JSON.stringify(reviewLandingChecks)}`);
+        }
+        await win.click('#manualNotesLibraryNotesTabBtn');
+        await win.waitForTimeout(450);
         const notesDarkChecks = await win.evaluate(() => {
             const cards = Array.from(document.querySelectorAll('.manual-note-card'));
             const firstBg = cards[0] ? getComputedStyle(cards[0]).backgroundColor : '';

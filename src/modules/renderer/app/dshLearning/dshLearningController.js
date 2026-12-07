@@ -1686,7 +1686,6 @@ export function createDshLearningController(deps = {}) {
         panel.innerHTML = `
             <div class="fsrs-dashboard">
                 ${buildRecoveryNoticeMarkup(fsrsDashboard.lastRecovery, recoveryStorage, escapeHtml)}
-                ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
                 <div class="fsrs-kpi-strip">
                     <div class="fsrs-kpi-card">
                         <span>待复习</span>
@@ -1706,24 +1705,10 @@ export function createDshLearningController(deps = {}) {
                     </div>
                 </div>
 
-                <section class="fsrs-next-steps" aria-labelledby="fsrsNextStepsTitle">
-                    <div class="fsrs-section-header">
-                        <h3 id="fsrsNextStepsTitle" class="ui-inline-stat">${iconHtml('chart_line')}<span>下一步学什么</span></h3>
-                        <small class="fsrs-next-steps__hint">按你的复习记录算出来，不是 AI 猜的</small>
-                    </div>
-                    ${buildFsrsNextStepsMarkup(fsrsDashboard.nextSteps)}
-                </section>
-
-                ${buildReviewInsightsMarkup(fsrsDashboard)}
-
-                ${buildWeeklyReportMarkup(fsrsDashboard, { goals: currentWeeklyGoals(), editingGoals: weeklyGoalsEditing })}
-
-                ${buildMistakeBookMarkup(fsrsDashboard)}
-
                 <div class="fsrs-main-grid">
                     <section class="fsrs-card-section">
                         <div class="fsrs-section-header">
-                            <h3>今日薄弱卡复习</h3>
+                            <h3 class="ui-inline-stat">${unicoArtHtml('cards', 'xs')}<span>今日薄弱卡复习</span></h3>
                             <button type="button" class="ghost-button" id="fsrsPanelToggleVariantBtn" title="换一道同考点变式题测真懂">
                                 ${fsrsUseVariant ? `${iconHtml('undo')}<span>原题</span>` : `${iconHtml('dices')}<span>换变式题</span>`}
                             </button>
@@ -1778,18 +1763,26 @@ export function createDshLearningController(deps = {}) {
                                     <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
                                     <span>导入卡包</span>
                                 </button>` : ''}
-                                <button type="button" class="ghost-button" id="fsrsExportReportMdBtn" title="导出知识点掌握度报告（Markdown 文件）">
-                                    <span class="material-symbols-outlined" aria-hidden="true">description</span>
-                                    <span>导出报告 .md</span>
-                                </button>
-                                <button type="button" class="ghost-button" id="fsrsExportAnkiCsvBtn" title="把全部复习卡导出为 Anki / RemNote 通用 CSV">
-                                    <span class="material-symbols-outlined" aria-hidden="true">style</span>
-                                    <span>导出 Anki CSV</span>
-                                </button>
-                                <button type="button" class="ghost-button" id="fsrsExportJsonlBtn" title="导出学习遥测日志 (.jsonl)">
-                                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
-                                    <span>导出记录</span>
-                                </button>
+                                <details class="fsrs-export-menu">
+                                    <summary class="ghost-button fsrs-export-menu__trigger" title="导出报告、Anki 卡包或学习记录">
+                                        <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                                        <span>导出</span>
+                                    </summary>
+                                    <div class="fsrs-export-menu__panel" role="menu">
+                                        <button type="button" class="fsrs-export-menu__item" id="fsrsExportReportMdBtn" role="menuitem" title="导出知识点掌握度报告（Markdown 文件）">
+                                            <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                                            <span>掌握度报告 (.md)</span>
+                                        </button>
+                                        <button type="button" class="fsrs-export-menu__item" id="fsrsExportAnkiCsvBtn" role="menuitem" title="把全部复习卡导出为 Anki / RemNote 通用 CSV">
+                                            <span class="material-symbols-outlined" aria-hidden="true">style</span>
+                                            <span>Anki 闪卡包 (.csv)</span>
+                                        </button>
+                                        <button type="button" class="fsrs-export-menu__item" id="fsrsExportJsonlBtn" role="menuitem" title="导出完整学习记录用于归档分析">
+                                            <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                                            <span>学习记录归档</span>
+                                        </button>
+                                    </div>
+                                </details>
                             </div>
                         </div>
                         <div class="fsrs-graph-filter-bar" role="toolbar" aria-label="按掌握度筛选知识点">
@@ -1806,6 +1799,22 @@ export function createDshLearningController(deps = {}) {
                         </div>
                     </section>
                 </div>
+
+                ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
+
+                <section class="fsrs-next-steps" aria-labelledby="fsrsNextStepsTitle">
+                    <div class="fsrs-section-header">
+                        <h3 id="fsrsNextStepsTitle" class="ui-inline-stat">${iconHtml('chart_line')}<span>下一步学什么</span></h3>
+                        <small class="fsrs-next-steps__hint">按你的复习记录算出来，不是 AI 猜的</small>
+                    </div>
+                    ${buildFsrsNextStepsMarkup(fsrsDashboard.nextSteps)}
+                </section>
+
+                ${buildReviewInsightsMarkup(fsrsDashboard)}
+
+                ${buildWeeklyReportMarkup(fsrsDashboard, { goals: currentWeeklyGoals(), editingGoals: weeklyGoalsEditing })}
+
+                ${buildMistakeBookMarkup(fsrsDashboard)}
 
                 <details class="fsrs-simulator-section fsrs-lab-accordion" id="fsrsLabAccordion" ${fsrsLabExpanded ? 'open' : ''}>
                     <summary class="fsrs-lab-accordion__summary">
@@ -1976,8 +1985,16 @@ export function createDshLearningController(deps = {}) {
             fsrsLabExpanded = Boolean(e.currentTarget?.open);
         });
 
-        getEl('fsrsExportJsonlBtn')?.addEventListener('click', handleExportJsonl);
+        const closeExportMenu = () => {
+            const menu = panel.querySelector('.fsrs-export-menu');
+            if (menu) menu.open = false;
+        };
+        getEl('fsrsExportJsonlBtn')?.addEventListener('click', (event) => {
+            closeExportMenu();
+            return handleExportJsonl(event);
+        });
         getEl('fsrsExportReportMdBtn')?.addEventListener('click', () => {
+            closeExportMenu();
             const reportMd = buildFsrsMasteryReportMarkdown(fsrsDashboard);
             const ok = triggerTextFileDownload(
                 'UniStudy_掌握度报告.md',
@@ -1989,6 +2006,7 @@ export function createDshLearningController(deps = {}) {
             showToast(ok ? '已导出知识点掌握度报告' : '导出失败，请重试', ok ? 'success' : 'error');
         });
         getEl('fsrsExportAnkiCsvBtn')?.addEventListener('click', () => {
+            closeExportMenu();
             const allCards = Array.isArray(fsrsDashboard?.allCards) && fsrsDashboard.allCards.length > 0
                 ? fsrsDashboard.allCards
                 : (fsrsDashboard?.dueCards || []);
@@ -2382,6 +2400,16 @@ export function createDshLearningController(deps = {}) {
             }
         }
 
+        if (studioDeckMode !== 'fsrs_mini') {
+            // First-principles Right Studio simplification:
+            // Interactive labs live in Center Header (练习 / 边练边问) and FSRS lives in Top Nav (复习),
+            // so the Right Studio stays calm and immediately surfaces this lesson's Notes & Artifacts.
+            host.innerHTML = '';
+            host.classList.add('hidden');
+            return;
+        }
+        host.classList.remove('hidden');
+
         if (studioDeckMode === 'fsrs_mini') {
             const queue = fsrsDashboard?.dueCards?.length > 0
                 ? fsrsDashboard.dueCards
@@ -2560,13 +2588,9 @@ export function createDshLearningController(deps = {}) {
                             <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
                             <span>新手案例</span>
                         </button>
-                        <button type="button" class="accent-button home-dsh-cta" id="homeBannerStartQuestBtn">
-                            <span class="material-symbols-outlined" aria-hidden="true">sports_esports</span>
-                            <span>闯关练习</span>
-                        </button>
-                        <button type="button" class="ghost-button home-dsh-action-pill" id="homeBannerOpenFsrsBtn">
-                            <span class="material-symbols-outlined" aria-hidden="true">hub</span>
-                            <span>智能复习</span>
+                        <button type="button" class="accent-button home-dsh-cta" id="homeBannerOpenFsrsBtn">
+                            <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
+                            <span>开始今日复习</span>
                         </button>
                     </div>
                 `;

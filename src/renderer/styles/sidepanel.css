@@ -7886,12 +7886,31 @@ body.dark-theme .settings-row textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.v3-vault-top__left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.v3-vault-compact-meta {
+  font-size: var(--text-ui-sm, 12px);
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
 .v3-vault-top__right {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  flex: none;
 }
 
 .v3-vault-search {
@@ -7958,7 +7977,7 @@ body.dark-theme .settings-row textarea {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  margin-bottom: 12px;
+  margin: 6px 0 12px;
   border-radius: 999px;
   background: var(--dsw-alias-bg-module-platform);
   border: 0.5px solid var(--dsw-alias-border-l1);

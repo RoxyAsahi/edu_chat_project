@@ -474,12 +474,13 @@ function buildSubjectOverviewMarkup({
     `).join('');
 
     const workflowSection = `
-        <section class="home-flow">
-            <div class="home-section-header">
-                <h3>功能怎么用</h3>
-            </div>
+        <details class="home-flow home-flow--collapsible">
+            <summary class="home-flow__summary">
+                <span class="home-flow__summary-title">功能怎么用 · 四步学习法</span>
+                <span class="home-flow__summary-hint">展开指南</span>
+            </summary>
             <div class="home-flow__grid">${workflowCards}</div>
-        </section>
+        </details>
     `;
     const statusSection = `
         <section class="home-status">
@@ -512,34 +513,35 @@ function buildSubjectOverviewMarkup({
     const diarySection = `
         <section class="home-diary">
             <div class="home-section-header">
-                <h3>AI主动记忆</h3>
+                <h3>AI 主动记忆</h3>
                 <button type="button" class="ghost-button" data-home-action="open-diary">
                     查看全部
                     <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 </button>
             </div>
-            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards })}</div>
+            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards: diaryCards.slice(0, 3) })}</div>
         </section>
     `;
 
     const subjectSection = hasAgents
         ? `
-        <section class="home-subjects">
+        <section class="home-subjects home-subjects--compact">
             <div class="home-section-header">
-                <h3>学习空间</h3>
+                <div class="home-subjects__head-main">
+                    <div class="home-subjects__intro-visual home-subjects__intro-visual--mini" aria-hidden="true">
+                        <img class="home-subjects__intro-unico" src="${unicoArtSrc('spaces')}" alt="" draggable="false" />
+                    </div>
+                    <div>
+                        <h3>学习空间</h3>
+                        <p class="home-subjects__sub">把每个学科当作一个长期学习空间，点击卡片直接继续。</p>
+                    </div>
+                </div>
                 <div class="home-subjects__actions">
                     <button type="button" class="overview-subject-browser__create" id="subjectOverviewCreateCard">
                         <span class="material-symbols-outlined" aria-hidden="true">add</span>
                         <span>新建</span>
                     </button>
                 </div>
-            </div>
-            <div class="home-subjects__intro">
-                <div class="home-subjects__intro-visual" aria-hidden="true">
-                    <img class="home-subjects__intro-unico" src="${unicoArtSrc('spaces')}" alt="" draggable="false" />
-                </div>
-                <strong>把每个学科当作一个长期学习空间</strong>
-                <p>资料、对话、笔记和复盘都会沉淀在这里。选择下方卡片，继续进入对应学科。</p>
             </div>
             <div class="home-subjects__scroll bento-subjects__scroll" id="subjectOverviewCollectionHost">
                 ${buildSubjectCollectionMarkup({
@@ -567,11 +569,11 @@ function buildSubjectOverviewMarkup({
         heroMarkup: '',
         gridMarkup: `
             <div class="app-home app-home--learning${playEntrance ? ' app-home--enter' : ''}">
-                <div class="home-grid home-grid--bento">
-                    <div class="home-left">
-                        <section class="home-hero">
-                            <div class="home-hero__visual" aria-hidden="true">
-                                <img class="home-hero__avatar" src="../assets/logo.png" alt="" />
+                <div class="home-grid home-grid--bento home-grid--two-col">
+                    <div class="home-primary-col">
+                        <section class="home-hero home-hero--wide">
+                            <div class="home-hero__visual home-hero__visual--art" aria-hidden="true">
+                                <img class="home-hero__avatar" src="${unicoArtSrc('today')}" alt="" draggable="false" />
                             </div>
                             <div class="home-hero__copy">
                                 <img class="home-hero__wordmark" src="../assets/UniStudy.png" alt="UniStudy" />
@@ -587,15 +589,14 @@ function buildSubjectOverviewMarkup({
                             </div>
                         </section>
 
-                        ${statusSection}
-                        ${recentLearningSection}
+                        ${subjectSection}
+                        ${diarySection}
                     </div>
 
-                    ${subjectSection}
-
-                    <aside class="home-side home-right">
+                    <aside class="home-side home-right home-secondary-col">
+                        ${statusSection}
+                        ${recentLearningSection}
                         ${workflowSection}
-                        ${diarySection}
                     </aside>
                 </div>
             </div>

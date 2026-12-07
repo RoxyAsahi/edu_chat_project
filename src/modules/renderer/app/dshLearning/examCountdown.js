@@ -176,26 +176,28 @@ export function buildExamPlannerMarkup(plans, { subject = '', now = new Date() }
         .filter((plan) => plan.days >= 0)
         .sort((a, b) => a.days - b.days);
     const next = upcomingExam(plans, { subject, now });
-    const headline = next
+    const summaryPill = next
         ? `<strong class="exam-planner__countdown">${escapeText(formatExamCountdown(next))}</strong><span class="exam-planner__stage">${escapeText(examPlanLine(next))}</span>`
-        : '<span class="exam-planner__stage">设个考试日期，“开始今日学习”会按剩下的天数调整复习和新内容。</span>';
+        : '<strong class="exam-planner__title-inline">考试安排</strong><span class="exam-planner__stage">设个考试日期，“开始今日学习”会按剩下的天数调整复习和新内容。</span>';
     const rows = list.map((plan) => `
         <li class="exam-planner__item">
             <span>${escapeText(plan.subject || '全部学科')} · ${escapeText(plan.title)} · ${escapeText(plan.date)}（${plan.days === 0 ? '今天' : `${plan.days} 天后`}）</span>
             <button type="button" class="ghost-button exam-planner__remove" data-exam-remove="${escapeText(plan.id)}" aria-label="删除这场考试">删除</button>
         </li>`).join('');
     return `
-        <section class="exam-planner" aria-labelledby="examPlannerTitle">
-            <div class="fsrs-section-header">
-                <h3 id="examPlannerTitle">考试安排</h3>
+        <details class="exam-planner" aria-labelledby="examPlannerTitle">
+            <summary class="exam-planner__summary">
+                <span id="examPlannerTitle" class="exam-planner__headline">${summaryPill}</span>
+                <span class="exam-planner__toggle-hint">${list.length > 0 ? `管理 (${list.length})` : '添加日期'}</span>
+            </summary>
+            <div class="exam-planner__body">
+                ${rows ? `<ul class="exam-planner__list">${rows}</ul>` : ''}
+                <form class="exam-planner__form" data-exam-form>
+                    <input type="text" name="title" maxlength="20" placeholder="考试名，如 期中" aria-label="考试名" value="期中">
+                    <input type="date" name="date" required aria-label="考试日期" min="${toDateKey(now)}">
+                    <label class="exam-planner__scope"><input type="checkbox" name="thisSubject" ${subject ? 'checked' : 'disabled'}><span>只算${escapeText(subject || '当前学科')}</span></label>
+                    <button type="submit" class="accent-button">添加</button>
+                </form>
             </div>
-            <div class="exam-planner__headline">${headline}</div>
-            ${rows ? `<ul class="exam-planner__list">${rows}</ul>` : ''}
-            <form class="exam-planner__form" data-exam-form>
-                <input type="text" name="title" maxlength="20" placeholder="考试名，如 期中" aria-label="考试名" value="期中">
-                <input type="date" name="date" required aria-label="考试日期" min="${toDateKey(now)}">
-                <label class="exam-planner__scope"><input type="checkbox" name="thisSubject" ${subject ? 'checked' : 'disabled'}> 只算${escapeText(subject || '当前学科')}</label>
-                <button type="submit" class="accent-button">添加</button>
-            </form>
-        </section>`;
+        </details>`;
 }

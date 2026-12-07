@@ -3653,7 +3653,7 @@ body.dark-theme .v3-chat-stage.chat-stage {
   padding: 11px 16px 0;
   border-bottom: 0;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(36px, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: 8px;
   pointer-events: none;
@@ -3673,6 +3673,7 @@ body.dark-theme .v3-chat-stage.chat-stage {
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -3697,12 +3698,14 @@ body.dark-theme .v3-chat-stage.chat-stage {
 .v3-capsule-anchor {
   position: relative;
   pointer-events: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Signature Floating Subject Capsule Pill (Grokbot × VCPChat PR aesthetic) */
 .v3-subject-capsule {
   height: 36px;
-  max-width: min(320px, 44vw);
+  max-width: min(320px, 100%);
   padding: 0 12px 0 8px;
   border-radius: 999px;
   border: 0.5px solid var(--dsw-alias-border-l2);
@@ -3760,7 +3763,13 @@ body.dark-theme .v3-subject-capsule.is-sidebar-collapsed {
   transition: color 140ms ease, transform 150ms ease;
 }
 
+.v3-subject-capsule[data-popover-open="true"] .v3-subject-capsule__chev {
+  transform: rotate(180deg);
+  color: var(--dsw-alias-label-primary);
+}
+
 .v3-subject-capsule:hover .v3-subject-capsule__toggle-icon,
+.v3-subject-capsule:hover .v3-subject-capsule__chev,
 .v3-subject-capsule.is-sidebar-collapsed .v3-subject-capsule__toggle-icon {
   color: var(--dsw-alias-label-primary);
 }
@@ -4169,12 +4178,12 @@ body.dark-theme .v3-floating-stage-switch .dsh-stage-switch__btn--active {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
-  padding: 5px 8px 5px 12px;
-  border-radius: 12px;
-  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-success-primary, #10b981) 34%, var(--dsw-alias-border-l2));
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #10b981) 9%, var(--dsw-alias-bg-layer-1));
-  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 8px 4px 10px;
+  border-radius: var(--ui-radius-menu, 10px);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary, #10b981) 30%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #10b981) 7%, var(--dsw-alias-bg-layer-1));
+  font-size: var(--text-ui-sm, 12px);
   color: var(--dsw-alias-label-primary);
 }
 
