@@ -226,7 +226,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
                         <span class="material-symbols-outlined cog-profile-card__icon" aria-hidden="true">psychology</span>
                         <div>
                             <strong>学生学情档案</strong>
-                            <span class="cog-profile-card__sub">常驻上下文 · 可手动锁定防改写 · 零检索延迟</span>
+                            <span class="cog-profile-card__sub">每次对话自动参考 · 可手动锁定防误改</span>
                         </div>
                     </div>
                     <div class="cog-profile-card__controls">

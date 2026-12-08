@@ -1370,7 +1370,7 @@ function setManualNotesLibraryPanel(panel, options = {}) {
     el.fsrsCognitivePanel?.classList.toggle('manual-notes-library-page__panel--active', showFsrs);
     el.fsrsCognitivePanel?.setAttribute('aria-hidden', showFsrs ? 'false' : 'true');
     el.manualNotesLibraryFilters?.classList.toggle('hidden', !showNotes);
-    el.manualNotesLibrarySubjectTabsWrapper?.classList.toggle('hidden', !showNotes);
+    el.manualNotesLibrarySubjectTabsWrapper?.classList.toggle('hidden', showFsrs);
     el.manualNotesLibraryTools?.classList.toggle('hidden', !showNotes);
     el.manualNotesLibraryNotesTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showNotes);
     el.manualNotesLibraryDiaryTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showDiary);
@@ -1386,9 +1386,7 @@ function setManualNotesLibraryPanel(panel, options = {}) {
         el.manualNotesLibrarySubtitle.textContent = '自动记录你的错题与遗忘节奏，把最容易忘、最爱错的考点优先安排复习。';
     }
 
-    if (!showFsrs) {
-        notesController?.setManualNotesLibraryActivePanel?.(nextPanel);
-    }
+    notesController?.setManualNotesLibraryActivePanel?.(nextPanel);
 
     if (showDiary && options.skipDiaryOpen !== true) {
         diaryWallController?.open?.();
@@ -1486,9 +1484,9 @@ function syncRightVaultHeroMeta() {
         ? store.getState().notes.topicNotes
         : [];
     const topics = Array.isArray(getSessionSlice().topics) ? getSessionSlice().topics : [];
-    const parts = [`${docs.length} 份资料`, `${notes.length} 篇产物`];
+    const parts = [`${docs.length} 份资料`, `${notes.length} 篇笔记`];
     if (topics.length > 1) {
-        parts.push(`${topics.length} 段会话`);
+        parts.push(`${topics.length} 个话题`);
     }
     const text = parts.join(' · ');
     if (el.v3VaultHeroMeta) el.v3VaultHeroMeta.textContent = text;
@@ -2055,7 +2053,7 @@ async function forkCurrentTopicSession({ upToMessageId = '' } = {}) {
     await workspaceController?.loadTopics?.();
     await workspaceController?.selectTopic?.(created.topicId);
     ui?.showToastNotification?.(
-        `已创建可视探索分支「${branchTitle}」（继承 ${clonedHistory.length} 条消息${forkData?.seq ? ` · DSH seq=${forkData.seq}` : ''}）`,
+        `已创建探索分支「${branchTitle}」（继承 ${clonedHistory.length} 条消息）`,
         'success',
         3600,
     );

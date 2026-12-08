@@ -213,8 +213,39 @@ const BUILTIN_FLAGSHIP_COMPANIONS = Object.freeze({
     },
 });
 
+function normalizeStudyMarkdownSource(rawText = '') {
+    const text = String(rawText || '').trim();
+    if (!text) return '';
+    // Convert rich HTML teaching cards into readable Markdown headings/paragraphs instead of leaking raw HTML tags.
+    const looksLikeHtmlCard = /<(?:!DOCTYPE|html|head|body|header|section|article|div|style|h[1-6]|p|ul|ol|li|table)\b/i.test(text)
+        || /<!--[\s\S]*?-->/.test(text);
+    if (!looksLikeHtmlCard) return text;
+    return text
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/<img\b[^>]*>/gi, '')
+        .replace(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi, (_, inner) => `\n\n## ${stripHtmlTags(inner)}\n\n`)
+        .replace(/<h[4-6][^>]*>([\s\S]*?)<\/h[4-6]>/gi, (_, inner) => `\n\n### ${stripHtmlTags(inner)}\n\n`)
+        .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, inner) => `\n- ${stripHtmlTags(inner)}`)
+        .replace(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)>/gi, (_, inner) => `**${stripHtmlTags(inner)}**`)
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(?:p|div|header|section|article|blockquote|tr|footer)>/gi, '\n\n')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim();
+}
+
 function splitMarkdownIntoSections(markdown = '', fallbackTitle = '核心知识点') {
-    const raw = String(markdown || '').trim();
+    const raw = normalizeStudyMarkdownSource(markdown);
     if (!raw) return [];
     const lines = raw.split(/\r?\n/);
     const chunks = [];

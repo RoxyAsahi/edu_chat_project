@@ -3748,6 +3748,8 @@ body.dark-theme .v3-subject-capsule.is-sidebar-collapsed {
 }
 
 .v3-subject-capsule__branch {
+  flex: none;
+  white-space: nowrap;
   font-size: 10.5px;
   font-weight: 600;
   padding: 1px 6px;
@@ -4857,14 +4859,14 @@ body.v3-artifact-wide .dsh-context-meter__trigger {
 
 @media (max-width: 1140px) {
   body.v3-artifact-wide .chat-stage__header.v3-floating-header {
-    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
     padding-left: 12px !important;
     padding-right: 12px !important;
-    gap: 8px !important;
+    gap: 6px !important;
   }
 
   body.v3-artifact-wide .v3-floating-header__left {
-    display: none !important;
+    display: flex !important;
   }
 
   body.v3-artifact-wide .v3-floating-header__center {
@@ -4878,6 +4880,22 @@ body.v3-artifact-wide .dsh-context-meter__trigger {
 
   body.v3-artifact-wide .v3-subject-capsule {
     max-width: 100% !important;
+  }
+
+  body.v3-artifact-wide .dsh-study-mode-bar {
+    max-width: 100%;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 4px 8px;
+  }
+
+  body.v3-artifact-wide .dsh-study-mode-bar__text {
+    display: none;
+  }
+
+  body.v3-artifact-wide .dsh-chat-artifact-card {
+    max-width: 100%;
+    flex-wrap: wrap;
   }
 
   body.v3-artifact-wide .v3-composer-card {

@@ -67,3 +67,33 @@ test('loadCompanionProgress and saveCompanionProgress round-trip cleanly via sto
     assert.deepEqual(loaded.knownFlashcardIds, ['f1']);
     assert.equal(loaded.showAll, true);
 });
+
+test('buildStudyCompanion converts HTML teaching cards into clean Markdown sections without leaking tags', async () => {
+    const { buildStudyCompanion } = await loadCompanionModel();
+    const comp = buildStudyCompanion({
+        subjectName: '语文',
+        topicTitle: '《匆匆》课文预习',
+        chatHistory: [
+            {
+                role: 'assistant',
+                content: [
+                    '<!-- 标题区 -->',
+                    '<header style="text-align: center;">',
+                    '  <h1>课文预习指南：《匆匆》</h1>',
+                    '  <p>作者：朱自清，现代著名散文家。</p>',
+                    '</header>',
+                    '<section>',
+                    '  <h2>一、中心主旨</h2>',
+                    '  <p>文章通过对时光流逝的细腻描摹，表达了对逝去日子的无限惋惜与珍惜时间的人生态度。</p>',
+                    '</section>',
+                ].join('\n'),
+            },
+        ],
+    });
+    assert.equal(comp.isBuiltin, false);
+    assert.ok(comp.sections.length >= 1);
+    for (const sec of comp.sections) {
+        assert.doesNotMatch(sec.bodyMarkdown, /<!--|<header|<section|<div|style=/i);
+    }
+    assert.ok(comp.sections.some((sec) => /时光流逝|朱自清/.test(sec.bodyMarkdown)));
+});

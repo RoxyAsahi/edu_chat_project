@@ -1018,14 +1018,20 @@ async function main() {
         await win.waitForTimeout(600);
         await win.screenshot({ path: path.join(OUT_DIR, '07e_diary_wall_dark.png') });
 
-        const cogMemoryChecks = await win.evaluate(() => ({
+            const cogMemoryChecks = await win.evaluate(() => ({
             profileBannerVisible: Boolean(document.querySelector('#cognitiveProfileBanner .cog-profile-card')),
             controlBarVisible: Boolean(document.querySelector('#cognitiveMemoryBar .cog-bar')),
             graphBtnVisible: Boolean(document.querySelector('[data-cog-view="graph"]')),
             dreamBtnVisible: Boolean(document.querySelector('[data-cog-open-dream]')),
+            subjectFilterVisibleOnDiary: !document.getElementById('manualNotesLibrarySubjectTabsWrapper')?.classList.contains('hidden'),
         }));
         console.log(`[verify:ui] Cognitive Memory Center v2: ${JSON.stringify(cogMemoryChecks)}`);
-        if (!cogMemoryChecks.profileBannerVisible || !cogMemoryChecks.graphBtnVisible || !cogMemoryChecks.dreamBtnVisible) {
+        if (
+            !cogMemoryChecks.profileBannerVisible
+            || !cogMemoryChecks.graphBtnVisible
+            || !cogMemoryChecks.dreamBtnVisible
+            || !cogMemoryChecks.subjectFilterVisibleOnDiary
+        ) {
             throw new Error(`Cognitive Memory Center v2 failed to mount: ${JSON.stringify(cogMemoryChecks)}`);
         }
 
@@ -1154,7 +1160,19 @@ async function main() {
         await win.keyboard.press('Escape');
         await win.waitForTimeout(220);
 
-        // 9. Overview Secondary Tab (Light) & Command Palette (Ctrl+K) verification
+        // 9. Overview Secondary Tab (Light) + Review Light Mode + Command Palette (Ctrl+K) verification
+        await win.click('#manualNotesLibraryBtn');
+        await win.waitForTimeout(550);
+        const fsrsLightTitleCheck = await win.evaluate(() => ({
+            title: (document.getElementById('manualNotesLibraryTitle')?.textContent || '').trim(),
+            fsrsActive: !document.getElementById('fsrsCognitivePanel')?.classList.contains('hidden'),
+        }));
+        console.log('[verify:ui] Review Light Title Sync Check:', JSON.stringify(fsrsLightTitleCheck));
+        if (!fsrsLightTitleCheck.fsrsActive || fsrsLightTitleCheck.title !== '智能复习 · 知识点掌握地图') {
+            throw new Error(`Review Light title stale race detected: ${JSON.stringify(fsrsLightTitleCheck)}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '07c_fsrs_mastery_light.png') });
+
         await win.click('#workspaceBackToOverviewBtn');
         await win.waitForTimeout(600);
         await win.screenshot({ path: path.join(OUT_DIR, '08_overview_light.png') });
@@ -1223,6 +1241,11 @@ async function main() {
             });
             const capsuleRect = document.querySelector('.v3-subject-capsule')?.getBoundingClientRect() || { right: 0 };
             const switchRect = document.querySelector('.v3-floating-stage-switch')?.getBoundingClientRect() || { left: 9999 };
+            const leftToggleRect = document.getElementById('v3LeftSidebarToggleBtn')?.getBoundingClientRect() || { width: 0, height: 0 };
+            const studyBarEl = document.getElementById('dshStudyModeBar');
+            const studyBarVisible = Boolean(studyBarEl && !studyBarEl.classList.contains('hidden'));
+            const studyBarRect = studyBarVisible ? studyBarEl.getBoundingClientRect() : null;
+            const companionText = document.getElementById('v3ArtifactCanvas')?.textContent || '';
             return {
                 wideActive: document.body.classList.contains('v3-artifact-wide'),
                 chatW: Math.round(chat.width),
@@ -1230,6 +1253,9 @@ async function main() {
                 sendBtnInsideComposer: sendBtn.right <= composer.right + 1,
                 stageBtnsSingleLine,
                 capsuleNoOverlap: capsuleRect.right <= switchRect.left + 1,
+                leftToggleVisible: leftToggleRect.width >= 20 && leftToggleRect.height >= 20,
+                studyModeBarInsideChat: !studyBarRect || studyBarRect.right <= chat.right + 2,
+                noRawHtmlLeakInCompanion: !/<header\s+style=|<!--\s*标题区/i.test(companionText),
                 overflowX: document.documentElement.scrollWidth - window.innerWidth,
             };
         });
@@ -1241,6 +1267,9 @@ async function main() {
             || !narrowArtifactChecks.sendBtnInsideComposer
             || !narrowArtifactChecks.stageBtnsSingleLine
             || !narrowArtifactChecks.capsuleNoOverlap
+            || !narrowArtifactChecks.leftToggleVisible
+            || !narrowArtifactChecks.studyModeBarInsideChat
+            || !narrowArtifactChecks.noRawHtmlLeakInCompanion
             || narrowArtifactChecks.overflowX > 4
         ) {
             throw new Error(`1024x700 Artifact Split invariant failed: ${JSON.stringify(narrowArtifactChecks)}`);

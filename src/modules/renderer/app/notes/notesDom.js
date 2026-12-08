@@ -937,8 +937,9 @@ function createNotesDom(deps = {}) {
             return;
         }
 
+        const isFsrsPanel = state.manualNotesLibraryActivePanel === 'fsrs';
         const isDiaryPanel = state.manualNotesLibraryActivePanel === 'diary';
-        const isNotesPanel = (state.manualNotesLibraryActivePanel || 'notes') === 'notes';
+        const isNotesPanel = !isDiaryPanel && !isFsrsPanel;
         const searchQuery = String(state.manualNotesLibrarySearchQuery || '').trim();
         const sortMode = String(state.manualNotesLibrarySort || 'updated');
         const sortLabels = {
@@ -1018,15 +1019,21 @@ function createNotesDom(deps = {}) {
         }
 
         if (el.manualNotesLibraryTitle) {
-            const titlePrefix = isAnalysisFilter
-                ? '深度分析'
-                : (currentFilter === 'all' ? '全部学科' : currentAgentName);
-            el.manualNotesLibraryTitle.textContent = isDiaryPanel
-                ? `${titlePrefix} · AI 主动记忆`
-                : `${titlePrefix} · 我的笔记`;
+            if (isFsrsPanel) {
+                el.manualNotesLibraryTitle.textContent = '智能复习 · 知识点掌握地图';
+            } else {
+                const titlePrefix = isAnalysisFilter
+                    ? '深度分析'
+                    : (currentFilter === 'all' ? '全部学科' : currentAgentName);
+                el.manualNotesLibraryTitle.textContent = isDiaryPanel
+                    ? `${titlePrefix} · AI 主动记忆`
+                    : `${titlePrefix} · 我的笔记`;
+            }
         }
         if (el.manualNotesLibrarySubtitle) {
-            if (searchQuery && isNotesPanel) {
+            if (isFsrsPanel) {
+                el.manualNotesLibrarySubtitle.textContent = '自动记录你的错题与遗忘节奏，把最容易忘、最爱错的考点优先安排复习。';
+            } else if (searchQuery && isNotesPanel) {
                 el.manualNotesLibrarySubtitle.textContent = `关键词 “${searchQuery}” 共匹配 ${libraryNotes.length} 篇笔记（排序：${sortLabels[sortMode] || '最新更新'}）。`;
             } else if (isAnalysisFilter) {
                 const pendingText = pendingAnalysisGenerations.length > 0

@@ -485,7 +485,7 @@ export function createDshLearningController(deps = {}) {
                 ? questBundle.quest.title.split('：')[0]
                 : '闯关实验';
             titleEl.textContent = stageMode === 'split' ? `${label} · 分屏伴学` : label;
-            backBtn?.classList.remove('hidden');
+            backBtn?.classList.toggle('hidden', stageMode !== 'quest');
         }
     }
 
@@ -1985,10 +1985,25 @@ export function createDshLearningController(deps = {}) {
             fsrsLabExpanded = Boolean(e.currentTarget?.open);
         });
 
+        const exportMenu = panel.querySelector('.fsrs-export-menu');
         const closeExportMenu = () => {
-            const menu = panel.querySelector('.fsrs-export-menu');
-            if (menu) menu.open = false;
+            if (exportMenu) exportMenu.open = false;
         };
+        if (exportMenu && !panel.__fsrsExportDismissBound) {
+            panel.__fsrsExportDismissBound = true;
+            documentObj.addEventListener('click', (event) => {
+                const openMenu = panel.querySelector('.fsrs-export-menu[open]');
+                if (openMenu && !openMenu.contains(event.target)) {
+                    openMenu.open = false;
+                }
+            });
+            documentObj.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    const openMenu = panel.querySelector('.fsrs-export-menu[open]');
+                    if (openMenu) openMenu.open = false;
+                }
+            });
+        }
         getEl('fsrsExportJsonlBtn')?.addEventListener('click', (event) => {
             closeExportMenu();
             return handleExportJsonl(event);
