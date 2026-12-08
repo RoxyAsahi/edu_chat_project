@@ -3463,6 +3463,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                 studentName: el.studentNameInput?.value.trim() || '',
                 city: el.studyCityInput?.value.trim() || '',
                 grade: el.studyGradeInput?.value.trim() || '',
+                textbookEdition: el.studyTextbookEditionSelect?.value || currentStudyProfile.textbookEdition || 'auto',
                 studyWorkspace: currentStudyProfile.studyWorkspace || '',
                 workEnvironment: currentStudyProfile.workEnvironment || '',
                 timezone: currentStudyProfile.timezone || 'Asia/Shanghai',
@@ -3729,6 +3730,9 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         if (el.studentNameInput) el.studentNameInput.value = settings.studyProfile?.studentName || '';
         if (el.studyCityInput) el.studyCityInput.value = settings.studyProfile?.city || '';
         if (el.studyGradeInput) el.studyGradeInput.value = settings.studyProfile?.grade || '';
+        if (el.studyTextbookEditionSelect) {
+            el.studyTextbookEditionSelect.value = settings.studyProfile?.textbookEdition || 'auto';
+        }
         if (el.studyLogEnabledInput) el.studyLogEnabledInput.checked = settings.studyLogPolicy?.enabled !== false;
         if (el.enableCoreLearnerProfileInput) {
             el.enableCoreLearnerProfileInput.checked = settings.studyLogPolicy?.enableCoreLearnerProfile !== false;
@@ -3887,6 +3891,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
                 studentName: el.studentNameInput?.value.trim() || '',
                 city: el.studyCityInput?.value.trim() || '',
                 grade: el.studyGradeInput?.value.trim() || '',
+                textbookEdition: el.studyTextbookEditionSelect?.value || 'auto',
             },
             promptVariables,
             studyLogPolicy: {
@@ -5228,6 +5233,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             el.studentNameInput,
             el.studyCityInput,
             el.studyGradeInput,
+            el.studyTextbookEditionSelect,
             el.promptVariablesInput,
             el.chatEndpoint,
             el.chatApiKey,

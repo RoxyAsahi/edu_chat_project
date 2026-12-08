@@ -168,6 +168,7 @@ async function mountPptxVisualView({
     documentName,
     initialPage = 1,
     onAskUnico,
+    onPdfRegionAction,
     onInjectSelection,
     onPageChange,
     windowObj = getDefaultWindow(),
@@ -712,7 +713,60 @@ async function mountDocxVisualView({
 }
 
 /**
- * 3. PDF Visual Viewer (ZCode `pdfjs-dist` with CJK CMaps + HiDPI canvas + page jumps).
+ * V-Scholar-inspired shared-viewport PDF region text extractor:
+ * maps PDF.js text items into the rendered CSS viewport and keeps items overlapping `rect`.
+ */
+export function extractPdfRegionText(items = [], cssViewport = null, rect = null, pdfjsUtil = null) {
+    if (!Array.isArray(items) || !items.length || !rect) return '';
+    const rx1 = Math.min(Number(rect.x || 0), Number(rect.x || 0) + Number(rect.w || 0));
+    const ry1 = Math.min(Number(rect.y || 0), Number(rect.y || 0) + Number(rect.h || 0));
+    const rx2 = Math.max(Number(rect.x || 0), Number(rect.x || 0) + Number(rect.w || 0));
+    const ry2 = Math.max(Number(rect.y || 0), Number(rect.y || 0) + Number(rect.h || 0));
+    if (rx2 - rx1 < 6 || ry2 - ry1 < 6) return '';
+
+    const vpTransform = Array.isArray(cssViewport?.transform) ? cssViewport.transform : null;
+    const multiply = typeof pdfjsUtil?.transform === 'function'
+        ? pdfjsUtil.transform
+        : (m1, m2) => [
+            m1[0] * m2[0] + m1[2] * m2[1],
+            m1[1] * m2[0] + m1[3] * m2[1],
+            m1[0] * m2[2] + m1[2] * m2[3],
+            m1[1] * m2[2] + m1[3] * m2[3],
+            m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+            m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+        ];
+
+    const hits = [];
+    for (const item of items) {
+        const str = String(item?.str || '');
+        if (!str.trim()) continue;
+        let x = Number(item?.x);
+        let y = Number(item?.y);
+        let w = Number(item?.width || 0);
+        let h = Number(item?.height || 12);
+        if (vpTransform && Array.isArray(item?.transform) && item.transform.length >= 6) {
+            const tx = multiply(vpTransform, item.transform);
+            x = tx[4];
+            const fontHeight = Math.hypot(tx[2], tx[3]) || Math.hypot(tx[0], tx[1]) || 12;
+            y = tx[5] - fontHeight * 0.85;
+            w = Math.max(fontHeight * 0.5, Number(item.width || 0) * (cssViewport?.scale || 1));
+            h = Math.max(8, fontHeight);
+        }
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        const ix2 = x + Math.max(4, w);
+        const iy2 = y + Math.max(6, h);
+        const overlaps = ix2 >= rx1 && x <= rx2 && iy2 >= ry1 && y <= ry2;
+        if (overlaps) {
+            hits.push({ x, y, str });
+        }
+    }
+
+    hits.sort((a, b) => (Math.abs(a.y - b.y) > 6 ? a.y - b.y : a.x - b.x));
+    return hits.map((h) => h.str).join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 3. PDF Visual Viewer (ZCode `pdfjs-dist` with CJK CMaps + HiDPI canvas + V-Scholar shared-viewport crop).
  */
 async function mountPdfVisualView({
     container,
@@ -720,6 +774,7 @@ async function mountPdfVisualView({
     documentName,
     initialPage = 1,
     onAskUnico,
+    onPdfRegionAction,
     onPageChange,
     windowObj = getDefaultWindow(),
 }) {
@@ -735,6 +790,11 @@ async function mountPdfVisualView({
     let currentPage = Math.max(1, Math.min(totalPages, Number(initialPage || 1)));
     let zoomFactor = 1;
     let activeRenderTask = null;
+    let activeCssViewport = null;
+    let activeDpr = 1;
+    let cropMode = false;
+    let cropDragStart = null;
+    let cropRect = null;
     let disposed = false;
 
     container.innerHTML = `
@@ -749,12 +809,21 @@ async function mountPdfVisualView({
                     <button type="button" class="office-viewer__btn" data-ov-zoom-out title="缩小" aria-label="缩小">−</button>
                     <button type="button" class="office-viewer__btn office-viewer__btn--text" data-ov-zoom-reset title="适应宽度">适应</button>
                     <button type="button" class="office-viewer__btn" data-ov-zoom-in title="放大" aria-label="放大">+</button>
+                    <button type="button" class="office-viewer__btn office-viewer__btn--text" data-ov-crop-toggle title="在页面上拖框切题，直接发给 Unico 分步批改或存入错题本" aria-pressed="false">框选切题</button>
                     <button type="button" class="office-viewer__btn office-viewer__btn--primary" data-ov-ask-page>讲透本页</button>
                 </div>
             </div>
             <div class="office-viewer__viewport office-viewer__viewport--scroll" data-ov-viewport>
-                <div class="office-viewer__pdf-page-wrap">
+                <div class="office-viewer__pdf-page-wrap" data-ov-pdf-wrap>
                     <canvas class="office-viewer__pdf-canvas" data-ov-canvas></canvas>
+                    <div class="office-viewer__pdf-crop-layer hidden" data-ov-crop-layer title="按住左键拖拽框选题目或图解区域">
+                        <div class="office-viewer__pdf-crop-box hidden" data-ov-crop-box></div>
+                        <div class="office-viewer__pdf-crop-actions hidden" data-ov-crop-actions>
+                            <button type="button" class="office-viewer__btn office-viewer__btn--primary" data-ov-crop-ask>发给 Unico 批改</button>
+                            <button type="button" class="office-viewer__btn office-viewer__btn--text" data-ov-crop-card>收入错题卡</button>
+                            <button type="button" class="office-viewer__btn" data-ov-crop-cancel title="取消框选" aria-label="取消框选">×</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -765,9 +834,86 @@ async function mountPdfVisualView({
     const counterEl = container.querySelector('[data-ov-counter]');
     const prevBtn = container.querySelector('[data-ov-prev]');
     const nextBtn = container.querySelector('[data-ov-next]');
+    const cropToggleBtn = container.querySelector('[data-ov-crop-toggle]');
+    const cropLayerEl = container.querySelector('[data-ov-crop-layer]');
+    const cropBoxEl = container.querySelector('[data-ov-crop-box]');
+    const cropActionsEl = container.querySelector('[data-ov-crop-actions]');
+
+    function clearCropSelection() {
+        cropDragStart = null;
+        cropRect = null;
+        cropBoxEl?.classList.add('hidden');
+        cropActionsEl?.classList.add('hidden');
+    }
+
+    function setCropMode(enabled) {
+        cropMode = Boolean(enabled);
+        cropToggleBtn?.classList.toggle('is-active', cropMode);
+        cropToggleBtn?.setAttribute('aria-pressed', cropMode ? 'true' : 'false');
+        cropLayerEl?.classList.toggle('hidden', !cropMode);
+        if (!cropMode) {
+            clearCropSelection();
+        }
+    }
+
+    function updateCropBoxDom(rect) {
+        if (!cropBoxEl || !rect) return;
+        cropBoxEl.style.left = `${Math.round(rect.x)}px`;
+        cropBoxEl.style.top = `${Math.round(rect.y)}px`;
+        cropBoxEl.style.width = `${Math.round(rect.w)}px`;
+        cropBoxEl.style.height = `${Math.round(rect.h)}px`;
+        cropBoxEl.classList.remove('hidden');
+    }
+
+    async function captureCroppedRegionPayload() {
+        if (!cropRect || !canvas) return null;
+        const scaleX = canvas.width / Math.max(1, canvas.clientWidth || Number(canvas.style.width.replace('px', '')) || canvas.width);
+        const scaleY = canvas.height / Math.max(1, canvas.clientHeight || Number(canvas.style.height.replace('px', '')) || canvas.height);
+        const sx = Math.max(0, Math.floor(cropRect.x * scaleX));
+        const sy = Math.max(0, Math.floor(cropRect.y * scaleY));
+        const sw = Math.max(8, Math.min(canvas.width - sx, Math.ceil(cropRect.w * scaleX)));
+        const sh = Math.max(8, Math.min(canvas.height - sy, Math.ceil(cropRect.h * scaleY)));
+
+        let imageDataUrl = '';
+        let imageBlob = null;
+        try {
+            const offscreen = (windowObj?.document || document).createElement('canvas');
+            offscreen.width = sw;
+            offscreen.height = sh;
+            const octx = offscreen.getContext('2d');
+            octx?.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+            imageDataUrl = offscreen.toDataURL('image/png');
+            if (typeof offscreen.toBlob === 'function') {
+                imageBlob = await new Promise((resolve) => offscreen.toBlob((blob) => resolve(blob), 'image/png'));
+            }
+        } catch (_err) {
+            // Fallback to text-only if canvas export is unavailable in headless/jsdom
+        }
+
+        let extractedText = '';
+        try {
+            const page = await pdfDoc.getPage(currentPage);
+            const content = await page.getTextContent();
+            extractedText = extractPdfRegionText(content.items || [], activeCssViewport, cropRect, pdfjs.Util);
+        } catch (_err) {
+            extractedText = '';
+        }
+
+        const safeBase = String(documentName || '文档').replace(/\.pdf$/i, '').replace(/[^\u4e00-\u9fa5a-zA-Z0-9_-]+/g, '_').slice(0, 32) || 'pdf';
+        return {
+            documentName,
+            pageNumber: currentPage,
+            fileName: `${safeBase}_p${currentPage}_crop.png`,
+            imageDataUrl,
+            imageBlob,
+            extractedText,
+            rect: { ...cropRect },
+        };
+    }
 
     async function renderPage() {
         if (disposed || !canvas || !viewportEl) return;
+        clearCropSelection();
         if (activeRenderTask) {
             try {
                 activeRenderTask.cancel();
@@ -785,11 +931,17 @@ async function mountPdfVisualView({
         const dpr = Math.min(2, Number(windowObj?.devicePixelRatio || 1));
         const cssVp = page.getViewport({ scale: cssScale });
         const renderVp = page.getViewport({ scale: cssScale * dpr });
+        activeCssViewport = cssVp;
+        activeDpr = dpr;
 
         canvas.width = Math.ceil(renderVp.width);
         canvas.height = Math.ceil(renderVp.height);
         canvas.style.width = `${Math.round(cssVp.width)}px`;
         canvas.style.height = `${Math.round(cssVp.height)}px`;
+        if (cropLayerEl) {
+            cropLayerEl.style.width = `${Math.round(cssVp.width)}px`;
+            cropLayerEl.style.height = `${Math.round(cssVp.height)}px`;
+        }
 
         const ctx = canvas.getContext('2d');
         activeRenderTask = page.render({ canvasContext: ctx, viewport: renderVp });
@@ -804,6 +956,92 @@ async function mountPdfVisualView({
         if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
         onPageChange?.(currentPage);
     }
+
+    cropToggleBtn?.addEventListener('click', () => {
+        setCropMode(!cropMode);
+    });
+
+    cropLayerEl?.addEventListener('pointerdown', (event) => {
+        if (!cropMode || event.button !== 0) return;
+        if (event.target?.closest?.('[data-ov-crop-actions]')) return;
+        const bounds = cropLayerEl.getBoundingClientRect();
+        const x = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
+        const y = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
+        cropDragStart = { x, y };
+        cropRect = { x, y, w: 0, h: 0 };
+        cropActionsEl?.classList.add('hidden');
+        updateCropBoxDom(cropRect);
+        cropLayerEl.setPointerCapture?.(event.pointerId);
+    });
+
+    cropLayerEl?.addEventListener('pointermove', (event) => {
+        if (!cropDragStart || !cropLayerEl) return;
+        const bounds = cropLayerEl.getBoundingClientRect();
+        const cx = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
+        const cy = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
+        cropRect = {
+            x: Math.min(cropDragStart.x, cx),
+            y: Math.min(cropDragStart.y, cy),
+            w: Math.abs(cx - cropDragStart.x),
+            h: Math.abs(cy - cropDragStart.y),
+        };
+        updateCropBoxDom(cropRect);
+    });
+
+    const finishCropDrag = () => {
+        if (!cropDragStart) return;
+        cropDragStart = null;
+        if (!cropRect || cropRect.w < 16 || cropRect.h < 16) {
+            clearCropSelection();
+            return;
+        }
+        if (cropActionsEl) {
+            const maxLeft = Math.max(6, (cropLayerEl?.clientWidth || 320) - 210);
+            cropActionsEl.style.left = `${Math.max(6, Math.min(maxLeft, Math.round(cropRect.x)))}px`;
+            const belowTop = Math.round(cropRect.y + cropRect.h + 8);
+            const aboveTop = Math.max(6, Math.round(cropRect.y - 38));
+            const layerH = cropLayerEl?.clientHeight || 400;
+            cropActionsEl.style.top = `${belowTop + 36 <= layerH ? belowTop : aboveTop}px`;
+            cropActionsEl.classList.remove('hidden');
+        }
+    };
+    cropLayerEl?.addEventListener('pointerup', finishCropDrag);
+    cropLayerEl?.addEventListener('pointercancel', finishCropDrag);
+
+    container.querySelector('[data-ov-crop-cancel]')?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        clearCropSelection();
+    });
+
+    container.querySelector('[data-ov-crop-ask]')?.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        const payload = await captureCroppedRegionPayload();
+        if (!payload) return;
+        if (typeof onPdfRegionAction === 'function') {
+            await onPdfRegionAction({ action: 'ask', ...payload });
+        } else {
+            const textBlock = payload.extractedText ? `\n\n框选文字参考：\n${payload.extractedText.slice(0, 600)}` : '';
+            onAskUnico?.(`请帮我分步讲解《${documentName}》第 ${currentPage} 页框选的这道题目，先拆解条件与易错点，再引导我一步步做。${textBlock}`);
+        }
+        setCropMode(false);
+    });
+
+    container.querySelector('[data-ov-crop-card]')?.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        const payload = await captureCroppedRegionPayload();
+        if (!payload) return;
+        if (typeof onPdfRegionAction === 'function') {
+            await onPdfRegionAction({ action: 'save-card', ...payload });
+        }
+        setCropMode(false);
+    });
+
+    const handleKeydown = (event) => {
+        if (event.key === 'Escape' && cropMode) {
+            setCropMode(false);
+        }
+    };
+    windowObj?.document?.addEventListener?.('keydown', handleKeydown);
 
     prevBtn?.addEventListener('click', () => {
         if (currentPage > 1) {
@@ -869,6 +1107,7 @@ async function mountPdfVisualView({
             disposed = true;
             clearTimeout(resizeTimer);
             resizeObserver?.disconnect();
+            windowObj?.document?.removeEventListener?.('keydown', handleKeydown);
             if (activeRenderTask) {
                 try {
                     activeRenderTask.cancel();
@@ -1006,6 +1245,7 @@ export async function mountOfficeVisualViewer({
     documentName,
     initialPage = 1,
     onAskUnico,
+    onPdfRegionAction,
     onInjectSelection,
     onPageChange,
     windowObj = getDefaultWindow(),
@@ -1046,6 +1286,7 @@ export async function mountOfficeVisualViewer({
             documentName,
             initialPage,
             onAskUnico,
+            onPdfRegionAction,
             onPageChange,
             windowObj,
         });

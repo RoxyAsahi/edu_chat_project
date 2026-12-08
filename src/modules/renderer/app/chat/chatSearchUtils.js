@@ -13,6 +13,13 @@ const HTML_TAG_RE = /<[^>]+>/g;
 
 const SKIP_HIGHLIGHT_SELECTOR = [
     '.katex',
+    '.katex-display',
+    'math',
+    '.mermaid',
+    '.mermaid-placeholder',
+    '.mermaid-viewer',
+    'pre',
+    'code',
     'script',
     'style',
     'textarea',

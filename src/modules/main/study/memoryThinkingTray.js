@@ -136,9 +136,18 @@ function buildMemoryTrayContent(options = {}) {
         if (bd.fsrsUrgency > 0 && bd.retrievability !== null) {
             reasonBits.push(`记忆保持率=${Math.round(bd.retrievability * 100)}%`);
         }
+        if (bd.blindSpotCapture === true) {
+            reasonBits.push('盲区补充维度');
+        }
 
         const header = `[${index + 1}] ${ref.dateKey || ''} | ${kindLabel} | ${scopeLabel} | [${ref.notebookName || '默认'}]${reasonBits.length > 0 ? ` (${reasonBits.join(' · ')})` : ''}`;
         lines.push('', header, ref.snippet || '');
+        if (Array.isArray(ref.evolutionChain) && ref.evolutionChain.length > 1) {
+            const chainSummary = ref.evolutionChain
+                .map((step) => `${step.dateKey || '历史'}[${step.lifecycleStatus === 'resolved' ? '已攻克' : '活跃'}] ${step.summary.slice(0, 32)}`)
+                .join(' → ');
+            lines.push(`  ↳ 认知演化轨迹：${chainSummary}`);
+        }
     });
 
     if (dueFsrsCards.length > 0) {

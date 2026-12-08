@@ -340,37 +340,64 @@ body.dark-theme .settings-modal {
 .subject-settings-panel__dialog {
   position: relative;
   z-index: 1;
-  width: min(820px, calc(100vw - 32px));
+  width: min(780px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   display: flex;
   flex-direction: column;
   overflow: visible;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
   background: var(--panel);
-  box-shadow: 0 22px 72px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 24px 68px rgba(15, 23, 42, 0.16);
+}
+
+/* Grokbot Image 5 Signature Soft Pastel Top Banner */
+.subject-settings-panel__dialog::before {
+  content: '';
+  display: block;
+  height: 82px;
+  width: 100%;
+  flex: none;
+  border-radius: 19px 19px 0 0;
+  background: linear-gradient(120deg, rgba(255, 198, 206, 0.65) 0%, rgba(254, 224, 214, 0.72) 48%, rgba(219, 234, 254, 0.65) 100%);
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.05);
+}
+
+body.dark-theme .subject-settings-panel__dialog::before {
+  background: linear-gradient(120deg, rgba(190, 75, 108, 0.28) 0%, rgba(99, 102, 241, 0.24) 55%, rgba(45, 212, 191, 0.18) 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
 .subject-settings-panel__header {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 72px 18px 20px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
+  padding: 0 72px 16px 24px;
+  margin-top: -28px;
+  border-bottom: 0.5px solid color-mix(in srgb, var(--line) 78%, transparent);
 }
 
 .subject-settings-panel__close {
   position: absolute;
-  top: 18px;
-  right: 20px;
+  top: -42px;
+  right: 16px;
   z-index: 6;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 0.5px solid rgba(15, 23, 42, 0.09) !important;
   color: color-mix(in srgb, var(--muted) 86%, var(--ink));
+  backdrop-filter: blur(8px);
   pointer-events: auto;
+}
+
+body.dark-theme .subject-settings-panel__close {
+  background: rgba(24, 26, 31, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .subject-settings-panel__close .material-symbols-outlined {
@@ -380,26 +407,35 @@ body.dark-theme .settings-modal {
 .subject-settings-panel__title-block {
   min-width: 0;
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
 }
 
 .subject-settings-panel__icon {
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  color: color-mix(in srgb, var(--accent) 82%, var(--ink));
-  background: color-mix(in srgb, var(--accent-soft) 72%, var(--panel));
+  border-radius: 50%;
+  border: 3px solid var(--panel);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  color: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  background: color-mix(in srgb, var(--accent-soft) 85%, var(--panel));
+}
+
+.subject-settings-panel__icon .material-symbols-outlined {
+  font-size: 24px !important;
 }
 
 .subject-settings-panel__title-block h2 {
-  margin: 2px 0 4px;
+  margin: 0 0 2px;
   color: var(--ink);
-  font-size: 22px;
-  line-height: 1.2;
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .subject-settings-panel__title-block .settings-caption {
@@ -7859,13 +7895,19 @@ body.dark-theme .settings-row textarea {
    ============================================================================ */
 
 .v3-right-vault.settings-panel {
-  background: var(--dsw-alias-bg-base);
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
-  border-left: 0.5px solid var(--dsw-alias-border-l2);
+  background: #fafafa;
+  border-top: 0.5px solid rgba(15, 23, 42, 0.06);
+  border-left: 0.5px solid rgba(15, 23, 42, 0.07);
   padding: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+body.dark-theme .v3-right-vault.settings-panel {
+  background: #181a1f;
+  border-top-color: rgba(255, 255, 255, 0.06);
+  border-left-color: rgba(255, 255, 255, 0.07);
 }
 
 .v3-vault-shell.side-panel-pane {
@@ -7876,7 +7918,7 @@ body.dark-theme .settings-row textarea {
   min-height: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--dsw-alias-bg-base);
+  background: transparent;
 }
 
 .v3-vault-top {

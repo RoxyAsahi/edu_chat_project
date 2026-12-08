@@ -1173,10 +1173,12 @@ body.dark-theme .reader-view-mode-bar__btn.is-active {
   margin-bottom: 0 !important;
 }
 
-/* 3. PDF HiDPI Canvas Page */
+/* 3. PDF HiDPI Canvas Page + V-Scholar Shared-Viewport Region Crop */
 .office-viewer__pdf-page-wrap {
+  position: relative;
   margin: 0 auto;
   flex: none;
+  display: inline-block;
 }
 
 .office-viewer__pdf-canvas {
@@ -1185,6 +1187,45 @@ body.dark-theme .reader-view-mode-bar__btn.is-active {
   border-radius: 6px;
   border: 0.5px solid rgba(15, 23, 42, 0.14);
   box-shadow: 0 3px 12px rgba(15, 23, 42, 0.10);
+}
+
+.office-viewer__btn.is-active {
+  background: var(--accent-soft, rgba(77, 107, 254, 0.12));
+  color: var(--accent-color, #4d6bfe);
+  border-color: rgba(77, 107, 254, 0.34);
+}
+
+.office-viewer__pdf-crop-layer {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  z-index: 6;
+  user-select: none;
+  touch-action: none;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.office-viewer__pdf-crop-box {
+  position: absolute;
+  border: 1.5px solid var(--accent-color, #4d6bfe);
+  background: rgba(77, 107, 254, 0.12);
+  border-radius: 4px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+}
+
+.office-viewer__pdf-crop-actions {
+  position: absolute;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1, #ffffff);
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.12));
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
 }
 
 /* 4. XLSX Multi-Sheet Tablist & Sticky Data Grid */

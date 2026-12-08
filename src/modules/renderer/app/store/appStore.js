@@ -42,9 +42,10 @@ const DEFAULT_AGENT_BUBBLE_THEME_PROMPT = `Output formatting requirement: ${DEFA
 * 日常追问、简短答疑、公式演算与思路启发：**优先使用干净的 Markdown + LaTeX 公式**（\`$...$\` / \`$$...$$\`），响应更快且方便学生直接摘录为笔记。
 * 当内容涉及**概念对比、分步推导图解、易错点对照、古诗/语法结构批注、或可调参数的几何/物理交互演示**时，再输出结构化教学卡片（HTML/SVG）。
 
-2. **统一教学容器与深浅色自适应**
+2. **统一教学容器与双轨色彩法则（专色闭环 ⊥ 昼夜自适应）**
 * 输出 HTML 教学卡片时，用唯一的 \`<div id="response-root" style="...">\` 包裹内容；不要套 \`\`\`html 代码围栏，不要输出 \`<!DOCTYPE html>\`、\`<html>\`、\`<head>\`、\`<body>\`。
-* **必须适配深色与浅色主题**：优先使用工作台语义变量 \`var(--dsw-alias-bg-layer-1)\`、\`var(--dsw-alias-bg-module-platform)\`、\`var(--dsw-alias-label-primary)\`、\`var(--dsw-alias-label-secondary)\`、\`var(--dsw-alias-border-l2)\` 与 \`var(--accent-color)\`，避免硬编码纯白背景或固定深黑字色导致暗黑模式下不可读。
+* **默认走「昼夜自适应轨」**：使用工作台语义变量 \`var(--unistudy-bg, var(--dsw-alias-bg-layer-1))\`、\`var(--unistudy-surface, var(--dsw-alias-bg-module-platform))\`、\`var(--unistudy-ink, var(--dsw-alias-label-primary))\`、\`var(--unistudy-muted, var(--dsw-alias-label-secondary))\`、\`var(--unistudy-border, var(--dsw-alias-border-l2))\` 与 \`var(--unistudy-accent, var(--accent-color))\`，在亮色与暗色模式下均自动保持高对比度。
+* **特例走「专色闭环轨」**：若教学主题确需特定纸感底色或深色实验画布，必须同时显式声明配套前景色、边框色与次级文字色，严禁只硬编码背景色而让文字依赖宿主主题色（避免白底白字或黑底黑字）。
 * 保持版式克制清晰：使用 Grid/Flex 组织“核心结论 / 推导步骤 / 常见易错点”分层，避免夸张动画或花哨背景干扰阅读。
 
 3. **学科可视化与安全交互**
@@ -100,6 +101,7 @@ const DEFAULT_SETTINGS = Object.freeze({
         studentName: '',
         city: '',
         grade: '',
+        textbookEdition: 'auto',
         studyWorkspace: '',
         workEnvironment: '',
         timezone: 'Asia/Shanghai',

@@ -1,6 +1,8 @@
 import { positionFloatingElement } from '../dom/positionFloatingElement.js';
 import { normalizeSubjectCardEmoji, resolveSubjectCardEmoji } from './subjectEmoji.js';
 import { unicoArtHtml } from '../dom/unicoArt.js';
+import { createTopicScrollMemory } from './topicScrollMemory.js';
+import { CURRICULUM_COURSE_PACKS } from './curriculumPacks.js';
 
 const DEFAULT_AGENT_AVATAR = '../assets/brand-logo.png';
 
@@ -228,6 +230,10 @@ function createWorkspaceController(deps = {}) {
     let lastUnreadCounts = {};
     let subjectDragSession = null;
     let suppressSubjectClickUntil = 0;
+    const topicScrollMemory = createTopicScrollMemory({ maxEntries: 50 });
+    function getChatScrollContainer() {
+        return el.chatMessages?.closest?.('.chat-messages-container') || el.chatMessages?.parentElement || el.chatMessages || null;
+    }
     const PINNED_SUBJECTS_STORAGE_KEY = 'unistudy.v3.pinnedSubjects';
     const SUBJECT_ORB_TONES = ['coral', 'emerald', 'deepseek', 'violet', 'amber', 'teal'];
     const overviewSubjectBrowserState = {
@@ -1001,9 +1007,60 @@ function createWorkspaceController(deps = {}) {
         case 'open-diary':
             openDiaryWall();
             break;
+        case 'open-review':
+            el.navTabFsrs?.click?.();
+            break;
+        case 'screenshot-ask':
+            continueLearningFromHome();
+            setTimeout(() => {
+                el.screenshotAskBtn?.click?.();
+            }, 80);
+            break;
+        case 'open-curriculum-settings':
+            openSettingsModal('general');
+            setTimeout(() => {
+                el.studyTextbookEditionSelect?.focus?.();
+            }, 120);
+            break;
+        case 'launch-curriculum-pack': {
+            const packId = String(payload.packId || '').trim();
+            void launchCurriculumPack(packId);
+            break;
+        }
         default:
             break;
         }
+    }
+
+    async function launchCurriculumPack(packId = '') {
+        const pack = CURRICULUM_COURSE_PACKS.find((item) => item.id === packId);
+        if (!pack) return;
+        const existing = (state.agents || []).find(
+            (agent) => String(agent?.name || '').trim().toLowerCase() === pack.name.toLowerCase(),
+        );
+        if (existing?.id) {
+            await selectAgent(existing.id);
+            return;
+        }
+        const created = await chatAPI.createAgent(pack.name, {
+            cardEmoji: pack.emoji,
+            systemPrompt: pack.systemPrompt,
+        });
+        if (created?.error) {
+            ui.showToastNotification(created.error, 'error');
+            return;
+        }
+        const newAgentId = created?.agentId || created?.id || created?.agent?.id || '';
+        await loadAgents();
+        if (newAgentId) {
+            await selectAgent(newAgentId);
+        } else {
+            const matched = (state.agents || []).find((a) => String(a?.name || '').trim() === pack.name);
+            if (matched?.id) {
+                await selectAgent(matched.id);
+            }
+        }
+        ui.showToastNotification(`已按「${pack.editionBadge}」课标创建「${pack.name}」学习空间`, 'success');
     }
 
     function closeTopicActionMenu() {
@@ -1551,6 +1608,7 @@ function createWorkspaceController(deps = {}) {
             currentTopicName: getCurrentTopicDisplayName(),
             learningMetrics: overviewLearningMetrics,
             diaryCards: overviewDiaryCards,
+            studyProfile: getGlobalSettings?.()?.studyProfile || {},
         });
 
         if (el.subjectOverviewHeadline) {
@@ -2283,6 +2341,12 @@ function createWorkspaceController(deps = {}) {
             return;
         }
 
+        const prevAgentId = state.currentSelectedItem.id;
+        const prevTopicId = state.currentTopicId;
+        if (prevAgentId && prevTopicId && prevTopicId !== topicId) {
+            topicScrollMemory.capture(prevAgentId, prevTopicId, getChatScrollContainer());
+        }
+
         closeTopicActionMenu();
         await stopHistoryWatcher();
         const selectedAgentId = state.currentSelectedItem.id;
@@ -2316,6 +2380,14 @@ function createWorkspaceController(deps = {}) {
         renderTopics();
         syncCurrentTopicKnowledgeBaseControls();
         await renderCurrentHistory();
+        const scrollContainer = getChatScrollContainer();
+        if (scrollContainer && topicScrollMemory.get(selectedAgentId, topicId)) {
+            const restoreScroll = () => topicScrollMemory.restore(selectedAgentId, topicId, scrollContainer);
+            restoreScroll();
+            if (typeof windowObj?.requestAnimationFrame === 'function') {
+                windowObj.requestAnimationFrame(restoreScroll);
+            }
+        }
 
         const historyPath = buildHistoryFilePath();
         if (historyPath) {
@@ -2332,6 +2404,9 @@ function createWorkspaceController(deps = {}) {
     }
 
     async function selectAgent(agentId, options = {}) {
+        if (state.currentSelectedItem?.id && state.currentTopicId) {
+            topicScrollMemory.capture(state.currentSelectedItem.id, state.currentTopicId, getChatScrollContainer());
+        }
         closeTopicActionMenu();
         await stopHistoryWatcher();
         const config = await chatAPI.getAgentConfig(agentId);
@@ -2845,6 +2920,10 @@ function createWorkspaceController(deps = {}) {
         });
         el.v3SubjectCapsuleBtn?.addEventListener('click', (event) => {
             event.stopPropagation();
+            if (el.layout?.classList?.contains('layout--right-collapsed') && el.v3RightPanelExpandBtn) {
+                el.v3RightPanelExpandBtn.click();
+                return;
+            }
             toggleCapsulePopover();
         });
         el.v3SubjectCapsuleBtn?.addEventListener('contextmenu', (event) => {

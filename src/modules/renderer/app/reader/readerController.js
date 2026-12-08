@@ -111,6 +111,7 @@ function createReaderController(deps = {}) {
     const hideSourceFileTooltip = deps.hideSourceFileTooltip || (() => {});
     const onInjectSelection = deps.onInjectSelection || (() => {});
     const onAskUnico = deps.onAskUnico || null;
+    const onPdfRegionAction = deps.onPdfRegionAction || null;
     const patchDocumentGuideStateInSource = deps.patchDocumentGuideStateInSource || (() => {});
     const patchDocumentNameInSource = deps.patchDocumentNameInSource || (() => {});
     const getLeftReaderActiveTab = deps.getLeftReaderActiveTab || (() => store.getState().layout.leftReaderActiveTab);
@@ -213,6 +214,7 @@ function createReaderController(deps = {}) {
                 documentName: reader.documentName || '未命名文档',
                 initialPage: pendingVisualJumpPage || reader.activePageNumber || 1,
                 onAskUnico,
+                onPdfRegionAction,
                 onInjectSelection: (payload) => {
                     onInjectSelection({
                         ...payload,

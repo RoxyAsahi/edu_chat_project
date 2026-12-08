@@ -269,6 +269,7 @@ function collectRootElements(rootDocument = document) {
         studentNameInput: rootDocument.getElementById('studentNameInput'),
         studyCityInput: rootDocument.getElementById('studyCityInput'),
         studyGradeInput: rootDocument.getElementById('studyGradeInput'),
+        studyTextbookEditionSelect: rootDocument.getElementById('studyTextbookEditionSelect'),
         studyLogEnabledInput: rootDocument.getElementById('studyLogEnabledInput'),
         enableCoreLearnerProfileInput: rootDocument.getElementById('enableCoreLearnerProfileInput'),
         dreamConsolidationModeSelect: rootDocument.getElementById('dreamConsolidationModeSelect'),

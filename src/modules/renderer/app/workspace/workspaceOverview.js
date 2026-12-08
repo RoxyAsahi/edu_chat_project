@@ -1,5 +1,6 @@
 import { resolveSubjectCardEmoji } from './subjectEmoji.js';
 import { pickStreakMilestone, unicoArtHtml, unicoArtSrc } from '../dom/unicoArt.js';
+import { resolveCurriculumBadge, selectRecommendedCoursePacks } from './curriculumPacks.js';
 
 function escapeHtml(text) {
     return String(text || '')
@@ -291,6 +292,7 @@ function buildSubjectWallCard({ agent, stats = {}, isCurrent = false, tone = 'vi
     const agentId = agent?.id || '';
     const agentName = agent?.name || agentId || '未命名学科';
     const topicCount = Math.max(0, Number(stats?.topicCount || 0));
+    const lastTopicName = String(stats?.lastTopicName || '').trim();
     const subjectEmoji = resolveSubjectCardEmoji({ agent, index });
 
     return `
@@ -304,7 +306,9 @@ function buildSubjectWallCard({ agent, stats = {}, isCurrent = false, tone = 'vi
             <span class="subject-overview-card__content">
                 <strong class="subject-overview-card__title">${escapeHtml(agentName)}</strong>
                 <span class="subject-overview-card__count">${escapeHtml(`${topicCount} 个话题`)}</span>
+                ${lastTopicName ? `<span class="subject-overview-card__topic">${escapeHtml(lastTopicName)}</span>` : ''}
             </span>
+            <span class="subject-overview-card__chev material-symbols-outlined" aria-hidden="true">chevron_right</span>
         </button>
     `;
 }
@@ -413,6 +417,53 @@ function buildStatsMarkup({
     `;
 }
 
+function buildCurriculumPacksMarkup({ studyProfile = {}, agents = [] } = {}) {
+    const existingNames = agents.map((a) => a?.name || '');
+    const packs = selectRecommendedCoursePacks(studyProfile, existingNames, 4);
+    const badge = resolveCurriculumBadge(studyProfile);
+
+    const cardsHtml = packs.map((pack) => `
+        <article class="home-curriculum-card${pack.alreadyAdded ? ' is-added' : ''}">
+            <div class="home-curriculum-card__top">
+                <span class="home-curriculum-card__emoji" aria-hidden="true">${escapeHtml(pack.emoji)}</span>
+                <div class="home-curriculum-card__head">
+                    <strong class="home-curriculum-card__name">${escapeHtml(pack.name)}</strong>
+                    <span class="home-curriculum-card__edition">${escapeHtml(pack.editionBadge)}</span>
+                </div>
+            </div>
+            <p class="home-curriculum-card__desc">${escapeHtml(pack.subtitle)}</p>
+            <div class="home-curriculum-card__foot">
+                <span class="home-curriculum-card__stage">${escapeHtml(pack.stageBadge)}</span>
+                <button
+                    type="button"
+                    class="home-curriculum-card__cta"
+                    data-home-action="launch-curriculum-pack"
+                    data-pack-id="${escapeHtml(pack.id)}"
+                >
+                    <span>${pack.alreadyAdded ? '进入学习' : '一键开课'}</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                </button>
+            </div>
+        </article>
+    `).join('');
+
+    return `
+        <section class="home-curriculum" aria-label="上海与全国同步教材快捷开课">
+            <div class="home-section-header">
+                <div class="home-curriculum__head">
+                    <h3>同步教材 · 快捷开课</h3>
+                    <p class="home-subjects__sub">按上海五四制与全国新课标预置讲解规范与防超纲范围，点击即可开课。</p>
+                </div>
+                <button type="button" class="home-curriculum__edition-btn" data-home-action="open-curriculum-settings" title="切换所在地区、年级与教材版本">
+                    <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
+                    <span>${escapeHtml(badge.pillLabel)}</span>
+                </button>
+            </div>
+            <div class="home-curriculum__grid">${cardsHtml}</div>
+        </section>
+    `;
+}
+
 function buildSubjectOverviewMarkup({
     agents = [],
     statsByAgent = {},
@@ -421,6 +472,7 @@ function buildSubjectOverviewMarkup({
     currentTopicName = '',
     learningMetrics = {},
     diaryCards = [],
+    studyProfile = {},
     now = new Date(),
 } = {}) {
     const hasAgents = agents.length > 0;
@@ -428,21 +480,21 @@ function buildSubjectOverviewMarkup({
     homeEntrancePlayed = true;
     const totalTopics = agents.reduce((sum, agent) => sum + Number(statsByAgent[agent.id]?.topicCount || 0), 0);
     const totalUnread = agents.reduce((sum, agent) => sum + Number(statsByAgent[agent.id]?.unreadCount || 0), 0);
-    const currentAgentLabel = selectedAgentName || '还没有创建学科';
-    const currentTopicLabel = currentTopicName || '还没有选中话题';
+    const currentAgentLabel = selectedAgentName || '';
+    const currentTopicLabel = currentTopicName || '';
     const recentLearningItems = buildRecentLearningItems({ agents, statsByAgent, selectedAgentId });
     const streakDays = Math.max(0, Number(learningMetrics?.streakDays || 0));
-    const activeDaysLast7 = Math.max(0, Number(learningMetrics?.activeDaysLast7 || 0));
     const totalLearningDays = Math.max(0, Number(learningMetrics?.totalLearningDays || 0));
     const trendMarkup = buildStudyTrendMarkup({
         trendDays: learningMetrics?.trendDays,
     });
+    const curriculumBadge = resolveCurriculumBadge(studyProfile);
 
-    const hour = new Date().getHours();
-    const greeting = hour < 6 ? '夜深了' : hour < 12 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
     const primaryAction = hasAgents ? 'continue-learning' : 'create-subject';
-    const primaryActionText = hasAgents ? '继续学习' : '新建学科';
-    const heroTitle = '个人 AI 学习中心';
+    const resumeHint = currentTopicLabel
+        ? `继续：${currentTopicLabel.slice(0, 14)}${currentTopicLabel.length > 14 ? '…' : ''}`
+        : (currentAgentLabel ? `继续学 ${currentAgentLabel}` : '继续学习');
+    const primaryActionText = hasAgents ? resumeHint : '新建学科';
 
     const workflowCards = [
         { title: '放入资料', desc: '将课本、讲义和知识清单放入我的资料。', icon: 'upload_file', action: 'open-source-shelf', step: '01' },
@@ -519,7 +571,7 @@ function buildSubjectOverviewMarkup({
                     <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 </button>
             </div>
-            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards: diaryCards.slice(0, 3) })}</div>
+            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards: diaryCards.slice(0, 2) })}</div>
         </section>
     `;
 
@@ -562,6 +614,8 @@ function buildSubjectOverviewMarkup({
         </section>
         `;
 
+    const curriculumSection = buildCurriculumPacksMarkup({ studyProfile, agents });
+
     return {
         headline: '学习工作台',
         summary: '',
@@ -569,33 +623,51 @@ function buildSubjectOverviewMarkup({
         heroMarkup: '',
         gridMarkup: `
             <div class="app-home app-home--learning${playEntrance ? ' app-home--enter' : ''}">
+                <section class="home-desk-hero">
+                    <div class="home-desk-hero__main">
+                        <div class="home-desk-hero__eyebrow-row">
+                            <span class="home-desk-hero__brand">UniStudy</span>
+                            <button type="button" class="home-desk-hero__curriculum-pill" data-home-action="open-curriculum-settings" title="点击配置所在地区、年级与教材版本">
+                                <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
+                                <span>${escapeHtml(curriculumBadge.pillLabel)}</span>
+                                <span class="material-symbols-outlined home-desk-hero__pill-chev" aria-hidden="true">chevron_right</span>
+                            </button>
+                        </div>
+                        <p class="home-hero__greeting">${unicoArtHtml('hello', 'xs')}<span>${pickHomeGreeting(now)}</span></p>
+                        <div class="home-hero__actions">
+                            <button type="button" class="home-primary-action" data-home-action="${primaryAction}">
+                                <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                                <span>${escapeHtml(primaryActionText)}</span>
+                            </button>
+                            <button type="button" class="home-secondary-action" data-home-action="screenshot-ask">
+                                <span class="material-symbols-outlined" aria-hidden="true">center_focus_strong</span>
+                                <span>拍题提问</span>
+                            </button>
+                            <button type="button" class="home-secondary-action" data-home-action="open-source-shelf">
+                                <span class="material-symbols-outlined" aria-hidden="true">shelves</span>
+                                <span>资料书架</span>
+                            </button>
+                            <button type="button" class="home-secondary-action" data-home-action="open-notes">
+                                <span class="material-symbols-outlined" aria-hidden="true">article</span>
+                                <span>我的笔记</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="home-hero__visual home-desk-hero__art" aria-hidden="true">
+                        <img class="home-hero__avatar" src="${unicoArtSrc('today')}" alt="" draggable="false" />
+                    </div>
+                </section>
+
                 <div class="home-grid home-grid--bento home-grid--two-col">
                     <div class="home-primary-col">
-                        <section class="home-hero home-hero--wide">
-                            <div class="home-hero__visual home-hero__visual--art" aria-hidden="true">
-                                <img class="home-hero__avatar" src="${unicoArtSrc('today')}" alt="" draggable="false" />
-                            </div>
-                            <div class="home-hero__copy">
-                                <img class="home-hero__wordmark" src="../assets/UniStudy.png" alt="UniStudy" />
-                                <p class="home-hero__greeting">${unicoArtHtml('hello', 'xs')}<span>${pickHomeGreeting(now)}</span></p>
-                                <div class="home-hero__actions">
-                                    <button type="button" class="home-primary-action" data-home-action="${primaryAction}">
-                                        <span>${primaryActionText}</span>
-                                    </button>
-                                    <button type="button" class="home-secondary-action" data-home-action="open-notes">
-                                        <span>我的笔记</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </section>
-
                         ${subjectSection}
-                        ${diarySection}
+                        ${curriculumSection}
                     </div>
 
                     <aside class="home-side home-right home-secondary-col">
                         ${statusSection}
                         ${recentLearningSection}
+                        ${diarySection}
                         ${workflowSection}
                     </aside>
                 </div>

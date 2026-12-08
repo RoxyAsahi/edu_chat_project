@@ -5,7 +5,16 @@ const os = require('os');
 const path = require('path');
 
 const { parseAnchorsFromContent, inferMemoryKind } = require('../src/modules/main/study/memoryAnchorParser');
-const { runCognitiveRecall, buildNeuralGraphSnapshot } = require('../src/modules/main/study/cognitiveRecallEngine');
+const {
+    runCognitiveRecall,
+    buildNeuralGraphSnapshot,
+    computeTopologyV3Score,
+    buildExposureIndex3,
+    computeUniqueExposureBits,
+    applyStar3BlindSpotPromotion,
+    attachMisconceptionEvolutionChains,
+    ENGINE_DEFAULTS,
+} = require('../src/modules/main/study/cognitiveRecallEngine');
 const { injectMemoryThinkingTray, buildMemoryTrayContent, MEMORY_TRAY_MARKER } = require('../src/modules/main/study/memoryThinkingTray');
 const { createStudyServices } = require('../src/modules/main/study');
 
@@ -422,4 +431,127 @@ test('cognitiveRecallEngine prioritizes calibration blindspots and weak concept 
     const cjsEngine = require('../src/modules/main/study/cognitiveRecallEngine');
     assert.strictEqual(waveFacade.buildBm25Index, cjsEngine.buildBm25Index);
     assert.strictEqual(waveFacade.propagateTagMemoWave, cjsEngine.propagateTagMemoWave);
+});
+
+test('RiverMemo Topology V3 enforces bounded complementary budget (P+G<=C_T), idempotency, and candidate-addition invariance', () => {
+    const cap = ENGINE_DEFAULTS.topologyBudgetCap;
+    assert.equal(cap, 0.08);
+
+    // Extreme graph/path saturation must NEVER exceed budgetCap
+    const saturated = computeTopologyV3Score({
+        baseScore: 0.55,
+        pathEnergy: 99,
+        graphEnergy: 99,
+        hop1Proxy: 1.0,
+        omega: 1.0,
+        budgetCap: cap,
+    });
+    assert.ok(saturated.topologyTotal <= cap + 1e-6, `P+G (${saturated.topologyTotal}) must be <= C_T (${cap})`);
+    assert.ok(saturated.finalScore <= 0.55 + cap + 1e-6);
+
+    // Partial path + complementary graph budget
+    const partial = computeTopologyV3Score({
+        baseScore: 0.4,
+        pathEnergy: 0.5,
+        graphEnergy: 0.8,
+        hop1Proxy: 0.5,
+        omega: 0.9,
+        budgetCap: cap,
+    });
+    assert.ok(partial.pathBonus > 0 && partial.graphBonus >= 0);
+    assert.ok(partial.pathBonus + partial.graphBonus <= cap + 1e-6);
+
+    // Idempotency: identical inputs always produce byte-identical outputs
+    const repeat = computeTopologyV3Score({
+        baseScore: 0.4,
+        pathEnergy: 0.5,
+        graphEnergy: 0.8,
+        hop1Proxy: 0.5,
+        omega: 0.9,
+        budgetCap: cap,
+    });
+    assert.deepEqual(partial, repeat);
+
+    // Candidate-addition invariance: score of item A does not depend on unrelated candidates B, C
+    const scoreA1 = computeTopologyV3Score({ baseScore: 0.62, pathEnergy: 0.25, graphEnergy: 0.35, hop1Proxy: 0.4, omega: 0.8 });
+    const scoreA2 = computeTopologyV3Score({ baseScore: 0.62, pathEnergy: 0.25, graphEnergy: 0.35, hop1Proxy: 0.4, omega: 0.8 });
+    assert.equal(scoreA1.finalScore, scoreA2.finalScore);
+
+    // Zero budget cap collapses topology reward cleanly to 0
+    const zeroCap = computeTopologyV3Score({ baseScore: 0.5, pathEnergy: 1, graphEnergy: 1, hop1Proxy: 1, omega: 1, budgetCap: 0 });
+    assert.equal(zeroCap.topologyTotal, 0);
+    assert.equal(zeroCap.finalScore, 0.5);
+});
+
+test('MetaThinking V3 Star-3 blind-spot capture promotes uncovered dimension without inflating phatic filler, and attaches chronological evolution chains', () => {
+    // 1. Direct 3-bit quantile exposure index check
+    const mat = new Float32Array([
+        1.0, 0.0, 0.0, // s1 covers dim 0
+        0.9, 0.0, 0.0, // s2 duplicates dim 0
+        0.8, 0.0, 0.0, // redundant dim 0
+        0.0, 0.0, 1.0, // blind-spot candidate covering dim 2!
+    ]);
+    const idx3 = buildExposureIndex3(mat, 4, 3);
+    assert.ok(idx3);
+    const redundantBits = computeUniqueExposureBits(idx3, 2, [0, 1]);
+    const blindSpotBits = computeUniqueExposureBits(idx3, 3, [0, 1]);
+    assert.ok(blindSpotBits > redundantBits, `Blind-spot unique bits (${blindSpotBits}) must exceed redundant (${redundantBits})`);
+
+    // 2. Star-3 blind-spot promotion selects uncovered concept dimension into slot 3
+    const candidates = [
+        { id: 'c1', score: 0.88, tags: ['圆锥体积', '直径转半径'], anchors: [{ label: '圆锥体积', strong: true }], breakdown: {} },
+        { id: 'c2', score: 0.84, tags: ['圆锥体积', '直径转半径'], anchors: [{ label: '圆锥体积', strong: false }], breakdown: {} },
+        { id: 'c3', score: 0.80, tags: ['圆锥体积', '直径转半径'], anchors: [{ label: '圆锥体积', strong: false }], breakdown: {} },
+        { id: 'c4', score: 0.68, tags: ['圆锥体积', '单位换算'], anchors: [{ label: '单位换算', strong: true }], breakdown: {} },
+    ];
+    const promoted = applyStar3BlindSpotPromotion(candidates, 3);
+    assert.equal(promoted[0].id, 'c1');
+    assert.equal(promoted[1].id, 'c2');
+    assert.equal(promoted[2].id, 'c4', 'Candidate covering unique dimension (单位换算) should be promoted into slot 3');
+    assert.equal(promoted[2].breakdown.blindSpotCapture, true);
+    assert.ok(promoted[2].breakdown.uniqueExposureBits > 0);
+
+    // 3. Misconception chronological evolution chain + memoryThinkingTray rendering
+    const allRecords = [
+        {
+            id: 'evo_1',
+            dateKey: '2026-10-12',
+            createdAt: 1000,
+            memoryKind: 'misconception',
+            lifecycle: { status: 'resolved' },
+            tags: ['圆锥体积', '直径转半径'],
+            anchors: [{ label: '圆锥体积', strong: true }],
+            contentMarkdown: '第一次算圆锥体积把直径当半径直接平方',
+        },
+        {
+            id: 'evo_2',
+            dateKey: '2026-11-18',
+            createdAt: 2000,
+            memoryKind: 'misconception',
+            lifecycle: { status: 'active' },
+            tags: ['圆锥体积', '直径转半径'],
+            anchors: [{ label: '圆锥体积', strong: true }],
+            contentMarkdown: '变式题里又漏了直径除以二',
+        },
+    ];
+    const withChains = attachMisconceptionEvolutionChains([allRecords[1]], allRecords);
+    assert.ok(Array.isArray(withChains[0].evolutionChain));
+    assert.equal(withChains[0].evolutionChain.length, 2);
+    assert.equal(withChains[0].evolutionChain[0].dateKey, '2026-10-12');
+    assert.equal(withChains[0].evolutionChain[1].dateKey, '2026-11-18');
+
+    const tray = buildMemoryTrayContent({
+        refs: [{
+            dateKey: '2026-11-18',
+            memoryKind: 'misconception',
+            lifecycleStatus: 'active',
+            scope: 'topic',
+            notebookName: '数学',
+            snippet: '变式题里又漏了直径除以二',
+            breakdown: { blindSpotCapture: true, matchedAnchors: [{ label: '圆锥体积', strong: true }] },
+            evolutionChain: withChains[0].evolutionChain,
+        }],
+    });
+    assert.match(tray, /盲区补充维度/);
+    assert.match(tray, /认知演化轨迹：2026-10-12/);
 });

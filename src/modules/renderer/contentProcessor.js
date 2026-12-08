@@ -845,30 +845,92 @@ function shouldBlockPreviewBlock(preElement, content) {
     return false;
 }
 
+function resolveHostPreviewThemeSnapshot() {
+    const isLight = typeof document !== 'undefined'
+        && Boolean(document.body?.classList?.contains('light-theme'));
+    const theme = isLight ? 'light' : 'dark';
+    const tokens = isLight
+        ? {
+            bg: '#ffffff',
+            surface: '#f6f7f9',
+            ink: '#18181b',
+            muted: '#52525b',
+            border: 'rgba(15, 23, 42, 0.1)',
+            accent: '#4d6bfe',
+        }
+        : {
+            bg: '#1b1d21',
+            surface: '#23262d',
+            ink: '#e8eaed',
+            muted: '#9aa0a6',
+            border: 'rgba(255, 255, 255, 0.11)',
+            accent: '#7aa2ff',
+        };
+    return { theme, tokens };
+}
+
 function buildHtmlPreviewDocument(htmlContent, frameId) {
     const safeFrameId = JSON.stringify(frameId);
+    const { theme, tokens } = resolveHostPreviewThemeSnapshot();
+    const cssVars = [
+        `--unistudy-bg: ${tokens.bg};`,
+        `--unistudy-surface: ${tokens.surface};`,
+        `--unistudy-ink: ${tokens.ink};`,
+        `--unistudy-muted: ${tokens.muted};`,
+        `--unistudy-border: ${tokens.border};`,
+        `--unistudy-accent: ${tokens.accent};`,
+        `--dsw-alias-bg-layer-1: ${tokens.bg};`,
+        `--dsw-alias-bg-module-platform: ${tokens.surface};`,
+        `--dsw-alias-label-primary: ${tokens.ink};`,
+        `--dsw-alias-label-secondary: ${tokens.muted};`,
+        `--dsw-alias-border-l2: ${tokens.border};`,
+        `--accent-color: ${tokens.accent};`,
+    ].join('\n                    ');
     return `
         <!DOCTYPE html>
-        <html>
+        <html data-theme="${theme}">
         <head>
             <meta charset="UTF-8">
             <style>
+                :root {
+                    color-scheme: ${theme};
+                    ${cssVars}
+                }
                 html, body { margin: 0; padding: 0; overflow: hidden; height: auto; }
                 body {
                     padding: 20px;
                     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-                    background: white;
-                    color: black;
+                    background: var(--unistudy-bg);
+                    color: var(--unistudy-ink);
                     line-height: 1.5;
                     box-sizing: border-box;
                     min-height: 100px;
+                    transition: background-color 0.2s ease, color 0.2s ease;
                 }
                 * { box-sizing: border-box; }
                 img { max-width: 100%; height: auto; }
+                a { color: var(--unistudy-accent); }
             </style>
             <script>${buildSandboxStorageShimScript()}<\/script>
             <script>(function () { const frameId = ${safeFrameId};${buildLabBridgeScript()}
             })();<\/script>
+            <script>
+                window.addEventListener('message', (event) => {
+                    const msg = event && event.data;
+                    if (!msg || msg.type !== 'unistudy-theme-sync') return;
+                    const nextTheme = msg.theme === 'dark' ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', nextTheme);
+                    document.documentElement.style.colorScheme = nextTheme;
+                    const t = msg.tokens || {};
+                    const rootStyle = document.documentElement.style;
+                    if (t.bg) { rootStyle.setProperty('--unistudy-bg', t.bg); rootStyle.setProperty('--dsw-alias-bg-layer-1', t.bg); }
+                    if (t.surface) { rootStyle.setProperty('--unistudy-surface', t.surface); rootStyle.setProperty('--dsw-alias-bg-module-platform', t.surface); }
+                    if (t.ink) { rootStyle.setProperty('--unistudy-ink', t.ink); rootStyle.setProperty('--dsw-alias-label-primary', t.ink); }
+                    if (t.muted) { rootStyle.setProperty('--unistudy-muted', t.muted); rootStyle.setProperty('--dsw-alias-label-secondary', t.muted); }
+                    if (t.border) { rootStyle.setProperty('--unistudy-border', t.border); rootStyle.setProperty('--dsw-alias-border-l2', t.border); }
+                    if (t.accent) { rootStyle.setProperty('--unistudy-accent', t.accent); rootStyle.setProperty('--accent-color', t.accent); }
+                });
+            <\/script>
         </head>
         <body>
             <div id="unistudy-preview-wrapper">${htmlContent}</div>
@@ -940,6 +1002,7 @@ function createIframePreview(preElement, options) {
 
     let previewFrame = null;
     let messageHandler = null;
+    let themeObserver = null;
     let loadTimeout = null;
     let previewStatus = 'idle';
     const frameId = `${options.frameIdPrefix || 'unistudy-frame'}-${Math.random().toString(36).substr(2, 9)}`;
@@ -985,6 +1048,10 @@ function createIframePreview(preElement, options) {
     };
 
     const destroyPreview = () => {
+        if (themeObserver) {
+            themeObserver.disconnect();
+            themeObserver = null;
+        }
         if (messageHandler) {
             window.removeEventListener('message', messageHandler);
             messageHandler = null;
@@ -1025,10 +1092,33 @@ function createIframePreview(preElement, options) {
             }
             previewFrame.style.height = initialHeight + 'px';
             previewFrame.addEventListener('load', () => {
+                try {
+                    const snapshot = resolveHostPreviewThemeSnapshot();
+                    previewFrame?.contentWindow?.postMessage({
+                        type: 'unistudy-theme-sync',
+                        theme: snapshot.theme,
+                        tokens: snapshot.tokens,
+                    }, '*');
+                } catch (_err) { /* ignore cross-origin */ }
                 if (previewStatus === 'loading') {
                     setPreviewStatus('ready', '预览已加载');
                 }
             });
+
+            if (typeof MutationObserver !== 'undefined' && document.body) {
+                themeObserver = new MutationObserver(() => {
+                    if (!previewFrame?.contentWindow) return;
+                    try {
+                        const snapshot = resolveHostPreviewThemeSnapshot();
+                        previewFrame.contentWindow.postMessage({
+                            type: 'unistudy-theme-sync',
+                            theme: snapshot.theme,
+                            tokens: snapshot.tokens,
+                        }, '*');
+                    } catch (_err) { /* ignore */ }
+                });
+                themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            }
 
             messageHandler = (msg) => {
                 if (msg.data && msg.data.type === 'unistudy-html-resize' && msg.data.frameId === frameId) {

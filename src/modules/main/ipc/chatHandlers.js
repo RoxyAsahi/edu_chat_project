@@ -6,6 +6,7 @@ const contextSanitizer = require('../contextSanitizer');
 const knowledgeBase = require('../knowledge-base');
 const chatClient = require('../chatClient');
 const { resolvePromptMessageSet } = require('../utils/promptVariableResolver');
+const { buildCurriculumPromptConstraint } = require('../utils/curriculumCatalog');
 const { loadBundledEmoticonPromptData } = require('../emoticons/bundledCatalog');
 const {
     DEFAULT_AGENT_BUBBLE_THEME_PROMPT,
@@ -2019,6 +2020,15 @@ function initialize(mainWindow, context) {
             }
 
             processedMessages = applyEmoticonPrompt(processedMessages, settings, promptResolutionOptions);
+            const curriculumConstraint = buildCurriculumPromptConstraint({
+                textbookEdition: settings?.studyProfile?.textbookEdition,
+                city: settings?.studyProfile?.city,
+                grade: settings?.studyProfile?.grade,
+                subjectName: promptResolutionOptions?.agentConfig?.name || context?.agentName || '',
+            });
+            if (curriculumConstraint) {
+                processedMessages = applyAgentBubbleTheme(processedMessages, curriculumConstraint);
+            }
             const executionMode = resolveChatExecutionMode({
                 requestExecutionMode,
                 context,
@@ -2087,6 +2097,7 @@ function initialize(mainWindow, context) {
             agentName: promptVariableResolution.substitutions.AgentName || context?.agentName || '',
             studentName: studyProfile.studentName || settings.userName || '',
             grade: studyProfile.grade || '',
+            textbookEdition: studyProfile.textbookEdition || 'auto',
             studyWorkspace: studyProfile.studyWorkspace || '',
             workEnvironment: studyProfile.workEnvironment || '',
             currentDate,

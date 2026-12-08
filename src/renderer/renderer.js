@@ -8,6 +8,7 @@ import { normalizeHistory } from '../modules/renderer/app/composer/composerUtils
 import { createFlashcardController } from '../modules/renderer/app/flashcards/flashcardController.js';
 import { createAppStore, createInitialAppState } from '../modules/renderer/app/store/appStore.js';
 import { collectRootElements } from '../modules/renderer/app/dom/collectRootElements.js';
+import { installSvgIconHydrator } from '../modules/renderer/app/dom/svgIconHydrator.js';
 import { createLayoutController } from '../modules/renderer/app/layout/layoutController.js';
 import { createMobileWorkspaceController } from '../modules/renderer/app/layout/mobileWorkspaceController.js';
 import { createDiaryWallController } from '../modules/renderer/app/diaryWall/diaryWallController.js';
@@ -138,6 +139,7 @@ function revokeAgentAvatarPreviewObjectUrl(url = agentAvatarPreviewObjectUrl) {
 }
 
 const el = collectRootElements(document);
+const svgIconHydrator = installSvgIconHydrator(document);
 const initializeMarked = createMarkedInitializer(window);
 const renderMarkdownFragment = createMarkdownFragmentRenderer({
     renderMarkdownToSafeHtml,
@@ -320,6 +322,68 @@ topicTitleController = createTopicTitleController({
     getCurrentTopicId: () => getSessionSlice().currentTopicId,
     getCurrentChatHistory: () => getSessionSlice().currentChatHistory,
 });
+async function handlePdfRegionAction(payload = {}, options = {}) {
+    if (!payload) return;
+    const docName = String(payload.documentName || '教材文档').trim();
+    const pageNum = Math.max(1, Number(payload.pageNumber || 1));
+    const extracted = String(payload.extractedText || '').trim();
+
+    if (payload.action === 'save-card') {
+        const frontText = extracted
+            ? `【${docName} · 第 ${pageNum} 页】${extracted.slice(0, 220)}`
+            : `【${docName} · 第 ${pageNum} 页】PDF 框选题干复习`;
+        const backText = '请回忆审题关键条件、易错步骤与完整规范解答，完成后可在对话中让 Unico 核对。';
+        try {
+            await recordFsrsCard(
+                {
+                    title: `${docName} 第${pageNum}页`,
+                    conceptLabel: docName.replace(/\.pdf$/i, '').slice(0, 28),
+                    front: frontText,
+                    back: backText,
+                    reviewCardId: '',
+                },
+                { defaultTitle: 'PDF 框选错题卡', source: 'capture' },
+            );
+            ui?.showToastNotification?.('已将框选题目加入复习计划，可在「复习」页随时巩固。', 'success');
+        } catch (_err) {
+            ui?.showToastNotification?.('加入复习卡失败，请先选择任意学科后再试。', 'warning');
+        }
+        return;
+    }
+
+    if (options.switchToChat && typeof workspaceController?.showSubjectWorkspace === 'function') {
+        workspaceController.showSubjectWorkspace();
+    }
+
+    let attachedImage = false;
+    try {
+        let blob = payload.imageBlob || null;
+        if (!blob && payload.imageDataUrl && payload.imageDataUrl.startsWith('data:image/')) {
+            const resp = await fetch(payload.imageDataUrl);
+            blob = await resp.blob();
+        }
+        if (blob && typeof File === 'function') {
+            const cropFile = new File([blob], payload.fileName || `pdf-p${pageNum}-crop.png`, { type: 'image/png' });
+            await composerController?.addFiles?.([cropFile], 'drop');
+            attachedImage = true;
+        }
+    } catch (_err) {
+        attachedImage = false;
+    }
+
+    const textSnippet = extracted ? `\n\n框选文字参考：\n${extracted.slice(0, 520)}` : '';
+    const promptText = `请帮我分步讲解从《${docName}》第 ${pageNum} 页框选的这道题目：先帮我标出已知条件和容易踩坑的地方，再引导我一步步写出完整解答。${textSnippet}`;
+    if (el.messageInput) {
+        el.messageInput.value = promptText;
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        el.messageInput.focus();
+    }
+    ui?.showToastNotification?.(
+        attachedImage ? '已将题目截图与文字切入对话框，按 Enter 发送给 Unico 分步批改' : '已将框选题目填入对话框，按 Enter 发送给 Unico',
+        'success',
+    );
+}
+
 readerController = createReaderController({
     store,
     el,
@@ -345,6 +409,7 @@ readerController = createReaderController({
             ui?.showToastNotification?.('已将来源追问填入对话框，按 Enter 发送给 Unico', 'info');
         }
     },
+    onPdfRegionAction: (payload) => handlePdfRegionAction(payload),
     patchDocumentGuideStateInSource,
     patchDocumentNameInSource,
 });
@@ -801,6 +866,7 @@ shelfReaderController = createReaderController({
     syncKnowledgeBasePolling: (...args) => shelfController?.syncPolling?.(...args),
     hideSourceFileTooltip: () => {},
     onInjectSelection: (selection) => composerController?.injectSelection?.(selection),
+    onPdfRegionAction: (payload) => handlePdfRegionAction(payload, { switchToChat: true }),
     patchDocumentGuideStateInSource: (...args) => shelfController?.patchShelfDocumentGuideState?.(...args),
     patchDocumentNameInSource,
     listenForKnowledgeBaseRefs: false,
@@ -1572,7 +1638,15 @@ function syncLeftPanelCollapsedUi(collapsed) {
 }
 
 function syncRightPanelCollapsedUi(collapsed) {
-    el.v3RightPanelExpandBtn?.classList.toggle('hidden', !collapsed);
+    const isCollapsed = Boolean(collapsed);
+    document.body.classList.toggle('v3-right-vault-collapsed', isCollapsed);
+    el.v3RightPanelExpandBtn?.classList.toggle('hidden', !isCollapsed);
+    if (el.v3SubjectCapsuleBtn) {
+        el.v3SubjectCapsuleBtn.classList.toggle('is-right-collapsed', isCollapsed);
+        el.v3SubjectCapsuleBtn.title = isCollapsed
+            ? '展开右侧学习台（右键切换话题与学科设置）'
+            : '切换话题、新建分支与学科设置';
+    }
 }
 
 function applyVaultSearchFilter() {

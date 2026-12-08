@@ -61,6 +61,9 @@ const ENGINE_DEFAULTS = Object.freeze({
     },
     resolvedDampFactor: 0.22,
     omegaLowThreshold: 0.32,
+    topologyBudgetCap: 0.08,
+    topologyOmegaGamma: 1.0,
+    blindSpotMinCandidates: 4,
 });
 
 function clamp(v, min, max) {
@@ -1084,26 +1087,43 @@ async function runCognitiveRecall(options = {}) {
         }
 
         const scopeBoost = computeScopeBoost(rec.scope);
-        const rawScore = (
+        const baseLinear = (
             bm25Weight * bm25
-            + waveWeight * waveRes.waveEnergy
             + anchorWeight * anchorRes.anchorScore
             + baseW.temporalFsrs * temporal.score
             + baseW.scopeBoost * scopeBoost
         );
-        const finalScore = round(clamp(rawScore * temporal.multiplier, 0, 1.25), 4);
+        // RiverMemo Topology V3 bounded complementary budget:
+        // Separates direct lexical/anchor/FSRS base relevance B from bounded topology reward (P + G <= C_T)
+        // so high-degree tags can never hijack recall rankings while preserving true multi-hop association.
+        const hasMultiHopPath = Array.isArray(waveRes.hopTraces) && waveRes.hopTraces.some((t) => String(t).includes('→'));
+        const topo = computeTopologyV3Score({
+            baseScore: mode === 'tag' ? Math.max(baseLinear, waveRes.waveEnergy * 0.72) : baseLinear,
+            pathEnergy: hasMultiHopPath ? waveRes.waveEnergy : 0,
+            graphEnergy: waveRes.waveEnergy,
+            hop1Proxy: waveRes.activatedTags?.length ? Math.min(1, waveRes.waveEnergy * 0.65) : 0,
+            omega: omega.omega,
+            budgetCap: mode === 'bm25' ? 0 : ENGINE_DEFAULTS.topologyBudgetCap,
+            gamma: ENGINE_DEFAULTS.topologyOmegaGamma,
+        });
+        const finalScore = round(clamp(topo.finalScore * temporal.multiplier, 0, 1.25), 4);
         if (finalScore < minScore) continue;
 
         scoredCandidates.push({
             ...rec,
             score: finalScore,
-            scoreSource: 'cognitive-v2',
+            scoreSource: 'cognitive-v3-topology',
             breakdown: {
                 bm25: round(bm25, 3),
                 tagWave: round(waveRes.waveEnergy, 3),
                 anchorPull: round(anchorRes.anchorScore, 3),
                 temporalFsrs: round(temporal.score, 3),
                 scopeBoost: round(scopeBoost, 3),
+                topologyBase: topo.baseScore,
+                topologyPathBonus: topo.pathBonus,
+                topologyGraphBonus: topo.graphBonus,
+                topologyBudgetUsed: topo.topologyTotal,
+                topologyBudgetCap: mode === 'bm25' ? 0 : ENGINE_DEFAULTS.topologyBudgetCap,
                 omega: omega.omega,
                 omegaState: omega.state,
                 activatedTags: waveRes.activatedTags,
@@ -1116,6 +1136,8 @@ async function runCognitiveRecall(options = {}) {
                 calibrationBlindspot: Boolean(temporal.calibrationBlindspot),
                 masteryGapBoost: temporal.masteryGapBoost || 0,
                 retrievability: temporal.retrievability,
+                blindSpotCapture: false,
+                uniqueExposureBits: 0,
             },
         });
     }
@@ -1129,7 +1151,14 @@ async function runCognitiveRecall(options = {}) {
         dataRoot: options.dataRoot || '',
     });
 
-    const hits = semanticResult.candidates.slice(0, topK);
+    const blindSpotOrdered = mode === 'hybrid'
+        ? applyStar3BlindSpotPromotion(semanticResult.candidates, topK)
+        : semanticResult.candidates;
+
+    const hits = attachMisconceptionEvolutionChains(
+        blindSpotOrdered.slice(0, topK),
+        enrichedRecords,
+    );
 
     return {
         injected: hits.length > 0,
@@ -1154,6 +1183,276 @@ async function runCognitiveRecall(options = {}) {
  * Nodes: memory entries (circle) + core concept/anchor hubs (diamond).
  * Edges: memory<->concept membership + TagWave co-occurrence edges.
  */
+/**
+ * RiverMemo Topology V3 bounded complementary topology budget equation:
+ *   S = clip_[0,1](B + P + G),  P + G <= C_T
+ *   G = min(C_T * [1 - (1 - g/C_T)(1 - t/C_T)], max(0, C_T - P))
+ * Guarantees bounded topology contribution, idempotency, and candidate-addition invariance.
+ */
+function computeTopologyV3Score({
+    baseScore = 0,
+    pathEnergy = 0,
+    graphEnergy = 0,
+    hop1Proxy = 0,
+    omega = 1,
+    budgetCap = ENGINE_DEFAULTS.topologyBudgetCap,
+    gamma = ENGINE_DEFAULTS.topologyOmegaGamma,
+} = {}) {
+    const B = clamp(Number(baseScore) || 0, 0, 1);
+    const CT = Math.max(0, Number(budgetCap) || 0);
+    if (CT <= 0) {
+        return {
+            baseScore: round(B, 4),
+            pathBonus: 0,
+            graphBonus: 0,
+            topologyTotal: 0,
+            finalScore: round(B, 4),
+        };
+    }
+    const w = Math.pow(clamp(Number(omega) || 0, 0, 1), Math.max(0.1, Number(gamma) || 1));
+    const P = Math.min(CT, Math.max(0, Number(pathEnergy) || 0) * w * CT);
+    const rem = Math.max(0, CT - P);
+    const g = Math.min(Math.max(0, Number(graphEnergy) || 0) * w * CT, rem);
+    const t = CT * clamp(Number(hop1Proxy) || 0, 0, 1);
+    const gNorm = clamp(g / CT, 0, 1);
+    const tNorm = clamp(t / CT, 0, 1);
+    const G = Math.min(CT * (1 - (1 - gNorm) * (1 - tNorm)), rem);
+    const finalScore = clamp(B + P + G, 0, 1);
+    return {
+        baseScore: round(B, 4),
+        pathBonus: round(P, 4),
+        graphBonus: round(G, 4),
+        topologyTotal: round(P + G, 4),
+        finalScore: round(finalScore, 4),
+    };
+}
+
+/**
+ * MetaThinking V3 Star-3 Blind-Spot Capture (parameter-free 3-bit 8-quantile self-information index).
+ * Computes quantile cuts, half-width tau_d = (Q75 - Q25) / 8, bin masses, and 3-bit bin codes per dimension.
+ */
+function buildExposureIndex3(matrix, nItems, dim) {
+    if (!matrix || !Number.isInteger(nItems) || nItems < 4 || !Number.isInteger(dim) || dim <= 0) {
+        return null;
+    }
+    if (matrix.length < nItems * dim) return null;
+
+    const cuts = new Float32Array(7 * dim);
+    const tau = new Float32Array(dim);
+    const binMass = new Float32Array(8 * dim);
+    const codes = new Uint8Array(nItems * dim);
+    const col = new Float32Array(nItems);
+    const binCounts = new Int32Array(8);
+    const invN = 1 / nItems;
+
+    for (let d = 0; d < dim; d += 1) {
+        for (let i = 0; i < nItems; i += 1) {
+            const v = matrix[i * dim + d];
+            col[i] = Number.isFinite(v) ? v : 0;
+        }
+        col.sort();
+        for (let j = 1; j <= 7; j += 1) {
+            const pos = (j / 8) * (nItems - 1);
+            const lo = Math.floor(pos);
+            const hi = Math.ceil(pos);
+            const frac = pos - lo;
+            cuts[(j - 1) * dim + d] = lo === hi ? col[lo] : (col[lo] * (1 - frac) + col[hi] * frac);
+        }
+        // Parameter-free half-width tau_d = (Q75 - Q25) / 8 = (cuts[5] - cuts[1]) / 8
+        tau[d] = Math.max(1e-6, (cuts[5 * dim + d] - cuts[1 * dim + d]) / 8);
+
+        binCounts.fill(0);
+        for (let i = 0; i < nItems; i += 1) {
+            const rawV = matrix[i * dim + d];
+            const v = Number.isFinite(rawV) ? rawV : 0;
+            let b = 0;
+            for (let j = 0; j < 7; j += 1) {
+                if (v > cuts[j * dim + d]) b = j + 1;
+            }
+            codes[i * dim + d] = b;
+            binCounts[b] += 1;
+        }
+        for (let b = 0; b < 8; b += 1) {
+            binMass[b * dim + d] = Math.max(invN, binCounts[b] * invN);
+        }
+    }
+    return { nItems, dim, cuts, tau, binMass, codes, matrix };
+}
+
+function computeUniqueExposureBits(index3, candidateIdx, coveredIndices = []) {
+    if (!index3 || candidateIdx < 0 || candidateIdx >= index3.nItems) return 0;
+    const { dim, tau, binMass, codes, matrix } = index3;
+    let totalBits = 0;
+    for (let d = 0; d < dim; d += 1) {
+        const val = matrix[candidateIdx * dim + d];
+        if (val <= 1e-6) continue;
+        let isBlindDim = true;
+        for (const covIdx of coveredIndices) {
+            if (covIdx < 0 || covIdx >= index3.nItems) continue;
+            const covVal = matrix[covIdx * dim + d];
+            if (Math.abs(val - covVal) <= tau[d] || (covVal > 1e-6 && val <= covVal + tau[d])) {
+                isBlindDim = false;
+                break;
+            }
+        }
+        if (isBlindDim) {
+            const b = codes[candidateIdx * dim + d];
+            const p = binMass[b * dim + d] || 1;
+            totalBits += -Math.log2(Math.max(1e-6, p));
+        }
+    }
+    return round(totalBits, 3);
+}
+
+function buildConceptFeatureMatrix(candidates = [], maxDims = 32) {
+    if (!Array.isArray(candidates) || candidates.length < ENGINE_DEFAULTS.blindSpotMinCandidates) {
+        return null;
+    }
+    const df = new Map();
+    const docTerms = candidates.map((cand) => {
+        const terms = new Set([
+            ...(Array.isArray(cand.tags) ? cand.tags : []),
+            ...(Array.isArray(cand.anchors) ? cand.anchors.map((a) => a.label) : []),
+            ...(cand.memoryKind ? [`kind:${cand.memoryKind}`] : []),
+        ].filter(Boolean));
+        for (const t of terms) df.set(t, (df.get(t) || 0) + 1);
+        return terms;
+    });
+
+    const vocab = [...df.entries()]
+        .filter(([, count]) => count >= 1 && count < candidates.length)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, maxDims)
+        .map(([term]) => term);
+
+    if (vocab.length < 2) return null;
+    const dim = vocab.length;
+    const n = candidates.length;
+    const matrix = new Float32Array(n * dim);
+    for (let i = 0; i < n; i += 1) {
+        const terms = docTerms[i];
+        for (let d = 0; d < dim; d += 1) {
+            const term = vocab[d];
+            if (terms.has(term)) {
+                const idf = Math.log((n + 1) / ((df.get(term) || 1) + 0.5)) + 0.5;
+                matrix[i * dim + d] = idf;
+            }
+        }
+    }
+    return buildExposureIndex3(matrix, n, dim);
+}
+
+/**
+ * Promote the strongest blind-spot candidate into slot #3 (Star-3 capture) when topK >= 3,
+ * surfacing uncovered prerequisite misconceptions/angles instead of redundant duplicates.
+ */
+function applyStar3BlindSpotPromotion(candidates = [], topK = 5) {
+    if (!Array.isArray(candidates) || topK < 3 || candidates.length < ENGINE_DEFAULTS.blindSpotMinCandidates) {
+        return candidates;
+    }
+    const pool = candidates.slice(0, Math.min(candidates.length, 24));
+    const index3 = buildConceptFeatureMatrix(pool, 32);
+    if (!index3) return candidates;
+
+    const topScore = pool[0]?.score || 1;
+    let bestIdx = -1;
+    let bestComposite = 0;
+    let bestBits = 0;
+
+    for (let i = 2; i < pool.length; i += 1) {
+        const cand = pool[i];
+        // Guardrail: never promote an irrelevant memory purely for novelty
+        if (!cand || cand.score < topScore * 0.42) continue;
+        const bits = computeUniqueExposureBits(index3, i, [0, 1]);
+        if (bits <= 0.8) continue;
+        const normBits = Math.min(1, bits / 12);
+        const relRatio = clamp(cand.score / Math.max(0.05, topScore), 0, 1);
+        const composite = Math.pow(relRatio, 0.55) * Math.pow(normBits, 0.45);
+        if (composite > bestComposite) {
+            bestComposite = composite;
+            bestIdx = i;
+            bestBits = bits;
+        }
+    }
+
+    if (bestIdx <= 2) {
+        if (bestIdx === 2 && pool[2]?.breakdown) {
+            pool[2].breakdown.blindSpotCapture = true;
+            pool[2].breakdown.uniqueExposureBits = bestBits;
+        }
+        return candidates;
+    }
+
+    const next = [...candidates];
+    const [picked] = next.splice(bestIdx, 1);
+    picked.breakdown = {
+        ...(picked.breakdown || {}),
+        blindSpotCapture: true,
+        uniqueExposureBits: bestBits,
+    };
+    next.splice(2, 0, picked);
+    return next;
+}
+
+/**
+ * MemoryThread-inspired chronological misconception evolution lineage:
+ * links prior mistakes -> reflections -> mastered corrections sharing anchors/tags.
+ */
+function attachMisconceptionEvolutionChains(hits = [], allRecords = []) {
+    if (!Array.isArray(hits) || hits.length === 0 || !Array.isArray(allRecords) || allRecords.length < 2) {
+        return hits;
+    }
+    const compareChrono = (a, b) => {
+        const ta = Number(a.createdAt || 0);
+        const tb = Number(b.createdAt || 0);
+        if (ta !== tb) return ta - tb;
+        const da = String(a.dateKey || '');
+        const db = String(b.dateKey || '');
+        if (da !== db) return da.localeCompare(db);
+        return String(a.id || '').localeCompare(String(b.id || ''));
+    };
+
+    return hits.map((hit) => {
+        const hitAnchors = new Set((hit.anchors || []).map((a) => String(a.label || '').toLowerCase()).filter(Boolean));
+        const hitTags = new Set((hit.tags || []).map((t) => String(t || '').toLowerCase()).filter(Boolean));
+        if (hitAnchors.size === 0 && hitTags.size < 2) return hit;
+
+        const related = allRecords.filter((rec) => {
+            if (!rec || rec.id === hit.id) return false;
+            const recAnchors = (rec.anchors || []).map((a) => String(a.label || '').toLowerCase());
+            if (recAnchors.some((a) => hitAnchors.has(a))) return true;
+            let overlap = 0;
+            for (const t of (rec.tags || [])) {
+                if (hitTags.has(String(t || '').toLowerCase())) overlap += 1;
+            }
+            return overlap >= 2;
+        });
+
+        if (related.length === 0) return hit;
+
+        const chain = [...related, hit]
+            .sort(compareChrono)
+            .slice(-4)
+            .map((item) => ({
+                id: item.id,
+                dateKey: item.dateKey || '',
+                lifecycleStatus: item.lifecycle?.status || 'active',
+                memoryKind: item.memoryKind || 'note',
+                summary: String(item.contentMarkdown || item.content || '')
+                    .replace(/^\[?\d{2}:\d{2}\]?\s*/, '')
+                    .replace(/Tag:.*$/im, '')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                    .slice(0, 72),
+            }));
+
+        return {
+            ...hit,
+            evolutionChain: chain,
+        };
+    });
+}
+
 function buildNeuralGraphSnapshot(records = [], options = {}) {
     const fsrsCards = Array.isArray(options.fsrsCards) ? options.fsrsCards : [];
     const fsrsCardMap = new Map(fsrsCards.filter((c) => c?.id).map((c) => [String(c.id), c]));
@@ -1277,6 +1576,11 @@ module.exports = {
     computeItemWaveEnergy,
     computeAnchorPull,
     computeOmegaObservability,
+    computeTopologyV3Score,
+    buildExposureIndex3,
+    computeUniqueExposureBits,
+    applyStar3BlindSpotPromotion,
+    attachMisconceptionEvolutionChains,
     estimateFsrsRetrievability,
     computeTemporalFsrsSignal,
     runCognitiveRecall,

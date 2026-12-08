@@ -88,6 +88,46 @@ async function main() {
             throw new Error(`V3 workbench boot invariant failed: ${JSON.stringify(bootChecks)}`);
         }
 
+        // Verify DSH/ZCode stroke SVG icon hydration (0 unhydrated Material font icons) + Grokbot capsule resting vs hover chevron
+        await win.mouse.move(10, 10);
+        await win.waitForTimeout(160);
+        const iconAndCapsuleRestChecks = await win.evaluate(() => {
+            const allIcons = Array.from(document.querySelectorAll('.material-symbols-outlined'));
+            const unhydrated = allIcons.filter((n) => !n.classList.contains('dsh-svg-icon') || !n.querySelector('svg.dsh-icon-svg'));
+            const chev = document.getElementById('v3CapsuleSidebarIcon');
+            const chevStyle = chev ? getComputedStyle(chev) : null;
+            return {
+                totalIcons: allIcons.length,
+                unhydratedCount: unhydrated.length,
+                unhydratedSample: unhydrated.slice(0, 5).map((n) => (n.textContent || '').trim()),
+                restingChevWidth: chev ? Math.round(chev.getBoundingClientRect().width) : -1,
+                restingChevOpacity: chevStyle ? Number.parseFloat(chevStyle.opacity) : -1,
+            };
+        });
+        await win.hover('#v3SubjectCapsuleBtn');
+        await win.waitForTimeout(260);
+        const capsuleHoverChecks = await win.evaluate(() => {
+            const chev = document.getElementById('v3CapsuleSidebarIcon');
+            const chevStyle = chev ? getComputedStyle(chev) : null;
+            return {
+                hoverChevWidth: chev ? Math.round(chev.getBoundingClientRect().width) : -1,
+                hoverChevOpacity: chevStyle ? Number.parseFloat(chevStyle.opacity) : -1,
+            };
+        });
+        await win.screenshot({ path: path.join(OUT_DIR, '01f_v3_capsule_hover_light.png') });
+        await win.mouse.move(10, 10);
+        await win.waitForTimeout(180);
+        console.log('[verify:ui] DSH SVG Icons & Grokbot Capsule Motion Checks:', JSON.stringify({ ...iconAndCapsuleRestChecks, ...capsuleHoverChecks }));
+        if (
+            iconAndCapsuleRestChecks.unhydratedCount > 0
+            || iconAndCapsuleRestChecks.restingChevWidth > 1
+            || iconAndCapsuleRestChecks.restingChevOpacity > 0.05
+            || capsuleHoverChecks.hoverChevWidth < 10
+            || capsuleHoverChecks.hoverChevOpacity < 0.5
+        ) {
+            throw new Error(`Icon/Capsule Grokbot invariant failed: ${JSON.stringify({ ...iconAndCapsuleRestChecks, ...capsuleHoverChecks })}`);
+        }
+
         // 1. V3 Workbench Direct Landing (Light) — Left Subject Switcher + Dedicated Left Toggle + Center Capsule Popover + Right Vault 资料库
         // Verify dedicated #v3LeftSidebarToggleBtn left-click collapses & expands the left sidebar cleanly!
         await win.click('#v3LeftSidebarToggleBtn');
@@ -298,8 +338,12 @@ async function main() {
         await win.click('#v3SubjectCapsuleBtn');
         await win.waitForTimeout(300);
         await win.screenshot({ path: path.join(OUT_DIR, '02_v3_capsule_studio_light.png') });
+        // Open Subject Settings modal to verify Grokbot Image 5 pastel banner
+        await win.click('[data-capsule-action="subject-settings"]');
+        await win.waitForTimeout(280);
+        await win.screenshot({ path: path.join(OUT_DIR, '02i_subject_settings_pastel_light.png') });
         await win.keyboard.press('Escape');
-        await win.waitForTimeout(200);
+        await win.waitForTimeout(220);
 
         const ensureStudioMoreToolsOpen = async () => {
             const isHidden = await win.evaluate(() => (
@@ -528,7 +572,7 @@ async function main() {
             document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
             await new Promise((r) => setTimeout(r, 120));
             const bar = document.getElementById('v3SelectionActionBar');
-            const renderedSvgs = bar ? bar.querySelectorAll('.material-symbols-outlined svg.unistudy-lucide-icon').length : 0;
+            const renderedSvgs = bar ? bar.querySelectorAll('.material-symbols-outlined svg.dsh-icon-svg').length : 0;
             return {
                 visible: Boolean(bar && !bar.classList.contains('hidden')),
                 btnCount: bar ? bar.querySelectorAll('.v3-sel-bar__btn').length : 0,
@@ -1175,6 +1219,15 @@ async function main() {
 
         await win.click('#workspaceBackToOverviewBtn');
         await win.waitForTimeout(600);
+        const todayDeskChecks = await win.evaluate(() => ({
+            deskHeroVisible: Boolean(document.querySelector('.home-desk-hero')),
+            curriculumPillText: (document.querySelector('.home-desk-hero__curriculum-pill')?.textContent || '').trim(),
+            curriculumPackCount: document.querySelectorAll('.home-curriculum-card').length,
+        }));
+        console.log('[verify:ui] Redesigned Today Study Desk Checks:', JSON.stringify(todayDeskChecks));
+        if (!todayDeskChecks.deskHeroVisible || !todayDeskChecks.curriculumPillText || todayDeskChecks.curriculumPackCount < 4) {
+            throw new Error(`Redesigned Today Study Desk invariant failed: ${JSON.stringify(todayDeskChecks)}`);
+        }
         await win.screenshot({ path: path.join(OUT_DIR, '08_overview_light.png') });
 
         await win.click('#globalCommandPaletteBtn');

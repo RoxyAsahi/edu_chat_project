@@ -1388,6 +1388,16 @@ function createComposerController(deps = {}) {
             return;
         }
 
+        if (type === 'silence-warning') {
+            const silentSeconds = Math.max(1, Number(eventData?.silentSeconds || 90));
+            ui.showToastNotification(
+                `模型已静默等待约 ${silentSeconds} 秒，仍在连接输出中；如长时间无响应可点击停止按钮。`,
+                'warning',
+                5000,
+            );
+            return;
+        }
+
         if (type === 'data') {
             messageRendererApi.appendStreamChunk(requestId, chunk, context);
             return;

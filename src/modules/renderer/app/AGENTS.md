@@ -28,6 +28,7 @@
 | `src/modules/renderer/app/store/appStore.js` | `store/` | 7-Slice 轻量发布-订阅状态容器与 `createInitialAppState()` |
 | `src/modules/renderer/app/dom/collectRootElements.js` | `dom/` | 集中采集 `index.html` 全部核心 DOM 节点引用表（`el`） |
 | `src/modules/renderer/app/dom/positionFloatingElement.js` | `dom/` | 悬浮菜单/气泡视口边界防溢出定位工具 |
+| `src/modules/renderer/app/dom/svgIconHydrator.js` | `dom/` | DSH × ZCode 细线几何轮廓 SVG 图标体系：全量替换 `.material-symbols-outlined` 并监听动态图标切换 |
 | `src/modules/renderer/app/dom/unicoArt.js` | `dom/` | Unico 插画 `<img>` 片段（空状态、完成提示、新手引导、生成中/加载中、连续学习里程碑（满 30 天起换 celebrate 大图与扫光横幅）与 7 天目标达成、搜不到结果与“请先选一项”、模型设置空列表、选择题答对答错反馈、闪卡整组过完、指令面板搜不到、学习状态读取中与读取失败、实验与学习记录为空、周报空白的一周、知识地图为空与闯关打不开、学习成果切换器与话题列表为空、错题全部改对、学科列表为空、记忆分类为空、综合分析无笔记、闭卷自测成绩与提示、专注小结、阅读区为空、回复出错引导卡、学习记录恢复提示、对话搜索无结果、费曼自述“AI 同学”引导、伴读整讲学完、听讲概览标题、学习统计为空、资料分组与资料选择器为空、检索测试无结果、闯关空关卡、表情面板为空（贴纸，指向“+”导入）、笔记总览为空（按没选学科/搜不到/没有分析报告分别用 subject/search/report，不再用旧线稿）、首页“学习空间”介绍（spaces，深色模式不反色）、等待回复的想事情 Unico（think，在 messageRenderer.js）、首页按时段问候的挥手 Unico（hello，首次进入有错落淡入、主头像缓慢浮动）、话题胶囊无更早对话；空话题聊天区的 Unico 由 shell.css 直接引用）及 `pickStreakMilestone`，图在 `src/assets/illustrations/unico/` |
 | `src/modules/renderer/app/runtime/rendererRuntimeHelpers.js` | `runtime/` | Marked 初始化、Markdown 片段安全渲染器、Prompt 文本提取与 Topic 归一化 |
 | `src/modules/renderer/app/workspace/workspaceController.js` | `workspace/` | Agent 学科空间与 Topic 话题切换、历史局部 diff 同步、话题 CRUD 与导出；在首页、学科页、笔记库、资料架之间切换时，新出现的那一页淡入浮上（`workspace-page-enter`，第一次显示和减少动态效果时不播放） |
@@ -36,6 +37,8 @@
 | `src/modules/renderer/app/workspace/onboardingProfile.js` | `workspace/` | 新手引导第三步的年级 / 科目选择：只存本机，没选科目时按当前学科名猜一个，生成选项按钮 HTML；前测请求据此按学段出题（纯逻辑） |
 | `src/modules/renderer/app/workspace/onboardingFlow.js` | `workspace/` | 模型接好后的「3 分钟上手」：一次只显示一步，年级 → 科目（按当前学科名提示一个）→ 放资料或跳过 → 写上想测的内容、把只出 3 道的前测请求填进输入框 → 前测做完后在小结下出现「开始今天的学习」（执行 /today）；进度存本机 `unistudy.onboarding.flow`，走完或跳过后连旧引导一起关掉；关过旧引导的老用户不显示；每一步标题旁配一张对应动作的 Unico（`ONBOARDING_STEP_ART`），切换时这一步轻轻浮起、进度点填满（系统要求减少动态效果时不动）；年级同时写入设置 `studyProfile.grade`（由 `renderer.js` 挂载，纯逻辑；`tests/renderer-onboarding-flow.test.js`） |
 | `src/modules/renderer/app/workspace/subjectEmoji.js` | `workspace/` | 学科名称到默认图标/表情映射 |
+| `src/modules/renderer/app/workspace/topicScrollMemory.js` | `workspace/` | 跨话题滚动位置 50 项 LRU 记忆（保存/恢复 `scrollTop` 与 `atBottom` 贴底态） |
+| `src/modules/renderer/app/workspace/curriculumPacks.js` | `workspace/` | 上海五四制与全国同步教材快捷开课模板（沪教/牛津/部编/沪科/人教A版）与课标徽章解析 |
 | `src/modules/renderer/app/layout/layoutController.js` | `layout/` | 左右栏拖拽调宽、左栏拖拽调高、右栏折叠与持久化 |
 | `src/modules/renderer/app/layout/mobileWorkspaceController.js` | `layout/` | 窄屏/分屏（`<= 920px`）三栏 Tab 切换控制 |
 | `src/modules/renderer/app/settings/lowCostHybridPreset.js` | `settings/` | 「低成本混合」一键套用的纯函数：把追问、话题命名、来源指南交给本机模型，主聊天不动；本机端口表 `LOCAL_PORTS` 与主进程 `LOCAL_MODEL_PORTS` 保持一致，本机转发网关预设不算本机模型；`describeProviderLocality` / `buildLocalityHint` 给服务商设置页一行说明（如“已按本机模型处理，可修改”）和“自动判断 / 本机模型 / 云端或转发服务”选择 |

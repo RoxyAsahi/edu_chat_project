@@ -483,3 +483,106 @@ test('chatClient skips fallback when the fallback model lacks the required capab
     assert.equal(result.fallbackMeta.used, false);
     assert.equal(result.fallbackMeta.skippedReason, 'incompatible-capability');
 });
+
+test('chatClient retries with fallback model on HTTP 402 payment/balance exhaustion', async () => {
+    let fetchCount = 0;
+    const requestedUrls = [];
+    global.fetch = async (url) => {
+        fetchCount += 1;
+        requestedUrls.push(url);
+        if (fetchCount === 1) {
+            return {
+                ok: false,
+                status: 402,
+                async text() {
+                    return JSON.stringify({ error: { message: 'Insufficient balance' } });
+                },
+            };
+        }
+        return {
+            ok: true,
+            async json() {
+                return {
+                    choices: [{ message: { content: 'fallback ok after 402' } }],
+                };
+            },
+        };
+    };
+
+    const result = await chatClient.send({
+        requestId: 'req_http_402_fallback',
+        endpoint: 'http://primary.example.com/v1/chat/completions',
+        apiKey: 'primary-key',
+        messages: [{ role: 'user', content: 'hello' }],
+        modelConfig: { model: 'primary-model', stream: false },
+        fallbackExecution: {
+            endpoint: 'http://fallback.example.com/v1/chat/completions',
+            apiKey: 'fallback-key',
+            model: { id: 'fallback-model', capabilities: { chat: true } },
+        },
+    });
+
+    assert.equal(fetchCount, 2);
+    assert.deepEqual(requestedUrls, [
+        'http://primary.example.com/v1/chat/completions',
+        'http://fallback.example.com/v1/chat/completions',
+    ]);
+    assert.equal(result.error, undefined);
+    assert.equal(result.fallbackMeta.used, true);
+    assert.equal(result.fallbackMeta.trigger.statusCode, 402);
+    assert.equal(result.response.choices[0].message.content, 'fallback ok after 402');
+});
+
+test('chatClient emits non-aborting semantic silence-warning when stream stalls without text or reasoning deltas', async () => {
+    const events = [];
+    let resolveEnd;
+    const endPromise = new Promise((resolve) => {
+        resolveEnd = resolve;
+    });
+
+    global.fetch = async () => {
+        const encoder = new TextEncoder();
+        return {
+            ok: true,
+            body: new ReadableStream({
+                async start(controller) {
+                    // Send a keepalive / empty delta that must NOT reset semantic content silence timer
+                    controller.enqueue(encoder.encode('data: {"choices":[{"delta":{}}]}\n\n'));
+                    await new Promise((r) => setTimeout(r, 85));
+                    // Then emit real content and finish cleanly
+                    controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"恢复输出成功"}}]}\n\n'));
+                    controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+                    controller.close();
+                },
+            }),
+        };
+    };
+
+    const result = await chatClient.send({
+        requestId: 'req_stream_silence_warn',
+        endpoint: 'http://example.com/v1/chat/completions',
+        apiKey: 'demo-key',
+        messages: [{ role: 'user', content: 'hi' }],
+        modelConfig: { stream: true },
+        silenceWarningMs: 40,
+        webContents: {
+            isDestroyed: () => false,
+            send(_channel, payload) {
+                events.push(payload);
+                if (payload.type === 'end') {
+                    resolveEnd(payload);
+                }
+            },
+        },
+    });
+
+    assert.equal(result.streamingStarted, true);
+    const endPayload = await endPromise;
+    assert.equal(endPayload.fullResponse, '恢复输出成功');
+    assert.equal(endPayload.finishReason, 'completed');
+    const warnEvent = events.find((e) => e.type === 'silence-warning');
+    assert.ok(warnEvent, 'Must emit silence-warning event when semantic content stalls');
+    assert.ok(warnEvent.silentMs >= 40);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(chatClient.getActiveRequestCount(), 0);
+});

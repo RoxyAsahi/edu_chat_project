@@ -1,4 +1,5 @@
 const DEFAULT_TIMEOUT_MS = 300000;
+const DEFAULT_STREAM_SILENCE_MS = 90000;
 const STREAM_CHANNEL = 'chat-stream-event';
 const {
     logOutboundRequest,
@@ -10,17 +11,24 @@ const activeRequests = new Map();
 let moduleConfig = {
     settingsManager: null,
     defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
+    defaultSilenceWarningMs: DEFAULT_STREAM_SILENCE_MS,
 };
 
 function initialize(config = {}) {
     const envTimeoutMs = Number(process.env.UNISTUDY_CHAT_TIMEOUT_MS);
+    const envSilenceMs = Number(process.env.UNISTUDY_STREAM_SILENCE_MS);
     moduleConfig = {
         settingsManager: config.settingsManager || null,
         defaultTimeoutMs: Number(config.defaultTimeoutMs) > 0
             ? Number(config.defaultTimeoutMs)
             : envTimeoutMs > 0
                 ? envTimeoutMs
-            : DEFAULT_TIMEOUT_MS,
+                : DEFAULT_TIMEOUT_MS,
+        defaultSilenceWarningMs: Number(config.defaultSilenceWarningMs) > 0
+            ? Number(config.defaultSilenceWarningMs)
+            : envSilenceMs > 0
+                ? envSilenceMs
+                : DEFAULT_STREAM_SILENCE_MS,
     };
     console.log('[ChatClient] Initialized.');
 }
@@ -350,6 +358,7 @@ function createFallbackMeta(primary = {}, fallback = null) {
 function isRetryableStatusCode(statusCode = 0) {
     const code = Number(statusCode);
     return code === 401
+        || code === 402
         || code === 403
         || code === 408
         || code === 429
@@ -440,6 +449,7 @@ function createRequestState({
     onStreamEnd,
     onStreamChunk,
     timeoutMs,
+    silenceWarningMs,
     emitStreamEvents = true,
     fallbackMeta = null,
 }) {
@@ -463,6 +473,12 @@ function createRequestState({
         terminalSent: false,
         cleanedUp: false,
         timeoutId: null,
+        silenceTimerId: null,
+        silenceWarningMs: Number(silenceWarningMs) > 0
+            ? Number(silenceWarningMs)
+            : moduleConfig.defaultSilenceWarningMs,
+        silenceWarnedCount: 0,
+        lastSemanticContentAt: Date.now(),
         fallbackMeta,
     };
 
@@ -545,12 +561,58 @@ function emitTerminalEvent(requestState, payload) {
     invokeFinalizeCallback(requestState, payload);
 }
 
+function clearSilenceTimer(requestState) {
+    if (requestState?.silenceTimerId) {
+        clearTimeout(requestState.silenceTimerId);
+        requestState.silenceTimerId = null;
+    }
+}
+
+function armSilenceTimer(requestState) {
+    clearSilenceTimer(requestState);
+    if (!requestState || requestState.cleanedUp || requestState.terminalSent) {
+        return;
+    }
+    const thresholdMs = Number(requestState.silenceWarningMs || 0);
+    if (!Number.isFinite(thresholdMs) || thresholdMs <= 0) {
+        return;
+    }
+    const timer = setTimeout(() => {
+        if (!requestState || requestState.cleanedUp || requestState.terminalSent) {
+            return;
+        }
+        requestState.silenceWarnedCount = Number(requestState.silenceWarnedCount || 0) + 1;
+        const silentMs = Math.max(thresholdMs, Date.now() - Number(requestState.lastSemanticContentAt || Date.now()));
+        const warningPayload = {
+            type: 'silence-warning',
+            requestId: requestState.requestId,
+            context: requestState.context,
+            silentMs,
+            silentSeconds: Math.max(1, Math.round(silentMs / 1000)),
+            warnedCount: requestState.silenceWarnedCount,
+        };
+        if (typeof requestState.onStreamChunk === 'function') {
+            try {
+                requestState.onStreamChunk(warningPayload);
+            } catch (_error) {
+                // Ignore observer errors on non-fatal silence warning.
+            }
+        }
+        if (requestState.emitStreamEvents !== false) {
+            emitStreamEvent(requestState.webContents, warningPayload, requestState.streamChannel);
+        }
+    }, thresholdMs);
+    timer.unref?.();
+    requestState.silenceTimerId = timer;
+}
+
 function cleanupRequest(requestState) {
     if (!requestState || requestState.cleanedUp) {
         return;
     }
 
     requestState.cleanedUp = true;
+    clearSilenceTimer(requestState);
 
     if (requestState.timeoutId) {
         clearTimeout(requestState.timeoutId);
@@ -578,6 +640,8 @@ async function processStreamResponse(response, requestState) {
 
     const decoder = new TextDecoder();
     let buffer = '';
+    requestState.lastSemanticContentAt = Date.now();
+    armSilenceTimer(requestState);
 
     try {
         while (true) {
@@ -623,6 +687,10 @@ async function processStreamResponse(response, requestState) {
                     }
                     if (reasoningDelta) {
                         requestState.accumulatedReasoning += reasoningDelta;
+                    }
+                    if (textDelta || reasoningDelta) {
+                        requestState.lastSemanticContentAt = Date.now();
+                        armSilenceTimer(requestState);
                     }
 
                     const finishReason = extractFinishReason(parsedChunk);
@@ -735,6 +803,7 @@ async function executeRequestAttempt({
     onStreamEnd = null,
     onStreamChunk = null,
     timeoutMs = moduleConfig.defaultTimeoutMs,
+    silenceWarningMs = moduleConfig.defaultSilenceWarningMs,
     round = 1,
     emitStreamEvents = true,
     fallbackMeta = null,
@@ -766,6 +835,7 @@ async function executeRequestAttempt({
         onStreamEnd,
         onStreamChunk,
         timeoutMs,
+        silenceWarningMs,
         emitStreamEvents,
         fallbackMeta,
     });
@@ -873,6 +943,7 @@ async function send(request) {
         onStreamEnd = null,
         onStreamChunk = null,
         timeoutMs = moduleConfig.defaultTimeoutMs,
+        silenceWarningMs = moduleConfig.defaultSilenceWarningMs,
         fallbackExecution = null,
         requiredCapability = '',
         emitStreamEvents = true,
@@ -936,6 +1007,7 @@ async function send(request) {
         onStreamEnd,
         onStreamChunk,
         timeoutMs,
+        silenceWarningMs,
         round: request.round || 1,
         emitStreamEvents,
         fallbackMeta,
@@ -1001,6 +1073,7 @@ async function send(request) {
         onStreamEnd,
         onStreamChunk,
         timeoutMs,
+        silenceWarningMs,
         round: request.round || 1,
         emitStreamEvents,
         fallbackMeta,

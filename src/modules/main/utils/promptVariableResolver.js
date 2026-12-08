@@ -10,6 +10,11 @@ const DEFAULT_DIV_RENDER_INSTRUCTION = [
     'Do not echo unresolved template variables in the final answer.',
 ].join(' ');
 
+const {
+    resolveEffectiveTextbookEdition,
+    buildCurriculumPromptConstraint,
+} = require('./curriculumCatalog');
+
 function isPlainObject(value) {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -194,6 +199,19 @@ function buildPromptVariableMap(options = {}) {
     mergeVariable(variableMap, 'StudentName', studyProfile.studentName || settings.userName, 'settings');
     mergeVariable(variableMap, 'City', studyProfile.city, 'settings');
     mergeVariable(variableMap, 'Grade', studyProfile.grade, 'settings');
+    const resolvedEdition = resolveEffectiveTextbookEdition({
+        textbookEdition: studyProfile.textbookEdition,
+        city: studyProfile.city,
+        grade: studyProfile.grade,
+    });
+    const curriculumConstraint = buildCurriculumPromptConstraint({
+        textbookEdition: studyProfile.textbookEdition,
+        city: studyProfile.city,
+        grade: studyProfile.grade,
+        subjectName: context.agentName || agentConfig.name || '',
+    });
+    mergeVariable(variableMap, 'TextbookEdition', resolvedEdition?.label || '', 'settings');
+    mergeVariable(variableMap, 'CurriculumGuide', curriculumConstraint, 'builtin');
     mergeVariable(variableMap, 'StudyWorkspace', studyProfile.studyWorkspace, 'settings');
     mergeVariable(variableMap, 'WorkEnvironment', studyProfile.workEnvironment, 'settings');
     mergeVariable(variableMap, 'CurrentDate', formattedNow.date, 'builtin');

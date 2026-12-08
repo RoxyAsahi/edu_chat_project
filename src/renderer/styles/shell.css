@@ -295,83 +295,96 @@ body.dark-theme.workspace-view-source-shelf #sourceShelfBtn {
 }
 
 /* ============================================================================
-   V3 Full-Bleed 3-Column Grokbot × DeepSeek Harness Workbench Layout
+   V3 Full-Bleed 3-Column Grokbot × VCPChat Smooth Spring Workbench Layout
    ============================================================================ */
 .layout {
   min-height: 0;
   width: 100%;
   display: grid;
   grid-template-columns:
-    minmax(210px, var(--unistudy-left-width))
+    var(--unistudy-effective-left-width, var(--unistudy-left-width, 240px))
     0px
     minmax(0, 1fr)
     0px
-    minmax(0, var(--unistudy-effective-right-width));
+    var(--unistudy-effective-right-width, 320px);
   gap: 0;
   padding: 0;
   overflow: hidden;
   align-items: stretch;
   background: var(--dsw-specific-sidebar-fill);
+  transition: grid-template-columns 210ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .layout.layout--left-collapsed {
-  grid-template-columns:
-    minmax(0, 1fr)
-    0px
-    minmax(0, var(--unistudy-effective-right-width));
+  --unistudy-effective-left-width: 0px !important;
 }
 
 .layout.layout--right-collapsed {
-  grid-template-columns:
-    minmax(210px, var(--unistudy-left-width))
-    0px
-    minmax(0, 1fr)
-    0px
-    0px;
+  --unistudy-effective-right-width: 0px !important;
 }
 
-.layout.layout--left-collapsed.layout--right-collapsed {
-  grid-template-columns: minmax(0, 1fr);
+.layout > .workspace-sidebar,
+.layout > .settings-panel {
+  min-width: 0 !important;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 170ms cubic-bezier(0.2, 0, 0, 1),
+    transform 210ms cubic-bezier(0.2, 0, 0, 1),
+    padding 210ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 170ms ease;
+  will-change: opacity, transform;
 }
 
-.layout.layout--left-collapsed .workspace-sidebar,
-.layout.layout--left-collapsed #leftResizeHandle {
-  display: none;
+.layout.layout--left-collapsed > .workspace-sidebar {
+  opacity: 0;
+  transform: translateX(-14px);
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-right-color: transparent !important;
+  pointer-events: none;
+  visibility: hidden;
 }
 
-.layout.layout--right-collapsed .settings-panel,
-.layout.layout--right-collapsed #rightResizeHandle {
-  display: none;
+.layout.layout--right-collapsed > .settings-panel {
+  opacity: 0;
+  transform: translateX(14px);
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-left-color: transparent !important;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.layout.layout--left-collapsed > #leftResizeHandle,
+.layout.layout--right-collapsed > #rightResizeHandle {
+  pointer-events: none;
+  opacity: 0;
+}
+
+body.layout-resizing .layout,
+body.layout-resizing .layout > .workspace-sidebar,
+body.layout-resizing .layout > .settings-panel {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout,
+  .layout > .workspace-sidebar,
+  .layout > .settings-panel {
+    transition: none !important;
+  }
 }
 
 @media (max-width: 1120px) and (min-width: 921px) {
   .layout {
     grid-template-columns:
-      minmax(168px, var(--unistudy-left-width))
+      var(--unistudy-effective-left-width, var(--unistudy-left-width, 196px))
       0px
       minmax(0, 1fr)
       0px
-      minmax(0, var(--unistudy-effective-right-width));
-  }
-
-  .layout.layout--left-collapsed {
-    grid-template-columns:
-      minmax(0, 1fr)
-      0px
-      minmax(0, var(--unistudy-effective-right-width));
-  }
-
-  .layout.layout--right-collapsed {
-    grid-template-columns:
-      minmax(168px, var(--unistudy-left-width))
-      0px
-      minmax(0, 1fr)
-      0px
-      0px;
-  }
-
-  .layout.layout--left-collapsed.layout--right-collapsed {
-    grid-template-columns: minmax(0, 1fr);
+      var(--unistudy-effective-right-width, 280px);
   }
 }
 
@@ -599,26 +612,43 @@ body.dark-theme ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0
   -webkit-font-smoothing: antialiased;
 }
 
-.material-symbols-outlined:has(> .unistudy-lucide-icon) {
+.material-symbols-outlined:has(> .unistudy-lucide-icon),
+.material-symbols-outlined.dsh-svg-icon {
   font-family: inherit;
   font-feature-settings: normal;
   font-variation-settings: normal;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  vertical-align: -0.125em;
+  vertical-align: middle;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
-.unistudy-lucide-icon {
+.unistudy-lucide-icon,
+.dsh-icon-svg {
   width: 1em;
   height: 1em;
   display: block;
   flex: 0 0 auto;
   color: inherit;
   stroke: currentColor;
-  stroke-width: 1.95;
-  vector-effect: non-scaling-stroke;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
   pointer-events: none;
+}
+
+.dsh-icon-svg--spin {
+  animation: dshIconSpin 0.9s linear infinite;
+}
+
+@keyframes dshIconSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .sr-only {
