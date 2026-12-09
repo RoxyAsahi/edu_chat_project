@@ -1433,6 +1433,7 @@ function setManualNotesLibraryPanel(panel, options = {}) {
     const showNotes = nextPanel === 'notes';
 
     workspaceController?.showManualNotesLibrary?.();
+    el.manualNotesLibraryPage?.setAttribute('data-review-panel', nextPanel);
     el.manualNotesLibraryNotesPanel?.classList.toggle('hidden', !showNotes);
     el.manualNotesLibraryNotesPanel?.classList.toggle('manual-notes-library-page__panel--active', showNotes);
     el.diaryWallModal?.classList.toggle('hidden', !showDiary);

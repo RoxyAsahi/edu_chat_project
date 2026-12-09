@@ -99,20 +99,43 @@
         </div>
       </section>
 
-      <section id="manualNotesLibraryPage" class="manual-notes-library-page hidden" aria-labelledby="manualNotesLibraryTitle">
+      <section id="manualNotesLibraryPage" class="manual-notes-library-page v4-review-shell hidden" data-review-panel="fsrs" aria-labelledby="manualNotesLibraryTitle">
         <div class="manual-notes-library-page__inner">
+          <header class="v4-review-topbar">
+            <div class="v4-review-topbar__left">
+              <h1 id="manualNotesLibraryTitle" class="chat-stage__title v4-review-topbar__title">智能复习 · 知识点掌握地图</h1>
+              <p id="manualNotesLibrarySubtitle" class="manual-notes-library-page__subtitle sr-only">自动记录你的错题与遗忘节奏，把最容易忘、最爱错的考点优先安排复习。</p>
+            </div>
+            <div id="manualNotesLibraryPanelSwitch" class="notes-studio-panel-switch v4-review-segmented" role="tablist" aria-label="复习页面面板">
+              <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn notes-studio-panel-switch__btn--active" type="button" role="tab" aria-selected="true" aria-controls="fsrsCognitivePanel">今日复习</button>
+              <button id="manualNotesLibraryNotesTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="manualNotesLibraryNotesPanel">我的笔记</button>
+              <button id="manualNotesLibraryDiaryTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="diaryWallModal">AI 主动记忆</button>
+            </div>
+            <div class="v4-review-topbar__right">
+              <div id="manualNotesLibraryTools" class="manual-notes-toolbar hidden" aria-label="笔记筛选与导出工具">
+                <label class="manual-notes-toolbar__search-wrap">
+                  <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                  <input id="manualNotesSearchInput" class="manual-notes-toolbar__search" type="search" placeholder="搜索笔记标题或正文…" aria-label="搜索笔记" autocomplete="off" />
+                </label>
+                <button id="manualNotesSortBtn" class="ghost-button manual-notes-toolbar__btn" type="button" data-sort="updated" title="切换笔记排序方式">
+                  <span class="material-symbols-outlined" aria-hidden="true">sort</span>
+                  <span id="manualNotesSortLabel">最新更新</span>
+                </button>
+                <button id="manualNotesExportBtn" class="ghost-button manual-notes-toolbar__btn" type="button" title="将当前列表（或已选笔记）打包导出为离线 Markdown">
+                  <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                  <span>导出 .md</span>
+                </button>
+              </div>
+            </div>
+          </header>
+
           <div class="manual-notes-library-page__body">
-            <aside class="manual-notes-library-page__filters-card" aria-label="笔记筛选">
-              <div class="source-shelf-panel__header manual-notes-library-page__filters-card-header">
+            <aside class="manual-notes-library-page__filters-card" aria-label="按学科筛选">
+              <div class="source-shelf-panel__header manual-notes-library-page__filters-card-header hidden" aria-hidden="true">
                 <span>筛选</span>
                 <small>按类型与学科</small>
               </div>
               <div class="manual-notes-library-page__filter-stack">
-                <div id="manualNotesLibraryPanelSwitch" class="notes-studio-panel-switch manual-notes-library-page__switch" role="tablist" aria-label="复习页面面板">
-                  <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn notes-studio-panel-switch__btn--active" type="button" role="tab" aria-selected="true" aria-controls="fsrsCognitivePanel">今日复习</button>
-                  <button id="manualNotesLibraryNotesTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="manualNotesLibraryNotesPanel">我的笔记</button>
-                  <button id="manualNotesLibraryDiaryTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="diaryWallModal">AI 主动记忆</button>
-                </div>
                 <div id="manualNotesLibrarySubjectTabsWrapper" class="manual-notes-library-page__subject-tabs-wrapper">
                   <div id="manualNotesLibrarySubjectTabs" class="manual-notes-library-page__subject-tabs" aria-label="按学科筛选收藏笔记" role="tablist">
                     <button type="button" class="manual-notes-library-page__subject-tab manual-notes-library-page__subject-tab--active" data-subject-filter="all">全部</button>
@@ -120,27 +143,7 @@
                 </div>
               </div>
             </aside>
-            <section class="manual-notes-library-page__content-card" aria-label="笔记列表">
-              <header class="chat-stage__header manual-notes-library-page__content-toolbar">
-                <div>
-                  <h1 id="manualNotesLibraryTitle" class="chat-stage__title">我的笔记</h1>
-                  <p id="manualNotesLibrarySubtitle" class="manual-notes-library-page__subtitle">这里会收纳当前学科下的所有手写笔记。</p>
-                </div>
-                <div id="manualNotesLibraryTools" class="manual-notes-toolbar" aria-label="笔记筛选与导出工具">
-                  <label class="manual-notes-toolbar__search-wrap">
-                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                    <input id="manualNotesSearchInput" class="manual-notes-toolbar__search" type="search" placeholder="搜索笔记标题或正文…" aria-label="搜索笔记" autocomplete="off" />
-                  </label>
-                  <button id="manualNotesSortBtn" class="ghost-button manual-notes-toolbar__btn" type="button" data-sort="updated" title="切换笔记排序方式">
-                    <span class="material-symbols-outlined" aria-hidden="true">sort</span>
-                    <span id="manualNotesSortLabel">最新更新</span>
-                  </button>
-                  <button id="manualNotesExportBtn" class="ghost-button manual-notes-toolbar__btn" type="button" title="将当前列表（或已选笔记）打包导出为离线 Markdown">
-                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
-                    <span>导出 .md</span>
-                  </button>
-                </div>
-              </header>
+            <section class="manual-notes-library-page__content-card" aria-label="复习与笔记内容">
               <div class="manual-notes-library-page__content-body">
                 <section id="manualNotesLibraryNotesPanel" class="manual-notes-library-page__panel manual-notes-library-page__panel--active" role="tabpanel" aria-labelledby="manualNotesLibraryNotesTabBtn">
                   <section id="manualNotesLibraryGrid" class="manual-notes-library-grid" aria-live="polite"></section>

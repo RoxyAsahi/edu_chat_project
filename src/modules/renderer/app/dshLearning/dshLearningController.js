@@ -1536,80 +1536,64 @@ export function createDshLearningController(deps = {}) {
     }
 
     function buildConceptGraphSvg(concepts = []) {
-        const list = Array.isArray(concepts) ? concepts.slice(0, 12) : [];
+        const list = Array.isArray(concepts) ? concepts.slice(0, 24) : [];
         if (list.length === 0) return buildConceptEmptyMarkup(0);
-        const cols = 4;
-        const rows = Math.max(1, Math.ceil(list.length / cols));
-        const width = 640;
-        const rowStep = 94;
-        const height = Math.max(220, 44 + rows * rowStep);
-        const cardW = 142;
-        const cardH = 66;
-        const positions = new Map();
-        list.forEach((node, idx) => {
-            const col = idx % cols;
-            const row = Math.floor(idx / cols);
-            positions.set(node.id, { x: 84 + col * 156, y: 60 + row * rowStep, node });
-        });
 
-        const edges = [];
-        list.forEach((node) => {
-            const from = positions.get(node.id);
-            (node.edges || []).forEach((targetId) => {
-                const to = positions.get(targetId);
-                if (from && to) {
-                    const dx = to.x - from.x;
-                    const x1 = dx > 0 ? from.x + cardW / 2 : from.x - cardW / 2;
-                    const x2 = dx > 0 ? to.x - cardW / 2 - 4 : to.x + cardW / 2 + 4;
-                    const midX = (x1 + x2) / 2;
-                    const cy = Math.abs(from.y - to.y) < 5 ? from.y - 16 : (from.y + to.y) / 2;
-                    edges.push(`<path d="M ${x1} ${from.y} Q ${midX} ${cy} ${x2} ${to.y}" fill="none" stroke="#94b4e8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#fsrsConceptArrow)" />`);
-                }
-            });
-        });
+        const groupMap = new Map();
+        for (const node of list) {
+            const subject = String(node.subject || '综合').trim() || '综合';
+            if (!groupMap.has(subject)) groupMap.set(subject, []);
+            groupMap.get(subject).push(node);
+        }
 
-        const nodesSvg = list.map((node) => {
-            const pos = positions.get(node.id);
-            const pct = Math.round((node.mastery || 0) * 100);
-            const isSelected = selectedConceptId === node.id;
-            const fill = pct >= 75 ? '#edf8f0' : (pct >= 50 ? '#fff9e6' : '#fef0ef');
-            const stroke = pct >= 75 ? '#2e9e4f' : (pct >= 50 ? '#e69500' : '#df3c30');
-            const barW = Math.max(8, Math.round(((cardW - 24) * pct) / 100));
-            const rawLabel = String(node.label || '').trim();
-            let line1 = rawLabel;
-            let line2 = '';
-            if (rawLabel.length > 8) {
-                const bookEnd = rawLabel.indexOf('》');
-                const spaceIdx = rawLabel.indexOf(' ', 4);
-                const parenIdx = rawLabel.indexOf('(');
-                if (bookEnd >= 3 && bookEnd < rawLabel.length - 1) {
-                    line1 = rawLabel.slice(0, bookEnd + 1).trim();
-                    line2 = rawLabel.slice(bookEnd + 1).trim();
-                } else if (parenIdx >= 4 && parenIdx <= 10) {
-                    line1 = rawLabel.slice(0, parenIdx).trim();
-                    line2 = rawLabel.slice(parenIdx).trim();
-                } else if (spaceIdx >= 4 && spaceIdx <= 10) {
-                    line1 = rawLabel.slice(0, spaceIdx).trim();
-                    line2 = rawLabel.slice(spaceIdx + 1).trim();
-                } else {
-                    const mid = Math.ceil(rawLabel.length / 2);
-                    line1 = rawLabel.slice(0, mid);
-                    line2 = rawLabel.slice(mid);
-                }
-            }
-            const labelSvg = line2
-                ? `<text x="${pos.x}" y="${pos.y - 12}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">${escapeHtml(line1)}</text>
-                   <text x="${pos.x}" y="${pos.y + 1}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">${escapeHtml(line2)}</text>`
-                : `<text x="${pos.x}" y="${pos.y - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">${escapeHtml(line1)}</text>`;
+        const groups = Array.from(groupMap.entries()).map(([subject, items]) => {
+            const avgPct = Math.round(
+                items.reduce((sum, item) => sum + Math.round((item.mastery || 0) * 100), 0) / Math.max(1, items.length),
+            );
+            const sortedItems = [...items].sort((a, b) => (a.mastery || 0) - (b.mastery || 0));
+            return { subject, items: sortedItems, avgPct };
+        }).sort((a, b) => a.avgPct - b.avgPct);
+
+        const groupsHtml = groups.map((group) => {
+            const groupTone = group.avgPct >= 75 ? 'mastered' : (group.avgPct >= 50 ? 'growing' : 'weak');
+            const tilesHtml = group.items.map((node) => {
+                const pct = Math.round((node.mastery || 0) * 100);
+                const tone = pct >= 75 ? 'mastered' : (pct >= 50 ? 'growing' : 'weak');
+                const tierLabel = pct >= 75 ? '已稳固' : (pct >= 50 ? '巩固中' : '薄弱预警');
+                const isSelected = selectedConceptId === node.id;
+                return `
+                    <button
+                        type="button"
+                        class="fsrs-graph-node fsrs-mastery-tile fsrs-mastery-tile--${tone}${isSelected ? ' fsrs-graph-node--selected' : ''}"
+                        data-concept-id="${escapeHtml(node.id)}"
+                        data-concept-label="${escapeHtml(node.label)}"
+                        aria-pressed="${isSelected ? 'true' : 'false'}"
+                        aria-label="${escapeHtml(node.label)} 掌握度 ${pct}%"
+                    >
+                        <div class="fsrs-mastery-tile__top">
+                            <strong class="fsrs-mastery-tile__label">${escapeHtml(node.label)}</strong>
+                            <span class="fsrs-mastery-tile__pct fsrs-mastery-tile__pct--${tone}">${pct}%</span>
+                        </div>
+                        <div class="fsrs-mastery-tile__bar" aria-hidden="true">
+                            <span class="fsrs-mastery-tile__fill fsrs-mastery-tile__fill--${tone}" style="width:${Math.max(6, Math.min(100, pct))}%"></span>
+                        </div>
+                        <div class="fsrs-mastery-tile__foot">
+                            <span>${tierLabel}</span>
+                            <span class="fsrs-mastery-tile__jump">联动复习卡</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
             return `
-                <g class="fsrs-graph-node ${isSelected ? 'fsrs-graph-node--selected' : ''}" data-concept-id="${escapeHtml(node.id)}" data-concept-label="${escapeHtml(node.label)}" tabindex="0" role="button" aria-label="${escapeHtml(node.label)} 掌握度 ${pct}%">
-                    ${isSelected ? `<rect x="${pos.x - cardW / 2 - 4}" y="${pos.y - cardH / 2 - 4}" width="${cardW + 8}" height="${cardH + 8}" rx="16" fill="none" stroke="#1a73e8" stroke-width="2.4" stroke-dasharray="5 3"></rect>` : ''}
-                    <rect class="fsrs-graph-node__box" x="${pos.x - cardW / 2}" y="${pos.y - cardH / 2}" width="${cardW}" height="${cardH}" rx="13" fill="${fill}" stroke="${stroke}" stroke-width="${isSelected ? '2.4' : '1.8'}"></rect>
-                    ${labelSvg}
-                    <text x="${pos.x}" y="${pos.y + 15}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${stroke}">${escapeHtml(node.subject)} · 掌握 ${pct}%</text>
-                    <rect x="${pos.x - cardW / 2 + 12}" y="${pos.y + 22}" width="${cardW - 24}" height="4" rx="2" fill="rgba(15,23,42,0.08)"></rect>
-                    <rect x="${pos.x - cardW / 2 + 12}" y="${pos.y + 22}" width="${barW}" height="4" rx="2" fill="${stroke}"></rect>
-                </g>
+                <div class="fsrs-mastery-group">
+                    <div class="fsrs-mastery-group__head">
+                        <span class="fsrs-mastery-group__subject">${escapeHtml(group.subject)}</span>
+                        <span class="fsrs-mastery-group__meta">${group.items.length} 个考点</span>
+                        <span class="fsrs-mastery-group__avg fsrs-mastery-group__avg--${groupTone}">平均 ${group.avgPct}%</span>
+                    </div>
+                    <div class="fsrs-mastery-group__grid">${tilesHtml}</div>
+                </div>
             `;
         }).join('');
 
@@ -1618,17 +1602,11 @@ export function createDshLearningController(deps = {}) {
                 <span><i style="background:#2e9e4f"></i> ≥75% 已稳固</span>
                 <span><i style="background:#e69500"></i> 50-74% 巩固中</span>
                 <span><i style="background:#df3c30"></i> &lt;50% 薄弱预警</span>
-                <span class="fsrs-graph-legend__tip">${iconHtml('mouse_pointer_click')}<span>点击节点联动复习卡</span></span>
+                <span class="fsrs-graph-legend__tip">${iconHtml('mouse_pointer_click')}<span>按学科分组 · 点选直达对应复习卡</span></span>
             </div>
-            <svg viewBox="0 0 ${width} ${height}" class="fsrs-concept-svg" role="img" aria-label="知识点掌握度与前置依赖图谱">
-                <defs>
-                    <marker id="fsrsConceptArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#94b4e8" />
-                    </marker>
-                </defs>
-                ${edges.join('')}
-                ${nodesSvg}
-            </svg>
+            <div class="fsrs-mastery-matrix" role="region" aria-label="分学科知识点掌握度矩阵">
+                ${groupsHtml}
+            </div>
         `;
     }
 
@@ -1683,49 +1661,128 @@ export function createDshLearningController(deps = {}) {
         }).join('');
 
         const recoveryStorage = typeof localStorage !== 'undefined' ? localStorage : null;
+        const queueProgressPct = queue.length > 0 ? Math.round(((fsrsActiveCardIndex + 1) / queue.length) * 100) : 100;
+        const activeRetPct = Math.round((activeCard?.retrievability || 0) * 100);
+        const activeRetTone = activeRetPct >= 75 ? 'mastered' : (activeRetPct >= 50 ? 'growing' : 'weak');
+        const queueChipsHtml = queue.slice(0, 8).map((card, idx) => {
+            const pct = Math.round((card.retrievability || 0) * 100);
+            const tone = pct >= 75 ? 'mastered' : (pct >= 50 ? 'growing' : 'weak');
+            const shortTitle = String(card.conceptLabel || card.subject || `卡片 ${idx + 1}`).split('·')[0].trim();
+            return `
+                <button type="button" class="fsrs-queue-chip${idx === fsrsActiveCardIndex ? ' is-active' : ''}" data-fsrs-queue-idx="${idx}" title="${escapeHtml(card.front || shortTitle)}">
+                    <span class="fsrs-queue-chip__dot fsrs-queue-chip__dot--${tone}"></span>
+                    <span class="fsrs-queue-chip__name">${idx + 1}. ${escapeHtml(shortTitle)}</span>
+                    <span class="fsrs-queue-chip__pct">${pct}%</span>
+                </button>
+            `;
+        }).join('');
+
         panel.innerHTML = `
-            <div class="fsrs-dashboard">
+            <div class="fsrs-dashboard v4-review-studio">
                 ${buildRecoveryNoticeMarkup(fsrsDashboard.lastRecovery, recoveryStorage, escapeHtml)}
-                <div class="fsrs-kpi-strip">
-                    <div class="fsrs-kpi-card">
-                        <span>待复习</span>
-                        <strong>${summary.dueCount ?? 0}<small>张</small></strong>
+                <div class="fsrs-summary-bar">
+                    <div class="fsrs-summary-metrics">
+                        <div class="fsrs-summary-metric">
+                            <span>待复习</span>
+                            <strong>${summary.dueCount ?? 0}<small>张</small></strong>
+                        </div>
+                        <span class="fsrs-summary-sep" aria-hidden="true"></span>
+                        <div class="fsrs-summary-metric">
+                            <span>平均记忆保持</span>
+                            <strong>${Math.round((summary.avgRetrievability || 0) * 100)}<small>%</small></strong>
+                        </div>
+                        <span class="fsrs-summary-sep" aria-hidden="true"></span>
+                        <div class="fsrs-summary-metric">
+                            <span>平均巩固周期</span>
+                            <strong>${summary.avgStability ?? 0}<small>天</small></strong>
+                        </div>
+                        <span class="fsrs-summary-sep" aria-hidden="true"></span>
+                        <div class="fsrs-summary-metric">
+                            <span>连续打卡</span>
+                            <strong class="ui-inline-stat">${iconHtml('local_fire_department', 'ui-icon--warm')}<span>${Number(fsrsDashboard.streakDays) || 0}天</span> <small>${fsrsDashboard.xp || 0} XP</small></strong>
+                        </div>
                     </div>
-                    <div class="fsrs-kpi-card">
-                        <span>记住率</span>
-                        <strong>${Math.round((summary.avgRetrievability || 0) * 100)}<small>%</small></strong>
-                    </div>
-                    <div class="fsrs-kpi-card">
-                        <span>已记牢</span>
-                        <strong>${summary.avgStability ?? 0}<small>天</small></strong>
-                    </div>
-                    <div class="fsrs-kpi-card">
-                        <span>连续打卡</span>
-                        <strong class="ui-inline-stat">${iconHtml('local_fire_department', 'ui-icon--warm')}<span>${Number(fsrsDashboard.streakDays) || 0}天</span> <small>${fsrsDashboard.xp || 0} XP</small></strong>
+                    <div class="fsrs-graph-actions">
+                        ${chatAPI?.dshExportStudyBrief ? `
+                        <button type="button" class="ghost-button" id="fsrsExportStudyBriefBtn" title="导出供家长/教师查看的一页纸脱敏学情简报（不含聊天记录）">
+                            <span class="material-symbols-outlined" aria-hidden="true">summarize</span>
+                            <span>家校简报</span>
+                        </button>` : ''}
+                        ${chatAPI?.dshImportDeck ? `
+                        <button type="button" class="ghost-button" id="fsrsImportDeckBtn" title="导入 Anki TSV / CSV / Markdown 开源闪卡包到复习队列">
+                            <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+                            <span>导入卡包</span>
+                        </button>` : ''}
+                        <details class="fsrs-export-menu">
+                            <summary class="ghost-button fsrs-export-menu__trigger" title="导出报告、Anki 卡包或备份学习记录">
+                                <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                                <span>导出与备份</span>
+                            </summary>
+                            <div class="fsrs-export-menu__panel" role="menu">
+                                <button type="button" class="fsrs-export-menu__item" id="fsrsExportReportMdBtn" role="menuitem" title="导出知识点掌握度报告（Markdown 文件）">
+                                    <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                                    <span>掌握度报告 (.md)</span>
+                                </button>
+                                <button type="button" class="fsrs-export-menu__item" id="fsrsExportAnkiCsvBtn" role="menuitem" title="把全部复习卡导出为 Anki / RemNote 通用 CSV">
+                                    <span class="material-symbols-outlined" aria-hidden="true">style</span>
+                                    <span>Anki 闪卡包 (.csv)</span>
+                                </button>
+                                <button type="button" class="fsrs-export-menu__item" id="fsrsExportJsonlBtn" role="menuitem" title="导出完整学习记录用于归档分析">
+                                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                                    <span>学习记录归档</span>
+                                </button>
+                                ${chatAPI?.dshExportBackup ? `
+                                <div class="fsrs-export-menu__divider" role="separator"></div>
+                                <button type="button" class="fsrs-export-menu__item" data-fsrs-backup-export role="menuitem" title="将全部复习卡、错题、考试日期和目标备份到一个文件">
+                                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                                    <span>备份全部学习记录</span>
+                                </button>
+                                <button type="button" class="fsrs-export-menu__item" data-fsrs-backup-import role="menuitem" title="从备份文件恢复学习记录">
+                                    <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+                                    <span>从备份恢复</span>
+                                </button>` : ''}
+                            </div>
+                        </details>
                     </div>
                 </div>
 
                 <div class="fsrs-main-grid">
                     <section class="fsrs-card-section">
                         <div class="fsrs-section-header">
-                            <h3 class="ui-inline-stat">${unicoArtHtml('cards', 'xs')}<span>今日薄弱卡复习</span></h3>
-                            <button type="button" class="ghost-button" id="fsrsPanelToggleVariantBtn" title="换一道同考点变式题测真懂">
-                                ${fsrsUseVariant ? `${iconHtml('undo')}<span>原题</span>` : `${iconHtml('dices')}<span>换变式题</span>`}
-                            </button>
+                            <div class="fsrs-deck-head-left">
+                                <h3 class="ui-inline-stat">${unicoArtHtml('cards', 'xs')}<span>今日薄弱卡复习</span></h3>
+                                ${queue.length > 0 ? `<span class="fsrs-deck-counter">${fsrsActiveCardIndex + 1} / ${queue.length}</span>` : ''}
+                            </div>
+                            <div class="fsrs-deck-head-actions">
+                                ${queue.length > 1 ? `
+                                <div class="fsrs-deck-nav" role="group" aria-label="切换复习卡">
+                                    <button type="button" class="fsrs-deck-nav__btn" id="fsrsPrevCardBtn" title="上一张复习卡" aria-label="上一张复习卡"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+                                    <button type="button" class="fsrs-deck-nav__btn" id="fsrsNextCardBtn" title="下一张复习卡" aria-label="下一张复习卡"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+                                </div>` : ''}
+                                <button type="button" class="ghost-button fsrs-variant-btn" id="fsrsPanelToggleVariantBtn" title="换一道同考点变式题测真懂">
+                                    ${fsrsUseVariant ? `${iconHtml('undo')}<span>原题</span>` : `${iconHtml('dices')}<span>换变式题</span>`}
+                                </button>
+                            </div>
                         </div>
+                        ${queue.length > 0 ? `<div class="fsrs-deck-progress" aria-hidden="true"><span style="width:${queueProgressPct}%"></span></div>` : ''}
                         ${activeCard ? `
                             <div class="fsrs-review-card ${fsrsCardFlipped ? 'fsrs-review-card--flipped' : ''}">
                                 <div class="fsrs-review-card__meta">
-                                    <span class="quest-subject-badge">${escapeHtml(activeCard.subject)}</span>
-                                    ${activeCard.demo ? '<span class="fsrs-demo-badge" title="内置示例卡，可以删掉">演示</span>' : ''}
-                                    <span>记住率 ${Math.round((activeCard.retrievability || 0) * 100)}% · ${fsrsActiveCardIndex + 1}/${queue.length}</span>
+                                    <div class="fsrs-review-card__tags">
+                                        <span class="quest-subject-badge">${escapeHtml(activeCard.subject)}</span>
+                                        ${activeCard.demo ? '<span class="fsrs-demo-badge" title="内置示例卡，可以删掉">演示</span>' : ''}
+                                    </div>
+                                    <span class="fsrs-ret-pill fsrs-ret-pill--${activeRetTone}">记忆保持 ${activeRetPct}%</span>
                                 </div>
                                 <div class="fsrs-review-card__front">
                                     <strong>${renderInlineRichText(cardFront)}</strong>
                                     <small class="ui-inline-meta">${iconHtml('menu_book')}<span>${escapeHtml(activeCard.sourceCitation || '学习资料')}</span></small>
                                 </div>
                                 ${fsrsCardFlipped ? `
-                                    <div class="fsrs-review-card__back"><p>${renderInlineRichText(cardBack)}</p></div>
+                                    <div class="fsrs-review-card__back">
+                                        <span class="fsrs-review-card__back-label">解析与要点</span>
+                                        <p>${renderInlineRichText(cardBack)}</p>
+                                    </div>
                                     <div class="fsrs-rating-row">
                                         ${[1, 2, 3, 4].map((r) => {
                                             const pv = previews.find((p) => p.rating === r);
@@ -1734,56 +1791,35 @@ export function createDshLearningController(deps = {}) {
                                         }).join('')}
                                     </div>
                                 ` : `
-                                    <button type="button" class="accent-button fsrs-flip-btn" id="fsrsFlipCardBtn">核对解析</button>
+                                    <div class="fsrs-flip-stage">
+                                        <button type="button" class="accent-button fsrs-flip-btn" id="fsrsFlipCardBtn">核对解析</button>
+                                        <span class="fsrs-flip-cue">先在心里回忆解题思路，再翻卡自评记忆稳固度</span>
+                                    </div>
                                 `}
-                                <div class="fsrs-card-manage-row">
-                                    <button type="button" class="ghost-button fsrs-card-delete-btn" id="fsrsDeleteActiveCardBtn" title="不再复习这张卡">${iconHtml('delete')}<span>删除这张</span></button>
-                                    ${(fsrsDashboard.allCards || []).some((c) => c.demo) ? `<button type="button" class="ghost-button fsrs-card-delete-btn" id="fsrsClearDemoCardsBtn" title="删掉全部内置示例卡">${iconHtml('delete')}<span>清除演示卡</span></button>` : ''}
-                                </div>
-                                <div class="fsrs-card-shortcuts">
-                                    <span><kbd>Space</kbd> 翻卡</span>
-                                    <span><kbd>1</kbd>–<kbd>4</kbd> 记住程度</span>
-                                    <span><kbd>V</kbd> 换变式题</span>
+                                <div class="fsrs-review-card__footer">
+                                    <div class="fsrs-card-shortcuts">
+                                        <span><kbd>Space</kbd> 翻卡</span>
+                                        <span><kbd>1</kbd>–<kbd>4</kbd> 自评</span>
+                                        <span><kbd>V</kbd> 变式</span>
+                                    </div>
+                                    <div class="fsrs-card-manage-row">
+                                        <button type="button" class="ghost-button fsrs-card-delete-btn" id="fsrsDeleteActiveCardBtn" title="不再复习这张卡">${iconHtml('delete')}<span>删除</span></button>
+                                        ${(fsrsDashboard.allCards || []).some((c) => c.demo) ? `<button type="button" class="ghost-button fsrs-card-delete-btn" id="fsrsClearDemoCardsBtn" title="删掉全部内置示例卡">${iconHtml('delete')}<span>清演示</span></button>` : ''}
+                                    </div>
                                 </div>
                             </div>
+                            ${queue.length > 1 ? `
+                            <div class="fsrs-queue-strip" aria-label="今日待复习队列">
+                                <span class="fsrs-queue-strip__label">队列</span>
+                                <div class="fsrs-queue-strip__list">${queueChipsHtml}</div>
+                            </div>` : ''}
                         ` : `<div class="dsh-empty-card ui-inline-empty">${unicoArtHtml('done', 'sm')}<span>今天全部复习完啦</span></div>`}
                     </section>
 
                     <section class="fsrs-graph-section">
                         <div class="fsrs-section-header">
-                            <h3>知识点掌握图</h3>
-                            <div class="fsrs-graph-actions">
-                                ${chatAPI?.dshExportStudyBrief ? `
-                                <button type="button" class="ghost-button" id="fsrsExportStudyBriefBtn" title="导出供家长/教师查看的一页纸脱敏学情简报（不含聊天记录）">
-                                    <span class="material-symbols-outlined" aria-hidden="true">summarize</span>
-                                    <span>家校简报</span>
-                                </button>` : ''}
-                                ${chatAPI?.dshImportDeck ? `
-                                <button type="button" class="ghost-button" id="fsrsImportDeckBtn" title="导入 Anki TSV / CSV / Markdown 开源闪卡包到复习队列">
-                                    <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-                                    <span>导入卡包</span>
-                                </button>` : ''}
-                                <details class="fsrs-export-menu">
-                                    <summary class="ghost-button fsrs-export-menu__trigger" title="导出报告、Anki 卡包或学习记录">
-                                        <span class="material-symbols-outlined" aria-hidden="true">download</span>
-                                        <span>导出</span>
-                                    </summary>
-                                    <div class="fsrs-export-menu__panel" role="menu">
-                                        <button type="button" class="fsrs-export-menu__item" id="fsrsExportReportMdBtn" role="menuitem" title="导出知识点掌握度报告（Markdown 文件）">
-                                            <span class="material-symbols-outlined" aria-hidden="true">description</span>
-                                            <span>掌握度报告 (.md)</span>
-                                        </button>
-                                        <button type="button" class="fsrs-export-menu__item" id="fsrsExportAnkiCsvBtn" role="menuitem" title="把全部复习卡导出为 Anki / RemNote 通用 CSV">
-                                            <span class="material-symbols-outlined" aria-hidden="true">style</span>
-                                            <span>Anki 闪卡包 (.csv)</span>
-                                        </button>
-                                        <button type="button" class="fsrs-export-menu__item" id="fsrsExportJsonlBtn" role="menuitem" title="导出完整学习记录用于归档分析">
-                                            <span class="material-symbols-outlined" aria-hidden="true">download</span>
-                                            <span>学习记录归档</span>
-                                        </button>
-                                    </div>
-                                </details>
-                            </div>
+                            <h3>分学科知识点掌握度</h3>
+                            <input id="fsrsConceptSearchInput" class="fsrs-concept-search" type="search" value="${escapeHtml(fsrsConceptQuery)}" placeholder="筛选知识点…" aria-label="筛选知识点" autocomplete="off" />
                         </div>
                         <div class="fsrs-graph-filter-bar" role="toolbar" aria-label="按掌握度筛选知识点">
                             <div class="fsrs-tier-pills">
@@ -1792,29 +1828,30 @@ export function createDshLearningController(deps = {}) {
                                 <button type="button" class="fsrs-tier-pill ${fsrsConceptTier === 'growing' ? 'is-active' : ''}" data-fsrs-tier="growing" aria-pressed="${fsrsConceptTier === 'growing' ? 'true' : 'false'}"><i class="fsrs-tier-pill__dot" style="background:#e69500"></i>巩固 <span class="fsrs-tier-pill__count">${tierCounts.growing}</span></button>
                                 <button type="button" class="fsrs-tier-pill ${fsrsConceptTier === 'mastered' ? 'is-active' : ''}" data-fsrs-tier="mastered" aria-pressed="${fsrsConceptTier === 'mastered' ? 'true' : 'false'}"><i class="fsrs-tier-pill__dot" style="background:#2e9e4f"></i>已稳固 <span class="fsrs-tier-pill__count">${tierCounts.mastered}</span></button>
                             </div>
-                            <input id="fsrsConceptSearchInput" class="fsrs-concept-search" type="search" value="${escapeHtml(fsrsConceptQuery)}" placeholder="筛选知识点…" aria-label="筛选知识点" autocomplete="off" />
                         </div>
-                        <div id="fsrsConceptGraphHost">
+                        <div id="fsrsConceptGraphHost" class="fsrs-mastery-host">
                             ${filteredConcepts.length > 0 ? buildConceptGraphSvg(filteredConcepts) : buildConceptEmptyMarkup(tierCounts.all)}
                         </div>
                     </section>
                 </div>
 
-                ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
-
-                <section class="fsrs-next-steps" aria-labelledby="fsrsNextStepsTitle">
-                    <div class="fsrs-section-header">
-                        <h3 id="fsrsNextStepsTitle" class="ui-inline-stat">${iconHtml('chart_line')}<span>下一步学什么</span></h3>
-                        <small class="fsrs-next-steps__hint">按你的复习记录算出来，不是 AI 猜的</small>
+                <div class="fsrs-lower-grid">
+                    <div class="fsrs-lower-col">
+                        <section class="fsrs-next-steps" aria-labelledby="fsrsNextStepsTitle">
+                            <div class="fsrs-section-header">
+                                <h3 id="fsrsNextStepsTitle" class="ui-inline-stat">${iconHtml('chart_line')}<span>下一步学什么</span></h3>
+                                <small class="fsrs-next-steps__hint">按遗忘与掌握记录实时计算</small>
+                            </div>
+                            ${buildFsrsNextStepsMarkup(fsrsDashboard.nextSteps)}
+                        </section>
+                        ${buildMistakeBookMarkup(fsrsDashboard)}
                     </div>
-                    ${buildFsrsNextStepsMarkup(fsrsDashboard.nextSteps)}
-                </section>
-
-                ${buildReviewInsightsMarkup(fsrsDashboard)}
-
-                ${buildWeeklyReportMarkup(fsrsDashboard, { goals: currentWeeklyGoals(), editingGoals: weeklyGoalsEditing })}
-
-                ${buildMistakeBookMarkup(fsrsDashboard)}
+                    <div class="fsrs-lower-col">
+                        ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
+                        ${buildReviewInsightsMarkup(fsrsDashboard)}
+                        ${buildWeeklyReportMarkup(fsrsDashboard, { goals: currentWeeklyGoals(), editingGoals: weeklyGoalsEditing })}
+                    </div>
+                </div>
 
                 <details class="fsrs-simulator-section fsrs-lab-accordion" id="fsrsLabAccordion" ${fsrsLabExpanded ? 'open' : ''}>
                     <summary class="fsrs-lab-accordion__summary">
@@ -1842,18 +1879,6 @@ export function createDshLearningController(deps = {}) {
                         <div class="fsrs-recall-list">${recallRows}</div>
                     </div>
                 </details>
-
-                ${chatAPI?.dshExportBackup ? `
-                <section class="fsrs-backup" aria-labelledby="fsrsBackupTitle">
-                    <div class="fsrs-backup__text">
-                        <h3 id="fsrsBackupTitle">备份学习记录</h3>
-                        <p>复习卡、作答记录、错题、自测和专注记录，连同考试日期和 7 天目标，存成一个文件。换电脑或重装前先备份，到新电脑上点“从备份恢复”。</p>
-                    </div>
-                    <div class="fsrs-backup__actions">
-                        <button type="button" class="ghost-button" data-fsrs-backup-export>${iconHtml('download')}<span>备份到文件</span></button>
-                        <button type="button" class="ghost-button" data-fsrs-backup-import>${iconHtml('undo')}<span>从备份恢复</span></button>
-                    </div>
-                </section>` : ''}
             </div>
         `;
 
@@ -1917,6 +1942,33 @@ export function createDshLearningController(deps = {}) {
         getEl('fsrsFlipCardBtn')?.addEventListener('click', () => {
             fsrsCardFlipped = true;
             renderFsrsCognitivePanel();
+        });
+
+        getEl('fsrsPrevCardBtn')?.addEventListener('click', () => {
+            if (queue.length <= 1) return;
+            fsrsActiveCardIndex = (fsrsActiveCardIndex - 1 + queue.length) % queue.length;
+            fsrsCardFlipped = false;
+            fsrsUseVariant = false;
+            renderFsrsCognitivePanel();
+        });
+
+        getEl('fsrsNextCardBtn')?.addEventListener('click', () => {
+            if (queue.length <= 1) return;
+            fsrsActiveCardIndex = (fsrsActiveCardIndex + 1) % queue.length;
+            fsrsCardFlipped = false;
+            fsrsUseVariant = false;
+            renderFsrsCognitivePanel();
+        });
+
+        panel.querySelectorAll('[data-fsrs-queue-idx]').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                const idx = Number(chip.getAttribute('data-fsrs-queue-idx'));
+                if (!Number.isInteger(idx) || idx < 0 || idx >= queue.length) return;
+                fsrsActiveCardIndex = idx;
+                fsrsCardFlipped = false;
+                fsrsUseVariant = false;
+                renderFsrsCognitivePanel();
+            });
         });
 
         async function deleteFsrsCards(params, confirmText, doneText) {
@@ -2585,6 +2637,8 @@ export function createDshLearningController(deps = {}) {
                 const dashOffset = (circumference * (1 - Math.min(100, Math.max(0, ret)) / 100)).toFixed(1);
                 banner.innerHTML = `
                     <div class="home-dsh-banner__left">
+                        <span class="home-dsh-banner__brand">UniStudy</span>
+                        <span class="home-dsh-banner__sep" aria-hidden="true"></span>
                         <div class="home-dsh-retention-ring" title="当前知识点平均记住率">
                             <svg viewBox="0 0 40 40">
                                 <circle cx="20" cy="20" r="16" class="ring-bg" />

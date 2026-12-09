@@ -563,7 +563,7 @@ function buildSubjectOverviewMarkup({
     `;
 
     const diarySection = `
-        <section class="home-diary">
+        <section class="home-diary home-diary--compact">
             <div class="home-section-header">
                 <h3>AI 主动记忆</h3>
                 <button type="button" class="ghost-button" data-home-action="open-diary">
@@ -571,7 +571,7 @@ function buildSubjectOverviewMarkup({
                     <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 </button>
             </div>
-            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards: diaryCards.slice(0, 2) })}</div>
+            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards: diaryCards.slice(0, 1) })}</div>
         </section>
     `;
 

@@ -1466,26 +1466,55 @@ async function main() {
         // 9. Overview Secondary Tab (Light) + Review Light Mode + Command Palette (Ctrl+K) verification
         await win.click('#manualNotesLibraryBtn');
         await win.waitForTimeout(550);
-        const fsrsLightTitleCheck = await win.evaluate(() => ({
-            title: (document.getElementById('manualNotesLibraryTitle')?.textContent || '').trim(),
-            fsrsActive: !document.getElementById('fsrsCognitivePanel')?.classList.contains('hidden'),
-        }));
-        console.log('[verify:ui] Review Light Title Sync Check:', JSON.stringify(fsrsLightTitleCheck));
-        if (!fsrsLightTitleCheck.fsrsActive || fsrsLightTitleCheck.title !== '智能复习 · 知识点掌握地图') {
-            throw new Error(`Review Light title stale race detected: ${JSON.stringify(fsrsLightTitleCheck)}`);
+        const fsrsLightTitleCheck = await win.evaluate(() => {
+            const filtersEl = document.querySelector('.manual-notes-library-page__filters-card');
+            return {
+                title: (document.getElementById('manualNotesLibraryTitle')?.textContent || '').trim(),
+                fsrsActive: !document.getElementById('fsrsCognitivePanel')?.classList.contains('hidden'),
+                emptySidebarHidden: filtersEl ? getComputedStyle(filtersEl).display === 'none' : true,
+                masteryGroupCount: document.querySelectorAll('.fsrs-mastery-group').length,
+                masteryTileCount: document.querySelectorAll('.fsrs-mastery-tile').length,
+                fakeArrowSvgGone: !document.querySelector('.fsrs-concept-svg'),
+                queueChipCount: document.querySelectorAll('.fsrs-queue-chip').length,
+            };
+        });
+        console.log('[verify:ui] Review Light Title Sync & V4 Studio Check:', JSON.stringify(fsrsLightTitleCheck));
+        if (
+            !fsrsLightTitleCheck.fsrsActive
+            || fsrsLightTitleCheck.title !== '智能复习 · 知识点掌握地图'
+            || !fsrsLightTitleCheck.emptySidebarHidden
+            || fsrsLightTitleCheck.masteryGroupCount < 2
+            || fsrsLightTitleCheck.masteryTileCount < 4
+            || !fsrsLightTitleCheck.fakeArrowSvgGone
+        ) {
+            throw new Error(`Review Light V4 Studio invariant failed: ${JSON.stringify(fsrsLightTitleCheck)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '07c_fsrs_mastery_light.png') });
 
         await win.click('#workspaceBackToOverviewBtn');
         await win.waitForTimeout(600);
-        const todayDeskChecks = await win.evaluate(() => ({
-            deskHeroVisible: Boolean(document.querySelector('.home-desk-hero')),
-            curriculumPillText: (document.querySelector('.home-desk-hero__curriculum-pill')?.textContent || '').trim(),
-            curriculumPackCount: document.querySelectorAll('.home-curriculum-card').length,
-        }));
+        const todayDeskChecks = await win.evaluate(() => {
+            const page = document.getElementById('workspaceOverviewPage');
+            const cards = Array.from(document.querySelectorAll('.home-curriculum-card'));
+            const maxCardBottom = cards.reduce((m, c) => Math.max(m, Math.round(c.getBoundingClientRect().bottom)), 0);
+            return {
+                deskHeroVisible: Boolean(document.querySelector('.home-desk-hero')),
+                curriculumPillText: (document.querySelector('.home-desk-hero__curriculum-pill')?.textContent || '').trim(),
+                curriculumPackCount: cards.length,
+                scrollOverflowY: page ? Math.max(0, page.scrollHeight - page.clientHeight) : -1,
+                maxCardBottom,
+                viewportHeight: window.innerHeight,
+            };
+        });
         console.log('[verify:ui] Redesigned Today Study Desk Checks:', JSON.stringify(todayDeskChecks));
-        if (!todayDeskChecks.deskHeroVisible || !todayDeskChecks.curriculumPillText || todayDeskChecks.curriculumPackCount < 4) {
-            throw new Error(`Redesigned Today Study Desk invariant failed: ${JSON.stringify(todayDeskChecks)}`);
+        if (
+            !todayDeskChecks.deskHeroVisible
+            || !todayDeskChecks.curriculumPillText
+            || todayDeskChecks.curriculumPackCount < 4
+            || todayDeskChecks.scrollOverflowY > 2
+            || todayDeskChecks.maxCardBottom > todayDeskChecks.viewportHeight
+        ) {
+            throw new Error(`Redesigned Today One-Page Desk invariant failed: ${JSON.stringify(todayDeskChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '08_overview_light.png') });
 
