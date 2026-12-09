@@ -743,7 +743,6 @@ export function createArtifactCanvasController(deps = {}) {
                     </span>
                     <span class="dsh-chat-artifact-card__copy">
                         <strong class="dsh-chat-artifact-card__title">${escapeHtml(artifact.title)}</strong>
-                        <span class="dsh-chat-artifact-card__sub">${escapeHtml(artifact.subtitle)}</span>
                     </span>
                     <span class="dsh-chat-artifact-card__action">侧栏伴读</span>
                 </button>

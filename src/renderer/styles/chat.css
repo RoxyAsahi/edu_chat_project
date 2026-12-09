@@ -4774,15 +4774,22 @@ body.dark-theme .v3-chat-stage .chat-empty-stage__art {
 }
 
 /* ============================================================================
-   Claude Artifacts × ZCode Clickable In-Chat Deliverable Cards
+   Claude Artifacts × ZCode Clickable In-Chat Deliverable Cards (Full-Row Single-Line)
    ============================================================================ */
+.v3-chat-stage .message-item.assistant .details-and-bubble-wrapper {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
 .dsh-chat-artifact-card {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 540px;
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
   margin: 4px 0 10px;
-  padding: 4px;
+  padding: 5px 6px;
   border-radius: 14px;
   border: 1px solid rgba(15, 23, 42, 0.08);
   background: #ffffff;
@@ -4796,12 +4803,20 @@ body.dark-theme .dsh-chat-artifact-card {
 }
 
 .dsh-chat-artifact-card:hover {
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.065);
+}
+
+body.dark-theme .dsh-chat-artifact-card:hover {
   border-color: var(--dsw-alias-border-l4);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
 }
 
 .dsh-chat-artifact-card.is-open-in-pane {
   border-color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 5%, #ffffff);
+}
+
+body.dark-theme .dsh-chat-artifact-card.is-open-in-pane {
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, var(--dsw-alias-bg-layer-1));
 }
 
@@ -4811,7 +4826,7 @@ body.dark-theme .dsh-chat-artifact-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px;
+  padding: 4px 8px 4px 4px;
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -4826,9 +4841,9 @@ body.dark-theme .dsh-chat-artifact-card {
 
 .dsh-chat-artifact-card__icon {
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--dsw-alias-bg-module-platform);
   border: 0.5px solid var(--dsw-alias-border-l2);
   color: var(--dsw-alias-state-business-primary);
@@ -4838,20 +4853,19 @@ body.dark-theme .dsh-chat-artifact-card {
 }
 
 .dsh-chat-artifact-card__icon .material-symbols-outlined {
-  font-size: 18px !important;
+  font-size: 16px !important;
 }
 
 .dsh-chat-artifact-card__copy {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
 }
 
 .dsh-chat-artifact-card__title {
   font-size: 13.5px;
-  line-height: 19px;
+  line-height: 20px;
   font-weight: 560;
   color: var(--dsw-alias-label-primary);
   overflow: hidden;
@@ -4860,12 +4874,7 @@ body.dark-theme .dsh-chat-artifact-card {
 }
 
 .dsh-chat-artifact-card__sub {
-  font-size: 11.5px;
-  line-height: 16px;
-  color: var(--dsw-alias-label-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: none;
 }
 
 .dsh-chat-artifact-card__action {
