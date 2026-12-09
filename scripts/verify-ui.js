@@ -332,8 +332,32 @@ async function main() {
             throw new Error(`Dynamic drag-to-unpin invariant failed: ${JSON.stringify(afterUnpinChecks)}`);
         }
 
-        // Left-click capsule directly opens the topic & branch menu!
+        // Left-click capsule toggles the Right Sidebar directly (exact Grokbot behavior!); right-click opens topic/branch popover!
         await win.click('#v3SubjectCapsuleBtn');
+        await win.waitForTimeout(260);
+        const capsuleRightCollapseCheck = await win.evaluate(() => ({
+            rightCollapsed: document.getElementById('workspaceSubjectPage')?.classList.contains('layout--right-collapsed') || false,
+            popoverHidden: document.getElementById('v3CapsulePopover')?.classList.contains('hidden') !== false,
+            activeRailBg: getComputedStyle(document.getElementById('workspaceOpenSubjectBtn')).backgroundColor,
+            activeRailColor: getComputedStyle(document.getElementById('workspaceOpenSubjectBtn')).color,
+        }));
+        console.log('[verify:ui] Center Capsule -> Right Sidebar Toggle Checks:', JSON.stringify(capsuleRightCollapseCheck));
+        if (
+            !capsuleRightCollapseCheck.rightCollapsed
+            || !capsuleRightCollapseCheck.popoverHidden
+            || capsuleRightCollapseCheck.activeRailBg !== 'rgb(24, 24, 27)'
+            || capsuleRightCollapseCheck.activeRailColor !== 'rgb(255, 255, 255)'
+        ) {
+            throw new Error(`Center capsule right-sidebar toggle / inverted rail invariant failed: ${JSON.stringify(capsuleRightCollapseCheck)}`);
+        }
+        await win.click('#v3SubjectCapsuleBtn');
+        await win.waitForTimeout(260);
+        const rightReopened = await win.evaluate(() => !document.getElementById('workspaceSubjectPage')?.classList.contains('layout--right-collapsed'));
+        if (!rightReopened) {
+            throw new Error('Second left-click on #v3SubjectCapsuleBtn did not reopen right sidebar');
+        }
+        // Right-click capsule opens the quick topic & branch menu when needed
+        await win.click('#v3SubjectCapsuleBtn', { button: 'right' });
         await win.waitForTimeout(250);
         const nonBranchTopic = win.locator('#v3CapsuleTopicsList .v3-capsule-popover__topic').last();
         if (await nonBranchTopic.count()) {
@@ -395,7 +419,7 @@ async function main() {
         ) {
             throw new Error(`Studio Live Artifact Feed invariant failed: ${JSON.stringify(studioFeedChecks)}`);
         }
-        await win.click('#v3SubjectCapsuleBtn');
+        await win.click('#v3SubjectCapsuleBtn', { button: 'right' });
         await win.waitForTimeout(300);
         await win.screenshot({ path: path.join(OUT_DIR, '02_v3_capsule_studio_light.png') });
         // Open Subject Settings modal to verify Grokbot Image 5 pastel banner

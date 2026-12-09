@@ -391,8 +391,19 @@ body.workspace-view-overview .v3-nav-rail .titlebar__home-btn,
 body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn,
 body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn,
 body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn {
-  background: #e6e7eb !important;
-  color: #111827 !important;
+  background: #18181b !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+}
+
+.v3-nav-rail .titlebar__tab--active:hover,
+.v3-nav-rail .titlebar__tab--active:focus-visible,
+body.workspace-view-overview .v3-nav-rail .titlebar__home-btn:hover,
+body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn:hover,
+body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn:hover,
+body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn:hover {
+  background: #27272a !important;
+  color: #ffffff !important;
 }
 
 .v3-nav-rail .titlebar__tab--active .material-symbols-outlined,
@@ -408,7 +419,7 @@ body.workspace-view-overview .v3-nav-rail .titlebar__home-btn .dsh-icon-svg,
 body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn .dsh-icon-svg,
 body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn .dsh-icon-svg,
 body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn .dsh-icon-svg {
-  stroke-width: 2.05;
+  stroke-width: 1.95;
 }
 
 body.dark-theme .v3-nav-rail .titlebar__tab--active,
@@ -416,8 +427,19 @@ body.dark-theme.workspace-view-overview .v3-nav-rail .titlebar__home-btn,
 body.dark-theme.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn,
 body.dark-theme.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn,
 body.dark-theme.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn {
-  background: rgba(255, 255, 255, 0.12) !important;
-  color: #ffffff !important;
+  background: #f4f4f5 !important;
+  color: #111827 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34) !important;
+}
+
+body.dark-theme .v3-nav-rail .titlebar__tab--active:hover,
+body.dark-theme .v3-nav-rail .titlebar__tab--active:focus-visible,
+body.dark-theme.workspace-view-overview .v3-nav-rail .titlebar__home-btn:hover,
+body.dark-theme.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn:hover,
+body.dark-theme.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn:hover,
+body.dark-theme.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn:hover {
+  background: #ffffff !important;
+  color: #09090b !important;
 }
 
 .v3-nav-rail .titlebar-deskpet-pill__dot {

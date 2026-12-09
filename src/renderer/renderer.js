@@ -849,6 +849,11 @@ workspaceController = createWorkspaceController({
         syncLeftPanelCollapsedUi(collapsed);
         return collapsed;
     },
+    toggleRightPanelCollapsed: () => {
+        const collapsed = toggleRightPanelCollapsed();
+        syncRightPanelCollapsedUi(collapsed);
+        return collapsed;
+    },
 });
 shelfReaderController = createReaderController({
     store: createScopedReaderStore(),
@@ -1643,9 +1648,10 @@ function syncRightPanelCollapsedUi(collapsed) {
     el.v3RightPanelExpandBtn?.classList.toggle('hidden', !isCollapsed);
     if (el.v3SubjectCapsuleBtn) {
         el.v3SubjectCapsuleBtn.classList.toggle('is-right-collapsed', isCollapsed);
+        el.v3SubjectCapsuleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
         el.v3SubjectCapsuleBtn.title = isCollapsed
-            ? '展开右侧学习台（右键切换话题与学科设置）'
-            : '切换话题、新建分支与学科设置';
+            ? '展开右侧学科栏（右键打开快捷菜单）'
+            : '收起右侧学科栏（右键打开快捷菜单）';
     }
 }
 
@@ -2351,6 +2357,7 @@ function bindShellEvents() {
 
     // V3 Grokbot × DSH Right Subject Vault & Sidebar interactions
     syncLeftPanelCollapsedUi(isLeftPanelCollapsed());
+    syncRightPanelCollapsedUi(isRightPanelCollapsed());
     el.v3VaultTabLibraryBtn?.addEventListener('click', () => setRightVaultTab('library'));
     el.v3VaultTabStudioBtn?.addEventListener('click', () => setRightVaultTab('studio'));
     el.v3VaultTabActivityBtn?.addEventListener('click', () => setRightVaultTab('activity'));

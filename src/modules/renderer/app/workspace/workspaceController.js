@@ -148,6 +148,7 @@ function createWorkspaceController(deps = {}) {
     const syncMobileWorkspaceLayout = deps.syncMobileWorkspaceLayout || (() => {});
     const refreshWorkspaceLayout = deps.refreshWorkspaceLayout || (() => {});
     const toggleLeftPanelCollapsed = deps.toggleLeftPanelCollapsed || (() => false);
+    const toggleRightPanelCollapsed = deps.toggleRightPanelCollapsed || (() => false);
 
     function getSessionSlice() {
         return store.getState().session;
@@ -571,7 +572,6 @@ function createWorkspaceController(deps = {}) {
         el.v3CapsulePopover.classList.add('hidden');
         if (el.v3SubjectCapsuleBtn) {
             el.v3SubjectCapsuleBtn.dataset.popoverOpen = 'false';
-            el.v3SubjectCapsuleBtn.setAttribute('aria-expanded', 'false');
         }
     }
 
@@ -583,7 +583,6 @@ function createWorkspaceController(deps = {}) {
             el.v3CapsulePopover.classList.remove('hidden');
             if (el.v3SubjectCapsuleBtn) {
                 el.v3SubjectCapsuleBtn.dataset.popoverOpen = 'true';
-                el.v3SubjectCapsuleBtn.setAttribute('aria-expanded', 'true');
             }
         } else {
             closeCapsulePopover();
@@ -2920,11 +2919,8 @@ function createWorkspaceController(deps = {}) {
         });
         el.v3SubjectCapsuleBtn?.addEventListener('click', (event) => {
             event.stopPropagation();
-            if (el.layout?.classList?.contains('layout--right-collapsed') && el.v3RightPanelExpandBtn) {
-                el.v3RightPanelExpandBtn.click();
-                return;
-            }
-            toggleCapsulePopover();
+            closeCapsulePopover();
+            toggleRightPanelCollapsed();
         });
         el.v3SubjectCapsuleBtn?.addEventListener('contextmenu', (event) => {
             event.preventDefault();
