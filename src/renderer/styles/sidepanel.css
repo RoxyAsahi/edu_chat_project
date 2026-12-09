@@ -10709,6 +10709,74 @@ body.dark-theme .dsh-settings-modal .dsh-provider-editor__status {
   color: var(--dsw-alias-label-tertiary);
 }
 
+.dsh-roadmap-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.dsh-mobile-roadmap__lead {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.dsh-mobile-roadmap__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dsh-mobile-roadmap__milestones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.dsh-mobile-roadmap__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.dsh-mobile-roadmap__step strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.dsh-mobile-roadmap__arrow {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+@media (max-width: 720px) {
+  .dsh-mobile-roadmap__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Micro-fix: prevent horizontal scrollbar inside DSH Settings provider list */
 .dsh-settings-modal .model-service-provider-list {
   overflow-x: hidden !important;

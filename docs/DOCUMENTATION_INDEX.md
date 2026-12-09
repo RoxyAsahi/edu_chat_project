@@ -87,6 +87,7 @@
 | [docs/竞赛模块说明与答辩提纲.md](./竞赛模块说明与答辩提纲.md) | 面向竞赛 PPT 与 5 分钟答辩的 4 大核心模块大白话说明、术语避坑表与演示路线 |
 | [docs/竞赛演示案例与现场操作脚本.md](./竞赛演示案例与现场操作脚本.md) | 2026 教育特化 Harness 版 3 大全新竞赛演示案例、3/5 分钟控时动线、断网兜底与即用演示样本（`.srt` / Anki 卡包） |
 | [docs/项目价值定位与教育特化Harness演进.md](./项目价值定位与教育特化Harness演进.md) | 三角色价值（学生/家长/教师）、对比通用 Agent 为何 1+1>2、未来 AI 演进护城河与教育生态连接蓝图 |
+| [docs/MOBILE_ROADMAP.md](./MOBILE_ROADMAP.md) | **多端演进蓝图（UniStudy Mobile）**：参考 MRiecy/VCPMobile 思路的 Tauri v2 + Rust 轻量移动伴学端、局域网零云端四阶段增量同步、FSRS 事件流无冲突融合与物理传感实验联动规划 |
 | [CHANGELOG.md](../CHANGELOG.md) | 版本变更记录 |
 | [docs/renderer-architecture-baseline.md](./renderer-architecture-baseline.md) | 渲染层架构基线、7-Slice Store 归属与护栏约束 |
 | [docs/DESIGN.md](./DESIGN.md) | 桌面工作台 UI 设计系统（语义字阶、圆角嵌套层级、表面对比、菜单与控件规范） |

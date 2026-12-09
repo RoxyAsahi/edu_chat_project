@@ -762,6 +762,32 @@ async function main() {
             if (scroller) scroller.scrollTop = 0;
         });
 
+        // Inspect 关于 -> 移动端伴学规划 (UniStudy Mobile Roadmap card)
+        await win.click('#settingsNavUpdatesBtn');
+        await win.waitForTimeout(250);
+        await win.click('#aboutMobileRoadmapDisclosure > summary');
+        await win.waitForTimeout(200);
+        const mobileRoadmapChecks = await win.evaluate(() => {
+            const details = document.getElementById('aboutMobileRoadmapDisclosure');
+            const cards = details ? details.querySelectorAll('.dsh-mobile-roadmap__card').length : 0;
+            const steps = details ? details.querySelectorAll('.dsh-mobile-roadmap__step').length : 0;
+            const scroller = document.querySelector('.settings-modal__content-scroll');
+            if (scroller) scroller.scrollTop = scroller.scrollHeight;
+            return {
+                open: Boolean(details && details.open),
+                cards,
+                steps,
+            };
+        });
+        await win.waitForTimeout(160);
+        console.log('[verify:ui] Settings About Mobile Roadmap Checks:', JSON.stringify(mobileRoadmapChecks));
+        if (!mobileRoadmapChecks.open || mobileRoadmapChecks.cards < 4 || mobileRoadmapChecks.steps < 3) {
+            throw new Error(`Mobile roadmap disclosure invariant failed: ${JSON.stringify(mobileRoadmapChecks)}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '04f_settings_about_mobile_roadmap_light.png') });
+        await win.click('#aboutMobileRoadmapDisclosure > summary');
+        await win.waitForTimeout(120);
+
         // Switch back to 通用设置 and toggle Dark Mode via DSH 3-Cube Appearance selector
         await win.click('#settingsNavProfileBtn');
         await win.waitForTimeout(250);
@@ -836,6 +862,31 @@ async function main() {
             const scroller = document.querySelector('.settings-modal__content-scroll');
             if (scroller) scroller.scrollTop = 0;
         });
+
+        // Inspect 关于 -> 移动端伴学规划 (Dark)
+        await win.click('#settingsNavUpdatesBtn');
+        await win.waitForTimeout(250);
+        await win.click('#aboutMobileRoadmapDisclosure > summary');
+        await win.waitForTimeout(200);
+        const mobileRoadmapDarkChecks = await win.evaluate(() => {
+            const details = document.getElementById('aboutMobileRoadmapDisclosure');
+            const cards = details ? details.querySelectorAll('.dsh-mobile-roadmap__card').length : 0;
+            const steps = details ? details.querySelectorAll('.dsh-mobile-roadmap__step').length : 0;
+            const scroller = document.querySelector('.settings-modal__content-scroll');
+            if (scroller) scroller.scrollTop = scroller.scrollHeight;
+            return {
+                open: Boolean(details && details.open),
+                cards,
+                steps,
+            };
+        });
+        await win.waitForTimeout(160);
+        if (!mobileRoadmapDarkChecks.open || mobileRoadmapDarkChecks.cards < 4 || mobileRoadmapDarkChecks.steps < 3) {
+            throw new Error(`Mobile roadmap dark disclosure invariant failed: ${JSON.stringify(mobileRoadmapDarkChecks)}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '05g_settings_about_mobile_roadmap_dark.png') });
+        await win.click('#aboutMobileRoadmapDisclosure > summary');
+        await win.waitForTimeout(120);
 
         // Close DSH Settings modal cleanly via top-right close button
         await win.click('#settingsModalCloseBtn');

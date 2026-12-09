@@ -2091,20 +2091,63 @@
                   </div>
                 </div>
 
-                <details class="dsh-disclosure">
-                  <summary class="dsh-disclosure__summary">
-                    <span class="dsh-disclosure__title">技术参考与致谢</span>
-                    <span class="dsh-disclosure__hint">查看设计灵感来源与开源社区致谢</span>
-                  </summary>
-                  <div class="dsh-disclosure__body">
-                    <div class="dsh-about-refs">
-                      <div class="dsh-about-ref"><strong>DeepSeek Harness</strong><span>插件化的功能内核、对话过程记录、任务计划与分工，以及桌面界面的设计语言。</span></div>
-                      <div class="dsh-about-ref"><strong>VCPChat / TagMemo</strong><span>边生成边显示的网页式回答、悬浮胶囊交互，以及联想式长期记忆的思路。</span></div>
-                      <div class="dsh-about-ref"><strong>Google NotebookLM</strong><span>以学科来源资料为核心的沉浸式阅读、追问与笔记沉淀流程。</span></div>
-                      <div class="dsh-about-ref"><strong>Cherry Studio &amp; OpenClaw</strong><span>多服务商模型管理模型与跨会话学习记忆持久化启发。</span></div>
+                <div class="dsh-disclosure-stack">
+                  <details id="aboutMobileRoadmapDisclosure" class="dsh-disclosure dsh-mobile-roadmap-disclosure">
+                    <summary class="dsh-disclosure__summary">
+                      <span class="dsh-disclosure__title">
+                        <span>多端演进 · 移动端伴学规划</span>
+                        <span class="dsh-roadmap-badge">规划蓝图</span>
+                      </span>
+                      <span class="dsh-disclosure__hint">桌面深学 + 移动碎片 · 局域网隐私直连</span>
+                    </summary>
+                    <div class="dsh-disclosure__body">
+                      <p class="dsh-mobile-roadmap__lead">
+                        UniStudy 不止服务于书桌前的电脑，正沿着「桌面深学 + 移动随身协同」路线演进，打通课间复习、拍题入库与睡前听讲闭环。
+                      </p>
+                      <div class="dsh-mobile-roadmap__grid">
+                        <div class="dsh-about-ref dsh-mobile-roadmap__card">
+                          <strong>桌面深学 + 移动碎片</strong>
+                          <span>桌面端负责课本精读、3D 实验与闭卷自测；移动端聚焦课间 3 分钟闪卡速刷、纸质错题随手拍与睡前语音复述。</span>
+                        </div>
+                        <div class="dsh-about-ref dsh-mobile-roadmap__card">
+                          <strong>局域网零云端直连</strong>
+                          <span>守住未成年人数据隐私，不依赖商业云服务器；回家连上同一 Wi-Fi 自动增量同步，拍题图片按哈希去重、复习记录按事件流合并永不互相覆盖。</span>
+                        </div>
+                        <div class="dsh-about-ref dsh-mobile-roadmap__card">
+                          <strong>Tauri v2 + Rust 轻量原生内核</strong>
+                          <span>前后端双轨隔离与后端流式推送降低手机内存占用，零拷贝流式归档防连拍大图崩溃，支持锁屏听讲后台保活与物理返回键逐层关闭。</span>
+                        </div>
+                        <div class="dsh-about-ref dsh-mobile-roadmap__card">
+                          <strong>便携物理传感实验节点</strong>
+                          <span>远期调用手机加速度计、陀螺仪与光线传感器采集单摆周期或光照强度，经局域网实时回传桌面实验台拟合曲线与误差分析。</span>
+                        </div>
+                      </div>
+                      <div class="dsh-mobile-roadmap__milestones" aria-label="移动端演进路线">
+                        <span class="dsh-mobile-roadmap__step"><strong>M1</strong> 桌面局域网同步桥</span>
+                        <span class="dsh-mobile-roadmap__arrow" aria-hidden="true">→</span>
+                        <span class="dsh-mobile-roadmap__step"><strong>M2</strong> 安卓闪卡与拍题伴学端</span>
+                        <span class="dsh-mobile-roadmap__arrow" aria-hidden="true">→</span>
+                        <span class="dsh-mobile-roadmap__step"><strong>M3</strong> 锁屏听讲与传感实验联动</span>
+                      </div>
                     </div>
-                  </div>
-                </details>
+                  </details>
+
+                  <details class="dsh-disclosure">
+                    <summary class="dsh-disclosure__summary">
+                      <span class="dsh-disclosure__title">技术参考与致谢</span>
+                      <span class="dsh-disclosure__hint">查看设计灵感来源与开源社区致谢</span>
+                    </summary>
+                    <div class="dsh-disclosure__body">
+                      <div class="dsh-about-refs">
+                        <div class="dsh-about-ref"><strong>DeepSeek Harness</strong><span>插件化的功能内核、对话过程记录、任务计划与分工，以及桌面界面的设计语言。</span></div>
+                        <div class="dsh-about-ref"><strong>VCPChat / TagMemo</strong><span>边生成边显示的网页式回答、悬浮胶囊交互，以及联想式长期记忆的思路。</span></div>
+                        <div class="dsh-about-ref"><strong>VCPMobile (MRiecy)</strong><span>Tauri v2 + Rust 双轨三层移动端架构、局域网 Delta Sync V2 增量同步、Android 存储去重管道与语义层级规范参考。</span></div>
+                        <div class="dsh-about-ref"><strong>Google NotebookLM</strong><span>以学科来源资料为核心的沉浸式阅读、追问与笔记沉淀流程。</span></div>
+                        <div class="dsh-about-ref"><strong>Cherry Studio &amp; OpenClaw</strong><span>多服务商模型管理模型与跨会话学习记忆持久化启发。</span></div>
+                      </div>
+                    </div>
+                  </details>
+                </div>
               </section>
 
               <!-- Hidden legacy compat container for sourceController knowledge base debug APIs -->
