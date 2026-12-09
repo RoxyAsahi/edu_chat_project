@@ -322,6 +322,20 @@ function createChatOrchestrator(options = {}) {
             ? settings.studyLogPolicy
             : {};
 
+        // Quick Privacy ("无痕模式"): suspend profile injection & memory recall for this turn
+        if (context?.privacyMode === true) {
+            return {
+                messages: workingMessages,
+                studyMemoryRefs: [],
+                studyMemoryTrace: {
+                    engine: 'privacy-gate',
+                    privacyMode: true,
+                    skipped: true,
+                    tray: { injected: false, mode: 'privacy-bypass', insertIndex: -1, cacheIndex: -1 },
+                },
+            };
+        }
+
         // Layer 1: Stable CoreLearnerProfile stays in leading system prompt (KV-Cache friendly)
         if (learnerProfileStore && policy.enableCoreLearnerProfile !== false) {
             const profileBlock = await learnerProfileStore.renderProfilePromptBlock({

@@ -14,6 +14,37 @@ function sanitizeText(value, fallback = '') {
     return normalized || fallback;
 }
 
+/**
+ * Sentence-boundary-aware truncation (inspired by DeepStudent's memory truncation).
+ * Preserves complete Chinese/English sentences when a terminator sits near the cutoff
+ * instead of slicing mid-clause.
+ */
+function smartTruncateAtBoundary(text = '', maxChars = 280) {
+    const clean = String(text || '').trim();
+    const limit = Math.max(24, Number(maxChars) || 280);
+    if (clean.length <= limit) return clean;
+
+    const slice = clean.slice(0, limit);
+    const windowStart = Math.max(0, limit - 55);
+    let cutPos = -1;
+    for (let i = slice.length - 1; i >= windowStart; i -= 1) {
+        if ('。！？.!?\n；;'.includes(slice[i])) {
+            cutPos = i + 1;
+            break;
+        }
+    }
+    if (cutPos > 0) {
+        return slice.slice(0, cutPos).trim();
+    }
+    // Fall back to last whitespace/comma in the final 30 chars to avoid splitting an English word
+    for (let i = slice.length - 1; i >= Math.max(0, limit - 30); i -= 1) {
+        if (' ，,、\t'.includes(slice[i])) {
+            return `${slice.slice(0, i).trim()}...`;
+        }
+    }
+    return `${slice.trim()}...`;
+}
+
 function buildDiarySnippet(markdown = '', limit = 280) {
     const plain = String(markdown || '')
         .replace(/^#+\s*/gm, '')
@@ -21,11 +52,7 @@ function buildDiarySnippet(markdown = '', limit = 280) {
         .replace(/\n{2,}/g, '\n')
         .trim();
 
-    if (plain.length <= limit) {
-        return plain;
-    }
-
-    return `${plain.slice(0, limit).trim()}...`;
+    return smartTruncateAtBoundary(plain, limit);
 }
 
 function buildMemoryBlock(refs = []) {
@@ -391,6 +418,7 @@ function createStudyMemoryService(options = {}) {
 }
 
 module.exports = {
+    smartTruncateAtBoundary,
     buildDiarySnippet,
     buildMemoryBlock,
     createStudyMemoryService,

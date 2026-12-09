@@ -259,6 +259,14 @@ const RAW_SLASH_COMMANDS = Object.freeze([
     },
     {
         group: 'learning',
+        name: 'essay',
+        title: '作文批改',
+        alias: '/essay',
+        description: '中英文按量表评分与逐句润色',
+        icon: 'edit',
+    },
+    {
+        group: 'learning',
         name: 'exam',
         title: '闭卷自测',
         alias: '/exam',
@@ -322,6 +330,14 @@ const RAW_SLASH_COMMANDS = Object.freeze([
         alias: '/keys',
         description: '查看全部快捷指令与键盘快捷键',
         icon: 'ask',
+    },
+    {
+        group: 'dsh',
+        name: 'privacy',
+        title: '无痕模式',
+        alias: '/privacy',
+        description: '临时暂停记忆读写，不留痕迹',
+        icon: 'wave',
     },
     {
         group: 'quick',
@@ -890,6 +906,12 @@ export function createDshComposerController(deps = {}) {
             return true;
         case 'board':
             onOpenWhiteboard?.();
+            return true;
+        case 'essay':
+            documentObj.dispatchEvent(new CustomEvent('unistudy:open-essay'));
+            return true;
+        case 'privacy':
+            documentObj.dispatchEvent(new CustomEvent('unistudy:toggle-privacy'));
             return true;
         case 'keys':
             onOpenShortcuts?.();

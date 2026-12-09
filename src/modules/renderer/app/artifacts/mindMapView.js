@@ -9,9 +9,13 @@
  * - 1-click crisp standalone `.svg` vector export
  */
 import {
+    buildAutoReciteBlankMap,
     buildMindMapTree,
     computeMindMapLayout,
+    countReciteProgress,
+    flattenMindMapOutline,
     mindMapTreeToMarkdown,
+    splitTextByBlankRanges,
 } from './mindMapModel.js';
 import { triggerTextFileDownload } from './recallExportUtils.js';
 
@@ -74,11 +78,84 @@ export function createMindMapArtifact({
     const markdownOutline = mindMapTreeToMarkdown(tree);
 
     const viewState = {
+        viewMode: 'mindmap', // 'mindmap' | 'outline'
         zoom: null,
         selectedId: tree.children?.[0]?.id || tree.id,
+        focusedOutlineId: '',
         collapsedIds: new Set(),
         searchQuery: '',
+        reciteMode: false,
+        blankMap: {},
+        revealedMap: {},
     };
+
+    function ensureAutoBlanks() {
+        if (Object.keys(viewState.blankMap).length === 0) {
+            viewState.blankMap = buildAutoReciteBlankMap(tree);
+            viewState.revealedMap = {};
+        }
+    }
+
+    function isNodeFullyHiddenInRecite(nodeId) {
+        if (!viewState.reciteMode) return false;
+        const ranges = viewState.blankMap[nodeId];
+        if (!Array.isArray(ranges) || ranges.length === 0) return false;
+        const rev = viewState.revealedMap[nodeId] || {};
+        return ranges.some((_r, idx) => !rev[idx]);
+    }
+
+    function isNodeBlanked(nodeId) {
+        const ranges = viewState.blankMap[nodeId];
+        return Array.isArray(ranges) && ranges.length > 0;
+    }
+
+    function toggleNodeBlank(nodeId, label = '') {
+        if (isNodeBlanked(nodeId)) {
+            delete viewState.blankMap[nodeId];
+            delete viewState.revealedMap[nodeId];
+        } else if (String(label || '').trim().length >= 2) {
+            viewState.blankMap[nodeId] = [{ start: 0, end: String(label).length }];
+            viewState.revealedMap[nodeId] = {};
+        }
+    }
+
+    function toggleRevealBlank(nodeId, rangeIndex = -1) {
+        const ranges = viewState.blankMap[nodeId];
+        if (!Array.isArray(ranges) || ranges.length === 0) return;
+        const next = { ...(viewState.revealedMap[nodeId] || {}) };
+        if (rangeIndex >= 0) {
+            next[rangeIndex] = !next[rangeIndex];
+        } else {
+            const anyHidden = ranges.some((_r, idx) => !next[idx]);
+            ranges.forEach((_r, idx) => { next[idx] = anyHidden; });
+        }
+        viewState.revealedMap[nodeId] = next;
+    }
+
+    function revealAllBlanks(reveal = true) {
+        const nextMap = {};
+        if (reveal) {
+            for (const [nodeId, ranges] of Object.entries(viewState.blankMap)) {
+                const entry = {};
+                (ranges || []).forEach((_r, idx) => { entry[idx] = true; });
+                nextMap[nodeId] = entry;
+            }
+        }
+        viewState.revealedMap = nextMap;
+    }
+
+    function renderBlankedHtml(nodeId, label) {
+        const ranges = viewState.blankMap[nodeId];
+        if (!viewState.reciteMode || !Array.isArray(ranges) || ranges.length === 0) {
+            return escapeHtml(label);
+        }
+        const rev = viewState.revealedMap[nodeId] || {};
+        return splitTextByBlankRanges(label, ranges).map((seg) => {
+            if (!seg.blanked) return escapeHtml(seg.text);
+            const isRevealed = Boolean(rev[seg.rangeIndex]);
+            return `<span class="dsh-mm-blank ${isRevealed ? 'is-revealed' : 'is-masked'}" data-mm-blank-node="${escapeHtml(nodeId)}" data-mm-blank-idx="${seg.rangeIndex}" role="button" tabindex="0" title="${isRevealed ? '点击重新遮盖' : '点击揭示背诵答案'}">${escapeHtml(seg.text)}</span>`;
+        }).join('');
+    }
 
     function computeFitZoom(bodyEl, layout) {
         const availableWidth = Math.max(360, (bodyEl?.clientWidth || 580) - 36);
@@ -91,10 +168,10 @@ export function createMindMapArtifact({
 
     function applySearchHighlight(bodyEl) {
         const query = String(viewState.searchQuery || '').trim().toLowerCase();
-        const nodes = bodyEl.querySelectorAll('.dsh-mm-node');
+        const nodes = bodyEl.querySelectorAll('.dsh-mm-node, .dsh-mm-outline-row');
         let matchCount = 0;
         nodes.forEach((nodeEl) => {
-            const label = String(nodeEl.getAttribute('aria-label') || '').toLowerCase();
+            const label = String(nodeEl.getAttribute('aria-label') || nodeEl.dataset.mmRowLabel || '').toLowerCase();
             const matched = Boolean(query) && label.includes(query);
             if (matched) matchCount += 1;
             nodeEl.classList.toggle('is-search-match', matched);
@@ -108,7 +185,7 @@ export function createMindMapArtifact({
     }
 
     function renderMindMap(bodyEl, helpers = {}) {
-        const prevViewport = bodyEl.querySelector('[data-mm-viewport]');
+        const prevViewport = bodyEl.querySelector('[data-mm-viewport], [data-mm-outline]');
         const prevScrollLeft = prevViewport ? prevViewport.scrollLeft : 0;
         const prevScrollTop = prevViewport ? prevViewport.scrollTop : 0;
 
@@ -116,13 +193,21 @@ export function createMindMapArtifact({
         if (viewState.zoom === null) {
             viewState.zoom = computeFitZoom(bodyEl, layout);
         }
-        const selectedNode = layout.nodes.find((n) => n.id === viewState.selectedId) || layout.nodes[0];
+        const outlineData = flattenMindMapOutline(tree, viewState.collapsedIds, viewState.focusedOutlineId);
+        const allNodesPool = viewState.viewMode === 'outline' ? outlineData.rows : layout.nodes;
+        const selectedNode = allNodesPool.find((n) => n.id === viewState.selectedId)
+            || layout.nodes.find((n) => n.id === viewState.selectedId)
+            || allNodesPool[0];
         if (selectedNode) {
             viewState.selectedId = selectedNode.id;
         }
         const zoomPct = Math.round(viewState.zoom * 100);
         const allBranchIds = (tree.children || []).filter((b) => Array.isArray(b.children) && b.children.length > 0).map((b) => b.id);
         const allCollapsed = allBranchIds.length > 0 && allBranchIds.every((id) => viewState.collapsedIds.has(id));
+        const reciteProgress = viewState.reciteMode
+            ? countReciteProgress(viewState.blankMap, viewState.revealedMap)
+            : { total: 0, revealed: 0, percent: 0 };
+        const selectedSpoilerHidden = selectedNode ? isNodeFullyHiddenInRecite(selectedNode.id) : false;
 
         const svgMarkup = `
             <svg
@@ -150,9 +235,15 @@ export function createMindMapArtifact({
                         const labelY = node.y + node.height / 2 + 4.5;
                         const toggleCx = node.x + node.width - 14;
                         const toggleCy = node.y + node.height / 2;
+                        const nodeHidden = isNodeFullyHiddenInRecite(node.id);
+                        const nodeRevealed = viewState.reciteMode && isNodeBlanked(node.id) && !nodeHidden;
+                        const maskX = node.x + 8;
+                        const maskW = Math.max(48, node.width - (node.hasChildren && node.depth > 0 ? 34 : 16));
+                        const maskY = node.y + 6;
+                        const maskH = Math.max(18, node.height - 12);
                         return `
                             <g
-                                class="dsh-mm-node dsh-mm-node--d${node.depth} dsh-mm-tone--${escapeHtml(node.tone)} ${isSelected ? 'is-selected' : ''}"
+                                class="dsh-mm-node dsh-mm-node--d${node.depth} dsh-mm-tone--${escapeHtml(node.tone)} ${isSelected ? 'is-selected' : ''} ${nodeHidden ? 'is-recite-masked' : ''} ${nodeRevealed ? 'is-recite-revealed' : ''}"
                                 data-mm-node-id="${escapeHtml(node.id)}"
                                 tabindex="0"
                                 role="button"
@@ -167,7 +258,12 @@ export function createMindMapArtifact({
                                     height="${node.height}"
                                     rx="${rx}"
                                 />
-                                <text class="dsh-mm-node__label" x="${labelX}" y="${labelY}">${escapeHtml(node.label)}</text>
+                                ${nodeHidden ? `
+                                    <rect class="dsh-mm-node__mask" x="${maskX}" y="${maskY}" width="${maskW}" height="${maskH}" rx="6" />
+                                    <text class="dsh-mm-node__mask-hint" x="${maskX + maskW / 2}" y="${labelY - 0.5}" text-anchor="middle">点击揭示</text>
+                                ` : `
+                                    <text class="dsh-mm-node__label" x="${labelX}" y="${labelY}">${escapeHtml(node.label)}</text>
+                                `}
                                 ${node.hasChildren && node.depth > 0 ? `
                                     <g class="dsh-mm-toggle" data-mm-toggle-id="${escapeHtml(node.id)}" role="button" aria-label="${node.isCollapsed ? '展开子节点' : '折叠子节点'}">
                                         <circle cx="${toggleCx}" cy="${toggleCy}" r="10" class="dsh-mm-toggle__bg" />
@@ -181,11 +277,81 @@ export function createMindMapArtifact({
             </svg>
         `;
 
+        const outlineMarkup = `
+            <div class="dsh-mm-outline" data-mm-outline="true">
+                ${outlineData.breadcrumb.length > 1 ? `
+                    <div class="dsh-mm-outline__crumb" role="navigation" aria-label="大纲聚焦路径">
+                        ${outlineData.breadcrumb.map((seg, i) => `
+                            <button type="button" class="dsh-mm-outline__crumb-btn ${i === outlineData.breadcrumb.length - 1 ? 'is-current' : ''}" data-mm-focus-id="${i === 0 ? '' : escapeHtml(seg.id)}">${escapeHtml(seg.label)}</button>
+                            ${i < outlineData.breadcrumb.length - 1 ? '<span class="dsh-mm-outline__crumb-sep" aria-hidden="true">›</span>' : ''}
+                        `).join('')}
+                    </div>
+                ` : ''}
+                <div class="dsh-mm-outline__list" role="tree" aria-label="${escapeHtml(tree.label)} 大纲视图">
+                    ${outlineData.rows.map((row) => {
+                        const isSelected = selectedNode && row.id === selectedNode.id;
+                        const rowHidden = isNodeFullyHiddenInRecite(row.id);
+                        const rowBlanked = isNodeBlanked(row.id);
+                        const indentPx = Math.min(row.depth, 3) * 20;
+                        return `
+                            <div
+                                class="dsh-mm-outline-row dsh-mm-outline-row--d${Math.min(row.depth, 2)} dsh-mm-tone--${escapeHtml(row.tone)} ${isSelected ? 'is-selected' : ''}"
+                                data-mm-outline-row="${escapeHtml(row.id)}"
+                                data-mm-row-label="${escapeHtml(row.label)}"
+                                style="padding-left:${12 + indentPx}px"
+                                role="treeitem"
+                                aria-selected="${isSelected ? 'true' : 'false'}"
+                            >
+                                ${row.hasChildren ? `
+                                    <button type="button" class="dsh-mm-outline__chev" data-mm-toggle-id="${escapeHtml(row.id)}" aria-label="${row.isCollapsed ? '展开分支' : '折叠分支'}">${row.isCollapsed ? '▸' : '▾'}</button>
+                                ` : '<span class="dsh-mm-outline__bullet" aria-hidden="true"></span>'}
+                                <div class="dsh-mm-outline__main">
+                                    <div class="dsh-mm-outline__line">
+                                        <span class="dsh-mm-outline__label">${renderBlankedHtml(row.id, row.label)}</span>
+                                        ${row.isCollapsed && row.hiddenCount > 0 ? `<span class="dsh-mm-outline__count">+${row.hiddenCount}</span>` : ''}
+                                    </div>
+                                    ${row.summary && row.depth > 0 && !rowHidden ? `<p class="dsh-mm-outline__summary">${escapeHtml(row.summary)}</p>` : ''}
+                                </div>
+                                <div class="dsh-mm-outline__ops">
+                                    ${viewState.reciteMode && row.depth > 0 ? `
+                                        <button type="button" class="dsh-mm-outline__op-btn" data-mm-blank-toggle="${escapeHtml(row.id)}" data-mm-blank-label="${escapeHtml(row.label)}" title="${rowBlanked ? '取消该节点挖空' : '将此节点加入背诵挖空'}">${rowBlanked ? '取消挖空' : '挖空'}</button>
+                                    ` : ''}
+                                    ${row.hasChildren && row.depth === 1 ? `
+                                        <button type="button" class="dsh-mm-outline__op-btn" data-mm-focus-id="${escapeHtml(row.id)}" title="仅聚焦此分支">聚焦</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+
+        const reciteBarMarkup = viewState.reciteMode ? `
+            <div class="dsh-mm-recite-bar" data-mm-recite-bar="true" role="status">
+                <div class="dsh-mm-recite-bar__left">
+                    <span class="dsh-mm-recite-bar__badge">背诵模式</span>
+                    <div class="dsh-mm-recite-bar__track" aria-hidden="true"><span style="width:${reciteProgress.percent}%"></span></div>
+                    <span class="dsh-mm-recite-bar__stat" data-mm-recite-progress="true">${reciteProgress.revealed} / ${reciteProgress.total}</span>
+                </div>
+                <div class="dsh-mm-recite-bar__actions">
+                    <button type="button" class="dsh-mm-ctrl-btn" data-mm-recite-reveal-all="true">全部揭示</button>
+                    <button type="button" class="dsh-mm-ctrl-btn" data-mm-recite-hide-all="true">重新遮盖</button>
+                    <button type="button" class="dsh-mm-ctrl-btn" data-mm-recite-exit="true">退出</button>
+                </div>
+            </div>
+        ` : '';
+
         bodyEl.innerHTML = `
-            <div class="dsh-mindmap-shell">
+            <div class="dsh-mindmap-shell ${viewState.reciteMode ? 'is-recite-mode' : ''}">
                 <div class="dsh-mm-toolbar">
                     <div class="dsh-mm-toolbar__info">
-                        <span class="dsh-mm-badge">交互式思维导图</span>${tree.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '部分分支是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}
+                        <div class="dsh-mm-view-switch" role="tablist" aria-label="视图切换">
+                            <button type="button" class="dsh-mm-view-switch__btn ${viewState.viewMode === 'mindmap' ? 'is-active' : ''}" data-mm-view="mindmap" role="tab" aria-selected="${viewState.viewMode === 'mindmap' ? 'true' : 'false'}">导图</button>
+                            <button type="button" class="dsh-mm-view-switch__btn ${viewState.viewMode === 'outline' ? 'is-active' : ''}" data-mm-view="outline" role="tab" aria-selected="${viewState.viewMode === 'outline' ? 'true' : 'false'}">大纲</button>
+                        </div>
+                        <button type="button" class="dsh-mm-ctrl-btn dsh-mm-recite-btn ${viewState.reciteMode ? 'is-active' : ''}" data-mm-recite-toggle="true" aria-pressed="${viewState.reciteMode ? 'true' : 'false'}" title="遮盖核心知识点进行主动回忆背诵">背诵模式</button>
+                        ${tree.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '部分分支是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}
                         <span class="dsh-mm-stats">${layout.visibleNodeCount} / ${layout.totalNodeCount} 节点</span>
                     </div>
                     <div class="dsh-mm-toolbar__controls">
@@ -193,43 +359,54 @@ export function createMindMapArtifact({
                             <input type="search" class="dsh-mm-search" data-mm-search="true" value="${escapeHtml(viewState.searchQuery)}" placeholder="筛选节点…" aria-label="筛选导图节点" />
                             <span class="dsh-mm-search-count hidden" data-mm-search-count="true"></span>
                         </div>
-                        <button type="button" class="dsh-mm-ctrl-btn" data-mm-zoom="-0.15" title="缩小" aria-label="缩小">−</button>
-                        <span class="dsh-mm-zoom-label">${zoomPct}%</span>
-                        <button type="button" class="dsh-mm-ctrl-btn" data-mm-zoom="0.15" title="放大" aria-label="放大">+</button>
-                        <button type="button" class="dsh-mm-ctrl-btn" data-mm-fit="true" title="自动适应完整导图">适应</button>
+                        ${viewState.viewMode === 'mindmap' ? `
+                            <button type="button" class="dsh-mm-ctrl-btn" data-mm-zoom="-0.15" title="缩小" aria-label="缩小">−</button>
+                            <span class="dsh-mm-zoom-label">${zoomPct}%</span>
+                            <button type="button" class="dsh-mm-ctrl-btn" data-mm-zoom="0.15" title="放大" aria-label="放大">+</button>
+                            <button type="button" class="dsh-mm-ctrl-btn" data-mm-fit="true" title="自动适应完整导图">适应</button>
+                            <button type="button" class="dsh-mm-ctrl-btn" data-mm-export-svg="true" title="导出高清矢量图">矢量图</button>
+                        ` : ''}
                         <button type="button" class="dsh-mm-ctrl-btn" data-mm-toggle-all="true">${allCollapsed ? '展开' : '折叠'}</button>
-                        <button type="button" class="dsh-mm-ctrl-btn" data-mm-export-svg="true" title="导出高清矢量 SVG 图片">SVG</button>
                     </div>
                 </div>
 
-                <div class="dsh-mm-viewport" data-mm-viewport="true" title="拖动画布平移 · Ctrl+滚轮缩放 · 双击自适应">
-                    ${svgMarkup}
-                </div>
+                ${reciteBarMarkup}
+
+                ${viewState.viewMode === 'outline'
+                    ? outlineMarkup
+                    : `<div class="dsh-mm-viewport" data-mm-viewport="true" title="拖动画布平移 · Ctrl+滚轮缩放 · 双击自适应">${svgMarkup}</div>`}
 
                 ${selectedNode ? `
                     <div class="dsh-mm-inspector" data-mm-inspector="true">
                         <div class="dsh-mm-inspector__head">
-                            <div class="dsh-mm-inspector__crumb">${selectedNode.path.map((seg) => escapeHtml(seg)).join(' <span aria-hidden="true">›</span> ')}</div>
-                            <strong class="dsh-mm-inspector__title">${escapeHtml(selectedNode.label)}</strong>
+                            <div class="dsh-mm-inspector__crumb">${selectedNode.path.map((seg, i) => (selectedSpoilerHidden && i === selectedNode.path.length - 1 ? '██████' : escapeHtml(seg))).join(' <span aria-hidden="true">›</span> ')}</div>
+                            <strong class="dsh-mm-inspector__title">${selectedSpoilerHidden ? '已遮盖 · 先在脑中默背再揭示' : escapeHtml(selectedNode.label)}</strong>
                         </div>
-                        <p class="dsh-mm-inspector__summary">${escapeHtml(selectedNode.summary || '点下面的按钮，让 Unico 围绕这个概念细讲一遍，或者出几道题帮你巩固。')}</p>
-                        <div class="dsh-mm-inspector__actions">
-                            <button type="button" class="dsh-btn dsh-btn--primary" data-mm-ask="explain">让 Unico 深入讲解</button>
-                            <button type="button" class="dsh-btn dsh-btn--secondary" data-mm-ask="quiz">出 2 道针对性考题</button>
-                            ${selectedNode.sourceDocId && typeof onOpenSourceDoc === 'function'
-                                ? `<button type="button" class="dsh-btn dsh-btn--secondary" data-mm-open-source="${escapeHtml(selectedNode.sourceDocId)}">定位原文资料 ↗</button>`
-                                : ''}
-                            ${selectedNode.hasChildren && selectedNode.depth > 0
-                                ? `<button type="button" class="dsh-btn dsh-btn--secondary" data-mm-toggle-selected="${escapeHtml(selectedNode.id)}">${selectedNode.isCollapsed ? '展开子节点' : '折叠子节点'}</button>`
-                                : ''}
-                        </div>
+                        ${selectedSpoilerHidden ? `
+                            <p class="dsh-mm-inspector__summary">背诵模式已隐藏节点解析，先尝试复述核心要点，再点击下方按钮核对。</p>
+                            <div class="dsh-mm-inspector__actions">
+                                <button type="button" class="dsh-btn dsh-btn--primary" data-mm-reveal-selected="${escapeHtml(selectedNode.id)}">揭示答案并核对</button>
+                            </div>
+                        ` : `
+                            <p class="dsh-mm-inspector__summary">${escapeHtml(selectedNode.summary || '点下面的按钮，让 Unico 围绕这个概念细讲一遍，或者出几道题帮你巩固。')}</p>
+                            <div class="dsh-mm-inspector__actions">
+                                <button type="button" class="dsh-btn dsh-btn--primary" data-mm-ask="explain">让 Unico 深入讲解</button>
+                                <button type="button" class="dsh-btn dsh-btn--secondary" data-mm-ask="quiz">出 2 道针对性考题</button>
+                                ${selectedNode.sourceDocId && typeof onOpenSourceDoc === 'function'
+                                    ? `<button type="button" class="dsh-btn dsh-btn--secondary" data-mm-open-source="${escapeHtml(selectedNode.sourceDocId)}">定位原文资料 ↗</button>`
+                                    : ''}
+                                ${selectedNode.hasChildren && selectedNode.depth > 0
+                                    ? `<button type="button" class="dsh-btn dsh-btn--secondary" data-mm-toggle-selected="${escapeHtml(selectedNode.id)}">${selectedNode.isCollapsed ? '展开子节点' : '折叠子节点'}</button>`
+                                    : ''}
+                            </div>
+                        `}
                     </div>
                 ` : ''}
             </div>
         `;
 
         // Restore scroll position cleanly
-        const viewport = bodyEl.querySelector('[data-mm-viewport]');
+        const viewport = bodyEl.querySelector('[data-mm-viewport], [data-mm-outline]');
         if (viewport) {
             viewport.scrollLeft = prevScrollLeft;
             viewport.scrollTop = prevScrollTop;
@@ -241,6 +418,86 @@ export function createMindMapArtifact({
         searchInput?.addEventListener('input', () => {
             viewState.searchQuery = searchInput.value;
             applySearchHighlight(bodyEl);
+        });
+
+        // Wire Mind Map ↔ Outline view toggle & Recitation Mode controls
+        bodyEl.querySelectorAll('[data-mm-view]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const nextMode = btn.dataset.mmView === 'outline' ? 'outline' : 'mindmap';
+                if (nextMode !== viewState.viewMode) {
+                    viewState.viewMode = nextMode;
+                    renderMindMap(bodyEl, helpers);
+                }
+            });
+        });
+        bodyEl.querySelector('[data-mm-recite-toggle]')?.addEventListener('click', () => {
+            viewState.reciteMode = !viewState.reciteMode;
+            if (viewState.reciteMode) ensureAutoBlanks();
+            renderMindMap(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-mm-recite-reveal-all]')?.addEventListener('click', () => {
+            revealAllBlanks(true);
+            renderMindMap(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-mm-recite-hide-all]')?.addEventListener('click', () => {
+            revealAllBlanks(false);
+            renderMindMap(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-mm-recite-exit]')?.addEventListener('click', () => {
+            viewState.reciteMode = false;
+            renderMindMap(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-mm-reveal-selected]')?.addEventListener('click', (ev) => {
+            const id = ev.currentTarget?.dataset?.mmRevealSelected || '';
+            if (id) {
+                toggleRevealBlank(id, -1);
+                renderMindMap(bodyEl, helpers);
+            }
+        });
+
+        // Wire Outline view specific interactions (zoom-in focus, blank clicks, manual blank toggle)
+        bodyEl.querySelectorAll('[data-mm-focus-id]').forEach((btn) => {
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                viewState.focusedOutlineId = btn.dataset.mmFocusId || '';
+                renderMindMap(bodyEl, helpers);
+            });
+        });
+        bodyEl.querySelectorAll('[data-mm-blank-node]').forEach((spanEl) => {
+            const handleFlip = (ev) => {
+                ev.stopPropagation();
+                const nodeId = spanEl.dataset.mmBlankNode || '';
+                const idx = Number.parseInt(spanEl.dataset.mmBlankIdx || '-1', 10);
+                if (!nodeId) return;
+                toggleRevealBlank(nodeId, idx);
+                viewState.selectedId = nodeId;
+                renderMindMap(bodyEl, helpers);
+            };
+            spanEl.addEventListener('click', handleFlip);
+            spanEl.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    handleFlip(ev);
+                }
+            });
+        });
+        bodyEl.querySelectorAll('[data-mm-blank-toggle]').forEach((btn) => {
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const id = btn.dataset.mmBlankToggle || '';
+                const label = btn.dataset.mmBlankLabel || '';
+                if (!id) return;
+                toggleNodeBlank(id, label);
+                renderMindMap(bodyEl, helpers);
+            });
+        });
+        bodyEl.querySelectorAll('[data-mm-outline-row]').forEach((rowEl) => {
+            rowEl.addEventListener('click', () => {
+                const id = rowEl.dataset.mmOutlineRow || '';
+                if (!id) return;
+                viewState.selectedId = id;
+                renderMindMap(bodyEl, helpers);
+            });
         });
 
         // Wire toolbar controls
@@ -270,7 +527,7 @@ export function createMindMapArtifact({
             if (!payload) return;
             const safeName = String(tree.label || 'mindmap').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40);
             const ok = triggerTextFileDownload(`${safeName}_mindmap.svg`, payload, bodyEl.ownerDocument, windowObj, 'image/svg+xml;charset=utf-8;');
-            helpers.ui?.showToastNotification?.(ok ? '已导出矢量思维导图 (.svg)' : '导出失败', ok ? 'success' : 'error');
+            helpers.ui?.showToastNotification?.(ok ? '已导出矢量思维导图' : '导出失败', ok ? 'success' : 'error');
         });
 
         // Wire SVG node clicks & collapse toggles
@@ -289,7 +546,11 @@ export function createMindMapArtifact({
         });
         bodyEl.querySelectorAll('[data-mm-node-id]').forEach((nodeEl) => {
             const selectThisNode = () => {
-                viewState.selectedId = nodeEl.dataset.mmNodeId || '';
+                const id = nodeEl.dataset.mmNodeId || '';
+                if (viewState.reciteMode && isNodeFullyHiddenInRecite(id)) {
+                    toggleRevealBlank(id, -1);
+                }
+                viewState.selectedId = id;
                 renderMindMap(bodyEl, helpers);
             };
             nodeEl.addEventListener('click', selectThisNode);
@@ -301,41 +562,42 @@ export function createMindMapArtifact({
             });
         });
 
-        // Drag-to-pan + Ctrl/Meta wheel zoom + double-click fit on viewport
-        if (viewport) {
+        // Drag-to-pan + Ctrl/Meta wheel zoom + double-click fit on SVG viewport
+        const svgViewport = bodyEl.querySelector('[data-mm-viewport]');
+        if (svgViewport) {
             let dragging = false;
             let startX = 0;
             let startY = 0;
             let scrollLeft = 0;
             let scrollTop = 0;
-            viewport.addEventListener('mousedown', (ev) => {
+            svgViewport.addEventListener('mousedown', (ev) => {
                 if (ev.target?.closest?.('[data-mm-node-id]')) return;
                 dragging = true;
-                viewport.classList.add('is-dragging');
+                svgViewport.classList.add('is-dragging');
                 startX = ev.clientX;
                 startY = ev.clientY;
-                scrollLeft = viewport.scrollLeft;
-                scrollTop = viewport.scrollTop;
+                scrollLeft = svgViewport.scrollLeft;
+                scrollTop = svgViewport.scrollTop;
             });
-            viewport.addEventListener('mousemove', (ev) => {
+            svgViewport.addEventListener('mousemove', (ev) => {
                 if (!dragging) return;
-                viewport.scrollLeft = scrollLeft - (ev.clientX - startX);
-                viewport.scrollTop = scrollTop - (ev.clientY - startY);
+                svgViewport.scrollLeft = scrollLeft - (ev.clientX - startX);
+                svgViewport.scrollTop = scrollTop - (ev.clientY - startY);
             });
             const endDrag = () => {
                 dragging = false;
-                viewport.classList.remove('is-dragging');
+                svgViewport.classList.remove('is-dragging');
             };
-            viewport.addEventListener('mouseup', endDrag);
-            viewport.addEventListener('mouseleave', endDrag);
-            viewport.addEventListener('wheel', (ev) => {
+            svgViewport.addEventListener('mouseup', endDrag);
+            svgViewport.addEventListener('mouseleave', endDrag);
+            svgViewport.addEventListener('wheel', (ev) => {
                 if (!ev.ctrlKey && !ev.metaKey) return;
                 ev.preventDefault();
                 const delta = ev.deltaY < 0 ? 0.1 : -0.1;
                 viewState.zoom = Math.max(0.5, Math.min(1.65, Number((viewState.zoom + delta).toFixed(2))));
                 renderMindMap(bodyEl, helpers);
             }, { passive: false });
-            viewport.addEventListener('dblclick', (ev) => {
+            svgViewport.addEventListener('dblclick', (ev) => {
                 if (ev.target?.closest?.('[data-mm-node-id]')) return;
                 viewState.zoom = computeFitZoom(bodyEl, layout);
                 renderMindMap(bodyEl, helpers);

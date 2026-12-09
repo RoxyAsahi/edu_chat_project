@@ -171,6 +171,25 @@ export function computeNextInterval(stability, requestRetention = 0.9, maximumIn
     return clamp(Math.round(rawDays), 1, maximumIntervalDays);
 }
 
+/**
+ * Deterministic ±5% anti-avalanche interval fuzzing for intervals > 2 days.
+ * Prevents cohorts of cards reviewed together from piling up on the exact same future day,
+ * while remaining reproducible for tests and schedule previews via an optional seed.
+ */
+export function computeFuzzedIntervalDays(days, seed = '', maximumIntervalDays = 365) {
+    const base = Math.max(1, Math.round(Number(days || 1)));
+    if (base <= 2) return base;
+    let hash = 2166136261;
+    const str = String(seed || base);
+    for (let i = 0; i < str.length; i += 1) {
+        hash = Math.imul(hash ^ str.charCodeAt(i), 16777619) >>> 0;
+    }
+    const unit = ((hash % 10001) / 10000) * 2 - 1; // [-1, 1]
+    const span = Math.max(1, Math.round(base * 0.05));
+    const offset = Math.round(unit * span);
+    return clamp(base + offset, 2, Math.max(2, Number(maximumIntervalDays) || 365));
+}
+
 function isFirstReview(card) {
     return !card || card.state === CARD_STATES.NEW || !card.lastReviewAt || !(Number(card.stability) > 0);
 }

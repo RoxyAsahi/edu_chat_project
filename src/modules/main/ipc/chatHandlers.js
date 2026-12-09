@@ -1079,7 +1079,7 @@ async function generateTopicTitleResult({
 }
 
 const STUDY_ARTIFACT_PROMPT_CHAR_LIMIT = 16000;
-const STUDY_ARTIFACT_KINDS = new Set(['examBriefing', 'mindMap', 'audioOverview', 'feynman', 'studyCompanion']);
+const STUDY_ARTIFACT_KINDS = new Set(['examBriefing', 'mindMap', 'audioOverview', 'feynman', 'studyCompanion', 'essayGrading']);
 
 /**
  * One-shot, non-streaming request for a study artifact (exam brief, mind map,
@@ -2036,7 +2036,7 @@ function initialize(mainWindow, context) {
             });
 
             const useDshNativeTools = Boolean(dshBridge && typeof dshBridge.isReady === 'function' && dshBridge.isReady());
-            if (executionMode === 'tool-orchestrated' && !useDshNativeTools) {
+            if (executionMode === 'tool-orchestrated' && !useDshNativeTools && context?.privacyMode !== true) {
                 processedMessages = applyDailyNoteProtocol(processedMessages, settings, promptResolutionOptions);
             }
 

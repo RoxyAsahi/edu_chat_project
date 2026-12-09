@@ -47,6 +47,7 @@ export const UI_COMMANDS = Object.freeze({
 
     quest: { group: 'practice', title: '动手实验', hint: '拖一拖、调一调来理解' },
     board: { group: 'practice', title: '草稿白板', hint: '画几何辅助线、受力图并发给 Unico 批改' },
+    essay: { group: 'practice', title: '作文批改', hint: '中英文按量表评分与逐句润色' },
     feynman: { group: 'practice', title: '讲给我听', hint: '用自己的话讲一遍，看漏了什么' },
     exam: { group: 'practice', title: '闭卷自测', hint: '限时小卷，答错的明天再练' },
     briefing: { group: 'practice', title: '考前速查', hint: '易错点对比和几道回忆小题' },
@@ -61,6 +62,7 @@ export const UI_COMMANDS = Object.freeze({
     inspector: { group: 'more', title: '运行记录', hint: '给想排查问题的人看的', advanced: true },
     keys: { group: 'more', title: '快捷键', hint: '查看全部快捷指令与键盘快捷键', advanced: true },
     recall: { group: 'more', title: '记忆联想', hint: '看看 Unico 这次想起了哪些旧内容', advanced: true },
+    privacy: { group: 'more', title: '无痕模式', hint: '临时暂停记忆读写，不留痕迹', advanced: true },
 });
 
 /** Glossary: internal concept → the one name used on screen, plus a hint. */

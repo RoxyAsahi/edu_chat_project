@@ -1124,6 +1124,7 @@ function createComposerController(deps = {}) {
             model: concreteModelOverride || agentModel,
             chatModelMode: chatMode,
             modelPurpose: modelConfig.purpose,
+            ...(windowObj?.__unistudyPrivacyMode === true ? { privacyMode: true } : {}),
             ...(studyModeState.enabled ? { studyMode: studyModeState } : {}),
         });
         let retrieval = { refs: [], temporarySystemMessages: [] };

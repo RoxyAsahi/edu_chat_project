@@ -738,11 +738,22 @@ function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options
         ? clamp((0.6 - lowestMastery) * 0.28, 0, 0.17)
         : 0;
 
+    const recallHits = Math.max(0, Number(record.recallCount || record.hitCount || 0));
     let multiplier = 1.0;
+    let lifecycleAdjustment = 'normal';
     if (calibrationBlindspot) {
         multiplier = 1.12;
     } else if (allStablyMastered && kind === 'misconception' && !hasGrowthIntent) {
         multiplier = 0.75;
+    }
+
+    // DeepStudent-inspired lifecycle health: 90-day inactivity downweight + search-hit rehabilitation
+    if (ageDays > 90 && recallHits < 2 && !calibrationBlindspot && fsrsUrgency === 0 && !hasGrowthIntent) {
+        multiplier = round(multiplier * 0.65, 4);
+        lifecycleAdjustment = 'stale-90d-downweight';
+    } else if (recallHits >= 5) {
+        multiplier = round(clamp(multiplier * 1.18, 0.2, 1.32), 4);
+        lifecycleAdjustment = 'hit-rehabilitated';
     }
 
     const score = round(clamp(recency * 0.55 + kindBonus + fsrsUrgency + calibrationBoost + masteryGapBoost, 0, 1), 4);
@@ -752,12 +763,18 @@ function computeTemporalFsrsSignal(record = {}, fsrsCardMap = new Map(), options
             ? 'fsrs-forgetting-urgency'
             : (masteryGapBoost > 0
                 ? 'weak-concept-mastery'
-                : (kind === 'misconception' ? 'active-misconception' : 'active-recency')));
+                : (lifecycleAdjustment === 'stale-90d-downweight'
+                    ? 'stale-90d-downweight'
+                    : (lifecycleAdjustment === 'hit-rehabilitated'
+                        ? 'hit-rehabilitated'
+                        : (kind === 'misconception' ? 'active-misconception' : 'active-recency')))));
 
     return {
         excluded: false,
         score,
         multiplier,
+        recallHits,
+        lifecycleAdjustment,
         fsrsUrgency: round(fsrsUrgency, 3),
         calibrationBlindspot,
         masteryGapBoost: round(masteryGapBoost, 3),

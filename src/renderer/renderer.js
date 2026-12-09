@@ -53,6 +53,7 @@ import {
 } from '../modules/renderer/app/artifacts/artifactGeneration.js';
 import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
 import { createStudyWhiteboardArtifact } from '../modules/renderer/app/artifacts/studyWhiteboardView.js';
+import { createEssayGradingArtifact } from '../modules/renderer/app/artifacts/essayGradingView.js';
 import { hydrateTopicMessageFeedback } from '../modules/renderer/dshMessageBlocks.js';
 import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
 import {
@@ -2713,8 +2714,88 @@ function bindShellEvents() {
     document.getElementById('exportSessionHandoutStudioBtn')?.addEventListener('click', () => {
         void exportCurrentSessionHandout();
     });
+    function openEssayGraderCanvas() {
+        const ctx = readStudyArtifactContext();
+        const artifact = createEssayGradingArtifact({
+            subjectName: ctx.subjectName,
+            windowObj: window,
+            onGradeWithModel: async ({ prompt }) => {
+                if (typeof chatAPI?.generateStudyArtifact !== 'function') return '';
+                const res = await chatAPI.generateStudyArtifact({
+                    kind: 'essayGrading',
+                    prompt,
+                    agentId: ctx.agentId,
+                    topicId: ctx.topicId,
+                });
+                return res?.success && res?.content ? String(res.content) : '';
+            },
+            onSaveNote: async ({ title, contentMarkdown }) => {
+                if (!ctx.agentId || !ctx.topicId || typeof chatAPI?.saveTopicNote !== 'function') {
+                    ui?.showToastNotification?.('请先选择一个学习课题后再存为笔记。', 'warning');
+                    return false;
+                }
+                const saved = await chatAPI.saveTopicNote(ctx.agentId, ctx.topicId, {
+                    title,
+                    contentMarkdown,
+                    kind: 'note',
+                }).catch(() => null);
+                if (saved?.success) {
+                    await notesController?.refreshNotesData?.();
+                    return true;
+                }
+                return false;
+            },
+        });
+        artifactCanvasController?.registerCustomArtifact?.(artifact);
+        artifactCanvasController?.openArtifact?.(artifact, { wide: true });
+    }
+
     document.getElementById('openWhiteboardStudioBtn')?.addEventListener('click', () => {
         openStudyWhiteboardCanvas();
+    });
+    document.getElementById('openEssayGraderStudioBtn')?.addEventListener('click', () => {
+        openEssayGraderCanvas();
+    });
+    document.addEventListener('unistudy:open-essay', () => {
+        openEssayGraderCanvas();
+    });
+
+    function syncPrivacyModeUi() {
+        const active = window.__unistudyPrivacyMode === true;
+        document.body.classList.toggle('is-privacy-mode', active);
+        const banner = document.getElementById('dshPrivacyBanner');
+        if (!banner) return;
+        if (!active) {
+            banner.classList.add('hidden');
+            banner.innerHTML = '';
+            return;
+        }
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+            <span class="dsh-privacy-dock__icon material-symbols-outlined" aria-hidden="true">visibility_off</span>
+            <span class="dsh-privacy-dock__text">无痕模式已开启 · 本轮对话暂停读取和写入学习记忆</span>
+            <button type="button" class="dsh-privacy-dock__exit" id="dshExitPrivacyModeBtn">退出无痕</button>
+        `;
+        window?.unistudyLucideIcons?.render?.(banner);
+        banner.querySelector('#dshExitPrivacyModeBtn')?.addEventListener('click', () => {
+            window.__unistudyPrivacyMode = false;
+            syncPrivacyModeUi();
+            ui?.showToastNotification?.('已退出无痕模式，恢复个性化记忆伴学。', 'info');
+        });
+    }
+
+    document.addEventListener('unistudy:toggle-privacy', (event) => {
+        const explicit = event?.detail?.enabled;
+        window.__unistudyPrivacyMode = typeof explicit === 'boolean'
+            ? explicit
+            : !Boolean(window.__unistudyPrivacyMode);
+        syncPrivacyModeUi();
+        ui?.showToastNotification?.(
+            window.__unistudyPrivacyMode
+                ? '已开启无痕模式：本轮对话不读取也不写入学习记忆。'
+                : '已关闭无痕模式，恢复个性化记忆伴学。',
+            'info',
+        );
     });
     document.addEventListener('unistudy:fill-composer-draft', (event) => {
         const text = String(event?.detail?.text || '').trim();

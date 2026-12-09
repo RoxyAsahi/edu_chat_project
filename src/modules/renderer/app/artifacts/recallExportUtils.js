@@ -230,3 +230,128 @@ export function triggerTextFileDownload(filename, content, documentObj = documen
         return false;
     }
 }
+
+const MS_PER_DAY_FORECAST = 24 * 60 * 60 * 1000;
+const WEEKDAY_ZH = Object.freeze(['周日', '周一', '周二', '周三', '周四', '周五', '周六']);
+
+/**
+ * Compute the 7-day upcoming review workload distribution (today + next 6 days).
+ * Overdue cards are folded into day 0 ("今天") so students see today's real load.
+ */
+export function buildSevenDayForecast(allCards = [], nowMs = Date.now()) {
+    const now = Number(nowMs) || Date.now();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    const day0Ms = startOfToday.getTime();
+
+    const buckets = Array.from({ length: 7 }, (_, offset) => {
+        const d = new Date(day0Ms + offset * MS_PER_DAY_FORECAST);
+        return {
+            offset,
+            label: offset === 0 ? '今天' : (offset === 1 ? '明天' : WEEKDAY_ZH[d.getDay()]),
+            dateKey: `${d.getMonth() + 1}/${d.getDate()}`,
+            count: 0,
+        };
+    });
+
+    const list = Array.isArray(allCards) ? allCards : [];
+    for (const card of list) {
+        if (!card) continue;
+        const dueAt = Number(card.dueAt || 0);
+        if (!dueAt || dueAt <= day0Ms + MS_PER_DAY_FORECAST - 1) {
+            buckets[0].count += 1;
+            continue;
+        }
+        const dayIndex = Math.floor((dueAt - day0Ms) / MS_PER_DAY_FORECAST);
+        if (dayIndex >= 0 && dayIndex < 7) {
+            buckets[dayIndex].count += 1;
+        }
+    }
+
+    const total = buckets.reduce((sum, b) => sum + b.count, 0);
+    const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+    const peakBucket = buckets.reduce((best, b) => (b.count > best.count ? b : best), buckets[0]);
+    return {
+        buckets,
+        total,
+        maxCount,
+        peakLabel: peakBucket.count > 0 ? `${peakBucket.label}（${peakBucket.count} 张）` : '暂无峰值',
+    };
+}
+
+export function buildSevenDayForecastMarkup(allCards = [], nowMs = Date.now()) {
+    const forecast = buildSevenDayForecast(allCards, nowMs);
+    const barsHtml = forecast.buckets.map((b) => {
+        const heightPct = b.count > 0 ? Math.max(16, Math.round((b.count / forecast.maxCount) * 100)) : 6;
+        const isToday = b.offset === 0;
+        return `
+            <div class="remnote-forecast-col ${isToday ? 'is-today' : ''} ${b.count === 0 ? 'is-zero' : ''}" title="${escapeNextStepHtml(`${b.label} (${b.dateKey})：预计复习 ${b.count} 张`)}">
+                <span class="remnote-forecast-col__num">${b.count}</span>
+                <div class="remnote-forecast-col__track" aria-hidden="true">
+                    <span class="remnote-forecast-col__bar" style="height:${heightPct}%"></span>
+                </div>
+                <span class="remnote-forecast-col__label">${escapeNextStepHtml(b.label)}</span>
+            </div>
+        `;
+    }).join('');
+
+    return `
+        <section class="remnote-forecast-card" aria-label="未来 7 天复习量预报">
+            <div class="fsrs-section-header">
+                <h3>未来 7 天复习量</h3>
+                <small class="remnote-forecast-card__meta">共 ${forecast.total} 张 · 峰值 ${escapeNextStepHtml(forecast.peakLabel)}</small>
+            </div>
+            <div class="remnote-forecast-bars" role="img" aria-label="未来 7 天每日预计待复习卡片柱状图">
+                ${barsHtml}
+            </div>
+        </section>
+    `;
+}
+
+export function buildSelfTestHistoryMarkup(items = []) {
+    const list = Array.isArray(items) ? items.filter(Boolean).slice(0, 5) : [];
+    const statusLabelMap = {
+        submitted: '已完成',
+        graded: '已完成',
+        active: '进行中',
+        abandoned: '已中止',
+    };
+
+    const rowsHtml = list.length === 0
+        ? '<p class="remnote-selftest-empty">还没有闭卷自测记录。考前抽 5–10 分钟做一份限时小卷，错题会自动排进复习计划。</p>'
+        : `<ul class="remnote-selftest-list">
+            ${list.map((item) => {
+                const total = Math.max(0, Number(item.total) || 0);
+                const hasScore = item.correct !== null && item.correct !== undefined && total > 0;
+                const pct = hasScore ? Math.round((Number(item.correct) / total) * 100) : null;
+                const tone = pct === null ? 'neutral' : (pct >= 80 ? 'mastered' : (pct >= 60 ? 'growing' : 'weak'));
+                const d = item.createdAt ? new Date(Number(item.createdAt)) : null;
+                const dateStr = d && !Number.isNaN(d.getTime()) ? `${d.getMonth() + 1}/${d.getDate()}` : '近期';
+                const title = [item.subject || '综合', item.scope || '限时自测'].filter(Boolean).join(' · ');
+                const scoreText = hasScore
+                    ? `${item.correct}/${total} (${pct}%)`
+                    : (statusLabelMap[item.status] || '待交卷');
+                return `
+                    <li class="remnote-selftest-row">
+                        <div class="remnote-selftest-row__main">
+                            <strong>${escapeNextStepHtml(title)}</strong>
+                            <small>${escapeNextStepHtml(dateStr)} · ${total} 题</small>
+                        </div>
+                        <span class="remnote-selftest-row__score remnote-selftest-row__score--${tone}">${escapeNextStepHtml(scoreText)}</span>
+                    </li>
+                `;
+            }).join('')}
+        </ul>`;
+
+    return `
+        <section class="remnote-selftest-card" aria-label="闭卷自测与历史成绩">
+            <div class="fsrs-section-header">
+                <h3>闭卷自测与记录</h3>
+                <button type="button" class="ghost-button remnote-selftest-card__cta" data-fsrs-open-selftest="true" title="基于你的复习卡抽一份限时小卷 (/exam)">
+                    <span>新建自测</span>
+                </button>
+            </div>
+            ${rowsHtml}
+        </section>
+    `;
+}

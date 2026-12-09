@@ -1,0 +1,612 @@
+/**
+ * Pure Chinese & English Essay Grading Model (inspired by DeepStudent's single-pass
+ * XML annotation protocol, deterministic text statistics, and multi-rubric engine).
+ *
+ * Zero DOM dependencies — 100% unit-testable. Supports Shanghai & National K-12
+ * (Zhongkao / Gaokao CN & EN) as well as CET / IELTS / daily practice rubrics.
+ */
+
+export const ESSAY_GRADING_MODES = Object.freeze([
+    {
+        id: 'shanghai_zhongkao_cn',
+        label: '上海中考语文 (60分)',
+        lang: 'zh',
+        totalMax: 60,
+        minWords: 600,
+        unit: '字',
+        dimensions: [
+            { name: '立意与内容', max: 24 },
+            { name: '结构与思路', max: 18 },
+            { name: '语言与表达', max: 18 },
+        ],
+        ruleHint: '紧扣题眼与材料立意，叙事具体有细节，结构清晰过渡自然，字数不少于 600 字。',
+    },
+    {
+        id: 'gaokao_cn',
+        label: '全国高考语文 (60分)',
+        lang: 'zh',
+        totalMax: 60,
+        minWords: 800,
+        unit: '字',
+        dimensions: [
+            { name: '内容等级', max: 20 },
+            { name: '表达等级', max: 20 },
+            { name: '发展等级', max: 20 },
+        ],
+        ruleHint: '思辨立意鲜明，论证层次递进，善用典型论据与修辞，字数达到 800 字；不足 800 字按每 50 字扣 1 分提示。',
+    },
+    {
+        id: 'zhongkao_en',
+        label: '中考英语作文 (20分)',
+        lang: 'en',
+        totalMax: 20,
+        minWords: 70,
+        unit: '词',
+        dimensions: [
+            { name: '内容要点', max: 8 },
+            { name: '语言准确', max: 8 },
+            { name: '篇章连贯', max: 4 },
+        ],
+        ruleHint: '覆盖全部要点、时态人称准确、适当使用从句与连接词，词数不少于 70 词。',
+    },
+    {
+        id: 'gaokao_en_short',
+        label: '高考英语应用文 (15分)',
+        lang: 'en',
+        totalMax: 15,
+        minWords: 80,
+        unit: '词',
+        dimensions: [
+            { name: '要点覆盖', max: 5 },
+            { name: '语言质量', max: 5 },
+            { name: '格式得体', max: 5 },
+        ],
+        ruleHint: '书信/通知格式规范，语域得体，句式丰富自然，词数约 80-100 词。',
+    },
+    {
+        id: 'gaokao_en_long',
+        label: '高考英语读后续写 (25分)',
+        lang: 'en',
+        totalMax: 25,
+        minWords: 150,
+        unit: '词',
+        dimensions: [
+            { name: '情节衔接', max: 10 },
+            { name: '语言丰富', max: 10 },
+            { name: '结构连贯', max: 5 },
+        ],
+        ruleHint: '与所给两段首句自然衔接，有动作、神态、心理与环境细节描写，主题积极升华。',
+    },
+    {
+        id: 'cet',
+        label: '四六级英语 (15分)',
+        lang: 'en',
+        totalMax: 15,
+        minWords: 120,
+        unit: '词',
+        dimensions: [
+            { name: 'Content', max: 5 },
+            { name: 'Organization', max: 5 },
+            { name: 'Language', max: 5 },
+        ],
+        ruleHint: '观点清晰、逻辑衔接紧密、避免套话模板句（反模板化检查）。',
+    },
+    {
+        id: 'ielts',
+        label: '雅思 Task 2 (9分)',
+        lang: 'en',
+        totalMax: 9,
+        minWords: 250,
+        unit: '词',
+        dimensions: [
+            { name: 'TR 任务回应', max: 9 },
+            { name: 'CC 连贯衔接', max: 9 },
+            { name: 'LR 词汇资源', max: 9 },
+            { name: 'GRA 语法多样', max: 9 },
+        ],
+        ruleHint: '立场贯穿全文，论证充分且具备学术词汇与复杂句准确度，总分按四项均分四舍五入至 0.5 分。',
+    },
+    {
+        id: 'practice_cn',
+        label: '日常习作练笔 (100分)',
+        lang: 'zh',
+        totalMax: 100,
+        minWords: 300,
+        unit: '字',
+        dimensions: [
+            { name: '立意与创意', max: 40 },
+            { name: '内容与细节', max: 30 },
+            { name: '语言与规范', max: 30 },
+        ],
+        ruleHint: '鼓励真实感受与画面细节，逐步升级用词准确度与段落节奏。',
+    },
+]);
+
+export const ESSAY_SAMPLE_DRAFTS = Object.freeze({
+    shanghai_zhongkao_cn: {
+        topic: '以「那一刻，我读懂了坚持」为题，写一篇不少于 600 字的记叙文。',
+        essay: [
+            '初三的晚风总是带着一点凉意。那次长跑测试前，我觉得自己肯定跑不完八百米，心里非常紧张，然后就想干脆放弃算了。',
+            '发令枪响起，大家像箭一样冲了出去。前两百米我还跟得上，但到了第二圈，双腿像灌了铅一样沉重，喉咙干得发紧。我看着前面越拉越远的背影，脚步慢慢变慢了。',
+            '就在我几乎要停下来的时候，跑道边传来了班主任沉稳的声音：“别看终点有多远，盯住前面三米的白线，一步一步踩过去。”我深吸一口气，不再抬头张望，而是把注意力全部收回到脚下的节奏里。',
+            '一呼一吸之间，风声擦过耳畔，原本灼痛的胸口竟然渐渐平缓下来。最后一百米，我咬紧牙关摆动双臂，冲过终点线的那一刻，夕阳正好落在操场的红塑胶跑道上。原来坚持并不是咬牙硬扛的口号，而是把遥不可及的距离，拆成眼下这一步。',
+        ].join('\n\n'),
+    },
+    zhongkao_en: {
+        topic: 'Write a short passage on "My Favorite Season" (at least 70 words).',
+        essay: [
+            'Among the four seasons, autumn is my favorite season. There are many reasons why I like it very much.',
+            'First, the weather in autumn is very good. It is not too hot like summer and not too cold like winter. I often walk in the park and see yellow leaves falling down slowly.',
+            'Another reason is that autumn is a harvest season. Farmers are very happy because they get lots of fruits and rice. Also, my family always gets together to enjoy mooncakes during the Mid-Autumn Festival.',
+            'In a word, autumn brings me both nice views and warm memories. I think it is the best season of the year.',
+        ].join('\n\n'),
+    },
+});
+
+export function getEssayGradingMode(modeId = '') {
+    return ESSAY_GRADING_MODES.find((m) => m.id === modeId) || ESSAY_GRADING_MODES[0];
+}
+
+/**
+ * Deterministic text statistics computed locally before LLM grading so AI never
+ * hallucinates Chinese character counts or English word counts from token lengths.
+ */
+export function computeEssayTextStats(text = '') {
+    const raw = String(text || '').trim();
+    if (!raw) {
+        return {
+            hanChars: 0,
+            englishWords: 0,
+            totalChars: 0,
+            paragraphCount: 0,
+            sentenceCount: 0,
+            languageHint: 'zh',
+        };
+    }
+    const hanMatches = raw.match(/[\u4e00-\u9fff]/g) || [];
+    const enMatches = raw.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || [];
+    const paragraphs = raw.split(/\r?\n\s*\r?\n|\r?\n/).map((p) => p.trim()).filter(Boolean);
+    const sentences = raw.split(/[。！？!?]+(?:\s|$)|\.\s+/).map((s) => s.trim()).filter((s) => s.length >= 2);
+    const hanChars = hanMatches.length;
+    const englishWords = enMatches.length;
+    const languageHint = englishWords > hanChars ? 'en' : (hanChars > 0 ? 'zh' : 'en');
+    return {
+        hanChars,
+        englishWords,
+        totalChars: raw.replace(/\s+/g, '').length,
+        paragraphCount: paragraphs.length,
+        sentenceCount: Math.max(sentences.length, paragraphs.length > 0 ? 1 : 0),
+        languageHint,
+    };
+}
+
+function escapeXmlAttr(value = '') {
+    return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function unescapeXml(value = '') {
+    return String(value || '')
+        .replace(/&quot;/g, '"')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&');
+}
+
+/**
+ * Quote-tolerant attribute extractor handling inner quotes or single quotes gracefully.
+ */
+function extractXmlAttr(attrText = '', attrName = '') {
+    const src = String(attrText || '');
+    const rx = new RegExp(`\\b${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i');
+    const m = src.match(rx);
+    if (!m) return '';
+    return unescapeXml(m[1] ?? m[2] ?? '').trim();
+}
+
+function clampScore(val, max) {
+    const n = Number(val);
+    const upper = Math.max(1, Number(max) || 100);
+    if (!Number.isFinite(n)) return 0;
+    const clamped = Math.max(0, Math.min(upper, n));
+    return Math.round(clamped * 10) / 10;
+}
+
+export function resolveScoreTier(total, max) {
+    const ratio = max > 0 ? Number(total) / Number(max) : 0;
+    if (ratio >= 0.88) return { label: '优秀', tone: 'excellent' };
+    if (ratio >= 0.75) return { label: '良好', tone: 'good' };
+    if (ratio >= 0.6) return { label: '合格', tone: 'fair' };
+    return { label: '待提升', tone: 'needs-work' };
+}
+
+/**
+ * Build single-pass XML prompt for LLM essay grading + sentence polish.
+ */
+export function buildEssayGradingPrompt({
+    modeId = 'shanghai_zhongkao_cn',
+    topic = '',
+    essayText = '',
+    previousRound = null,
+} = {}) {
+    const mode = getEssayGradingMode(modeId);
+    const stats = computeEssayTextStats(essayText);
+    const countNum = mode.lang === 'en' ? stats.englishWords : stats.hanChars;
+    const dimSpec = mode.dimensions.map((d) => `${d.name}(满分${d.max})`).join('、');
+    const prevBlock = previousRound
+        ? `\n【上一轮修改参考】\n上一轮得分：${previousRound.score?.total ?? '-'}/${mode.totalMax}。请对比本次修改是否真正解决了上轮指出的问题。\n`
+        : '';
+
+    return [
+        `你是一位资深${mode.label}阅卷教师与写作教练。请严格按以下评分标准和单通道 XML 格式输出批改结果（不要输出多余开场白或 Markdown 代码围栏）：`,
+        `【评分量表】${mode.label}，满分 ${mode.totalMax} 分，分项维度：${dimSpec}。`,
+        `【评阅规则】${mode.ruleHint}`,
+        `【写作统计（系统自动计算，请直接信任，不要自行估算字数）】汉字 ${stats.hanChars} 字，英文词 ${stats.englishWords} 词，共 ${stats.paragraphCount} 段（本量表要求不少于 ${mode.minWords}${mode.unit}，当前 ${countNum}${mode.unit}）。`,
+        topic ? `【题目与要求】${topic}` : '',
+        prevBlock,
+        '【输出格式（严格三段式）】',
+        '1. 原文逐段批注：保留原文全部段落，仅在需要之处嵌入内联标签：',
+        '   - 亮点好句：<good>原句</good>',
+        '   - 替换升级：<replace old="原表达" new="推荐改写" reason="原因"/>',
+        '   - 错误标红：<err type="grammar|word_choice|logic|collocation" explanation="错因说明">错误片段</err>',
+        '   - 旁批建议：<note text="批注建议">片段</note>',
+        '2. 逐句润色区（3-5条）：',
+        '   <section-polish><polish-item><before>原句</before><after>润色升级句</after><why>提升点说明</why></polish-item></section-polish>',
+        '3. 参考升格范文（简练高分示范）：',
+        '   <section-model-essay>范文正文</section-model-essay>',
+        '4. 结尾分数卡：',
+        `   <score total="总分" max="${mode.totalMax}">${mode.dimensions.map((d) => `<dim name="${d.name}" score="得分" max="${d.max}">一句评语</dim>`).join('')}</score>`,
+        '',
+        '【待批改作文原文】',
+        String(essayText || '').trim(),
+    ].filter(Boolean).join('\n');
+}
+
+/**
+ * Fault-tolerant parser for DeepStudent-style single-pass XML essay grading responses.
+ */
+export function parseEssayGradingXml(rawOutput = '', modeId = 'shanghai_zhongkao_cn') {
+    const mode = getEssayGradingMode(modeId);
+    let text = String(rawOutput || '').replace(/^```(?:xml|html|markdown)?\s*/i, '').replace(/```\s*$/i, '').trim();
+
+    // 1. Extract <score>...</score>
+    const scoreMatch = text.match(/<score\b([^>]*)>([\s\S]*?)<\/score>/i);
+    const dimensions = [];
+    let totalScore = 0;
+    let totalMax = mode.totalMax;
+
+    if (scoreMatch) {
+        const scoreAttrs = scoreMatch[1] || '';
+        const scoreBody = scoreMatch[2] || '';
+        const parsedMax = Number(extractXmlAttr(scoreAttrs, 'max'));
+        if (Number.isFinite(parsedMax) && parsedMax > 0) totalMax = mode.totalMax;
+
+        const dimRx = /<dim\b([^>]*)>([\s\S]*?)<\/dim>/gi;
+        let dm;
+        while ((dm = dimRx.exec(scoreBody)) !== null) {
+            const name = extractXmlAttr(dm[1], 'name') || `维度 ${dimensions.length + 1}`;
+            const spec = mode.dimensions.find((d) => d.name === name) || mode.dimensions[dimensions.length];
+            const dMax = spec ? spec.max : (Number(extractXmlAttr(dm[1], 'max')) || 10);
+            const dScore = clampScore(extractXmlAttr(dm[1], 'score'), dMax);
+            dimensions.push({
+                name,
+                score: dScore,
+                max: dMax,
+                comment: unescapeXml(dm[2] || '').trim(),
+            });
+        }
+
+        const rawTotal = extractXmlAttr(scoreAttrs, 'total');
+        if (rawTotal !== '' && Number.isFinite(Number(rawTotal))) {
+            totalScore = clampScore(rawTotal, totalMax);
+        } else if (dimensions.length > 0) {
+            if (mode.id === 'ielts') {
+                const avg = dimensions.reduce((s, d) => s + d.score, 0) / dimensions.length;
+                totalScore = Math.round(avg * 2) / 2;
+            } else {
+                totalScore = clampScore(dimensions.reduce((s, d) => s + d.score, 0), totalMax);
+            }
+        }
+        text = text.replace(scoreMatch[0], '');
+    }
+
+    // 2. Extract <section-polish>
+    const polishItems = [];
+    const polishMatch = text.match(/<section-polish\b[^>]*>([\s\S]*?)<\/section-polish>/i);
+    if (polishMatch) {
+        const itemRx = /<polish-item\b[^>]*>([\s\S]*?)<\/polish-item>/gi;
+        let pm;
+        while ((pm = itemRx.exec(polishMatch[1])) !== null) {
+            const block = pm[1] || '';
+            const before = unescapeXml((block.match(/<before>([\s\S]*?)<\/before>/i)?.[1] || '')).trim();
+            const after = unescapeXml((block.match(/<after>([\s\S]*?)<\/after>/i)?.[1] || '')).trim();
+            const why = unescapeXml((block.match(/<why>([\s\S]*?)<\/why>/i)?.[1] || '')).trim();
+            if (before && after) {
+                polishItems.push({ before, after, why });
+            }
+        }
+        text = text.replace(polishMatch[0], '');
+    }
+
+    // 3. Extract <section-model-essay>
+    let modelEssay = '';
+    const modelMatch = text.match(/<section-model-essay\b[^>]*>([\s\S]*?)<\/section-model-essay>/i);
+    if (modelMatch) {
+        modelEssay = unescapeXml(modelMatch[1] || '').trim();
+        text = text.replace(modelMatch[0], '');
+    }
+
+    // 4. Parse inline body XML annotations safely
+    const bodyText = text.trim();
+    const annotatedTokens = [];
+    const annotations = [];
+    const tagRx = /<replace\b([^>]*?)\/>|<(del|ins|note|good|err)\b([^>]*)>([\s\S]*?)<\/\2>/gi;
+    let cursor = 0;
+    let m;
+    while ((m = tagRx.exec(bodyText)) !== null) {
+        if (m.index > cursor) {
+            annotatedTokens.push({ kind: 'text', text: unescapeXml(bodyText.slice(cursor, m.index)) });
+        }
+        if (m[1] !== undefined) {
+            const oldText = extractXmlAttr(m[1], 'old');
+            const newText = extractXmlAttr(m[1], 'new');
+            const reason = extractXmlAttr(m[1], 'reason') || '更精准地道的表达替换';
+            const token = { kind: 'replace', oldText, newText, reason, category: 'suggestion' };
+            annotatedTokens.push(token);
+            annotations.push({ ...token, index: annotations.length + 1 });
+        } else {
+            const tag = String(m[2] || '').toLowerCase();
+            const attrs = m[3] || '';
+            const inner = unescapeXml(m[4] || '');
+            if (tag === 'good') {
+                const token = { kind: 'good', text: inner, reason: '表达生动亮眼，属于加分句', category: 'highlight' };
+                annotatedTokens.push(token);
+                annotations.push({ ...token, index: annotations.length + 1 });
+            } else if (tag === 'err') {
+                const errType = extractXmlAttr(attrs, 'type') || 'expression';
+                const reason = extractXmlAttr(attrs, 'explanation') || extractXmlAttr(attrs, 'reason') || '存在语法或用词偏差';
+                const token = { kind: 'err', text: inner, errType, reason, category: 'error' };
+                annotatedTokens.push(token);
+                annotations.push({ ...token, index: annotations.length + 1 });
+            } else if (tag === 'del') {
+                const reason = extractXmlAttr(attrs, 'reason') || '建议精简冗余表达';
+                const token = { kind: 'del', text: inner, reason, category: 'error' };
+                annotatedTokens.push(token);
+                annotations.push({ ...token, index: annotations.length + 1 });
+            } else if (tag === 'ins') {
+                const token = { kind: 'ins', text: inner, reason: '建议补充衔接或细节', category: 'suggestion' };
+                annotatedTokens.push(token);
+                annotations.push({ ...token, index: annotations.length + 1 });
+            } else if (tag === 'note') {
+                const reason = extractXmlAttr(attrs, 'text') || '写作思路提示';
+                const token = { kind: 'note', text: inner, reason, category: 'suggestion' };
+                annotatedTokens.push(token);
+                annotations.push({ ...token, index: annotations.length + 1 });
+            }
+        }
+        cursor = m.index + m[0].length;
+    }
+    if (cursor < bodyText.length) {
+        annotatedTokens.push({ kind: 'text', text: unescapeXml(bodyText.slice(cursor)) });
+    }
+
+    const tier = resolveScoreTier(totalScore, totalMax);
+    return {
+        modeId: mode.id,
+        modeLabel: mode.label,
+        annotatedTokens,
+        annotations,
+        polishItems,
+        modelEssay,
+        score: {
+            total: totalScore,
+            max: totalMax,
+            tierLabel: tier.label,
+            tierTone: tier.tone,
+            dimensions: dimensions.length > 0
+                ? dimensions
+                : mode.dimensions.map((d) => ({ name: d.name, score: 0, max: d.max, comment: '' })),
+        },
+    };
+}
+
+/**
+ * Deterministic instant local diagnostic grader (generates single-pass XML matching
+ * the exact same protocol as LLM output so offline/demo workflows work immediately).
+ */
+export function buildLocalHeuristicGrading({
+    modeId = 'shanghai_zhongkao_cn',
+    topic = '',
+    essayText = '',
+} = {}) {
+    const mode = getEssayGradingMode(modeId);
+    const raw = String(essayText || '').trim();
+    const stats = computeEssayTextStats(raw);
+    const actualCount = mode.lang === 'en' ? stats.englishWords : stats.hanChars;
+    const lengthRatio = Math.min(1, actualCount / Math.max(1, mode.minWords));
+
+    let annotatedBody = raw;
+    const polishItems = [];
+
+    if (mode.lang === 'en') {
+        const replacements = [
+            {
+                find: 'very good',
+                rep: 'remarkably pleasant',
+                why: '把高频平淡形容词 very good 升级为更具画面感的精确表达。',
+            },
+            {
+                find: 'very happy',
+                rep: 'overjoyed',
+                why: '用单一精准情感词替代 very + 简单形容词，立显词汇层级。',
+            },
+            {
+                find: 'lots of',
+                rep: 'an abundance of',
+                why: '书面语中用 an abundance of / a rich variety of 替代口语化 lots of。',
+            },
+            {
+                find: 'I think',
+                rep: 'From my perspective',
+                why: '结尾观点升华用正式观点引导语替代高频口语 I think。',
+            },
+            {
+                find: 'In a word,',
+                rep: 'All in all,',
+                why: '避免中式高频套话 In a word，改用更地道的总结连接词。',
+            },
+        ];
+        for (const r of replacements) {
+            const idx = annotatedBody.indexOf(r.find);
+            if (idx >= 0) {
+                const escapedFind = escapeXmlAttr(r.find);
+                const escapedRep = escapeXmlAttr(r.rep);
+                annotatedBody = `${annotatedBody.slice(0, idx)}<replace old="${escapedFind}" new="${escapedRep}" reason="${escapeXmlAttr(r.why)}"/>${annotatedBody.slice(idx + r.find.length)}`;
+                const sent = raw.split(/(?<=[.!?])\s+/).find((s) => s.includes(r.find));
+                if (sent && polishItems.length < 4) {
+                    polishItems.push({
+                        before: sent.trim(),
+                        after: sent.trim().replace(r.find, r.rep),
+                        why: r.why,
+                    });
+                }
+            }
+        }
+        if (annotatedBody === raw) {
+            const firstSentence = raw.split(/(?<=[.!?])\s+/)[0] || raw.slice(0, 80);
+            annotatedBody = `<note text="开头点题清晰，可进一步加入具体细节与过渡词增强连贯性">${firstSentence}</note>${raw.slice(firstSentence.length)}`;
+        }
+        const strongMatch = raw.match(/[^.!?\n]*(?:Mid-Autumn|harvest|memories|favorite|autumn)[^.!?\n]*[.!?]/i);
+        if (strongMatch && annotatedBody.includes(strongMatch[0]) && !annotatedBody.includes(`<good>${strongMatch[0]}</good>`)) {
+            annotatedBody = annotatedBody.replace(strongMatch[0], `<good>${strongMatch[0]}</good>`);
+        }
+    } else {
+        const replacements = [
+            {
+                find: '心里非常紧张',
+                rep: '手心微微渗出细汗，心口像敲着一面紧鼓',
+                why: '用“动作+身体感受”的细节描写替代抽象情绪标签「心里非常紧张」，画面感瞬间拉满。',
+            },
+            {
+                find: '然后就想',
+                rep: '心里不禁打起了退堂鼓，险些想要',
+                why: '去掉口语连接词「然后」，改用心理细节推进叙事节奏。',
+            },
+            {
+                find: '我觉得',
+                rep: '我暗自思忖',
+                why: '书面记叙文减少高频口语「我觉得」，增强文学叙事质感。',
+            },
+            {
+                find: '慢慢变慢了',
+                rep: '渐渐沉重迟缓下来',
+                why: '避免同字重复（「慢…慢」），动词与形容词搭配更凝练。',
+            },
+        ];
+        for (const r of replacements) {
+            const idx = annotatedBody.indexOf(r.find);
+            if (idx >= 0) {
+                annotatedBody = `${annotatedBody.slice(0, idx)}<replace old="${escapeXmlAttr(r.find)}" new="${escapeXmlAttr(r.rep)}" reason="${escapeXmlAttr(r.why)}"/>${annotatedBody.slice(idx + r.find.length)}`;
+                const clause = raw.split(/(?<=[。！？，；\n])/).map((s) => s.trim()).find((s) => s.includes(r.find));
+                if (clause && polishItems.length < 4 && !polishItems.some((p) => p.before === clause)) {
+                    polishItems.push({
+                        before: clause,
+                        after: clause.replace(r.find, r.rep),
+                        why: r.why,
+                    });
+                }
+            }
+        }
+        const highlightMatch = raw.match(/[^。！？\n]*(?:夕阳|原来坚持|一呼一吸|白线)[^。！？\n]*[。！？]/);
+        if (highlightMatch && annotatedBody.includes(highlightMatch[0])) {
+            annotatedBody = annotatedBody.replace(highlightMatch[0], `<good>${highlightMatch[0]}</good>`);
+        }
+        if (actualCount < mode.minWords) {
+            const tail = raw.slice(Math.max(0, raw.length - 28));
+            annotatedBody += `\n<err type="word_choice" explanation="当前 ${actualCount} 字，距离 ${mode.label} 建议字数（${mode.minWords} 字）还差 ${mode.minWords - actualCount} 字，建议在转折段补充 1-2 处动作或环境细节。">【篇幅提示：需补充 ${mode.minWords - actualCount} 字】</err>`;
+            if (!tail) annotatedBody = '';
+        }
+    }
+
+    if (polishItems.length === 0 && raw.length > 16) {
+        const firstSent = raw.split(/[。！？.!?\n]/).find((s) => s.trim().length >= 8)?.trim() || raw.slice(0, 60);
+        polishItems.push({
+            before: firstSent,
+            after: mode.lang === 'en'
+                ? `${firstSent} — a moment that vividly shaped my perspective.`
+                : `${firstSent}，那一刻的细微触动至今仍清晰地印在心底。`,
+            why: mode.lang === 'en'
+                ? '通过同位语或定语从句收束开篇句，提升句式层次与得分点。'
+                : '补足情绪余韵与画面落点，让开篇更具代入感。',
+        });
+    }
+
+    const baseFactor = Math.min(0.92, Math.max(0.62, 0.72 + lengthRatio * 0.14 + (stats.paragraphCount >= 3 ? 0.04 : 0)));
+    const dimXml = mode.dimensions.map((d, idx) => {
+        const factor = Math.max(0.55, Math.min(0.95, baseFactor + (idx === 0 ? 0.03 : idx === 1 ? 0.0 : -0.02)));
+        const sc = mode.id === 'ielts'
+            ? Math.round(d.max * factor * 2) / 2
+            : Math.round(d.max * factor);
+        const comment = idx === 0
+            ? (actualCount >= mode.minWords ? '切题清晰，立意与要点覆盖较完整，可再深挖一处典型细节。' : `立意明确，但当前 ${actualCount}${mode.unit} 略低于 ${mode.minWords}${mode.unit} 要求，需扩充论证/叙事细节。`)
+            : idx === 1
+                ? (stats.paragraphCount >= 3 ? `全篇分 ${stats.paragraphCount} 段，起承转合较清楚，段间过渡可更紧凑。` : '建议拆分为「点题—展开细节—转折升华」3-4 段，增强层次感。')
+                : '整体通顺自然，替换文内标出的几处口语化/平淡表达后可稳定冲刺高分档。';
+        return `<dim name="${escapeXmlAttr(d.name)}" score="${sc}" max="${d.max}">${escapeXmlAttr(comment)}</dim>`;
+    }).join('');
+
+    const dimScores = mode.dimensions.map((d, idx) => {
+        const factor = Math.max(0.55, Math.min(0.95, baseFactor + (idx === 0 ? 0.03 : idx === 1 ? 0.0 : -0.02)));
+        return mode.id === 'ielts' ? Math.round(d.max * factor * 2) / 2 : Math.round(d.max * factor);
+    });
+    const total = mode.id === 'ielts'
+        ? Math.round((dimScores.reduce((a, b) => a + b, 0) / dimScores.length) * 2) / 2
+        : Math.min(mode.totalMax, dimScores.reduce((a, b) => a + b, 0));
+
+    const polishXml = polishItems.map((item) => (
+        `<polish-item><before>${escapeXmlAttr(item.before)}</before><after>${escapeXmlAttr(item.after)}</after><why>${escapeXmlAttr(item.why)}</why></polish-item>`
+    )).join('');
+
+    const modelEssay = mode.lang === 'en'
+        ? 'Among the four seasons, autumn holds a special place in my heart. First and foremost, the crisp breeze and mild sunshine make outdoor walks remarkably pleasant, with golden leaves drifting softly across the park paths. Furthermore, autumn symbolizes abundance and reunion: farmers celebrate a rich harvest while families gather under the bright moon to share mooncakes and laughter. All in all, autumn blends breathtaking scenery with warm family memories, making it the most unforgettable chapter of the year.'
+        : '深秋的晚风微凉，塑胶跑道在夕阳下泛着暖红。发令枪响后，第二圈的疲惫很快涌上双腿，呼吸变得急促而灼热。正当我几乎要停下脚步时，跑道边传来老师沉稳的提醒：“别急着看终点，只盯住眼前三米的白线。”我收回焦躁的目光，把心神落回每一次摆臂与落脚的节奏里。风声拂过耳畔，原本沉重的步伐竟渐渐轻盈起来。冲过终点线的那一刻，我忽然明白：所谓坚持，从不是硬扛到底的口号，而是把看似遥不可及的距离，温柔而坚定地拆解成眼下这一步。';
+
+    const xml = [
+        annotatedBody,
+        `<section-polish>${polishXml}</section-polish>`,
+        `<section-model-essay>${escapeXmlAttr(modelEssay)}</section-model-essay>`,
+        `<score total="${total}" max="${mode.totalMax}">${dimXml}</score>`,
+    ].join('\n\n');
+
+    return parseEssayGradingXml(xml, mode.id);
+}
+
+/**
+ * Convert grading result into crisp Markdown for saving to My Notes or downloading.
+ */
+export function essayResultToMarkdown({ mode, topic = '', essayText = '', stats = {}, parsed = null, roundNumber = 1 } = {}) {
+    const m = mode || getEssayGradingMode(parsed?.modeId);
+    const lines = [
+        `# 作文批改报告 · ${m.label}（第 ${roundNumber} 轮）`,
+        '',
+        topic ? `> **题目**：${topic}` : '',
+        `- **总分**：${parsed?.score?.total ?? '-'} / ${parsed?.score?.max ?? m.totalMax}（${parsed?.score?.tierLabel || ''}）`,
+        `- **字数统计**：${stats.hanChars || 0} 汉字 · ${stats.englishWords || 0} 英文词 · ${stats.paragraphCount || 0} 段`,
+        '',
+        '## 分项评分',
+        ...(parsed?.score?.dimensions || []).map((d) => `- **${d.name}**：${d.score} / ${d.max} — ${d.comment}`),
+    ].filter((line) => line !== undefined);
+
+    if (parsed?.polishItems?.length) {
+        lines.push('', '## 逐句润色建议');
+        parsed.polishItems.forEach((p, idx) => {
+            lines.push(`${idx + 1}. **原句**：${p.before}`, `   - **润色后**：${p.after}`, p.why ? `   - **理由**：${p.why}` : '');
+        });
+    }
+    if (parsed?.modelEssay) {
+        lines.push('', '## 参考范文', parsed.modelEssay);
+    }
+    if (essayText) {
+        lines.push('', '## 提交原文', essayText.trim());
+    }
+    return lines.filter((line) => line !== null).join('\n');
+}

@@ -594,6 +594,7 @@ export function createArtifactCanvasController(deps = {}) {
             : (typeof artifact.renderCustom === 'function' ? artifact.renderCustom : null);
         if (customRenderFn) {
             bodyEl.innerHTML = '';
+            bodyEl.scrollTop = 0;
             customRenderFn(bodyEl, {
                 askUnico: onAskUnico,
                 onAskUnico,
@@ -641,10 +642,10 @@ export function createArtifactCanvasController(deps = {}) {
         canvas?.classList.remove('hidden');
         documentObj.body.classList.add('v3-artifact-open');
 
-        // Default to 50/50 wide companion mode when explicitly requested or opening rich companion/mindmap/audio/briefing/feynman
+        // Default to 50/50 wide companion mode when explicitly requested or opening rich companion/mindmap/audio/briefing/feynman/essay
         const preferWide = options.wide !== undefined
             ? Boolean(options.wide)
-            : (wideMode || artifact.kind === 'companion' || artifact.kind === 'mindmap' || artifact.kind === 'audio' || artifact.kind === 'briefing' || artifact.kind === 'feynman' || artifact.kind === 'html-artifact');
+            : (wideMode || artifact.kind === 'companion' || artifact.kind === 'mindmap' || artifact.kind === 'audio' || artifact.kind === 'briefing' || artifact.kind === 'feynman' || artifact.kind === 'essay' || artifact.kind === 'html-artifact');
         setWideMode(preferWide);
 
         // ZCode side-pane behavior: when an inline HTML artifact is popped to the side pane,

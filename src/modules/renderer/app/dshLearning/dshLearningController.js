@@ -24,6 +24,8 @@ import {
 import {
     buildFsrsMasteryReportMarkdown,
     buildFsrsNextStepsMarkup,
+    buildSelfTestHistoryMarkup,
+    buildSevenDayForecastMarkup,
     countFsrsMasteryTiers,
     filterFsrsMasteryNodes,
     flashcardsToAnkiCsv,
@@ -88,6 +90,7 @@ export function createDshLearningController(deps = {}) {
     let fsrsConceptQuery = '';
     let fsrsReviewMode = 'overview'; // 'overview' (RemNote Deck Hub) | 'session' (Mochi Focused Queue)
     let fsrsSessionSubjectFilter = '';
+    let selfTestHistory = [];
 
     function syncIcons(root = documentObj) {
         try {
@@ -1520,13 +1523,18 @@ export function createDshLearningController(deps = {}) {
     // -------------------------------------------------------------------------
     async function loadFsrsCognitivePanel() {
         if (!chatAPI?.dshGetFsrsDashboard) return;
-        const [dashRes, rankRes] = await Promise.all([
+        const [dashRes, rankRes, testsRes] = await Promise.all([
             chatAPI.dshGetFsrsDashboard({}),
             chatAPI.dshRankCognitiveMemory({ query: recallQuery, weights: recallWeights }),
+            typeof chatAPI?.dshListSelfTests === 'function'
+                ? chatAPI.dshListSelfTests({ limit: 6 }).catch(() => null)
+                : Promise.resolve(null),
         ]);
         fsrsDashboard = unwrapIpc(dashRes);
         const rankData = unwrapIpc(rankRes);
         recallResults = Array.isArray(rankData) ? rankData : (Array.isArray(rankData?.items) ? rankData.items : []);
+        const testsData = unwrapIpc(testsRes);
+        selfTestHistory = Array.isArray(testsData?.items) ? testsData.items : [];
         renderFsrsCognitivePanel();
     }
 
@@ -1916,6 +1924,8 @@ export function createDshLearningController(deps = {}) {
                                 ${buildFsrsNextStepsMarkup(fsrsDashboard.nextSteps)}
                             </section>
 
+                            ${buildSevenDayForecastMarkup(fsrsDashboard.allCards || fsrsDashboard.dueCards || [])}
+                            ${buildSelfTestHistoryMarkup(selfTestHistory)}
                             ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
                             ${buildMistakeBookMarkup(fsrsDashboard)}
                             ${buildReviewInsightsMarkup(fsrsDashboard)}
@@ -2131,6 +2141,14 @@ export function createDshLearningController(deps = {}) {
                     await loadFsrsCognitivePanel();
                     void refreshHomeBannerAndStatus();
                 }
+            });
+        });
+
+        panel.querySelectorAll('[data-fsrs-open-selftest]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                documentObj.dispatchEvent(new CustomEvent('unistudy:open-selftest', {
+                    detail: { subject: getActiveContextParams().agentName || '', args: '' },
+                }));
             });
         });
 

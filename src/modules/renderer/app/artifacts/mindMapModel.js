@@ -337,3 +337,172 @@ export function mindMapTreeToMarkdown(rootNode) {
     });
     return lines.join('\n');
 }
+
+/**
+ * Validate, clamp, sort, and merge overlapping half-open [start, end) blank ranges.
+ * Inspired by DeepStudent's `blankRanges.ts` invariant model.
+ */
+export function mergeBlankRanges(ranges = [], textLen = Infinity) {
+    const maxLen = Number.isFinite(textLen) ? Math.max(0, Math.floor(textLen)) : Infinity;
+    const valid = (Array.isArray(ranges) ? ranges : [])
+        .map((r) => ({
+            start: Math.max(0, Math.min(maxLen, Math.floor(Number(r?.start ?? 0)))),
+            end: Math.max(0, Math.min(maxLen, Math.floor(Number(r?.end ?? 0)))),
+        }))
+        .filter((r) => Number.isFinite(r.start) && Number.isFinite(r.end) && r.end > r.start)
+        .sort((a, b) => (a.start - b.start) || (a.end - b.end));
+
+    const merged = [];
+    for (const item of valid) {
+        const prev = merged[merged.length - 1];
+        if (prev && item.start <= prev.end) {
+            prev.end = Math.max(prev.end, item.end);
+        } else {
+            merged.push({ ...item });
+        }
+    }
+    return merged;
+}
+
+/**
+ * Split text into contiguous plain and blanked segments for zero-reflow rendering.
+ */
+export function splitTextByBlankRanges(text = '', ranges = []) {
+    const str = String(text || '');
+    const merged = mergeBlankRanges(ranges, str.length);
+    if (merged.length === 0) {
+        return str ? [{ text: str, blanked: false, rangeIndex: -1 }] : [];
+    }
+    const parts = [];
+    let cursor = 0;
+    merged.forEach((range, idx) => {
+        if (range.start > cursor) {
+            parts.push({ text: str.slice(cursor, range.start), blanked: false, rangeIndex: -1 });
+        }
+        parts.push({ text: str.slice(range.start, range.end), blanked: true, rangeIndex: idx });
+        cursor = range.end;
+    });
+    if (cursor < str.length) {
+        parts.push({ text: str.slice(cursor), blanked: false, rangeIndex: -1 });
+    }
+    return parts;
+}
+
+/**
+ * Pick smart default recitation cloze range(s) for a concept node label.
+ * Preserves structural cue words (e.g., "定律"/"原理"/"规则" suffix or "：" prefix)
+ * when present so active recall feels like real exam cloze flashcards.
+ */
+export function computeDefaultBlankRanges(label = '', depth = 0, nodeId = '') {
+    const str = String(label || '').trim();
+    if (!str || str.length < 2 || depth < 2 || String(nodeId).startsWith('lf-src-')) {
+        return [];
+    }
+    const sepIdx = str.search(/[：:·—\-]/);
+    if (sepIdx >= 2 && sepIdx < str.length - 2) {
+        return [{ start: sepIdx + 1, end: str.length }];
+    }
+    const suffixMatch = str.match(/(定律|原理|公式|规则|方法|模型|结构|条件|规律|特点|作用)$/);
+    if (suffixMatch && str.length - suffixMatch[1].length >= 2) {
+        return [{ start: 0, end: str.length - suffixMatch[1].length }];
+    }
+    if (str.length >= 6) {
+        const keepTail = Math.min(2, Math.floor(str.length / 4));
+        return [{ start: 0, end: str.length - keepTail }];
+    }
+    return [{ start: 0, end: str.length }];
+}
+
+/**
+ * Generate initial recitation blank map `{ [nodeId]: BlankRange[] }` across the tree.
+ */
+export function buildAutoReciteBlankMap(rootNode) {
+    const map = {};
+    function walk(node, depth) {
+        if (!node) return;
+        const ranges = computeDefaultBlankRanges(node.label, depth, node.id);
+        if (ranges.length > 0) {
+            map[node.id] = ranges;
+        }
+        (node.children || []).forEach((child) => walk(child, depth + 1));
+    }
+    walk(rootNode, 0);
+    return map;
+}
+
+/**
+ * Count total & revealed blanks for the ReciteStatusBar progress indicator.
+ */
+export function countReciteProgress(blankMap = {}, revealedMap = {}) {
+    let total = 0;
+    let revealed = 0;
+    for (const [nodeId, ranges] of Object.entries(blankMap || {})) {
+        if (!Array.isArray(ranges) || ranges.length === 0) continue;
+        const nodeRev = revealedMap?.[nodeId] || {};
+        ranges.forEach((_r, idx) => {
+            total += 1;
+            if (nodeRev[idx]) revealed += 1;
+        });
+    }
+    const percent = total > 0 ? Math.round((revealed / total) * 100) : 100;
+    return { total, revealed, percent };
+}
+
+/**
+ * Flatten mind map tree into single-source interactive Outline rows,
+ * with optional Zoom-In subtree focus and breadcrumb trail.
+ */
+export function flattenMindMapOutline(rootNode, collapsedIds = new Set(), focusedNodeId = '') {
+    const collapsed = collapsedIds instanceof Set ? collapsedIds : new Set(Array.isArray(collapsedIds) ? collapsedIds : []);
+    let focusRoot = rootNode;
+    let breadcrumb = rootNode ? [{ id: rootNode.id, label: rootNode.label }] : [];
+
+    if (rootNode && focusedNodeId && focusedNodeId !== rootNode.id) {
+        const stack = [];
+        function findTarget(node) {
+            stack.push({ id: node.id, label: node.label });
+            if (node.id === focusedNodeId) {
+                focusRoot = node;
+                breadcrumb = [...stack];
+                return true;
+            }
+            for (const child of (node.children || [])) {
+                if (findTarget(child)) return true;
+            }
+            stack.pop();
+            return false;
+        }
+        findTarget(rootNode);
+    }
+
+    const rows = [];
+    function visit(node, depth, branchTone, pathLabels) {
+        if (!node) return;
+        const tone = depth === 0 && node.id === rootNode?.id ? 'root' : (node.tone || branchTone || 'indigo');
+        const children = Array.isArray(node.children) ? node.children : [];
+        const hasChildren = children.length > 0;
+        const isCollapsed = hasChildren && collapsed.has(node.id) && node.id !== focusRoot?.id;
+        const nextPath = [...pathLabels, node.label];
+        rows.push({
+            id: node.id,
+            label: node.label,
+            summary: node.summary || '',
+            sourceDocId: node.sourceDocId || '',
+            depth,
+            tone,
+            hasChildren,
+            isCollapsed,
+            hiddenCount: isCollapsed ? countDescendants(node) : 0,
+            path: nextPath,
+        });
+        if (!isCollapsed) {
+            children.forEach((child) => visit(child, depth + 1, tone, nextPath));
+        }
+    }
+
+    if (focusRoot) {
+        visit(focusRoot, 0, focusRoot.tone || 'root', []);
+    }
+
+    return { focusRoot, breadcrumb, rows };
+}

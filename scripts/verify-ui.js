@@ -801,6 +801,57 @@ async function main() {
         await win.click('#v3ArtifactCloseBtn');
         await win.waitForTimeout(250);
 
+        // 2h. DeepStudent Upgrade: Chinese/English Essay Grading & Sentence Polish Workbench (Light)
+        await ensureStudioMoreToolsOpen();
+        await win.click('#openEssayGraderStudioBtn');
+        await win.waitForSelector('#v3ArtifactCanvasBody .dsh-essay-shell', { timeout: 15000 });
+        await win.waitForTimeout(260);
+        const essayOverviewChecks = await win.evaluate(() => ({
+            shellVisible: Boolean(document.querySelector('.dsh-essay-shell')),
+            scoreRingVisible: Boolean(document.querySelector('.dsh-essay-score-ring svg')),
+            tabCount: document.querySelectorAll('.dsh-essay-tab').length,
+            dimCount: document.querySelectorAll('.dsh-essay-dim').length,
+            annotatedVisible: Boolean(document.querySelector('.dsh-essay-annotated')),
+        }));
+        console.log('[verify:ui] DeepStudent Essay Grader Overview Checks:', JSON.stringify(essayOverviewChecks));
+        if (!essayOverviewChecks.shellVisible || !essayOverviewChecks.scoreRingVisible || essayOverviewChecks.tabCount !== 4 || essayOverviewChecks.dimCount < 3 || !essayOverviewChecks.annotatedVisible) {
+            throw new Error(`Essay Grader Overview invariant failed: ${JSON.stringify(essayOverviewChecks)}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '02j_essay_grader_light.png') });
+
+        await win.click('[data-essay-tab="polish"]');
+        await win.waitForTimeout(220);
+        const essayBeforePolish = await win.evaluate(() => document.querySelector('[data-essay-input]')?.value || '');
+        const polishCardCount = await win.locator('.dsh-essay-polish-card').count();
+        if (polishCardCount < 1) {
+            throw new Error(`Essay Grader Polish tab invariant failed: polishCardCount=${polishCardCount}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '02k_essay_polish_light.png') });
+        await win.click('[data-essay-apply-polish="0"]');
+        await win.waitForTimeout(200);
+        const essayAfterPolish = await win.evaluate(() => document.querySelector('[data-essay-input]')?.value || '');
+        console.log('[verify:ui] DeepStudent Essay Polish Apply Check:', JSON.stringify({ polishCardCount, textChanged: essayAfterPolish !== essayBeforePolish }));
+        if (essayAfterPolish === essayBeforePolish) {
+            throw new Error('Essay Grader 1-click polish replace did not update textarea');
+        }
+        await win.click('#v3ArtifactCloseBtn');
+        await win.waitForTimeout(250);
+
+        // Quick Privacy ("无痕模式") Banner Toggle Check (zero clutter when off)
+        const privacyToggleChecks = await win.evaluate(async () => {
+            document.dispatchEvent(new CustomEvent('unistudy:toggle-privacy', { detail: { enabled: true } }));
+            await new Promise((r) => setTimeout(r, 80));
+            const bannerOn = !document.getElementById('dshPrivacyBanner')?.classList.contains('hidden');
+            document.getElementById('dshExitPrivacyModeBtn')?.click();
+            await new Promise((r) => setTimeout(r, 80));
+            const bannerOff = document.getElementById('dshPrivacyBanner')?.classList.contains('hidden') === true;
+            return { bannerOn, bannerOff };
+        });
+        console.log('[verify:ui] DeepStudent Quick Privacy Mode Check:', JSON.stringify(privacyToggleChecks));
+        if (!privacyToggleChecks.bannerOn || !privacyToggleChecks.bannerOff) {
+            throw new Error(`Quick Privacy Mode invariant failed: ${JSON.stringify(privacyToggleChecks)}`);
+        }
+
         // 3. First-Principles Composer Unified `+` Menu (Light)
         if (await win.locator('#dshCommandLauncherBtn').isEnabled()) {
             await win.click('#dshCommandLauncherBtn');
@@ -1072,6 +1123,33 @@ async function main() {
             throw new Error(`Mind Map invariant failed: ${JSON.stringify({ ...mindMapBefore, mindMapCollapsedCount, mindMapRestoredCount })}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '05e_notebooklm_mindmap_dark.png') });
+
+        // DeepStudent Upgrade: Mind Map -> Outline Dual View + Recitation Cloze Masking (Dark)
+        await win.click('[data-mm-view="outline"]');
+        await win.waitForTimeout(220);
+        await win.click('[data-mm-recite-toggle]');
+        await win.waitForTimeout(240);
+        const reciteBefore = await win.evaluate(() => ({
+            outlineVisible: Boolean(document.querySelector('.dsh-mm-outline')),
+            reciteBarVisible: Boolean(document.querySelector('[data-mm-recite-bar]')),
+            maskedCount: document.querySelectorAll('.dsh-mm-blank.is-masked').length,
+            progressText: document.querySelector('[data-mm-recite-progress]')?.textContent?.trim() || '',
+        }));
+        await win.click('.dsh-mm-blank.is-masked >> nth=0');
+        await win.waitForTimeout(200);
+        const reciteAfter = await win.evaluate(() => ({
+            revealedCount: document.querySelectorAll('.dsh-mm-blank.is-revealed').length,
+            progressText: document.querySelector('[data-mm-recite-progress]')?.textContent?.trim() || '',
+        }));
+        console.log('[verify:ui] DeepStudent Mind Map Outline + Recite Checks:', JSON.stringify({ reciteBefore, reciteAfter }));
+        if (!reciteBefore.outlineVisible || !reciteBefore.reciteBarVisible || reciteBefore.maskedCount < 2 || reciteAfter.revealedCount < 1) {
+            throw new Error(`Mind Map Outline + Recite invariant failed: ${JSON.stringify({ reciteBefore, reciteAfter })}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '05e2_mindmap_outline_recite_dark.png') });
+        await win.click('[data-mm-recite-exit]');
+        await win.waitForTimeout(160);
+        await win.click('[data-mm-view="mindmap"]');
+        await win.waitForTimeout(160);
 
         await win.click('#v3ArtifactCloseBtn');
         await win.waitForTimeout(250);
@@ -1480,6 +1558,8 @@ async function main() {
                 masteryGroupCount: document.querySelectorAll('.remnote-deck-card').length,
                 masteryTileCount: document.querySelectorAll('.fsrs-deck-concept-row').length,
                 fakeArrowSvgGone: !document.querySelector('.fsrs-concept-svg'),
+                forecastBarCount: document.querySelectorAll('.remnote-forecast-col').length,
+                selfTestCardVisible: Boolean(document.querySelector('.remnote-selftest-card [data-fsrs-open-selftest]')),
             };
         });
         console.log('[verify:ui] Review Light Title Sync & RemNote Hub Check:', JSON.stringify(fsrsLightTitleCheck));
@@ -1492,6 +1572,8 @@ async function main() {
             || fsrsLightTitleCheck.masteryGroupCount < 2
             || fsrsLightTitleCheck.masteryTileCount < 4
             || !fsrsLightTitleCheck.fakeArrowSvgGone
+            || fsrsLightTitleCheck.forecastBarCount !== 7
+            || !fsrsLightTitleCheck.selfTestCardVisible
         ) {
             throw new Error(`Review Light RemNote Hub invariant failed: ${JSON.stringify(fsrsLightTitleCheck)}`);
         }
@@ -1604,7 +1686,27 @@ async function main() {
         if (!cmdkChecks.visible || !cmdkChecks.studyEntry || !cmdkChecks.briefingEntry) {
             throw new Error(`Command Palette Phase II discovery invariant failed: ${JSON.stringify(cmdkChecks)}`);
         }
+        // DeepStudent Upgrade: Command Palette Pinyin Initials Search + Star Favorite + Quick Section
+        await win.fill('#dshCmdkInput', 'swdt');
+        await win.waitForTimeout(180);
+        const pinyinSwdtTop = await win.evaluate(() => document.querySelector('#dshCmdkResults .dsh-cmdk-item strong')?.textContent?.trim() || '');
+        await win.fill('#dshCmdkInput', 'zwpg');
+        await win.waitForTimeout(180);
+        const pinyinZwpgTop = await win.evaluate(() => document.querySelector('#dshCmdkResults .dsh-cmdk-item strong')?.textContent?.trim() || '');
+        // Star Essay Grader, clear input, verify "收藏与常用" appears at top, screenshot, then unstar cleanly
+        await win.click('#dshCmdkResults [data-cmdk-fav] >> nth=0');
+        await win.waitForTimeout(140);
+        await win.fill('#dshCmdkInput', '');
+        await win.waitForTimeout(200);
+        const favGroupVisible = await win.evaluate(() => (document.querySelector('#dshCmdkResults .dsh-cmdk-group__title')?.textContent || '').includes('收藏与常用'));
+        console.log('[verify:ui] DeepStudent Command Palette Pinyin & Favorites Checks:', JSON.stringify({ pinyinSwdtTop, pinyinZwpgTop, favGroupVisible }));
+        if (pinyinSwdtTop !== '思维导图' || pinyinZwpgTop !== '作文批改' || !favGroupVisible) {
+            throw new Error(`Command Palette Pinyin/Favorites invariant failed: ${JSON.stringify({ pinyinSwdtTop, pinyinZwpgTop, favGroupVisible })}`);
+        }
         await win.screenshot({ path: path.join(OUT_DIR, '08c_command_palette_light.png') });
+        // Restore favorite state so user profile stays clean
+        await win.click('#dshCmdkResults [data-cmdk-fav].is-fav >> nth=0');
+        await win.waitForTimeout(120);
         await win.keyboard.press('Escape');
         await win.waitForTimeout(200);
 
