@@ -4,9 +4,12 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-test('eduSkills pure CRUD: 8 builtin skills, custom SKILL.md round-trip, and path-traversal guard', async () => {
+test('eduSkills pure CRUD: 14 builtin skills, custom SKILL.md round-trip, and path-traversal guard', async () => {
     const eduSkills = await import('../src/modules/main/dsh/eduSkills.mjs');
-    assert.equal(eduSkills.BUILTIN_EDU_SKILLS.length, 8);
+    assert.equal(eduSkills.BUILTIN_EDU_SKILLS.length, 14);
+    assert.ok(eduSkills.BUILTIN_EDU_SKILLS.some((s) => s.name === 'shanghai-en-summary'));
+    assert.ok(eduSkills.BUILTIN_EDU_SKILLS.some((s) => s.name === 'math-proof-rigor'));
+    assert.ok(eduSkills.BUILTIN_EDU_SKILLS.some((s) => s.name === 'insight-recall-coach'));
     for (const skill of eduSkills.BUILTIN_EDU_SKILLS) {
         assert.equal(eduSkills.validateSkillSlug(skill.name), skill.name);
         assert.ok(skill.title.length > 0);

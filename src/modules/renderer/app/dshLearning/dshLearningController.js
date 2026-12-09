@@ -45,7 +45,7 @@ import { buildRecoveryNoticeMarkup, dismissRecoveryNotice } from './recoveryNoti
 import { buildReviewInsightsMarkup } from './reviewInsightsView.js';
 import { buildWeeklyReportMarkup } from './weeklyReportView.js';
 import { normalizeWeeklyGoals, readWeeklyGoalsForm, weeklyGoalsPromptLine } from './weeklyGoals.js';
-import { buildMistakeBookMarkup, flattenMistakeBook, mistakeAskPrompt } from './mistakeBookView.js';
+import { buildMistakeBookMarkup, flattenMistakeBook, mistakeAskPrompt, mistakeVariantPrompt } from './mistakeBookView.js';
 import { unicoArtHtml } from '../dom/unicoArt.js';
 import {
     buildExamPlannerMarkup,
@@ -1988,17 +1988,18 @@ export function createDshLearningController(deps = {}) {
                 btn.disabled = false;
             }
         });
-        panel.querySelectorAll('[data-fsrs-next-step], [data-fsrs-leech], [data-fsrs-weekly-plan], [data-fsrs-mistake-ask]').forEach((btn) => {
+        panel.querySelectorAll('[data-fsrs-next-step], [data-fsrs-leech], [data-fsrs-weekly-plan], [data-fsrs-mistake-ask], [data-fsrs-mistake-variant]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const mistake = btn.hasAttribute('data-fsrs-mistake-ask')
-                    ? flattenMistakeBook(fsrsDashboard?.mistakeBook)[Number(btn.getAttribute('data-fsrs-mistake-ask'))]
+                const isVariant = btn.hasAttribute('data-fsrs-mistake-variant');
+                const mistake = btn.hasAttribute('data-fsrs-mistake-ask') || isVariant
+                    ? flattenMistakeBook(fsrsDashboard?.mistakeBook)[Number(btn.getAttribute(isVariant ? 'data-fsrs-mistake-variant' : 'data-fsrs-mistake-ask'))]
                     : null;
                 const leech = btn.hasAttribute('data-fsrs-leech')
                     ? (fsrsDashboard?.leechCards || [])[Number(btn.getAttribute('data-fsrs-leech'))]
                     : null;
                 const leechMode = btn.getAttribute('data-fsrs-leech-mode');
                 const step = mistake
-                    ? { prompt: mistakeAskPrompt(mistake) }
+                    ? { prompt: isVariant ? mistakeVariantPrompt(mistake) : mistakeAskPrompt(mistake) }
                     : btn.hasAttribute('data-fsrs-weekly-plan')
                     ? { prompt: [fsrsDashboard?.weeklyReport?.prompt, weeklyGoalsPromptLine(currentWeeklyGoals())].filter(Boolean).join('') }
                     : leech

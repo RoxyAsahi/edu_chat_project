@@ -12,6 +12,7 @@
 | `src/modules/renderer/app/notes/notesDom.js` | Dom | 笔记列表卡片、详情编辑器、筛选条与分析结果区域 DOM 构建与更新 |
 | `src/modules/renderer/app/notes/notesOperations.js` | Operations | 调用 `window.chatAPI` 笔记接口（保存、删除、从消息/划词生成、检索、导出附件、离线导出）及衍生复习任务 |
 | `src/modules/renderer/app/notes/notesUtils.js` | Utils | 笔记数据结构归一化、标签/关键词过滤、排序、摘要截取与 Markdown 导出辅助（纯逻辑） |
+| `src/modules/renderer/app/notes/noteTemplatesModel.js` | Model | 结构化 K-12 笔记模板（康奈尔听课/错题四维复盘/应试速记/易混概念对比/课文精读/费曼输出）、离线自动标重点（对接背诵遮罩）与 4 项笔记精修指令（纯逻辑） |
 
 ## 核心契约
 

@@ -7,14 +7,43 @@
  */
 
 import {
+    BUILTIN_STUDY_PACKS,
     EDU_TEAM_PRESETS,
+    EDU_WORKFLOW_PRESETS,
     buildEduTeamPrompt,
     buildSkillActivationPrompt,
+    buildStudyPackLaunchSpec,
+    buildWorkflowLaunchSpec,
     collectSkillSubjectTags,
     filterEduSkills,
+    serializeStudyPackJson,
     summarizeAgentTeamProjection,
+    validateStudyPackJson,
 } from './eduSkillsModel.js';
 import { escapeHtml, unwrapIpc } from './dshLearningConstants.js';
+
+const IMPORTED_PACKS_STORAGE_KEY = 'unistudy.edu.importedStudyPacks.v1';
+
+function loadImportedStudyPacks(storage = globalThis.localStorage) {
+    if (!storage?.getItem) return [];
+    try {
+        const raw = storage.getItem(IMPORTED_PACKS_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter((p) => p && p.id && p.name && p.workflowPrompt) : [];
+    } catch (_err) {
+        return [];
+    }
+}
+
+function saveImportedStudyPacks(packs = [], storage = globalThis.localStorage) {
+    if (!storage?.setItem) return;
+    try {
+        storage.setItem(IMPORTED_PACKS_STORAGE_KEY, JSON.stringify(packs.slice(0, 16)));
+    } catch (_err) {
+        // Non-blocking storage persistence
+    }
+}
 
 function statusBadgeMeta(status = '') {
     switch (status) {
@@ -32,11 +61,14 @@ export function createEduSkillsController({
     chatAPI,
     ui,
     documentObj = document,
+    windowObj = window,
     onFillComposer = () => {},
+    onLaunchWorkflowAction = null,
+    onRegisterPackRubric = null,
     getActiveContext = () => ({}),
 } = {}) {
     let modalEl = null;
-    let activeTab = 'skills'; // 'skills' | 'team'
+    let activeTab = 'skills'; // 'skills' | 'workflows' | 'team'
     let skillsCache = [];
     let skillsRootPath = '';
     let activeSubjectTag = '全部';
@@ -45,6 +77,8 @@ export function createEduSkillsController({
     let expandedSkillBody = '';
     let showCreateForm = false;
     let editingSkill = null;
+    let workflowTopicDraft = '';
+    let importedPacks = loadImportedStudyPacks(windowObj?.localStorage);
     let teamTopicDraft = '';
     let activeTeamSnapshot = null;
     let teamDockEl = null;
@@ -94,6 +128,7 @@ export function createEduSkillsController({
                     </div>
                     <div class="edu-skills-modal__tabs" role="tablist">
                         <button type="button" role="tab" class="edu-skills-modal__tab is-active" data-edu-tab="skills" aria-selected="true">学科讲法</button>
+                        <button type="button" role="tab" class="edu-skills-modal__tab" data-edu-tab="workflows" aria-selected="false">场景工作流</button>
                         <button type="button" role="tab" class="edu-skills-modal__tab" data-edu-tab="team" aria-selected="false">教研会诊</button>
                     </div>
                     <button type="button" class="edu-skills-modal__close" data-edu-close aria-label="关闭">×</button>
@@ -110,7 +145,8 @@ export function createEduSkillsController({
             }
             const tabBtn = event.target?.closest?.('[data-edu-tab]');
             if (tabBtn) {
-                activeTab = tabBtn.dataset.eduTab === 'team' ? 'team' : 'skills';
+                const nextTab = tabBtn.dataset.eduTab;
+                activeTab = (nextTab === 'team' || nextTab === 'workflows') ? nextTab : 'skills';
                 syncHeaderTabs();
                 renderBody();
             }
@@ -463,12 +499,197 @@ export function createEduSkillsController({
         });
     }
 
+    function triggerJsonDownload(filename, content) {
+        const blob = new Blob([content], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = documentObj.createElement('a');
+        a.href = url;
+        a.download = filename;
+        documentObj.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderWorkflowsTab(bodyEl) {
+        const allPacks = [...BUILTIN_STUDY_PACKS, ...importedPacks];
+        bodyEl.innerHTML = `
+            <div class="edu-team-input-bar">
+                <label>
+                    <span>本次要带入场景的课文、单元专题或错题（可选）</span>
+                    <input type="text" class="edu-team-topic-input" data-edu-workflow-topic placeholder="例如：沪教八年级几何全等辅助线 / 《赤壁赋》实词与默写 / 高三英语概要写作" value="${escapeHtml(workflowTopicDraft)}" />
+                </label>
+            </div>
+
+            <section class="edu-wf-section">
+                <div class="edu-wf-section__head">
+                    <div>
+                        <h4>一键教学场景流</h4>
+                        <span class="edu-wf-section__sub">自动联动对话方法、侧栏伴读/导图/作文工坊或笔记模板，零门槛开练</span>
+                    </div>
+                </div>
+                <div class="edu-wf-grid">
+                    ${EDU_WORKFLOW_PRESETS.map((wf) => `
+                        <article class="edu-wf-card" data-edu-wf-card="${escapeHtml(wf.id)}">
+                            <div class="edu-wf-card__top">
+                                <strong>${escapeHtml(wf.title)}</strong>
+                                <div class="edu-skill-card__badges">
+                                    <span class="edu-pill edu-pill--subject">${escapeHtml(wf.badge)}</span>
+                                    <span class="edu-pill edu-pill--builtin">${escapeHtml(wf.duration)}</span>
+                                </div>
+                            </div>
+                            <p class="edu-wf-card__summary">${escapeHtml(wf.summary)}</p>
+                            <div class="edu-wf-card__foot">
+                                <button type="button" class="edu-btn-primary" data-edu-launch-wf="${escapeHtml(wf.id)}">启动此场景流</button>
+                            </div>
+                        </article>
+                    `).join('')}
+                </div>
+            </section>
+
+            <section class="edu-wf-section edu-packs-section">
+                <div class="edu-wf-section__head">
+                    <div>
+                        <h4>零代码教学场景包（可分享 / 导入）</h4>
+                        <span class="edu-wf-section__sub">打包学科讲法、评分量规与冲刺流程的声明式 JSON 包，教师与同学可直接共享</span>
+                    </div>
+                    <div class="edu-packs-head-actions">
+                        <input type="file" accept=".json,application/json" class="hidden" data-edu-pack-file />
+                        <button type="button" class="edu-btn-ghost" data-edu-import-pack>导入场景包 (.json)</button>
+                    </div>
+                </div>
+                <div class="edu-packs-grid">
+                    ${allPacks.map((pack) => `
+                        <article class="edu-pack-card" data-edu-pack-card="${escapeHtml(pack.id)}">
+                            <div class="edu-pack-card__top">
+                                <div class="edu-skill-card__badges">
+                                    <span class="edu-pill edu-pill--subject">${escapeHtml(pack.region || '通用')}</span>
+                                    <span class="edu-pill ${pack.source === 'imported' ? 'edu-pill--custom' : 'edu-pill--builtin'}">${escapeHtml(pack.stage || (pack.source === 'imported' ? '导入包' : '官方包'))}</span>
+                                </div>
+                                <span class="edu-pack-card__ver">v${escapeHtml(pack.version || '1.0')}</span>
+                            </div>
+                            <h5 class="edu-pack-card__title">${escapeHtml(pack.name)}</h5>
+                            <p class="edu-pack-card__summary">${escapeHtml(pack.summary || '')}</p>
+                            ${Array.isArray(pack.skillSlugs) && pack.skillSlugs.length > 0 ? `
+                                <div class="edu-pack-card__tags">
+                                    ${pack.skillSlugs.map((slug) => `<code>${escapeHtml(slug)}</code>`).join('')}
+                                </div>
+                            ` : ''}
+                            <div class="edu-pack-card__foot">
+                                <div class="edu-skill-card__actions">
+                                    <button type="button" class="edu-btn-ghost" data-edu-export-pack="${escapeHtml(pack.id)}">导出分享</button>
+                                    ${pack.source === 'imported' ? `<button type="button" class="edu-btn-ghost edu-btn-danger" data-edu-delete-pack="${escapeHtml(pack.id)}">移除</button>` : ''}
+                                </div>
+                                <button type="button" class="edu-btn-primary" data-edu-apply-pack="${escapeHtml(pack.id)}">一键启用</button>
+                            </div>
+                        </article>
+                    `).join('')}
+                </div>
+            </section>
+        `;
+
+        const topicInput = bodyEl.querySelector('[data-edu-workflow-topic]');
+        topicInput?.addEventListener('input', () => {
+            workflowTopicDraft = topicInput.value;
+        });
+
+        bodyEl.querySelectorAll('[data-edu-launch-wf]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const presetId = btn.dataset.eduLaunchWf || 'deep-reading';
+                const spec = buildWorkflowLaunchSpec(presetId, workflowTopicDraft);
+                onFillComposer(spec.prompt);
+                onLaunchWorkflowAction?.({
+                    sideAction: spec.sideAction,
+                    enableStudyMode: spec.enableStudyMode,
+                    title: spec.preset.title,
+                    topic: workflowTopicDraft,
+                });
+                close();
+                ui?.showToastNotification?.(`已启动「${spec.preset.title}」，侧栏与引导指令已就位`, 'success');
+            });
+        });
+
+        bodyEl.querySelectorAll('[data-edu-apply-pack]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const packId = btn.dataset.eduApplyPack || '';
+                const pack = allPacks.find((p) => p.id === packId);
+                if (!pack) return;
+                const spec = buildStudyPackLaunchSpec(pack, workflowTopicDraft);
+                if (spec.customRubric) {
+                    onRegisterPackRubric?.(spec.customRubric);
+                }
+                onFillComposer(spec.prompt);
+                onLaunchWorkflowAction?.({
+                    sideAction: spec.sideAction,
+                    essayModeId: spec.essayModeId,
+                    noteTemplateId: spec.noteTemplateId,
+                    enableStudyMode: true,
+                    title: pack.name,
+                    topic: workflowTopicDraft,
+                });
+                close();
+                ui?.showToastNotification?.(`已启用教学场景包「${pack.name}」`, 'success');
+            });
+        });
+
+        bodyEl.querySelectorAll('[data-edu-export-pack]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const packId = btn.dataset.eduExportPack || '';
+                const pack = allPacks.find((p) => p.id === packId);
+                if (!pack) return;
+                const json = serializeStudyPackJson(pack);
+                triggerJsonDownload(`${pack.id}.unistudy-pack.json`, json);
+                ui?.showToastNotification?.(`已导出零代码场景包「${pack.name}」`, 'success');
+            });
+        });
+
+        bodyEl.querySelectorAll('[data-edu-delete-pack]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const packId = btn.dataset.eduDeletePack || '';
+                importedPacks = importedPacks.filter((p) => p.id !== packId);
+                saveImportedStudyPacks(importedPacks, windowObj?.localStorage);
+                ui?.showToastNotification?.('已移除导入的场景包', 'info');
+                renderBody();
+            });
+        });
+
+        const fileInput = bodyEl.querySelector('[data-edu-pack-file]');
+        bodyEl.querySelector('[data-edu-import-pack]')?.addEventListener('click', () => {
+            fileInput?.click?.();
+        });
+        fileInput?.addEventListener('change', async () => {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const checked = validateStudyPackJson(text);
+                if (!checked.ok) {
+                    ui?.showToastNotification?.(checked.error || '导入失败', 'error');
+                    return;
+                }
+                importedPacks = [checked.pack, ...importedPacks.filter((p) => p.id !== checked.pack.id)].slice(0, 16);
+                saveImportedStudyPacks(importedPacks, windowObj?.localStorage);
+                if (checked.pack.customRubric) {
+                    onRegisterPackRubric?.(checked.pack.customRubric);
+                }
+                ui?.showToastNotification?.(`已导入零代码场景包「${checked.pack.name}」`, 'success');
+                renderBody();
+            } catch (_err) {
+                ui?.showToastNotification?.('读取场景包文件失败，请重试', 'error');
+            } finally {
+                fileInput.value = '';
+            }
+        });
+    }
+
     function renderBody() {
         if (!modalEl) return;
         const bodyEl = modalEl.querySelector('[data-edu-body]');
         if (!bodyEl) return;
         if (activeTab === 'team') {
             renderTeamTab(bodyEl);
+        } else if (activeTab === 'workflows') {
+            renderWorkflowsTab(bodyEl);
         } else {
             renderSkillsTab(bodyEl);
         }
@@ -541,7 +762,7 @@ export function createEduSkillsController({
     }
 
     async function open(tab = 'skills') {
-        activeTab = tab === 'team' ? 'team' : 'skills';
+        activeTab = (tab === 'team' || tab === 'workflows') ? tab : 'skills';
         const el = ensureModal();
         syncHeaderTabs();
         el.classList.remove('hidden');

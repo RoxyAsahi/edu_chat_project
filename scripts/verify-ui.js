@@ -788,7 +788,7 @@ async function main() {
             };
         });
         console.log('[verify:ui] Round 7 Floating Selection Action Bar Checks:', JSON.stringify(selBarChecks));
-        if (!selBarChecks.visible || selBarChecks.btnCount !== 3 || selBarChecks.renderedSvgs !== 3) {
+        if (!selBarChecks.visible || selBarChecks.btnCount !== 6 || selBarChecks.renderedSvgs !== 3) {
             throw new Error(`Floating Selection Action Bar invariant failed: ${JSON.stringify(selBarChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '02g_selection_action_bar_light.png') });
@@ -811,10 +811,12 @@ async function main() {
             scoreRingVisible: Boolean(document.querySelector('.dsh-essay-score-ring svg')),
             tabCount: document.querySelectorAll('.dsh-essay-tab').length,
             dimCount: document.querySelectorAll('.dsh-essay-dim').length,
+            modeOptionCount: document.querySelectorAll('[data-essay-mode] option').length,
+            hasCustomRubricBtn: Boolean(document.querySelector('[data-essay-toggle-custom]')),
             annotatedVisible: Boolean(document.querySelector('.dsh-essay-annotated')),
         }));
         console.log('[verify:ui] DeepStudent Essay Grader Overview Checks:', JSON.stringify(essayOverviewChecks));
-        if (!essayOverviewChecks.shellVisible || !essayOverviewChecks.scoreRingVisible || essayOverviewChecks.tabCount !== 4 || essayOverviewChecks.dimCount < 3 || !essayOverviewChecks.annotatedVisible) {
+        if (!essayOverviewChecks.shellVisible || !essayOverviewChecks.scoreRingVisible || essayOverviewChecks.tabCount !== 4 || essayOverviewChecks.dimCount < 3 || essayOverviewChecks.modeOptionCount < 12 || !essayOverviewChecks.hasCustomRubricBtn || !essayOverviewChecks.annotatedVisible) {
             throw new Error(`Essay Grader Overview invariant failed: ${JSON.stringify(essayOverviewChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '02j_essay_grader_light.png') });
@@ -871,6 +873,55 @@ async function main() {
         }
         await win.click('#v3ArtifactCloseBtn');
         await win.waitForTimeout(250);
+
+        // 2i. DeepStudent Teaching Scenarios: Edu Skills (14), 1-Click Learning Flows (6) & Zero-Code Study Packs (3)
+        await ensureStudioMoreToolsOpen();
+        await win.click('#openEduSkillsStudioBtn');
+        await win.waitForSelector('#eduSkillsModal:not(.hidden) .edu-skill-card', { timeout: 15000 });
+        await win.waitForTimeout(220);
+        const eduSkillsCount = await win.locator('#eduSkillsModal .edu-skill-card').count();
+        await win.click('#eduSkillsModal [data-edu-tab="workflows"]');
+        await win.waitForSelector('#eduSkillsModal .edu-wf-card', { timeout: 10000 });
+        await win.waitForTimeout(220);
+        const eduWorkflowChecks = await win.evaluate(() => ({
+            tabCount: document.querySelectorAll('#eduSkillsModal [data-edu-tab]').length,
+            wfCount: document.querySelectorAll('#eduSkillsModal .edu-wf-card').length,
+            packCount: document.querySelectorAll('#eduSkillsModal .edu-pack-card').length,
+            hasImportBtn: Boolean(document.querySelector('#eduSkillsModal [data-edu-import-pack]')),
+        }));
+        console.log('[verify:ui] DeepStudent Teaching Workflows & Study Packs Check:', JSON.stringify({ eduSkillsCount, ...eduWorkflowChecks }));
+        if (eduSkillsCount < 14 || eduWorkflowChecks.tabCount !== 3 || eduWorkflowChecks.wfCount !== 6 || eduWorkflowChecks.packCount < 3 || !eduWorkflowChecks.hasImportBtn) {
+            throw new Error(`Edu Workflows & Study Packs invariant failed: ${JSON.stringify({ eduSkillsCount, ...eduWorkflowChecks })}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '02l_edu_workflows_light.png') });
+        await win.click('#eduSkillsModal button.edu-skills-modal__close');
+        await win.waitForTimeout(180);
+
+        // 2j. Structured K-12 Note Templates + Inline Copilot + Preview Active Recall Mask
+        await ensureStudioMoreToolsOpen();
+        await win.click('#analyzeNotesBtn');
+        await win.waitForSelector('#noteTemplatesStrip .note-template-chip', { timeout: 12000 });
+        await win.waitForTimeout(180);
+        await win.click('#noteTemplatesStrip [data-note-template="cornell"]');
+        await win.waitForTimeout(180);
+        const noteTplChecks = await win.evaluate(() => ({
+            templateChipCount: document.querySelectorAll('#noteTemplatesStrip .note-template-chip').length,
+            copilotChipCount: document.querySelectorAll('#noteCopilotStrip .note-copilot-chip').length,
+            titleValue: document.getElementById('noteTitleInput')?.value || '',
+            hasBoldSlots: /\*\*[^*]+\*\*/.test(document.getElementById('noteContentInput')?.value || ''),
+        }));
+        await win.screenshot({ path: path.join(OUT_DIR, '02m_note_templates_light.png') });
+        await win.click('#noteViewPreviewBtn');
+        await win.waitForTimeout(180);
+        await win.click('#noteRecallMaskToggleBtn');
+        await win.waitForTimeout(180);
+        const maskedBlankCount = await win.locator('#noteMarkdownPreviewContent .note-recall-blank.is-masked').count();
+        console.log('[verify:ui] DeepStudent Note Templates & Recall Mask Check:', JSON.stringify({ ...noteTplChecks, maskedBlankCount }));
+        if (noteTplChecks.templateChipCount !== 6 || noteTplChecks.copilotChipCount !== 4 || !noteTplChecks.hasBoldSlots || maskedBlankCount < 2) {
+            throw new Error(`Note Templates & Recall Mask invariant failed: ${JSON.stringify({ ...noteTplChecks, maskedBlankCount })}`);
+        }
+        await win.click('#noteDetailCloseBtn');
+        await win.waitForTimeout(180);
 
         // Quick Privacy ("无痕模式") Banner Toggle Check (zero clutter when off)
         const privacyToggleChecks = await win.evaluate(async () => {

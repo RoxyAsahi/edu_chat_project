@@ -72,6 +72,7 @@ export function buildDailySessionPlan(dashboard = {}, options = {}) {
         cardId: card.id || '',
         front: clean(card.front).slice(0, 120),
         conceptLabel: clean(card.conceptLabel),
+        lapses: Number(card.lapses || 0),
     }));
 
     const steps = Array.isArray(dashboard?.nextSteps) ? dashboard.nextSteps : [];
@@ -119,7 +120,8 @@ export function buildDailySessionRequest(plan) {
     if (plan.reviews.length) {
         lines.push(`${n}. 复习 ${plan.reviews.length} 道（已按知识点交错排好，按这个顺序来）：`);
         plan.reviews.forEach((r, i) => {
-            lines.push(`   ${i + 1}) ${r.front}${r.conceptLabel ? `［${r.conceptLabel}］` : ''}${r.cardId ? `（卡号 ${r.cardId}）` : ''}`);
+            const variantHint = Number(r.lapses || 0) >= 2 ? '〔反复易错·请改数字出同构变式〕' : '';
+            lines.push(`   ${i + 1}) ${r.front}${r.conceptLabel ? `［${r.conceptLabel}］` : ''}${r.cardId ? `（卡号 ${r.cardId}）` : ''}${variantHint}`);
         });
         n += 1;
     }

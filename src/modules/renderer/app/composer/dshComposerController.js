@@ -209,6 +209,14 @@ const RAW_SLASH_COMMANDS = Object.freeze([
     },
     {
         group: 'learning',
+        name: 'workflow',
+        title: '场景工作流',
+        alias: '/workflow',
+        description: '一键启动精读、刷题订正、作文升格与教学包',
+        icon: 'study',
+    },
+    {
+        group: 'learning',
         name: 'team',
         title: '教研会诊',
         alias: '/team',
@@ -897,6 +905,9 @@ export function createDshComposerController(deps = {}) {
             return true;
         case 'skill':
             onOpenSkills?.('skills');
+            return true;
+        case 'workflow':
+            onOpenSkills?.('workflows');
             return true;
         case 'team':
             onOpenSkills?.('team');

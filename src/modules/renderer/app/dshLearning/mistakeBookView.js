@@ -37,7 +37,16 @@ export function mistakeAskPrompt(item = {}) {
     return `这道题我之前做错了：${question}${mine ? `\n我当时的答案：${mine}` : ''}\n先别直接讲答案：先问问我现在怎么想，再帮我找到错在哪一步，最后出一道同类题让我再试一次。`;
 }
 
+/** Anti-answer-memorization isomorphic variant prompt (inspired by DeepStudent Exam Sprint `isVariant`). */
+export function mistakeVariantPrompt(item = {}) {
+    const question = String(item.question || '').trim();
+    if (!question) return '';
+    const tags = Array.isArray(item.tags) && item.tags.length ? item.tags.join('、') : '';
+    return `【同构变式防背答案训练】我之前反复错过这道题：${question}${tags ? `\n易错点：${tags}` : ''}\n请不要出原题，而是保留完全相同的核心考点与解题模型，替换具体数字、情境或设问角度，出一道 1 分钟内能做的同构变式题（用 1 张 quest-card 展示），等我作答后再核对思路。`;
+}
+
 function buildItem(item, index) {
+    const misses = Number(item.misses) || 1;
     const tags = Array.isArray(item.tags) && item.tags.length
         ? `<p class="fsrs-mistake__row"><span>容易错在</span>${item.tags.map(escapeMistakeHtml).join('、')}</p>`
         : '';
@@ -48,10 +57,15 @@ function buildItem(item, index) {
             <p class="fsrs-mistake__row"><span>正确思路</span>${escapeMistakeHtml(item.correct || '还没有记下，可以问问老师')}</p>
             ${tags}
             <div class="fsrs-mistake__foot">
-                <small>错过 ${Number(item.misses) || 1} 次${item.fixed ? ' · 后来答对了' : ''}</small>
-                <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-mistake-ask="${index}" title="把这道题填进输入框，确认后再发送">
-                    <span>问老师</span>
-                </button>
+                <small>错过 ${misses} 次${misses >= 2 && !item.fixed ? ' · 建议换变式重练' : ''}${item.fixed ? ' · 后来答对了' : ''}</small>
+                <div class="fsrs-mistake__actions">
+                    <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-mistake-variant="${index}" title="换数字与条件出同考点变式题，防止只背答案选项">
+                        <span>出变式题</span>
+                    </button>
+                    <button type="button" class="ghost-button fsrs-next-step__btn" data-fsrs-mistake-ask="${index}" title="把这道题填进输入框，确认后再发送">
+                        <span>问老师</span>
+                    </button>
+                </div>
             </div>
         </li>`;
 }

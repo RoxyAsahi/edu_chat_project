@@ -10,9 +10,13 @@ import {
     buildEssayRadarSvg,
     buildLocalHeuristicGrading,
     computeEssayTextStats,
+    deleteCustomEssayMode,
     essayResultToMarkdown,
+    getAllEssayGradingModes,
     getEssayGradingMode,
+    getEssaySampleDraft,
     parseEssayGradingXml,
+    saveCustomEssayMode,
 } from './essayGradingModel.js';
 
 function escapeHtml(text = '') {
@@ -75,7 +79,7 @@ export function createEssayGradingArtifact({
 } = {}) {
     const inferredMode = initialModeId
         || (/英|en/i.test(subjectName) ? 'zhongkao_en' : 'shanghai_zhongkao_cn');
-    const defaultSample = ESSAY_SAMPLE_DRAFTS[inferredMode] || ESSAY_SAMPLE_DRAFTS.shanghai_zhongkao_cn;
+    const defaultSample = getEssaySampleDraft(inferredMode, windowObj?.localStorage);
 
     const state = {
         modeId: inferredMode,
@@ -88,6 +92,7 @@ export function createEssayGradingArtifact({
         chartMode: 'bar', // 'bar' | 'radar'
         selectedAnnIndex: -1,
         appliedAnnotations: {}, // { [annIdx]: { oldText, newText } }
+        showCustomForm: false,
         grading: false,
         statusNote: '',
     };
@@ -116,7 +121,8 @@ export function createEssayGradingArtifact({
 
     function buildCurrentMarkdown() {
         const round = getActiveRound();
-        const mode = getEssayGradingMode(state.modeId);
+        const allModes = getAllEssayGradingModes(windowObj?.localStorage);
+        const mode = getEssayGradingMode(state.modeId, windowObj?.localStorage);
         return essayResultToMarkdown({
             mode,
             topic: state.topic,
@@ -129,7 +135,8 @@ export function createEssayGradingArtifact({
 
     function renderStatsBar(bodyEl) {
         const stats = computeEssayTextStats(state.essayText);
-        const mode = getEssayGradingMode(state.modeId);
+        const allModes = getAllEssayGradingModes(windowObj?.localStorage);
+        const mode = getEssayGradingMode(state.modeId, windowObj?.localStorage);
         const mainVal = mode.lang === 'en' ? stats.englishWords : stats.hanChars;
         const badgeEl = bodyEl.querySelector('[data-essay-stats]');
         if (badgeEl) {
@@ -140,7 +147,8 @@ export function createEssayGradingArtifact({
     }
 
     function render(bodyEl, helpers = {}) {
-        const mode = getEssayGradingMode(state.modeId);
+        const allModes = getAllEssayGradingModes(windowObj?.localStorage);
+        const mode = getEssayGradingMode(state.modeId, windowObj?.localStorage);
         const round = getActiveRound();
         const parsed = round?.parsed || null;
         const stats = computeEssayTextStats(state.essayText);
@@ -303,12 +311,14 @@ export function createEssayGradingArtifact({
                 <div class="dsh-essay-topbar">
                     <div class="dsh-essay-topbar__left">
                         <select class="dsh-essay-mode-select" data-essay-mode="true" aria-label="选择作文评分量表">
-                            ${ESSAY_GRADING_MODES.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === state.modeId ? 'selected' : ''}>${escapeHtml(m.label)}</option>`).join('')}
+                            ${allModes.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === state.modeId ? 'selected' : ''}>${escapeHtml(m.custom ? `★ ${m.label}` : m.label)}</option>`).join('')}
                         </select>
                         <button type="button" class="dsh-mm-ctrl-btn" data-essay-load-sample="true" title="载入当前量表对应的高分示范练手文章">示例文</button>
+                        <button type="button" class="dsh-mm-ctrl-btn ${state.showCustomForm ? 'is-active' : ''}" data-essay-toggle-custom="true" title="新建学校或个人专属评分量表">＋量规</button>
+                        ${mode.custom ? `<button type="button" class="dsh-mm-ctrl-btn" data-essay-delete-custom="${escapeHtml(mode.id)}" title="删除当前自定义量表">删量规</button>` : ''}
                     </div>
                     <div class="dsh-essay-topbar__right">
-                        <span class="dsh-essay-stats-pill ${mainCount < mode.minWords && mainCount > 0 ? 'is-short' : ''}" data-essay-stats="true">${mainCount} / ${mode.minWords}${mode.unit} · ${stats.paragraphCount} 段</span>
+                        <span class="dsh-essay-stats-pill ${(mainCount < mode.minWords && mainCount > 0) || (mode.maxWords && mainCount > mode.maxWords) ? 'is-short' : ''}" data-essay-stats="true">${mainCount} / ${mode.maxWords ? `${mode.minWords}-${mode.maxWords}` : mode.minWords}${mode.unit} · ${stats.paragraphCount} 段</span>
                         ${state.rounds.length > 1 ? `
                             <div class="dsh-essay-rounds" role="group" aria-label="批改轮次">
                                 ${state.rounds.map((r, idx) => `<button type="button" class="dsh-essay-round-btn ${idx === state.activeRoundIndex ? 'is-active' : ''}" data-essay-round="${idx}">第${r.roundNumber}轮</button>`).join('')}
@@ -316,6 +326,26 @@ export function createEssayGradingArtifact({
                         ` : `<span class="dsh-essay-round-tag">第 ${round?.roundNumber || 1} 轮</span>`}
                     </div>
                 </div>
+                ${state.showCustomForm ? `
+                    <form class="dsh-essay-custom-form" data-essay-custom-form="true">
+                        <div class="dsh-essay-custom-form__row">
+                            <input type="text" name="label" required placeholder="量表名，如：校内议论文月考 (50分)" />
+                            <select name="lang" aria-label="语言">
+                                <option value="zh">中文</option>
+                                <option value="en">英文</option>
+                            </select>
+                            <input type="number" name="minWords" min="20" max="2000" value="600" placeholder="最少字/词数" title="最少字/词数" />
+                        </div>
+                        <div class="dsh-essay-custom-form__row">
+                            <input type="text" name="dims" required value="立意与思辨:20, 结构与论证:15, 语言与细节:15" placeholder="评分维度（格式：名称:满分，逗号分隔）" />
+                        </div>
+                        <div class="dsh-essay-custom-form__row">
+                            <input type="text" name="ruleHint" placeholder="补充阅卷规则（如：扣分红线或侧重点，可选）" />
+                            <button type="submit" class="dsh-btn dsh-btn--primary">保存量规</button>
+                            <button type="button" class="dsh-btn dsh-btn--secondary" data-essay-toggle-custom="true">取消</button>
+                        </div>
+                    </form>
+                ` : ''}
 
                 <div class="dsh-essay-workspace">
                     <section class="dsh-essay-editor-pane">
@@ -363,9 +393,45 @@ export function createEssayGradingArtifact({
             state.modeId = ev.currentTarget.value;
             render(bodyEl, helpers);
         });
+        bodyEl.querySelectorAll('[data-essay-toggle-custom]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.showCustomForm = !state.showCustomForm;
+                render(bodyEl, helpers);
+            });
+        });
+        bodyEl.querySelector('[data-essay-delete-custom]')?.addEventListener('click', (ev) => {
+            const targetId = ev.currentTarget?.dataset?.essayDeleteCustom || '';
+            if (!targetId) return;
+            deleteCustomEssayMode(targetId, windowObj?.localStorage);
+            state.modeId = 'shanghai_zhongkao_cn';
+            helpers.ui?.showToastNotification?.('已删除自定义评分量表', 'info');
+            render(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-essay-custom-form]')?.addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const fd = new FormData(ev.currentTarget);
+            const rawDims = String(fd.get('dims') || '').split(/[,，]/).map((part) => {
+                const [n, scoreStr] = part.split(/[:：]/);
+                return { name: String(n || '').trim(), max: Number(scoreStr) || 15 };
+            }).filter((d) => d.name);
+            try {
+                const saved = saveCustomEssayMode({
+                    label: String(fd.get('label') || '').trim(),
+                    lang: String(fd.get('lang') || 'zh'),
+                    minWords: Number(fd.get('minWords') || 400),
+                    dimensions: rawDims,
+                    ruleHint: String(fd.get('ruleHint') || '').trim(),
+                }, windowObj?.localStorage);
+                state.modeId = saved.id;
+                state.showCustomForm = false;
+                helpers.ui?.showToastNotification?.(`已保存自定义量规「${saved.label}」`, 'success');
+                render(bodyEl, helpers);
+            } catch (err) {
+                helpers.ui?.showToastNotification?.(err?.message || '请检查维度格式（例如：立意:20, 结构:15）', 'error');
+            }
+        });
         bodyEl.querySelector('[data-essay-load-sample]')?.addEventListener('click', () => {
-            const m = getEssayGradingMode(state.modeId);
-            const sample = m.lang === 'en' ? ESSAY_SAMPLE_DRAFTS.zhongkao_en : ESSAY_SAMPLE_DRAFTS.shanghai_zhongkao_cn;
+            const sample = getEssaySampleDraft(state.modeId, windowObj?.localStorage);
             state.topic = sample.topic;
             state.essayText = sample.essay;
             const p = buildLocalHeuristicGrading({ modeId: state.modeId, topic: state.topic, essayText: state.essayText });

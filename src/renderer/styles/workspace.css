@@ -17023,3 +17023,13 @@ body.dark-theme .remnote-selftest-row__score--neutral {
   background: rgba(255, 255, 255, 0.08);
   color: #cbd5e1;
 }
+
+.fsrs-mistake__foot {
+  flex-wrap: wrap;
+}
+
+.fsrs-mistake__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

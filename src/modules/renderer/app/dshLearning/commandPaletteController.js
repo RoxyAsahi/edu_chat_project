@@ -184,9 +184,9 @@ export function createCommandPaletteController(deps = {}) {
         // and hints come from uiCopy.zh.js so every entry point uses one name.
         const icons = {
             today: 'checklist', goal: 'target', focus: 'timer',
-            study: 'school', plan: 'checklist', ask: 'quiz', skill: 'auto_stories', team: 'groups', companion: 'menu_book', mindmap: 'account_tree', audio: 'podcasts',
+            study: 'school', plan: 'checklist', ask: 'quiz', skill: 'auto_stories', workflow: 'route', team: 'groups', companion: 'menu_book', mindmap: 'account_tree', audio: 'podcasts', preview: 'menu_book',
             quest: 'sports_esports', board: 'draw', essay: 'edit_note', feynman: 'record_voice_over', exam: 'fact_check', briefing: 'fact_check',
-            fsrs: 'neurology', handout: 'description',
+            fsrs: 'neurology', recap: 'history', handout: 'description',
             compact: 'compress', fork: 'git_branch', keys: 'keyboard', recall: 'psychology', privacy: 'visibility_off',
         };
         for (const name of Object.keys(icons)) {

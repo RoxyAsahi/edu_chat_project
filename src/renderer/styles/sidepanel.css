@@ -16033,3 +16033,123 @@ body.dark-theme .note-recall-blank.is-revealed {
   color: #86efac;
   background: rgba(22, 163, 74, 0.2);
 }
+
+/* Structured K-12 Note Templates & Inline Copilot Strip inside #noteEditorCard */
+.note-editor-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.note-editor-head-row h3 {
+  margin: 0;
+}
+
+.note-copilot-strip,
+.note-templates-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.note-templates-strip {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.025);
+}
+
+body.dark-theme .note-templates-strip {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.note-strip-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted, #64748b);
+  margin-right: 2px;
+}
+
+.note-template-chip,
+.note-copilot-chip {
+  padding: 4px 10px !important;
+  min-height: 27px !important;
+  font-size: 11.5px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 0.5px solid rgba(15, 23, 42, 0.12) !important;
+  color: #1e293b !important;
+}
+
+.note-template-chip:hover,
+.note-copilot-chip:hover {
+  border-color: rgba(15, 23, 42, 0.28) !important;
+  background: #f8fafc !important;
+}
+
+body.dark-theme .note-template-chip,
+body.dark-theme .note-copilot-chip {
+  background: #1d212b !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+
+body.dark-theme .note-template-chip:hover,
+body.dark-theme .note-copilot-chip:hover {
+  background: #272d3a !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+/* Essay Custom Rubric Inline Form */
+.dsh-essay-custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+}
+
+body.dark-theme .dsh-essay-custom-form {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #1d212b;
+}
+
+.dsh-essay-custom-form__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dsh-essay-custom-form__row input,
+.dsh-essay-custom-form__row select {
+  flex: 1 1 140px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 0.5px solid rgba(15, 23, 42, 0.15);
+  background: #fcfcfc;
+  color: #0f172a;
+  font-size: 12px;
+}
+
+.dsh-essay-custom-form__row select,
+.dsh-essay-custom-form__row input[type="number"] {
+  flex: 0 0 96px;
+}
+
+body.dark-theme .dsh-essay-custom-form__row input,
+body.dark-theme .dsh-essay-custom-form__row select {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #15171d;
+  color: #f1f5f9;
+}

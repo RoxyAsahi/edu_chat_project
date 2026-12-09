@@ -16,6 +16,22 @@ export function isEligibleSelectionText(text = '') {
     return clean.length >= 4 && clean.length <= 600;
 }
 
+export function buildSelectionLensPrompt(lens = 'ask', rawExcerpt = '') {
+    const excerpt = normalizeHighlightedExcerpt(rawExcerpt);
+    const clipped = excerpt.length > 180 ? `${excerpt.slice(0, 179)}…` : excerpt;
+    if (!clipped) return '';
+    switch (lens) {
+        case 'intuition':
+            return `请用大白话和生活化类比解释这段内容背后的直觉，不要堆砌术语：「${clipped}」`;
+        case 'steps':
+            return `请逐步拆解这段内容的推理/公式步骤，并明确每一步的适用前提与边界条件：「${clipped}」`;
+        case 'pitfalls':
+            return `针对这段内容，请指出考场里最容易失分的 2 个常见误区或反例，并帮我总结避坑检查点：「${clipped}」`;
+        default:
+            return `请用清晰直观的方式解释这段内容，并结合实例帮我加深理解：「${clipped}」`;
+    }
+}
+
 export function createSelectionActionBarController({
     windowObj = window,
     documentObj = document,
@@ -40,6 +56,15 @@ export function createSelectionActionBarController({
                 <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
                 <span>问 Unico</span>
             </button>
+            <button type="button" class="v3-sel-bar__btn" data-sel-action="intuition" title="用生活化类比和大白话建立直觉">
+                <span>直觉</span>
+            </button>
+            <button type="button" class="v3-sel-bar__btn" data-sel-action="steps" title="拆解每一步推理与适用前提">
+                <span>拆步骤</span>
+            </button>
+            <button type="button" class="v3-sel-bar__btn" data-sel-action="pitfalls" title="排查高频考场陷阱与反例">
+                <span>查易错</span>
+            </button>
             <button type="button" class="v3-sel-bar__btn" data-sel-action="fsrs" title="一键做成复习卡，快忘时提醒你">
                 <span class="material-symbols-outlined" aria-hidden="true">style</span>
                 <span>存闪卡</span>
@@ -61,9 +86,8 @@ export function createSelectionActionBarController({
             hide();
             windowObj.getSelection?.()?.removeAllRanges?.();
 
-            if (action === 'ask') {
-                const clipped = excerpt.length > 180 ? `${excerpt.slice(0, 179)}…` : excerpt;
-                onAskUnico(`请用清晰直观的方式解释这段内容，并结合实例帮我加深理解：「${clipped}」`);
+            if (action === 'ask' || action === 'intuition' || action === 'steps' || action === 'pitfalls') {
+                onAskUnico(buildSelectionLensPrompt(action, excerpt));
             } else if (action === 'fsrs') {
                 if (typeof onCreateFsrsCard === 'function') {
                     await onCreateFsrsCard({

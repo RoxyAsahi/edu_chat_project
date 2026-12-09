@@ -13,6 +13,13 @@ import { createNotesDom } from './notesDom.js';
 import { createNotesOperations } from './notesOperations.js';
 import { hasStructuredQuiz } from '../quiz/quizUtils.js';
 import { unicoArtHtml, unicoArtSrc } from '../dom/unicoArt.js';
+import {
+    NOTE_COPILOT_ACTIONS,
+    NOTE_TEMPLATES,
+    applyNoteTemplateToDraft,
+    autoHighlightRecallTerms,
+    buildNoteCopilotPrompt,
+} from './noteTemplatesModel.js';
 
 const QUIZ_COUNT_PRESETS = {
     less: 5,
@@ -191,6 +198,7 @@ function createNotesController(deps = {}) {
     const showManualNotesLibraryPage = deps.showManualNotesLibraryPage || (() => {});
     const syncWorkspaceView = deps.syncWorkspaceView || (() => {});
     const onOpenFocus = typeof deps.onOpenFocus === 'function' ? deps.onOpenFocus : null;
+    const onAskUnicoFromNote = typeof deps.onAskUnicoFromNote === 'function' ? deps.onAskUnicoFromNote : null;
     const getCurrentTopic = deps.getCurrentTopic || (() => null);
     const getCurrentTopicDisplayName = deps.getCurrentTopicDisplayName || (() => '请选择一个话题');
     const persistHistory = deps.persistHistory || (async () => {});
@@ -1561,6 +1569,88 @@ function createNotesController(deps = {}) {
         notesDomApi.renderNotesPanel();
     }
 
+    function applyTemplateToEditor(templateId, { titleHint = '', forceReplace = false } = {}) {
+        const applied = applyNoteTemplateToDraft({
+            currentTitle: titleHint || el.noteTitleInput?.value || '',
+            currentContent: el.noteContentInput?.value || '',
+            templateId,
+            forceReplace,
+        });
+        if (el.noteTitleInput) {
+            el.noteTitleInput.value = applied.title;
+            el.noteTitleInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (el.noteContentInput) {
+            el.noteContentInput.value = applied.content;
+            el.noteContentInput.dispatchEvent(new Event('input', { bubbles: true }));
+            el.noteContentInput.focus();
+        }
+        ui?.showToastNotification?.(
+            applied.mode === 'appended'
+                ? `已在正文末尾追加「${applied.templateLabel}」模板结构`
+                : `已套用「${applied.templateLabel}」模板，切到预览可一键开启背诵遮罩`,
+            'success',
+        );
+    }
+
+    function createNoteWithTemplate(templateId = 'cornell', titleHint = '') {
+        createBlankNote();
+        applyTemplateToEditor(templateId, { titleHint, forceReplace: true });
+    }
+
+    function renderNoteEditorToolStrips() {
+        const tplStrip = documentObj.getElementById('noteTemplatesStrip');
+        if (tplStrip && !tplStrip.dataset.bound) {
+            tplStrip.dataset.bound = 'true';
+            tplStrip.innerHTML = `<span class="note-strip-label">套用模板</span>${NOTE_TEMPLATES.map((tpl) => (
+                `<button type="button" class="ghost-button note-template-chip" data-note-template="${escapeHtml(tpl.id)}" title="${escapeHtml(tpl.summary)}">${escapeHtml(tpl.label)}</button>`
+            )).join('')}`;
+            tplStrip.addEventListener('click', (event) => {
+                const btn = event.target instanceof Element ? event.target.closest('[data-note-template]') : null;
+                if (!btn) return;
+                applyTemplateToEditor(btn.getAttribute('data-note-template') || 'cornell');
+            });
+        }
+
+        const copilotStrip = documentObj.getElementById('noteCopilotStrip');
+        if (copilotStrip && !copilotStrip.dataset.bound) {
+            copilotStrip.dataset.bound = 'true';
+            copilotStrip.innerHTML = NOTE_COPILOT_ACTIONS.map((act) => (
+                `<button type="button" class="ghost-button note-copilot-chip" data-note-copilot="${escapeHtml(act.id)}" title="${escapeHtml(act.hint)}">${escapeHtml(act.label)}</button>`
+            )).join('');
+            copilotStrip.addEventListener('click', (event) => {
+                const btn = event.target instanceof Element ? event.target.closest('[data-note-copilot]') : null;
+                if (!btn) return;
+                const actionId = btn.getAttribute('data-note-copilot') || '';
+                const currentBody = String(el.noteContentInput?.value || '');
+                const currentTitle = String(el.noteTitleInput?.value || '').trim();
+                if (!currentBody.trim()) {
+                    ui?.showToastNotification?.('请先输入笔记内容或套用上方模板后再精修。', 'info');
+                    return;
+                }
+                if (actionId === 'highlight_recall') {
+                    const res = autoHighlightRecallTerms(currentBody);
+                    if (res.highlightedCount === 0) {
+                        ui?.showToastNotification?.('当前笔记重点已加粗标记完毕，切到「预览」即可开启背诵遮罩。', 'info');
+                        return;
+                    }
+                    if (el.noteContentInput) {
+                        el.noteContentInput.value = res.content;
+                        el.noteContentInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    ui?.showToastNotification?.(`已自动标粗 ${res.highlightedCount} 条核心结论，切到预览即可遮罩背诵。`, 'success');
+                    return;
+                }
+                const prompt = buildNoteCopilotPrompt(actionId, { title: currentTitle, content: currentBody });
+                if (prompt && onAskUnicoFromNote) {
+                    closeNoteDetail({ restoreFocus: false });
+                    onAskUnicoFromNote(prompt);
+                    ui?.showToastNotification?.('已将笔记精修请求填入对话输入框，确认后发送即可。', 'success');
+                }
+            });
+        }
+    }
+
     function patchNoteAnalysisWizard(patch) {
         const current = state.noteAnalysisWizard;
         state.noteAnalysisWizard = {
@@ -2686,6 +2776,7 @@ function createNotesController(deps = {}) {
             void notesOperationsApi.deleteActiveNote();
         });
         el.analyzeNotesBtn?.addEventListener('click', createBlankNote);
+        renderNoteEditorToolStrips();
         el.noteAnalysisCloseBtn?.addEventListener('click', () => closeNoteAnalysisWizard());
         el.noteAnalysisCancelBtn?.addEventListener('click', () => closeNoteAnalysisWizard());
         el.noteAnalysisModalBackdrop?.addEventListener('click', () => closeNoteAnalysisWizard());
@@ -2906,6 +2997,7 @@ function createNotesController(deps = {}) {
         closeNoteActionMenu: (...args) => notesDomApi.closeNoteActionMenu(...args),
         closeNoteDetail,
         createBlankNote,
+        createNoteWithTemplate,
         createNoteFromMessage: (...args) => notesOperationsApi?.createNoteFromMessage?.(...args),
         decorateChatMessages: (...args) => notesDomApi.decorateChatMessages(...args),
         findNoteById,

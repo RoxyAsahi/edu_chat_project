@@ -346,3 +346,130 @@ test('DeepStudent v0.20.23 Memory Transparency: hard rules, prompt preview, snap
     assert.equal(blocks.isInterruptedAssistantMessage({ role: 'assistant', content: '半截回答', finishReason: 'length' }), true);
     assert.equal(blocks.isInterruptedAssistantMessage({ role: 'assistant', content: '完整回答', finishReason: 'completed' }), false);
 });
+
+test('DeepStudent Teaching Scenarios: 6 workflow presets, 3 declarative study packs & security validator', async () => {
+    const edu = await importEsm('src/modules/renderer/app/dshLearning/eduSkillsModel.js');
+    assert.equal(edu.EDU_WORKFLOW_PRESETS.length, 6);
+    assert.equal(edu.BUILTIN_STUDY_PACKS.length, 3);
+
+    const wfSpec = edu.buildWorkflowLaunchSpec('mistake-sprint', '函数单调性分类讨论');
+    assert.equal(wfSpec.sideAction, 'briefing');
+    assert.equal(wfSpec.enableStudyMode, true);
+    assert.match(wfSpec.prompt, /函数单调性分类讨论/);
+    assert.match(wfSpec.prompt, /同构变式/);
+
+    const serialized = edu.serializeStudyPackJson(edu.BUILTIN_STUDY_PACKS[0]);
+    const valid = edu.validateStudyPackJson(serialized);
+    assert.equal(valid.ok, true);
+    assert.equal(valid.pack.id, edu.BUILTIN_STUDY_PACKS[0].id);
+
+    // Zero-code security check: reject script payloads cleanly
+    const rejected = edu.validateStudyPackJson(JSON.stringify({
+        name: '恶意包',
+        workflowPrompt: '<script>alert(1)</script>',
+    }));
+    assert.equal(rejected.ok, false);
+    assert.match(rejected.error, /安全拦截/);
+});
+
+test('DeepStudent Teaching Scenarios: 6 structured note templates, offline recall highlighter & copilot prompts', async () => {
+    const nt = await importEsm('src/modules/renderer/app/notes/noteTemplatesModel.js');
+    assert.equal(nt.NOTE_TEMPLATES.length, 6);
+    assert.equal(nt.NOTE_COPILOT_ACTIONS.length, 4);
+
+    const filled = nt.applyNoteTemplateToDraft({
+        currentTitle: '',
+        currentContent: '',
+        templateId: 'cornell',
+        now: new Date('2026-12-09T09:00:00Z'),
+    });
+    assert.equal(filled.mode, 'filled');
+    assert.match(filled.content, /康奈尔听课笔记/);
+    assert.match(filled.content, /\*\*.*\*\*/);
+
+    const appended = nt.applyNoteTemplateToDraft({
+        currentTitle: '已有笔记',
+        currentContent: '原有内容',
+        templateId: 'mistake',
+    });
+    assert.equal(appended.mode, 'appended');
+    assert.equal(appended.title, '已有笔记');
+    assert.match(appended.content, /^原有内容[\s\S]*---[\s\S]*错题四维复盘/);
+
+    const hl = nt.autoHighlightRecallTerms('- 牛顿第二定律：物体加速度与合外力成正比\n- 已标粗：**保持原样**');
+    assert.equal(hl.highlightedCount, 1);
+    assert.match(hl.content, /\*\*物体加速度与合外力成正比\*\*/);
+
+    const p = nt.buildNoteCopilotPrompt('boundary_check', { title: '基本不等式', content: 'a+b>=2sqrt(ab)' });
+    assert.match(p, /不要改写我的原文/);
+    assert.match(p, /基本不等式/);
+});
+
+test('DeepStudent Teaching Scenarios: 12 essay rubrics, Shanghai Gaokao/Summary, anti-cliché & custom rubrics', async () => {
+    const essay = await importEsm('src/modules/renderer/app/artifacts/essayGradingModel.js');
+    assert.equal(essay.ESSAY_GRADING_MODES.length, 12);
+    const shGk = essay.getEssayGradingMode('shanghai_gaokao_cn');
+    assert.equal(shGk.totalMax, 70);
+    const shSum = essay.getEssayGradingMode('shanghai_en_summary');
+    assert.equal(shSum.totalMax, 10);
+    assert.equal(shSum.maxWords, 65);
+
+    const clichesEn = essay.detectEssayCliches('With the development of society, every coin has two sides.', 'en');
+    assert.ok(clichesEn.length >= 2);
+    const clichesZh = essay.detectEssayCliches('自古以来人们重视坚持。总而言之，坚持很重要。', 'zh');
+    assert.ok(clichesZh.length >= 2);
+
+    const sumDraft = essay.getEssaySampleDraft('shanghai_en_summary');
+    const sumRes = essay.buildLocalHeuristicGrading({
+        modeId: 'shanghai_en_summary',
+        topic: sumDraft.topic,
+        essayText: sumDraft.essay,
+    });
+    assert.equal(sumRes.score.max, 10);
+    assert.ok(sumRes.annotations.some((a) => a.kind === 'replace' && /With the development of society/i.test(a.oldText)));
+
+    // Custom rubric persistence round-trip with mock storage
+    const mem = new Map();
+    const mockStorage = {
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => mem.set(k, String(v)),
+    };
+    const saved = essay.saveCustomEssayMode({
+        label: '黄浦月考语文 (50分)',
+        lang: 'zh',
+        minWords: 500,
+        dimensions: [{ name: '审题', max: 20 }, { name: '论证', max: 15 }, { name: '表达', max: 15 }],
+    }, mockStorage);
+    assert.equal(saved.totalMax, 50);
+    assert.equal(essay.getAllEssayGradingModes(mockStorage).length, 13);
+    assert.equal(essay.getEssayGradingMode(saved.id, mockStorage).label, '黄浦月考语文 (50分)');
+    essay.deleteCustomEssayMode(saved.id, mockStorage);
+    assert.equal(essay.getAllEssayGradingModes(mockStorage).length, 12);
+});
+
+test('DeepStudent Teaching Scenarios: 6 flagship companion presets, 3-lens selection prompts & mistake variant drill', async () => {
+    const comp = await importEsm('src/modules/renderer/app/artifacts/studyCompanionModel.js');
+    const presets = comp.listBuiltinCompanionPresets();
+    assert.equal(presets.length, 7); // auto + 6 flagship K-12 presets
+    const geo = comp.buildStudyCompanion({ presetId: 'shanghaiMathGeometry' });
+    assert.match(geo.moduleTitle, /全等三角形/);
+    assert.ok(geo.sections.length >= 2);
+
+    const sel = await importEsm('src/modules/renderer/app/artifacts/selectionActionBar.js');
+    assert.match(sel.buildSelectionLensPrompt('intuition', '动量守恒定律'), /大白话/);
+    assert.match(sel.buildSelectionLensPrompt('steps', '欧姆定律'), /前提与边界/);
+    assert.match(sel.buildSelectionLensPrompt('pitfalls', '一般过去时'), /误区或反例/);
+
+    const mb = await importEsm('src/modules/renderer/app/dshLearning/mistakeBookView.js');
+    const vPrompt = mb.mistakeVariantPrompt({ question: '已知圆锥底面直径 6cm 高 4cm 求体积', tags: ['直径当半径'] });
+    assert.match(vPrompt, /同构变式/);
+    assert.match(vPrompt, /直径当半径/);
+
+    const ds = await importEsm('src/modules/renderer/app/dshLearning/dailySession.js');
+    const plan = ds.buildDailySessionPlan({
+        dueCards: [{ id: 'c1', front: '求圆锥体积', conceptLabel: '圆锥', lapses: 3, dueAt: 1 }],
+        nextSteps: [],
+    });
+    const req = ds.buildDailySessionRequest(plan);
+    assert.match(req, /反复易错·请改数字出同构变式/);
+});

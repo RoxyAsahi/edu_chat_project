@@ -40,6 +40,7 @@ export const UI_COMMANDS = Object.freeze({
     plan: { group: 'understand', title: '先列计划', hint: '先列出学习步骤，再一步步做' },
     ask: { group: 'understand', title: '摸底提问', hint: '答几个小问题，定下讲法和重点' },
     skill: { group: 'understand', title: '学科讲法', hint: '按学科专属方法拆题，也可自建讲法' },
+    workflow: { group: 'understand', title: '场景工作流', hint: '一键启动精读、刷题订正、作文升格与教学包' },
     team: { group: 'understand', title: '教研会诊', hint: '请多位学科助手分工诊断、验算和出变式' },
     companion: { group: 'understand', title: '分节学', hint: '一节一节讲，每节先试一题' },
     mindmap: { group: 'understand', title: '思维导图', hint: '点任意一个节点就能接着问' },

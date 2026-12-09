@@ -54,6 +54,7 @@ import {
 import { createFeynmanCoachArtifact } from '../modules/renderer/app/artifacts/feynmanCoachView.js';
 import { createStudyWhiteboardArtifact } from '../modules/renderer/app/artifacts/studyWhiteboardView.js';
 import { createEssayGradingArtifact } from '../modules/renderer/app/artifacts/essayGradingView.js';
+import { saveCustomEssayMode } from '../modules/renderer/app/artifacts/essayGradingModel.js';
 import { hydrateTopicMessageFeedback } from '../modules/renderer/dshMessageBlocks.js';
 import { createSelectionActionBarController } from '../modules/renderer/app/artifacts/selectionActionBar.js';
 import {
@@ -510,6 +511,14 @@ notesController = createNotesController({
     onOpenFocus: () => {
         void focusController?.start?.();
     },
+    onAskUnicoFromNote: (promptText) => {
+        if (!promptText || !el.messageInput) return;
+        notesController?.closeManualNotesLibrary?.({ restoreFocus: false });
+        el.messageInput.value = promptText;
+        el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+        ui?.autoResizeTextarea?.(el.messageInput);
+        el.messageInput.focus();
+    },
 });
   logsController = createLogsController({
       store,
@@ -660,6 +669,7 @@ eduSkillsController = createEduSkillsController({
     chatAPI,
     ui,
     documentObj: document,
+    windowObj: window,
     getActiveContext: () => ({
         agentId: getSessionSlice().currentSelectedItem?.id || '',
         topicId: getSessionSlice().currentTopicId || '',
@@ -670,6 +680,38 @@ eduSkillsController = createEduSkillsController({
         el.messageInput.dispatchEvent(new Event('input', { bubbles: true }));
         ui?.autoResizeTextarea?.(el.messageInput);
         el.messageInput.focus();
+    },
+    onRegisterPackRubric: (rubric) => {
+        if (!rubric) return;
+        try {
+            saveCustomEssayMode(rubric, window.localStorage);
+        } catch (_err) {
+            // ignore invalid rubric payload
+        }
+    },
+    onLaunchWorkflowAction: ({ sideAction = '', essayModeId = '', enableStudyMode = false, topic = '' } = {}) => {
+        if (enableStudyMode) {
+            const studyBtn = document.getElementById('dshStudyModeBtn');
+            if (studyBtn && studyBtn.getAttribute('aria-pressed') !== 'true') {
+                studyBtn.click();
+            }
+        }
+        const action = String(sideAction || '').trim();
+        if (!action) return;
+        if (action === 'mindmap') {
+            document.dispatchEvent(new CustomEvent('unistudy:open-mindmap'));
+        } else if (action === 'briefing') {
+            document.dispatchEvent(new CustomEvent('unistudy:open-briefing'));
+        } else if (action === 'essay') {
+            document.dispatchEvent(new CustomEvent('unistudy:open-essay', { detail: { modeId: essayModeId } }));
+        } else if (action.startsWith('companion:')) {
+            document.dispatchEvent(new CustomEvent('unistudy:open-companion', {
+                detail: { presetId: action.slice('companion:'.length) },
+            }));
+        } else if (action.startsWith('note:')) {
+            const tplId = action.slice('note:'.length) || 'cornell';
+            notesController?.createNoteWithTemplate?.(tplId, topic);
+        }
     },
 });
 dshComposerController = createDshComposerController({
@@ -2724,10 +2766,11 @@ function bindShellEvents() {
     document.getElementById('exportSessionHandoutStudioBtn')?.addEventListener('click', () => {
         void exportCurrentSessionHandout();
     });
-    function openEssayGraderCanvas() {
+    function openEssayGraderCanvas(initialModeId = '') {
         const ctx = readStudyArtifactContext();
         const artifact = createEssayGradingArtifact({
             subjectName: ctx.subjectName,
+            initialModeId: String(initialModeId || ''),
             windowObj: window,
             onGradeWithModel: async ({ prompt }) => {
                 if (typeof chatAPI?.generateStudyArtifact !== 'function') return '';
@@ -2766,8 +2809,8 @@ function bindShellEvents() {
     document.getElementById('openEssayGraderStudioBtn')?.addEventListener('click', () => {
         openEssayGraderCanvas();
     });
-    document.addEventListener('unistudy:open-essay', () => {
-        openEssayGraderCanvas();
+    document.addEventListener('unistudy:open-essay', (event) => {
+        openEssayGraderCanvas(event?.detail?.modeId || '');
     });
 
     function syncPrivacyModeUi() {

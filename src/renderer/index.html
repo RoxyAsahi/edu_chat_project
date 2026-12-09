@@ -1066,7 +1066,11 @@
           </section>
 
           <section id="noteEditorCard" class="settings-card note-detail-editor">
-            <h3><span class="material-symbols-outlined bento-icon">edit_note</span> Markdown 编辑器</h3>
+            <div class="note-editor-head-row">
+              <h3><span class="material-symbols-outlined bento-icon">edit_note</span> Markdown 编辑器</h3>
+              <div id="noteCopilotStrip" class="note-copilot-strip" role="toolbar" aria-label="笔记精修助手"></div>
+            </div>
+            <div id="noteTemplatesStrip" class="note-templates-strip" role="toolbar" aria-label="快捷笔记模板"></div>
             <div class="field-grid" style="grid-template-columns: 1fr;">
               <label>
                 <span>标题</span>
@@ -1074,7 +1078,7 @@
               </label>
               <label>
                 <span>内容</span>
-                <textarea id="noteContentInput" rows="18" placeholder="在这里记录学习总结、概念分析和最终产出。"></textarea>
+                <textarea id="noteContentInput" rows="18" placeholder="在这里记录学习总结、概念分析和最终产出（支持套用上方结构化学习模板，重点用 **加粗** 标记后可在预览页开启背诵遮罩）。"></textarea>
               </label>
             </div>
             <div id="noteMetaSummary" class="settings-caption">当前没有打开的笔记。</div>

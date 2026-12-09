@@ -22,6 +22,20 @@ export const ESSAY_GRADING_MODES = Object.freeze([
         ruleHint: '紧扣题眼与材料立意，叙事具体有细节，结构清晰过渡自然，字数不少于 600 字。',
     },
     {
+        id: 'shanghai_gaokao_cn',
+        label: '上海高考语文 (70分)',
+        lang: 'zh',
+        totalMax: 70,
+        minWords: 800,
+        unit: '字',
+        dimensions: [
+            { name: '思辨深度', max: 25 },
+            { name: '论证逻辑', max: 25 },
+            { name: '语言文采', max: 20 },
+        ],
+        ruleHint: '上海卷重思辨与概念界定：辨析核心概念的内在张力，层层推进而非单向喊口号，严查套作空话，字数不少于 800 字。',
+    },
+    {
         id: 'gaokao_cn',
         label: '全国高考语文 (60分)',
         lang: 'zh',
@@ -36,6 +50,20 @@ export const ESSAY_GRADING_MODES = Object.freeze([
         ruleHint: '思辨立意鲜明，论证层次递进，善用典型论据与修辞，字数达到 800 字；不足 800 字按每 50 字扣 1 分提示。',
     },
     {
+        id: 'primary_cn',
+        label: '小学高年级习作 (30分)',
+        lang: 'zh',
+        totalMax: 30,
+        minWords: 350,
+        unit: '字',
+        dimensions: [
+            { name: '审题与中心', max: 10 },
+            { name: '细节描写', max: 10 },
+            { name: '语句与标点', max: 10 },
+        ],
+        ruleHint: '语气温暖鼓励为主：夸出至少 2 处具体细节亮点，帮助把“流水账”改成有动作、有对话的生动画面，字数不少于 350 字。',
+    },
+    {
         id: 'zhongkao_en',
         label: '中考英语作文 (20分)',
         lang: 'en',
@@ -48,6 +76,21 @@ export const ESSAY_GRADING_MODES = Object.freeze([
             { name: '篇章连贯', max: 4 },
         ],
         ruleHint: '覆盖全部要点、时态人称准确、适当使用从句与连接词，词数不少于 70 词。',
+    },
+    {
+        id: 'shanghai_en_summary',
+        label: '上海高考英语概要 (10分)',
+        lang: 'en',
+        totalMax: 10,
+        minWords: 45,
+        maxWords: 65,
+        unit: '词',
+        dimensions: [
+            { name: '要点覆盖', max: 5 },
+            { name: '同义改写', max: 3 },
+            { name: '衔接与控词', max: 2 },
+        ],
+        ruleHint: '上海高考概要写作（Summary Writing）硬规矩：覆盖原文全部核心要点，用自己的话同义改写严禁大段照抄，客观中立不加个人评论，严格控制在 60 词以内（超 65 词扣分）。',
     },
     {
         id: 'gaokao_en_short',
@@ -76,6 +119,20 @@ export const ESSAY_GRADING_MODES = Object.freeze([
             { name: '结构连贯', max: 5 },
         ],
         ruleHint: '与所给两段首句自然衔接，有动作、神态、心理与环境细节描写，主题积极升华。',
+    },
+    {
+        id: 'kaoyan_en',
+        label: '考研英语大作文 (20分)',
+        lang: 'en',
+        totalMax: 20,
+        minWords: 160,
+        unit: '词',
+        dimensions: [
+            { name: 'Content 内容完整', max: 8 },
+            { name: 'Organization 逻辑结构', max: 5 },
+            { name: 'Language 语言表达', max: 7 },
+        ],
+        ruleHint: '图画/图表描述精准，阐释象征意义与原因层层递进，警惕生硬万能模板句，词数 160-200 词。',
     },
     {
         id: 'cet',
@@ -132,6 +189,23 @@ export const ESSAY_SAMPLE_DRAFTS = Object.freeze({
             '一呼一吸之间，风声擦过耳畔，原本灼痛的胸口竟然渐渐平缓下来。最后一百米，我咬紧牙关摆动双臂，冲过终点线的那一刻，夕阳正好落在操场的红塑胶跑道上。原来坚持并不是咬牙硬扛的口号，而是把遥不可及的距离，拆成眼下这一步。',
         ].join('\n\n'),
     },
+    shanghai_gaokao_cn: {
+        topic: '生活中，人们常借助「认可度」来判断事物的价值。请就此写一篇不少于 800 字的思辨议论文。',
+        essay: [
+            '自古以来，人们总习惯用他人的眼光衡量自己的选择。如今在信息洪流中，点赞数与排行榜成了最直观的“认可度”，我觉得如果完全追着认可度跑，人很容易迷失方向。',
+            '不可否认，适度的外部认可确有价值。它像一面镜子，能帮助我们校验一件事是否回应了真实的社会需求；科学论文经过同行评议，正是借助理性认可过滤谬误。然而，认可度反映的往往是“当下的共识”，而非事物全部的长远价值。',
+            '当认可度从参考坐标异化为唯一标尺，创造力便会悄然萎缩。历史上许多突破性的思想，在诞生之初并不迎合大众习惯，却因创作者守住内在判断而历久弥新。因此，真正成熟的价值判断，应当在倾听外部反馈与坚守独立思考之间建立张力。',
+            '总而言之，认可度可以照亮前路的盲区，却不该替我们决定终点。唯有以清醒的自我尺度驾驭认可度，我们才能既不孤芳自赏，也不随波逐流。',
+        ].join('\n\n'),
+    },
+    primary_cn: {
+        topic: '以「一次难忘的科学小实验」为题，写一篇不少于 350 字的习作。',
+        essay: [
+            '星期五下午的科学课上，老师拿出一个玻璃杯和一张硬纸板，笑着问我们：“杯子装满水倒过来，纸片会掉吗？”我觉得肯定会掉，心里非常紧张，生怕水洒满桌子。',
+            '轮到我动手了。我把杯子接满清水，小心翼翼盖上硬纸板，再按住纸板一口气把杯子倒扣过来。手刚准备松开，我的指尖有点发抖，然后就想干脆让同桌替我松手吧。',
+            '在大家的倒数声里，我鼓起勇气松开了手。神奇的事情发生了：水一滴也没有漏出来，硬纸板稳稳地贴在杯口，像被一只看不见的手托住一样！老师告诉我们，这是因为杯外的大气压托住了纸片。那堂课让我发现，原来书本里的道理亲手做一遍才最有趣。',
+        ].join('\n\n'),
+    },
     zhongkao_en: {
         topic: 'Write a short passage on "My Favorite Season" (at least 70 words).',
         essay: [
@@ -141,10 +215,169 @@ export const ESSAY_SAMPLE_DRAFTS = Object.freeze({
             'In a word, autumn brings me both nice views and warm memories. I think it is the best season of the year.',
         ].join('\n\n'),
     },
+    shanghai_en_summary: {
+        topic: 'Summarize the passage on why urban micro-parks boost residents\' well-being and biodiversity (within 60 words).',
+        essay: [
+            'With the development of society, urban micro-parks are becoming very good for city people. They turn small unused corners into green spaces where residents can relax and relieve stress. Moreover, native plants in these pocket parks attract birds and insects, improving local biodiversity. In a word, I think micro-parks greatly benefit both human health and city ecosystems.',
+        ].join('\n\n'),
+    },
+    gaokao_en_long: {
+        topic: '读后续写：Paragraph 1: Taking a deep breath, Lin stepped onto the stage with the broken violin string still on his mind...',
+        essay: [
+            'Taking a deep breath, Lin stepped onto the stage with the broken violin string still on his mind. His palms were sweating, and he felt very nervous under the bright spotlight. Glancing at the front row, he spotted his music teacher nodding gently, reminding him of every rehearsal they had shared.',
+            'Slowly raising his bow, Lin focused solely on the melody rather than the anxious crowd. Each note flowed out cleanly and steadily, filling the quiet auditorium with warmth. When the final chord faded, thunderous applause erupted, and Lin realized that courage meant playing on despite imperfect moments.',
+        ].join('\n\n'),
+    },
+    kaoyan_en: {
+        topic: 'Write an essay of 160-200 words based on the chart showing rising youth participation in community volunteering.',
+        essay: [
+            'With the development of society, the chart clearly illustrates a remarkable surge in young adults participating in community volunteering over the past five years. Every coin has two sides, yet this trend is unmistakably encouraging.',
+            'Several factors account for this shift. First, universities and employers increasingly value civic responsibility alongside academic grades. Second, digital platforms have made matching volunteers with local needs far more convenient. In a word, youth volunteering strengthens neighborhood bonds while nurturing empathy and practical leadership.',
+        ].join('\n\n'),
+    },
 });
 
-export function getEssayGradingMode(modeId = '') {
-    return ESSAY_GRADING_MODES.find((m) => m.id === modeId) || ESSAY_GRADING_MODES[0];
+export const CUSTOM_ESSAY_MODES_STORAGE_KEY = 'unistudy.essay.customModes.v1';
+
+export function loadCustomEssayModes(storage = globalThis.localStorage) {
+    if (!storage?.getItem) return [];
+    try {
+        const raw = storage.getItem(CUSTOM_ESSAY_MODES_STORAGE_KEY);
+        if (!raw) return [];
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list)) return [];
+        return list.filter((m) => m && m.id && m.label && Array.isArray(m.dimensions) && m.dimensions.length >= 2);
+    } catch (_err) {
+        return [];
+    }
+}
+
+export function saveCustomEssayMode(rawMode = {}, storage = globalThis.localStorage) {
+    const label = String(rawMode.label || '').trim().slice(0, 40);
+    if (!label) throw new Error('请填写自定义评分量表名称。');
+    const lang = rawMode.lang === 'en' ? 'en' : 'zh';
+    const dims = (Array.isArray(rawMode.dimensions) ? rawMode.dimensions : [])
+        .filter((d) => d && String(d.name || '').trim())
+        .slice(0, 6)
+        .map((d) => ({
+            name: String(d.name).trim().slice(0, 24),
+            max: Math.max(1, Math.min(100, Number(d.max) || 20)),
+        }));
+    if (dims.length < 2) {
+        throw new Error('自定义量表至少需要 2 个评分维度。');
+    }
+    const dimSum = dims.reduce((acc, d) => acc + d.max, 0);
+    const totalMax = Math.max(5, Math.min(150, Number(rawMode.totalMax) || dimSum));
+    const minWords = Math.max(20, Math.min(2000, Number(rawMode.minWords) || (lang === 'en' ? 80 : 400)));
+    const id = String(rawMode.id || `custom_${Date.now().toString(36)}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
+        || `custom_${Date.now().toString(36)}`;
+
+    const normalized = {
+        id,
+        label,
+        lang,
+        totalMax,
+        minWords,
+        maxWords: Number(rawMode.maxWords) > minWords ? Number(rawMode.maxWords) : undefined,
+        unit: lang === 'en' ? '词' : '字',
+        dimensions: dims,
+        ruleHint: String(rawMode.ruleHint || '按设定的分项维度逐条核验立意、结构与语言规范。').trim().slice(0, 240),
+        custom: true,
+    };
+
+    const existing = loadCustomEssayModes(storage).filter((m) => m.id !== normalized.id);
+    const next = [normalized, ...existing].slice(0, 16);
+    if (storage?.setItem) {
+        try {
+            storage.setItem(CUSTOM_ESSAY_MODES_STORAGE_KEY, JSON.stringify(next));
+        } catch (_err) {
+            // Non-blocking storage persistence
+        }
+    }
+    return normalized;
+}
+
+export function deleteCustomEssayMode(modeId = '', storage = globalThis.localStorage) {
+    const next = loadCustomEssayModes(storage).filter((m) => m.id !== modeId);
+    if (storage?.setItem) {
+        try {
+            storage.setItem(CUSTOM_ESSAY_MODES_STORAGE_KEY, JSON.stringify(next));
+        } catch (_err) {
+            // ignore
+        }
+    }
+    return next;
+}
+
+export function getAllEssayGradingModes(storage = globalThis.localStorage) {
+    return [...ESSAY_GRADING_MODES, ...loadCustomEssayModes(storage)];
+}
+
+export function getEssayGradingMode(modeId = '', storage = globalThis.localStorage) {
+    const all = getAllEssayGradingModes(storage);
+    return all.find((m) => m.id === modeId) || ESSAY_GRADING_MODES[0];
+}
+
+export function getEssaySampleDraft(modeId = '', storage = globalThis.localStorage) {
+    if (ESSAY_SAMPLE_DRAFTS[modeId]) return ESSAY_SAMPLE_DRAFTS[modeId];
+    const mode = getEssayGradingMode(modeId, storage);
+    return mode.lang === 'en' ? ESSAY_SAMPLE_DRAFTS.zhongkao_en : ESSAY_SAMPLE_DRAFTS.shanghai_zhongkao_cn;
+}
+
+/**
+ * Anti-Template / Cliché detector (inspired by DeepStudent CET/Gaokao anti-template checks).
+ */
+export function detectEssayCliches(text = '', lang = 'zh') {
+    const raw = String(text || '');
+    if (!raw.trim()) return [];
+    const rules = lang === 'en'
+        ? [
+            {
+                pattern: /With the development of society,?/i,
+                replacement: 'In recent years,',
+                reason: '「With the development of society」属高频万能模板句，阅卷容易触发反套作降档，建议直接切入具体语境。',
+            },
+            {
+                pattern: /Every coin has two sides\.?/i,
+                replacement: 'This trend brings both clear benefits and subtle trade-offs.',
+                reason: '「Every coin has two sides」过于陈旧套路，建议具体点出正反两面的核心张力。',
+            },
+            {
+                pattern: /In a word,/i,
+                replacement: 'All in all,',
+                reason: '避免中式高频套话 In a word，改用更自然地道的总结连接词。',
+            },
+        ]
+        : [
+            {
+                pattern: /自古以来[，,]?/,
+                replacement: '回望历史与当下，',
+                reason: '「自古以来」属于高频套作起手式，建议换成紧扣材料语境的具体切入句。',
+            },
+            {
+                pattern: /总而言之[，,]?/,
+                replacement: '归根结底，',
+                reason: '「总而言之」略显模板化，改用更具思辨递进感的收束表达。',
+            },
+            {
+                pattern: /综上所述[，,]?/,
+                replacement: '由此可见，',
+                reason: '减少机械套话「综上所述」，让结尾过渡更自然有力。',
+            },
+        ];
+
+    const hits = [];
+    for (const rule of rules) {
+        const m = raw.match(rule.pattern);
+        if (m) {
+            hits.push({
+                matched: m[0],
+                replacement: rule.replacement,
+                reason: rule.reason,
+            });
+        }
+    }
+    return hits;
 }
 
 /**
@@ -235,12 +468,20 @@ export function buildEssayGradingPrompt({
     const prevBlock = previousRound
         ? `\n【上一轮修改参考】\n上一轮得分：${previousRound.score?.total ?? '-'}/${mode.totalMax}。请对比本次修改是否真正解决了上轮指出的问题。\n`
         : '';
+    const cliches = detectEssayCliches(essayText, mode.lang);
+    const clicheBlock = cliches.length > 0
+        ? `【反模板提醒】正文疑似出现套路化套话：${cliches.map((c) => `「${c.matched}」`).join('、')}，请用 <replace> 标出并给出紧扣题意的自然改写。`
+        : '';
+    const maxWordsRule = mode.maxWords
+        ? `；上限不超过 ${mode.maxWords}${mode.unit}${countNum > mode.maxWords ? '（当前已超词，必须标出扣分提醒！）' : ''}`
+        : '';
 
     return [
         `你是一位资深${mode.label}阅卷教师与写作教练。请严格按以下评分标准和单通道 XML 格式输出批改结果（不要输出多余开场白或 Markdown 代码围栏）：`,
         `【评分量表】${mode.label}，满分 ${mode.totalMax} 分，分项维度：${dimSpec}。`,
         `【评阅规则】${mode.ruleHint}`,
-        `【写作统计（系统自动计算，请直接信任，不要自行估算字数）】汉字 ${stats.hanChars} 字，英文词 ${stats.englishWords} 词，共 ${stats.paragraphCount} 段（本量表要求不少于 ${mode.minWords}${mode.unit}，当前 ${countNum}${mode.unit}）。`,
+        `【写作统计（系统自动计算，请直接信任，不要自行估算字数）】汉字 ${stats.hanChars} 字，英文词 ${stats.englishWords} 词，共 ${stats.paragraphCount} 段（本量表要求不少于 ${mode.minWords}${mode.unit}${maxWordsRule}，当前 ${countNum}${mode.unit}）。`,
+        clicheBlock,
         topic ? `【题目与要求】${topic}` : '',
         prevBlock,
         '【输出格式（严格三段式）】',
@@ -426,6 +667,23 @@ export function buildLocalHeuristicGrading({
 
     let annotatedBody = raw;
     const polishItems = [];
+    const cliches = detectEssayCliches(raw, mode.lang);
+
+    // Apply anti-template cliché checks first so students see cliché upgrades immediately
+    for (const c of cliches) {
+        const idx = annotatedBody.indexOf(c.matched);
+        if (idx >= 0) {
+            annotatedBody = `${annotatedBody.slice(0, idx)}<replace old="${escapeXmlAttr(c.matched)}" new="${escapeXmlAttr(c.replacement)}" reason="${escapeXmlAttr(c.reason)}"/>${annotatedBody.slice(idx + c.matched.length)}`;
+            const sent = raw.split(mode.lang === 'en' ? /(?<=[.!?])\s+/ : /(?<=[。！？\n])/).map((s) => s.trim()).find((s) => s.includes(c.matched));
+            if (sent && polishItems.length < 4 && !polishItems.some((p) => p.before === sent)) {
+                polishItems.push({
+                    before: sent,
+                    after: sent.replace(c.matched, c.replacement),
+                    why: c.reason,
+                });
+            }
+        }
+    }
 
     if (mode.lang === 'en') {
         const replacements = [
@@ -440,19 +698,21 @@ export function buildLocalHeuristicGrading({
                 why: '用单一精准情感词替代 very + 简单形容词，立显词汇层级。',
             },
             {
+                find: 'very nervous',
+                rep: 'overwhelmed by quiet anxiety',
+                why: '读后续写中用更细腻的心理动作描写替代平淡的 very nervous。',
+            },
+            {
                 find: 'lots of',
                 rep: 'an abundance of',
                 why: '书面语中用 an abundance of / a rich variety of 替代口语化 lots of。',
             },
             {
                 find: 'I think',
-                rep: 'From my perspective',
-                why: '结尾观点升华用正式观点引导语替代高频口语 I think。',
-            },
-            {
-                find: 'In a word,',
-                rep: 'All in all,',
-                why: '避免中式高频套话 In a word，改用更地道的总结连接词。',
+                rep: mode.id === 'shanghai_en_summary' ? 'Overall,' : 'From my perspective',
+                why: mode.id === 'shanghai_en_summary'
+                    ? '概要写作严禁夹带主观评论「I think」，须保持纯客观转述原文。'
+                    : '结尾观点升华用正式观点引导语替代高频口语 I think。',
             },
         ];
         for (const r of replacements) {
@@ -475,7 +735,10 @@ export function buildLocalHeuristicGrading({
             const firstSentence = raw.split(/(?<=[.!?])\s+/)[0] || raw.slice(0, 80);
             annotatedBody = `<note text="开头点题清晰，可进一步加入具体细节与过渡词增强连贯性">${firstSentence}</note>${raw.slice(firstSentence.length)}`;
         }
-        const strongMatch = raw.match(/[^.!?\n]*(?:Mid-Autumn|harvest|memories|favorite|autumn)[^.!?\n]*[.!?]/i);
+        if (mode.maxWords && actualCount > mode.maxWords) {
+            annotatedBody += `\n<err type="word_choice" explanation="当前 ${actualCount} 词，已超过 ${mode.label} 词数上限（${mode.maxWords} 词），建议合并修饰从句并删去例子细节。">【超词扣分提醒：超出 ${actualCount - mode.maxWords} 词】</err>`;
+        }
+        const strongMatch = raw.match(/[^.!?\n]*(?:Mid-Autumn|harvest|memories|favorite|autumn|biodiversity|applause|volunteering)[^.!?\n]*[.!?]/i);
         if (strongMatch && annotatedBody.includes(strongMatch[0]) && !annotatedBody.includes(`<good>${strongMatch[0]}</good>`)) {
             annotatedBody = annotatedBody.replace(strongMatch[0], `<good>${strongMatch[0]}</good>`);
         }

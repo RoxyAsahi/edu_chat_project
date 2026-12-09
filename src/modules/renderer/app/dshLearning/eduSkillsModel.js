@@ -39,6 +39,240 @@ export const EDU_TEAM_PRESETS = Object.freeze([
     },
 ]);
 
+export const EDU_WORKFLOW_PRESETS = Object.freeze([
+    {
+        id: 'deep-reading',
+        title: '精读导图流',
+        badge: '阅读拆解',
+        duration: '10 分钟',
+        summary: '侧栏展开思维导图，对话按「主旨脉络 → 核心概念 → 3 个查漏追问」带读课文或讲义，自动开启引导学。',
+        sideAction: 'mindmap',
+        enableStudyMode: true,
+        skillSlug: 'chinese-poetry-mastery',
+        promptTemplate: '【精读导图流】请围绕我当前的学习资料或以下课文/章节内容，带我完成精读拆解：\n1. 用 3 句话概括核心主旨与论证/叙事脉络；\n2. 列出 4~6 个必须掌握的关键概念或易混点；\n3. 先向我提出 1 个检验理解的追问（一次只问一题，不直接剧透全部答案）。\n\n本次精读内容：{{topic}}',
+    },
+    {
+        id: 'mistake-sprint',
+        title: '刷题订正流',
+        badge: '错题攻关',
+        duration: '15 分钟',
+        summary: '按「概念 > 思路 > 计算 > 粗心」四维定位错因，自动出同构变式题防背答案，侧栏同步打开考前速查。',
+        sideAction: 'briefing',
+        enableStudyMode: true,
+        skillSlug: 'exam-paper-autopsy',
+        promptTemplate: '【刷题订正流】请调用 `exam-paper-autopsy` 教研方法带我做错题订正：\n1. 按「概念不清 > 思路不清 > 计算失误 > 粗心漏条件」帮我归因；\n2. 每道错题按「知识定位 → 错因 → ≤3步思路 → 规范解 → 母题规律」拆解；\n3. 讲解完后不要重复原题，请改换条件出 1 道同构变式题检验我是否真懂，并收录关键易错点到复习卡。\n\n本次订正题目或薄弱点：{{topic}}',
+    },
+    {
+        id: 'exam-cram',
+        title: '考前 15 分冲刺',
+        badge: '备考提分',
+        duration: '15 分钟',
+        summary: '聚焦高频易错点：先扫薄弱项 → 5 分钟同构变式自测 → 沉淀 2 张定理/条件挖空卡，侧栏打开考前速查表。',
+        sideAction: 'briefing',
+        enableStudyMode: true,
+        skillSlug: 'insight-recall-coach',
+        promptTemplate: '【考前 15 分钟专题冲刺】请结合我的薄弱记录与当前课题，按三步带我冲刺：\n1. 先列出本专题最容易丢分的 Top 3 考点与临界陷阱；\n2. 出一道 5 分钟内可完成的同构变式检测题（先等我作答，用渐进提示引导）；\n3. 最后帮我提炼 2 张「记结论容易忘前提条件」的挖空复习卡。\n\n冲刺专题：{{topic}}',
+    },
+    {
+        id: 'essay-upgrade',
+        title: '作文精批升格',
+        badge: '写作提分',
+        duration: '12 分钟',
+        summary: '侧栏直达中英文作文批改与润色工坊，对话同步加载「立意结构教练（严守防代写）」，边批边改逐轮提分。',
+        sideAction: 'essay',
+        enableStudyMode: false,
+        skillSlug: 'essay-structure-coach',
+        promptTemplate: '【作文精批升格】请调用 `essay-structure-coach` 方法配合右侧作文工坊辅导我（严守不代写全文原则）：\n1. 先帮我审题破题，检验中心立意是否跑偏或流于套话；\n2. 指出我作文中最值得优先改写的 2 处平淡表达或逻辑断层，给对比式修改示范，其余留给我自己仿写升格。\n\n作文题目 / 想要攻克的痛点：{{topic}}',
+    },
+    {
+        id: 'lecture-cornell',
+        title: '听课笔记共创',
+        badge: '课堂沉淀',
+        duration: '10 分钟',
+        summary: '一键打开康奈尔听课模板记录课堂重点（关键结论自动标粗，切预览即享背诵遮罩），并在对话中生成 3 个课后查漏问题。',
+        sideAction: 'note:cornell',
+        enableStudyMode: true,
+        skillSlug: 'insight-recall-coach',
+        promptTemplate: '【听课笔记共创】我刚新建了一份康奈尔听课笔记，请围绕本节主题帮我：\n1. 列出左边「核心线索栏」最值得写下的 4 个自测问题；\n2. 提炼本节必须用 **加粗** 标记以便日后遮罩背诵的 3 条核心结论或公式前提。\n\n本节课主题：{{topic}}',
+    },
+    {
+        id: 'classical-drill',
+        title: '文言古诗冲刺',
+        badge: '语文必背',
+        duration: '10 分钟',
+        summary: '加载文言实词四法推断与「留删补换调」翻译规范，逐句开展实词辨析与古诗文易错字默写互动抽测。',
+        sideAction: 'companion:chineseClassicalPoetry',
+        enableStudyMode: true,
+        skillSlug: 'classical-chinese-vocab',
+        promptTemplate: '【文言古诗默写冲刺】请调用 `classical-chinese-vocab` 教研方法带我训练：\n1. 先考我 3 个本篇高频文言实词/词类活用（让我先用语境与成语迁移法推断）；\n2. 再抽查 2 句最容易写错字的名句默写，标出形近字陷阱并帮我记入复习卡。\n\n目标篇目或年级范围：{{topic}}',
+    },
+]);
+
+export const BUILTIN_STUDY_PACKS = Object.freeze([
+    {
+        id: 'sh-zhonggaokao-cn',
+        version: '1.0',
+        name: '上海中高考语文思辨与文言包',
+        region: '上海同步 · 部编版',
+        stage: '初三 / 高三语文',
+        summary: '内置上海高考 70 分思辨作文量规、文言实词推断讲法、课文精读笔记模板与 15 分钟考前冲刺流。',
+        skillSlugs: ['classical-chinese-vocab', 'chinese-poetry-mastery', 'essay-structure-coach'],
+        essayModeId: 'shanghai_gaokao_cn',
+        noteTemplateId: 'reading',
+        sideAction: 'essay',
+        workflowPrompt: '【已启用场景包：上海中高考语文思辨与文言包】请按上海卷重思辨深度、重文本细读与文言实词迁移的标准辅导我。先问我今天是练「思辨作文立意/升格」还是「文言文实词与诗歌鉴赏」，再按对应教研规范一步步推进。',
+    },
+    {
+        id: 'sh-en-summary-pack',
+        version: '1.0',
+        name: '上海英语概要写作与长难句包',
+        region: '上海同步 · 牛津/新课标',
+        stage: '高中英语',
+        summary: '内置上海高考 10 分概要写作（60词防照抄）量规、概要四步改写法、同义替换定位法与范例演练。',
+        skillSlugs: ['shanghai-en-summary', 'english-reading-precision'],
+        essayModeId: 'shanghai_en_summary',
+        noteTemplateId: 'compare',
+        sideAction: 'essay',
+        workflowPrompt: '【已启用场景包：上海英语概要写作与长难句包】请调用 `shanghai-en-summary` 规范，严格按照「删修饰留主干 → 同义改写防照抄 → 逻辑衔接 → 控词 60 词内」带我练习概要写作或阅读定位，并配合右侧作文工坊逐句打磨。',
+    },
+    {
+        id: 'math-proof-sprint-pack',
+        version: '1.0',
+        name: '沪教/人教数学压轴证明变式包',
+        region: '上海沪教 / 全国人教',
+        stage: '初中几何 / 高中导数',
+        summary: '内置几何与证明严密性教练（不跳步、查前提）、四维错题复盘笔记模板、全等辅助线伴读预设与 15 分钟同构变式冲刺。',
+        skillSlugs: ['math-proof-rigor', 'math-problem-diagnosis', 'exam-paper-autopsy'],
+        noteTemplateId: 'mistake',
+        sideAction: 'companion:shanghaiMathGeometry',
+        workflowPrompt: '【已启用场景包：沪教/人教数学压轴证明变式包】请调用 `math-proof-rigor` 教研方法：严守当前年级课标不超纲，逐行帮我核查定理条件、辅助线动机与临界边界，先给直觉轻推，攻克后再出 1 道同构变式题巩固。',
+    },
+]);
+
+export function buildWorkflowLaunchSpec(presetId = 'deep-reading', userTopic = '') {
+    const preset = EDU_WORKFLOW_PRESETS.find((p) => p.id === presetId) || EDU_WORKFLOW_PRESETS[0];
+    const cleanTopic = String(userTopic || '').trim() || '（请在此补充你的章节、课文或错题内容）';
+    const prompt = String(preset.promptTemplate || '').replace(/\{\{topic\}\}/g, cleanTopic);
+    return {
+        preset,
+        prompt,
+        sideAction: preset.sideAction || '',
+        enableStudyMode: preset.enableStudyMode === true,
+        skillSlug: preset.skillSlug || '',
+    };
+}
+
+export function validateStudyPackJson(rawInput) {
+    let parsed = rawInput;
+    if (typeof rawInput === 'string') {
+        const text = rawInput.trim();
+        if (!text) return { ok: false, error: '场景包内容为空。' };
+        if (text.length > 64 * 1024) return { ok: false, error: '场景包超过 64 KB 体积上限。' };
+        try {
+            parsed = JSON.parse(text);
+        } catch (_err) {
+            return { ok: false, error: 'JSON 格式解析失败，请确认导入的是有效的场景包文件。' };
+        }
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { ok: false, error: '场景包顶层必须是 JSON 对象。' };
+    }
+    // Zero-code declarative security guard: forbid executable scripts or HTML tags
+    const serialized = JSON.stringify(parsed);
+    if (/<script\b|javascript:|on\w+\s*=/i.test(serialized)) {
+        return { ok: false, error: '安全拦截：零代码场景包仅允许声明式教学配置，禁止包含脚本内容。' };
+    }
+    const name = String(parsed.name || '').trim().slice(0, 48);
+    if (!name) {
+        return { ok: false, error: '缺少场景包名称（name）。' };
+    }
+    const workflowPrompt = String(parsed.workflowPrompt || '').trim().slice(0, 2400);
+    if (!workflowPrompt) {
+        return { ok: false, error: '缺少场景包启动引导语（workflowPrompt）。' };
+    }
+    const idRaw = String(parsed.id || name)
+        .toLowerCase()
+        .replace(/[^a-z0-9\u4e00-\u9fff-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48);
+    const id = idRaw || `custom-pack-${Date.now().toString(36)}`;
+    const skillSlugs = Array.isArray(parsed.skillSlugs)
+        ? parsed.skillSlugs.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 8)
+        : [];
+    const customRubric = parsed.customRubric && typeof parsed.customRubric === 'object' && !Array.isArray(parsed.customRubric)
+        ? {
+            id: String(parsed.customRubric.id || `pack_${id}`).slice(0, 40),
+            label: String(parsed.customRubric.label || `${name}评分量表`).slice(0, 40),
+            lang: parsed.customRubric.lang === 'en' ? 'en' : 'zh',
+            totalMax: Math.max(5, Math.min(150, Number(parsed.customRubric.totalMax) || 60)),
+            minWords: Math.max(20, Math.min(2000, Number(parsed.customRubric.minWords) || 400)),
+            unit: parsed.customRubric.lang === 'en' ? '词' : '字',
+            ruleHint: String(parsed.customRubric.ruleHint || '').trim().slice(0, 240),
+            dimensions: Array.isArray(parsed.customRubric.dimensions)
+                ? parsed.customRubric.dimensions
+                    .filter((d) => d && String(d.name || '').trim())
+                    .slice(0, 6)
+                    .map((d) => ({
+                        name: String(d.name).trim().slice(0, 24),
+                        max: Math.max(1, Math.min(100, Number(d.max) || 20)),
+                    }))
+                : [],
+        }
+        : null;
+
+    return {
+        ok: true,
+        pack: {
+            id,
+            version: String(parsed.version || '1.0').slice(0, 16),
+            name,
+            region: String(parsed.region || '自定义分享包').trim().slice(0, 32),
+            stage: String(parsed.stage || '通用学段').trim().slice(0, 32),
+            summary: String(parsed.summary || '零代码教学场景配置包').trim().slice(0, 180),
+            skillSlugs,
+            essayModeId: String(parsed.essayModeId || '').trim().slice(0, 48),
+            noteTemplateId: String(parsed.noteTemplateId || '').trim().slice(0, 32),
+            sideAction: String(parsed.sideAction || '').trim().slice(0, 64),
+            workflowPrompt,
+            customRubric: customRubric && customRubric.dimensions.length >= 2 ? customRubric : null,
+            source: 'imported',
+        },
+    };
+}
+
+export function serializeStudyPackJson(pack = {}) {
+    const clean = {
+        schema: 'unistudy.study-pack.v1',
+        id: String(pack.id || 'custom-pack'),
+        version: String(pack.version || '1.0'),
+        name: String(pack.name || '教学场景包'),
+        region: String(pack.region || '自定义'),
+        stage: String(pack.stage || '通用学段'),
+        summary: String(pack.summary || ''),
+        skillSlugs: Array.isArray(pack.skillSlugs) ? pack.skillSlugs : [],
+        essayModeId: pack.essayModeId || undefined,
+        noteTemplateId: pack.noteTemplateId || undefined,
+        sideAction: pack.sideAction || undefined,
+        workflowPrompt: String(pack.workflowPrompt || ''),
+        customRubric: pack.customRubric || undefined,
+    };
+    return JSON.stringify(clean, null, 2);
+}
+
+export function buildStudyPackLaunchSpec(pack = {}, userTopic = '') {
+    const extra = String(userTopic || '').trim();
+    const basePrompt = String(pack?.workflowPrompt || '').trim();
+    const prompt = extra ? `${basePrompt}\n\n本次目标/题目：${extra}` : basePrompt;
+    return {
+        pack,
+        prompt,
+        sideAction: String(pack?.sideAction || ''),
+        essayModeId: String(pack?.essayModeId || ''),
+        noteTemplateId: String(pack?.noteTemplateId || ''),
+        customRubric: pack?.customRubric || null,
+    };
+}
+
 export function filterEduSkills(skills = [], { query = '', subjectTag = '全部' } = {}) {
     const list = Array.isArray(skills) ? skills : [];
     const needle = String(query || '').trim().toLowerCase();
