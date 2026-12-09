@@ -7900,7 +7900,7 @@ body.dark-theme .settings-row textarea {
    ============================================================================ */
 
 .v3-right-vault.settings-panel {
-  background: #ffffff;
+  background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
   border-top: 0;
   border-left: 1px solid rgba(15, 23, 42, 0.06);
   padding: 0;
@@ -10955,7 +10955,7 @@ body.v3-artifact-wide .layout.layout--left-collapsed {
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--dsw-alias-bg-base);
+  background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
   border-left: 0.5px solid var(--dsw-alias-border-l2);
   overflow: hidden;
 }
@@ -10977,7 +10977,7 @@ body.dark-theme .v3-artifact-canvas {
   height: var(--v3-top-band-h, 56px);
   padding: var(--v3-top-pad-y, 10px) 128px var(--v3-top-pad-y, 10px) 14px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
+  background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
   -webkit-app-region: drag;
 }
 

@@ -146,10 +146,21 @@ async function main() {
             const spreadY = Math.round((Math.max(...centers) - Math.min(...centers)) * 10) / 10;
             const heights = items.map((i) => i.height);
             const vaultLeftBtns = document.querySelectorAll('.v3-vault-top__left button').length;
-            return { items, spreadY, minH: Math.min(...heights), maxH: Math.max(...heights), vaultLeftBtns };
+            const centerPanelBg = getComputedStyle(document.querySelector('.v3-chat-stage')).backgroundColor;
+            const rightPanelBg = getComputedStyle(document.querySelector('.v3-right-vault')).backgroundColor;
+            const uploadBtnBg = getComputedStyle(document.getElementById('importTopicKnowledgeBaseFilesBtn')).backgroundColor;
+            return { items, spreadY, minH: Math.min(...heights), maxH: Math.max(...heights), vaultLeftBtns, centerPanelBg, rightPanelBg, uploadBtnBg };
         });
         console.log('[verify:ui] Unified Grokbot Top-Band Geometry Checks:', JSON.stringify(topBandChecks));
-        if (topBandChecks.spreadY > 1.2 || topBandChecks.minH < 35 || topBandChecks.maxH > 37 || topBandChecks.vaultLeftBtns !== 1) {
+        if (
+            topBandChecks.spreadY > 1.2
+            || topBandChecks.minH < 35
+            || topBandChecks.maxH > 37
+            || topBandChecks.vaultLeftBtns !== 1
+            || topBandChecks.centerPanelBg !== 'rgb(252, 252, 252)'
+            || topBandChecks.rightPanelBg !== 'rgb(252, 252, 252)'
+            || topBandChecks.uploadBtnBg !== 'rgb(255, 255, 255)'
+        ) {
             throw new Error(`Unified Top-Band Alignment invariant failed: ${JSON.stringify(topBandChecks)}`);
         }
 

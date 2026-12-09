@@ -3649,7 +3649,7 @@ body.dark-theme .dsh-traj-badge.is-assistant { color: #fbbf24; }
    ============================================================================ */
 
 .v3-chat-stage.chat-stage {
-  background: var(--dsw-alias-bg-base);
+  background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
   border-radius: 0;
   border-top: 0;
   border-left: 1px solid rgba(15, 23, 42, 0.06);
@@ -3661,7 +3661,7 @@ body.dark-theme .dsh-traj-badge.is-assistant { color: #fbbf24; }
 }
 
 body.dark-theme .v3-chat-stage.chat-stage {
-  background: var(--dsw-alias-bg-base);
+  background: var(--v3-panel-canvas-bg, var(--dsw-alias-bg-base));
   border-left-color: rgba(255, 255, 255, 0.07);
 }
 
@@ -3683,8 +3683,8 @@ body.dark-theme .v3-chat-stage.chat-stage {
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    var(--dsw-alias-bg-base) 42%,
-    color-mix(in srgb, var(--dsw-alias-bg-base) 76%, transparent) 74%,
+    var(--v3-panel-canvas-bg, rgb(252, 252, 252)) 42%,
+    color-mix(in srgb, var(--v3-panel-canvas-bg, rgb(252, 252, 252)) 76%, transparent) 74%,
     transparent 100%
   );
 }
@@ -4091,7 +4091,7 @@ body.dark-theme .v3-floating-icon-pill:hover {
 .v3-chat-stage .chat-messages-container {
   flex: 1 1 auto;
   min-height: 0;
-  background: var(--dsw-alias-bg-base);
+  background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
   padding: 0 32px;
   scrollbar-gutter: stable;
 }
@@ -4119,7 +4119,7 @@ body.dark-theme .v3-floating-icon-pill:hover {
   overflow-y: auto;
   padding: 64px 20px 28px;
   border-right: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
+  background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
 }
 
 .v3-chat-stage.chat-stage.chat-stage--split > .chat-messages-container {
@@ -4156,7 +4156,7 @@ body.dark-theme .v3-floating-icon-pill:hover {
 /* Ensure quest-only mode keeps arena cleanly below floating header */
 .v3-chat-stage .quest-stage-pane {
   padding-top: 64px;
-  background: var(--dsw-alias-bg-base);
+  background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
 }
 
 /* First-Principles DeepSeek Harness Composer */
@@ -4167,8 +4167,8 @@ body.dark-theme .v3-floating-icon-pill:hover {
   margin-top: -14px;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--dsw-alias-bg-base) 0%, transparent) 0px,
-    var(--dsw-alias-bg-base) 22px
+    color-mix(in srgb, var(--v3-panel-canvas-bg, rgb(252, 252, 252)) 0%, transparent) 0px,
+    var(--v3-panel-canvas-bg, rgb(252, 252, 252)) 22px
   );
   border-top: 0;
   display: flex;
@@ -4784,10 +4784,15 @@ body.dark-theme .v3-chat-stage .chat-empty-stage__art {
   margin: 4px 0 10px;
   padding: 4px;
   border-radius: 14px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+body.dark-theme .dsh-chat-artifact-card {
+  border-color: var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-bg-layer-1);
 }
 
 .dsh-chat-artifact-card:hover {
