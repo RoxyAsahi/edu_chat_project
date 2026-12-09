@@ -7927,10 +7927,12 @@ body.dark-theme .v3-right-vault.settings-panel {
 }
 
 /* Signature Grokbot Top Bar: Floating (⚙) left · Floating (×) | [— □ ×] right — exact 56px band (Y_center = 28px) */
+/* Use margin-right (never padding-right) so Electron -webkit-app-region: drag NEVER overlaps floating Windows controls! */
 .v3-vault-top {
   flex: none;
   height: var(--v3-top-band-h, 56px);
-  padding: var(--v3-top-pad-y, 10px) 128px var(--v3-top-pad-y, 10px) 14px;
+  margin-right: 128px;
+  padding: var(--v3-top-pad-y, 10px) 0 var(--v3-top-pad-y, 10px) 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7944,7 +7946,8 @@ body.dark-theme .v3-right-vault.settings-panel {
 
 @media (max-width: 1180px) {
   .v3-vault-top {
-    padding-right: 126px;
+    margin-right: 126px;
+    padding-right: 0;
     padding-left: 12px;
   }
 }
@@ -10978,11 +10981,16 @@ body.dark-theme .v3-artifact-canvas {
   padding: var(--v3-top-pad-y, 10px) 128px var(--v3-top-pad-y, 10px) 14px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
   background: var(--v3-panel-canvas-bg, rgb(252, 252, 252));
+  -webkit-app-region: no-drag;
+}
+
+.v3-artifact-header .v3-artifact-switcher-anchor {
   -webkit-app-region: drag;
 }
 
 .v3-artifact-header button,
-.v3-artifact-header .v3-artifact-switcher-anchor {
+.v3-artifact-header .v3-artifact-switcher-anchor button,
+.v3-artifact-header .v3-artifact-switcher-menu {
   -webkit-app-region: no-drag;
 }
 

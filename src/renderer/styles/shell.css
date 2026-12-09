@@ -72,7 +72,7 @@ body.dark-theme {
   position: fixed;
   top: 0;
   left: 0;
-  right: 126px;
+  right: 128px;
   height: 10px;
   z-index: 60;
   -webkit-app-region: drag;
@@ -87,7 +87,13 @@ body.dark-theme {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  -webkit-app-region: no-drag;
+  -webkit-app-region: no-drag !important;
+  pointer-events: auto;
+}
+
+.v3-win-controls-floating .window-button,
+.v3-win-controls-floating * {
+  -webkit-app-region: no-drag !important;
 }
 
 .v3-win-controls-floating .window-button {

@@ -66,7 +66,8 @@ async function main() {
         });
 
         await win.waitForSelector('#v3SubjectCapsuleBtn', { state: 'visible', timeout: 25000 });
-        await win.waitForTimeout(1600);
+        await win.waitForSelector('#appBootLoading', { state: 'hidden', timeout: 25000 });
+        await win.waitForTimeout(400);
 
         // Normalize to Light theme at start of run
         const startedDark = await win.evaluate(() => document.body.classList.contains('dark-theme'));
@@ -149,7 +150,28 @@ async function main() {
             const centerPanelBg = getComputedStyle(document.querySelector('.v3-chat-stage')).backgroundColor;
             const rightPanelBg = getComputedStyle(document.querySelector('.v3-right-vault')).backgroundColor;
             const uploadBtnBg = getComputedStyle(document.getElementById('importTopicKnowledgeBaseFilesBtn')).backgroundColor;
-            return { items, spreadY, minH: Math.min(...heights), maxH: Math.max(...heights), vaultLeftBtns, centerPanelBg, rightPanelBg, uploadBtnBg };
+            const winBtnIds = ['minimize-btn', 'maximize-btn', 'close-btn'];
+            const winBtnRects = winBtnIds.map((id) => {
+                const el = document.getElementById(id);
+                const r = el.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return { id, r, hitOk: Boolean(hit && (hit === el || el.contains(hit))), hitDesc: hit ? `${hit.tagName}#${hit.id}.${hit.className}` : 'null' };
+            });
+            const dragOverlaps = [];
+            for (const node of document.querySelectorAll('*')) {
+                const cs = getComputedStyle(node);
+                const ar = cs.getPropertyValue('-webkit-app-region') || cs.appRegion || '';
+                if (ar.trim() !== 'drag') continue;
+                const r = node.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) continue;
+                for (const wb of winBtnRects) {
+                    const overlaps = r.left < wb.r.right && r.right > wb.r.left && r.top < wb.r.bottom && r.bottom > wb.r.top;
+                    if (overlaps) dragOverlaps.push({ dragClass: node.className || node.tagName, btn: wb.id, dragRight: Math.round(r.right), btnLeft: Math.round(wb.r.left) });
+                }
+            }
+            const winControlsHitOk = winBtnRects.every((w) => w.hitOk);
+            const winControlsHitDiag = winBtnRects.map((w) => ({ id: w.id, hitOk: w.hitOk, hitDesc: w.hitDesc }));
+            return { items, spreadY, minH: Math.min(...heights), maxH: Math.max(...heights), vaultLeftBtns, centerPanelBg, rightPanelBg, uploadBtnBg, winControlsHitOk, winControlsHitDiag, dragOverlaps };
         });
         console.log('[verify:ui] Unified Grokbot Top-Band Geometry Checks:', JSON.stringify(topBandChecks));
         if (
@@ -160,8 +182,25 @@ async function main() {
             || topBandChecks.centerPanelBg !== 'rgb(252, 252, 252)'
             || topBandChecks.rightPanelBg !== 'rgb(252, 252, 252)'
             || topBandChecks.uploadBtnBg !== 'rgb(255, 255, 255)'
+            || !topBandChecks.winControlsHitOk
+            || topBandChecks.dragOverlaps.length > 0
         ) {
             throw new Error(`Unified Top-Band Alignment invariant failed: ${JSON.stringify(topBandChecks)}`);
+        }
+
+        // Verify real click on #maximize-btn works end-to-end while the right sidebar is OPEN!
+        const beforeMax = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isMaximized?.() ?? false);
+        await win.click('#maximize-btn');
+        await win.waitForTimeout(260);
+        const afterMax = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isMaximized?.() ?? false);
+        await win.click('#maximize-btn');
+        await win.waitForTimeout(260);
+        const afterRestore = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isMaximized?.() ?? false);
+        await win.setViewportSize({ width: 1440, height: 900 });
+        await win.waitForTimeout(160);
+        console.log('[verify:ui] Top-Right Window Controls Real Click Checks:', JSON.stringify({ beforeMax, afterMax, afterRestore }));
+        if (beforeMax === afterMax || afterRestore !== beforeMax) {
+            throw new Error(`Top-right #maximize-btn real click failed while right sidebar open: ${JSON.stringify({ beforeMax, afterMax, afterRestore })}`);
         }
 
         // Verify DSH/ZCode stroke SVG icon hydration (0 unhydrated Material font icons) + Grokbot capsule resting vs hover chevron
@@ -538,6 +577,25 @@ async function main() {
                 const inlineCollapsedHidden = hiddenChild ? getComputedStyle(hiddenChild).display === 'none' : Boolean(collapsedMsg);
                 const meterTrigger = document.querySelector('.dsh-context-meter__trigger');
                 const meterHeight = meterTrigger ? Math.round(meterTrigger.getBoundingClientRect().height) : 0;
+                const winBtnRects = ['minimize-btn', 'maximize-btn', 'close-btn'].map((id) => {
+                    const el = document.getElementById(id);
+                    const r = el.getBoundingClientRect();
+                    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                    return { id, r, hitOk: Boolean(hit && (hit === el || el.contains(hit))) };
+                });
+                const artifactDragOverlaps = [];
+                for (const node of document.querySelectorAll('*')) {
+                    const cs = getComputedStyle(node);
+                    const ar = cs.getPropertyValue('-webkit-app-region') || cs.appRegion || '';
+                    if (ar.trim() !== 'drag') continue;
+                    const r = node.getBoundingClientRect();
+                    if (r.width <= 0 || r.height <= 0) continue;
+                    for (const wb of winBtnRects) {
+                        if (r.left < wb.r.right && r.right > wb.r.left && r.top < wb.r.bottom && r.bottom > wb.r.top) {
+                            artifactDragOverlaps.push({ dragClass: node.className || node.tagName, btn: wb.id });
+                        }
+                    }
+                }
                 return {
                     canvasVisible: !document.getElementById('v3ArtifactCanvas')?.classList.contains('hidden'),
                     wideActive: document.body.classList.contains('v3-artifact-wide'),
@@ -545,10 +603,12 @@ async function main() {
                     openCardPill: document.querySelector('.dsh-chat-artifact-card.is-open-in-pane .dsh-chat-artifact-card__action')?.textContent?.trim() || '',
                     inlineCollapsedHidden,
                     meterHeight,
+                    winControlsHitOk: winBtnRects.every((w) => w.hitOk),
+                    artifactDragOverlaps,
                 };
             });
             console.log('[verify:ui] Sprint 1 Artifact Side-Pane Checks:', JSON.stringify(artifactChecks));
-            if (!artifactChecks.canvasVisible || !artifactChecks.wideActive || !artifactChecks.title || !artifactChecks.inlineCollapsedHidden || artifactChecks.meterHeight > 36) {
+            if (!artifactChecks.canvasVisible || !artifactChecks.wideActive || !artifactChecks.title || !artifactChecks.inlineCollapsedHidden || artifactChecks.meterHeight > 36 || !artifactChecks.winControlsHitOk || artifactChecks.artifactDragOverlaps.length > 0) {
                 throw new Error(`Artifact side-pane invariant failed: ${JSON.stringify(artifactChecks)}`);
             }
             await win.screenshot({ path: path.join(OUT_DIR, '02b_artifact_sidepane_light.png') });
