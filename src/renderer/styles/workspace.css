@@ -12437,6 +12437,12 @@ body.dark-theme .home-flow-card:hover {
 
 .workspace-overview-page {
   background: var(--dsw-specific-sidebar-fill);
+  padding-top: 42px;
+}
+
+.manual-notes-library-page,
+.source-shelf-page {
+  padding-top: 44px !important;
 }
 
 .v3-subject-sidebar.workspace-sidebar {
@@ -12445,7 +12451,7 @@ body.dark-theme .home-flow-card:hover {
   gap: 4px;
   height: 100%;
   min-height: 0;
-  padding: 6px 10px 12px;
+  padding: 12px 10px 12px;
   background: var(--dsw-specific-sidebar-fill);
   overflow: hidden;
   border-right: 0;
@@ -12456,9 +12462,48 @@ body.dark-theme .home-flow-card:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 34px;
-  padding: 0 4px 0 8px;
+  height: 38px;
+  padding: 0 2px 0 8px;
   flex: none;
+  -webkit-app-region: drag;
+}
+
+.v3-sidebar-top button {
+  -webkit-app-region: no-drag;
+}
+
+.v3-sidebar-top__brand {
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: #18181b;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.dark-theme .v3-sidebar-top__brand {
+  color: #f4f4f5;
+}
+
+@media (max-width: 1180px) {
+  .v3-sidebar-top {
+    gap: 4px;
+    padding: 0 0 0 4px;
+  }
+
+  .v3-sidebar-top__brand {
+    font-size: 15.5px;
+    letter-spacing: -0.03em;
+  }
+
+  .v3-sidebar-top__actions .v3-icon-btn {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+  }
 }
 
 .v3-sidebar-top__title {

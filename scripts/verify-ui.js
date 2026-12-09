@@ -87,7 +87,9 @@ async function main() {
                 && navBtns[1].top < navBtns[2].top
                 && navBtns[2].top < navBtns[3].top
                 && Math.abs(navBtns[0].left - navBtns[3].left) <= 2;
-            const topbarNavTabs = document.querySelectorAll('.v3-topbar .titlebar__tab').length;
+            const topbarRemoved = !document.querySelector('.v3-topbar');
+            const sidebarBrand = document.querySelector('.v3-sidebar-top__brand')?.textContent?.trim() || '';
+            const winControlsVisible = Boolean(document.getElementById('close-btn')?.offsetParent);
             return {
                 subjectVisible: !document.getElementById('workspaceSubjectPage')?.classList.contains('hidden'),
                 overviewHidden: document.getElementById('workspaceOverviewPage')?.classList.contains('hidden'),
@@ -96,7 +98,9 @@ async function main() {
                 pinnedCount: document.querySelectorAll('#v3PinnedSubjectsGrid .v3-pinned-card').length,
                 railVisible: Boolean(railRect && railRect.width >= 48 && railRect.width <= 60 && railRect.left <= 2),
                 railItemsVertical,
-                topbarNavTabs,
+                topbarRemoved,
+                sidebarBrand,
+                winControlsVisible,
             };
         });
         console.log('[verify:ui] V3 Boot Checks:', JSON.stringify(bootChecks));
@@ -106,7 +110,9 @@ async function main() {
             || !bootChecks.vaultLibraryActive
             || !bootChecks.railVisible
             || !bootChecks.railItemsVertical
-            || bootChecks.topbarNavTabs !== 0
+            || !bootChecks.topbarRemoved
+            || bootChecks.sidebarBrand !== 'UniStudy'
+            || !bootChecks.winControlsVisible
         ) {
             throw new Error(`V3 workbench boot invariant failed: ${JSON.stringify(bootChecks)}`);
         }

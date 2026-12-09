@@ -42,27 +42,13 @@
       </div>
     </div>
   </div>
-  <div class="window-shell">
-    <header class="titlebar v3-topbar">
-      <div class="titlebar__tabs">
-        <div class="titlebar__brand-main">
-          <img class="brand-mark" src="../assets/brand-logo.png" alt="UniStudy logo" />
-          <div class="titlebar__title">UniStudy</div>
-        </div>
-      </div>
-      <div class="titlebar__meta">
-        <button id="globalCommandPaletteBtn" class="titlebar-cmd-pill" type="button" title="快捷命令面板 (Ctrl+K)" aria-label="打开快捷命令面板">
-          <span class="material-symbols-outlined" aria-hidden="true">search</span>
-          <span>快捷命令</span>
-          <kbd>Ctrl+K</kbd>
-        </button>
-        <div class="titlebar__win-controls">
-          <button id="minimize-btn" class="window-button" type="button" aria-label="最小化"><span class="material-symbols-outlined" style="font-size: 16px;">remove</span></button>
-          <button id="maximize-btn" class="window-button" type="button" aria-label="最大化"><span class="material-symbols-outlined" style="font-size: 14px;">crop_square</span></button>
-          <button id="close-btn" class="window-button window-button--danger" type="button" aria-label="关闭"><span class="material-symbols-outlined" style="font-size: 18px;">close</span></button>
-        </div>
-      </div>
-    </header>
+  <div class="window-shell window-shell--frameless">
+    <div class="v3-frameless-drag-strip" aria-hidden="true"></div>
+    <div class="v3-win-controls-floating" aria-label="窗口控制">
+      <button id="minimize-btn" class="window-button" type="button" aria-label="最小化"><span class="material-symbols-outlined" style="font-size: 15px;">remove</span></button>
+      <button id="maximize-btn" class="window-button" type="button" aria-label="最大化"><span class="material-symbols-outlined" style="font-size: 13.5px;">crop_square</span></button>
+      <button id="close-btn" class="window-button window-button--danger" type="button" aria-label="关闭"><span class="material-symbols-outlined" style="font-size: 16px;">close</span></button>
+    </div>
 
     <div class="v3-app-body">
       <nav id="v3NavRail" class="v3-nav-rail" aria-label="主导航">
@@ -90,6 +76,11 @@
           </button>
         </div>
         <span class="v3-nav-rail__divider" aria-hidden="true"></span>
+        <div class="v3-nav-rail__tools">
+          <button id="globalCommandPaletteBtn" class="ghost-button icon-btn v3-rail-item v3-rail-item--utility" type="button" title="快捷命令面板 (Ctrl+K)" aria-label="打开快捷命令面板" data-rail-label="快捷命令 Ctrl+K">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          </button>
+        </div>
         <div class="v3-nav-rail__footer">
           <button id="openDiaryWallBtn" class="ghost-button icon-btn hidden" title="AI 主动记忆" aria-hidden="true" tabindex="-1"><span class="material-symbols-outlined">auto_stories</span></button>
           <button id="deskpetToggleBtn" class="ghost-button icon-btn titlebar-icon-pill titlebar-deskpet-pill v3-rail-item v3-rail-item--utility" type="button" title="开启桌面桌宠 (Ctrl+Alt+Shift+P)" aria-label="切换桌面桌宠" aria-pressed="false" data-rail-label="桌面桌宠">
@@ -379,10 +370,10 @@
         <button id="mobileWorkspaceStudioTabBtn" class="mobile-workspace-tab" type="button">资料库</button>
       </nav>
 
-      <!-- Left Column: Grokbot-Style Pure Subject Switcher -->
+      <!-- Left Column: Codex-Brand + Grokbot Pure Subject Switcher -->
       <aside id="workspaceSidebar" class="workspace-sidebar v3-subject-sidebar" aria-label="学科切换栏">
         <div class="v3-sidebar-top">
-          <span class="v3-sidebar-top__title">学科</span>
+          <span class="v3-sidebar-top__brand">UniStudy</span>
           <div class="v3-sidebar-top__actions">
             <button id="v3SubjectSearchToggleBtn" class="v3-icon-btn" type="button" title="搜索学科" aria-label="搜索学科" aria-expanded="false">
               <span class="material-symbols-outlined" aria-hidden="true">search</span>
@@ -665,6 +656,12 @@
               <button id="v3VaultSettingsBtn" class="v3-vault-circle-btn" type="button" title="学科讲法与设置" aria-label="学科设置">
                 <span class="material-symbols-outlined" aria-hidden="true">settings</span>
               </button>
+              <button id="v3VaultSearchBtn" class="v3-vault-ghost-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              </button>
+              <button id="v3VaultExpandBtn" class="v3-vault-ghost-btn" type="button" title="切换宽幅视图" aria-label="切换宽幅视图">
+                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+              </button>
               <span id="v3VaultCompactMeta" class="v3-vault-compact-meta hidden" aria-hidden="true">0 份资料 · 0 篇笔记</span>
             </div>
             <div class="v3-vault-top__right">
@@ -672,12 +669,6 @@
                 <span class="material-symbols-outlined" aria-hidden="true">close</span>
               </button>
               <span class="v3-vault-top__divider" aria-hidden="true"></span>
-              <button id="v3VaultSearchBtn" class="v3-vault-ghost-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-              </button>
-              <button id="v3VaultExpandBtn" class="v3-vault-ghost-btn" type="button" title="切换宽幅视图" aria-label="切换宽幅视图">
-                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
-              </button>
             </div>
           </div>
 

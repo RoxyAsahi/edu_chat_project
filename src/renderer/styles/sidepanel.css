@@ -7926,15 +7926,32 @@ body.dark-theme .v3-right-vault.settings-panel {
   background: transparent;
 }
 
-/* Signature Grokbot Top Bar: Floating (⚙) left · Floating (×) | quiet controls right */
+/* Signature Grokbot Top Bar: Floating (⚙) left · Floating (×) | [— □ ×] right */
 .v3-vault-top {
   flex: none;
-  height: auto;
-  padding: 12px 14px 4px;
+  height: 48px;
+  padding: 8px 124px 6px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  -webkit-app-region: drag;
+}
+
+.v3-vault-top button {
+  -webkit-app-region: no-drag;
+}
+
+@media (max-width: 1180px) {
+  .v3-vault-top {
+    padding-right: 120px;
+    padding-left: 10px;
+  }
+
+  #v3VaultExpandBtn,
+  #v3VaultSearchBtn {
+    display: none;
+  }
 }
 
 .v3-vault-top__left {
@@ -8012,12 +8029,12 @@ body.dark-theme .v3-vault-circle-btn:hover {
   color: #fafafa;
 }
 
-/* Signature delicate vertical hairline divider to the right of the circular (×) button */
+/* Signature delicate vertical hairline divider immediately to the left of floating Windows controls (— □ ×) */
 .v3-vault-top__divider {
   width: 1px;
   height: 16px;
-  margin: 0 2px;
-  background: rgba(15, 23, 42, 0.12);
+  margin: 0 0 0 6px;
+  background: rgba(15, 23, 42, 0.13);
   flex: none;
 }
 
@@ -10957,9 +10974,15 @@ body.dark-theme .v3-artifact-canvas {
   justify-content: space-between;
   gap: 8px;
   height: 48px;
-  padding: 0 10px 0 12px;
+  padding: 2px 126px 0 12px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
   background: var(--dsw-alias-bg-base);
+  -webkit-app-region: drag;
+}
+
+.v3-artifact-header button,
+.v3-artifact-header .v3-artifact-switcher-anchor {
+  -webkit-app-region: no-drag;
 }
 
 body.dark-theme .v3-artifact-header {

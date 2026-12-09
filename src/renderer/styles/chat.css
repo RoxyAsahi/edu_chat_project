@@ -3688,6 +3688,12 @@ body.dark-theme .v3-chat-stage.chat-stage {
   );
 }
 
+body.v3-right-vault-collapsed .chat-stage__header.v3-floating-header,
+.layout.layout--right-collapsed .chat-stage__header.v3-floating-header,
+#workspaceSubjectPage.workspace-subject-page--theater .chat-stage__header.v3-floating-header {
+  padding-right: 134px;
+}
+
 .chat-stage__header.v3-floating-header > div:first-child {
   padding-right: 0;
 }

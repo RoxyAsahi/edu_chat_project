@@ -36,7 +36,74 @@ textarea:focus, input:focus, select:focus {
   box-shadow: 0 0 0 1px var(--accent), 0 0 0 3px var(--md-sys-state-focus);
 }
 
-.window-shell { height: 100vh; display: grid; grid-template-rows: 44px minmax(0, 1fr); overflow: hidden; background: var(--dsw-specific-sidebar-fill); }
+.window-shell { height: 100vh; display: grid; grid-template-rows: 44px minmax(0, 1fr); overflow: hidden; background: var(--dsw-specific-sidebar-fill); position: relative; }
+
+.window-shell.window-shell--frameless {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Frameless top drag strip & floating Grokbot-style Windows controls (— □ ×) */
+.v3-frameless-drag-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 122px;
+  height: 10px;
+  z-index: 60;
+  -webkit-app-region: drag;
+}
+
+.v3-win-controls-floating {
+  position: fixed;
+  top: 8px;
+  right: 6px;
+  z-index: 95;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.v3-win-controls-floating .window-button {
+  width: 36px;
+  height: 34px;
+  min-width: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #52525b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.v3-win-controls-floating .window-button:hover {
+  background: rgba(15, 23, 42, 0.065);
+  color: #18181b;
+}
+
+.v3-win-controls-floating .window-button--danger:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+body.dark-theme .v3-win-controls-floating .window-button {
+  color: #a1a1aa;
+}
+
+body.dark-theme .v3-win-controls-floating .window-button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+body.dark-theme .v3-win-controls-floating .window-button--danger:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
 
 /* ============================================================================
    V3 DeepSeek Harness × VCPChat-Next 44px Slim Topbar
@@ -284,7 +351,7 @@ body.dark-theme.workspace-view-source-shelf #sourceShelfBtn {
   z-index: 45;
   width: 52px;
   min-height: 0;
-  padding: 8px 0 12px;
+  padding: 12px 0 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -293,6 +360,11 @@ body.dark-theme.workspace-view-source-shelf #sourceShelfBtn {
   border-right: 1px solid rgba(15, 23, 42, 0.06);
   overflow: visible;
   user-select: none;
+  -webkit-app-region: drag;
+}
+
+.v3-nav-rail button {
+  -webkit-app-region: no-drag;
 }
 
 body.dark-theme .v3-nav-rail {
@@ -300,6 +372,7 @@ body.dark-theme .v3-nav-rail {
 }
 
 .v3-nav-rail__primary,
+.v3-nav-rail__tools,
 .v3-nav-rail__footer {
   display: flex;
   flex-direction: column;
