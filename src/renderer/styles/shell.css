@@ -599,7 +599,7 @@ body.dark-theme ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
   font-style: normal;
-  font-size: 20px;
+  font-size: 16px;
   line-height: 1;
   letter-spacing: normal;
   text-transform: none;
@@ -933,7 +933,7 @@ body.dark-theme .icon-btn:hover { background: var(--dsw-alias-interactive-bg-hov
 
 .icon-text-btn { padding: 6px 12px; border-radius: var(--radius-pill); font-weight: 500; }
 
-.icon-text-btn .material-symbols-outlined { font-size: 18px; }
+.icon-text-btn .material-symbols-outlined { font-size: 15px; }
 
 .titlebar .icon-text-btn .material-symbols-outlined { font-size: 15px; }
 
@@ -957,7 +957,7 @@ body.dark-theme .icon-btn:hover { background: var(--dsw-alias-interactive-bg-hov
 }
 
 .titlebar-icon-pill .material-symbols-outlined {
-  font-size: 17px !important;
+  font-size: 15.5px !important;
 }
 
 .titlebar-icon-pill:hover {
@@ -1044,7 +1044,7 @@ body.workspace-view-settings .titlebar-settings-pill {
 }
 
 .titlebar-settings-pill .material-symbols-outlined {
-  font-size: 17px !important;
+  font-size: 15.5px !important;
 }
 
 .empty-list-state--compact {

@@ -167,7 +167,7 @@ body.dark-theme .settings-modal {
 }
 
 .settings-modal__nav-button .material-symbols-outlined {
-  font-size: 18px;
+  font-size: 15.5px;
   color: var(--color-text-1);
 }
 
@@ -658,7 +658,7 @@ body.dark-theme .subject-emoji-picker__popover emoji-picker {
 }
 
 .note-card__quiz-icon .material-symbols-outlined {
-  font-size: 34px;
+  font-size: 22px;
 }
 
 .note-card__quiz-icon--pending .material-symbols-outlined {
@@ -688,7 +688,7 @@ body.dark-theme .subject-emoji-picker__popover emoji-picker {
 }
 
 .note-card__flashcard-icon .material-symbols-outlined {
-  font-size: 34px;
+  font-size: 22px;
 }
 
 .note-card__flashcard-icon--pending {
@@ -704,7 +704,7 @@ body.dark-theme .subject-emoji-picker__popover emoji-picker {
 }
 
 .note-card__flashcard-menu .material-symbols-outlined {
-  font-size: 24px;
+  font-size: 16px;
 }
 
 .note-card__flashcard-body {
@@ -2585,7 +2585,7 @@ body.dark-theme .quiz-practice__feedback--incorrect {
 }
 
 .note-card__menu-button .material-symbols-outlined {
-  font-size: 22px;
+  font-size: 16px;
 }
 
 .note-card__studio-meta {
@@ -9114,7 +9114,7 @@ body.dark-theme .diary-wall-card__check-box {
 }
 
 .dsh-settings-modal .settings-modal__nav-button .material-symbols-outlined {
-  font-size: 17px !important;
+  font-size: 15.5px !important;
   color: var(--dsw-alias-label-tertiary);
   transition: color 140ms ease;
 }
@@ -9226,7 +9226,7 @@ body.dark-theme .diary-wall-card__check-box {
 }
 
 .dsh-settings-modal .settings-modal__close .material-symbols-outlined {
-  font-size: 18px !important;
+  font-size: 16px !important;
 }
 
 .dsh-settings-modal .settings-modal__close:hover {

@@ -6581,7 +6581,7 @@ body.dark-theme .topic-status--source-ready {
   transition: all 0.2s;
 }
 
-.topic-action-btn .material-symbols-outlined { font-size: 18px !important; }
+.topic-action-btn .material-symbols-outlined { font-size: 15px !important; }
 
 .topic-action-btn:hover { background: rgba(0,0,0,0.06); color: var(--accent); transform: scale(1.1); }
 
@@ -6798,7 +6798,7 @@ body.dark-theme .manual-notes-library-page__new-note:hover {
 }
 
 .source-selection-checkbox .material-symbols-outlined {
-  font-size: 22px;
+  font-size: 15px;
   line-height: 1;
 }
 
@@ -12491,7 +12491,7 @@ body.dark-theme .home-flow-card:hover {
 }
 
 .v3-icon-btn .material-symbols-outlined {
-  font-size: 17px !important;
+  font-size: 15.5px !important;
 }
 
 .v3-icon-btn--sm {

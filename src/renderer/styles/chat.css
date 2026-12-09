@@ -681,7 +681,7 @@
 }
 
 .chat-model-mode__button .material-symbols-outlined {
-  font-size: 19px;
+  font-size: 14px;
 }
 
 .chat-model-mode__menu {
@@ -719,7 +719,7 @@
 }
 
 .chat-model-mode__item .material-symbols-outlined {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -1357,7 +1357,7 @@ body.dark-theme .context-menu__item--danger:focus-visible {
 }
 
 .emoticon-manage-button .material-symbols-outlined {
-  font-size: 19px;
+  font-size: 15px;
 }
 
 .emoticon-card {
@@ -4340,14 +4340,19 @@ body.dark-theme .v3-composer-card.chat-input-card {
 
 .v3-composer-model-btn.chat-model-mode__button {
   height: 28px;
+  min-width: auto;
   padding: 0 10px;
   border-radius: 999px;
   border: 0;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
-  gap: 4px;
+  gap: 5px;
+}
+
+.v3-composer-model-btn.chat-model-mode__button .material-symbols-outlined {
+  font-size: 13.5px !important;
 }
 
 .v3-composer-model-btn.chat-model-mode__button:hover:not(:disabled),

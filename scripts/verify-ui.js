@@ -96,10 +96,13 @@ async function main() {
             const unhydrated = allIcons.filter((n) => !n.classList.contains('dsh-svg-icon') || !n.querySelector('svg.dsh-icon-svg'));
             const chev = document.getElementById('v3CapsuleSidebarIcon');
             const chevStyle = chev ? getComputedStyle(chev) : null;
+            const modelModeIcon = document.querySelector('#chatModelModeBtn .material-symbols-outlined');
+            const modelModeIconPx = modelModeIcon ? Number.parseFloat(getComputedStyle(modelModeIcon).fontSize) : -1;
             return {
                 totalIcons: allIcons.length,
                 unhydratedCount: unhydrated.length,
                 unhydratedSample: unhydrated.slice(0, 5).map((n) => (n.textContent || '').trim()),
+                modelModeIconPx,
                 restingChevWidth: chev ? Math.round(chev.getBoundingClientRect().width) : -1,
                 restingChevOpacity: chevStyle ? Number.parseFloat(chevStyle.opacity) : -1,
             };
@@ -120,6 +123,8 @@ async function main() {
         console.log('[verify:ui] DSH SVG Icons & Grokbot Capsule Motion Checks:', JSON.stringify({ ...iconAndCapsuleRestChecks, ...capsuleHoverChecks }));
         if (
             iconAndCapsuleRestChecks.unhydratedCount > 0
+            || iconAndCapsuleRestChecks.modelModeIconPx <= 0
+            || iconAndCapsuleRestChecks.modelModeIconPx > 14.5
             || iconAndCapsuleRestChecks.restingChevWidth > 1
             || iconAndCapsuleRestChecks.restingChevOpacity > 0.05
             || capsuleHoverChecks.hoverChevWidth < 10
