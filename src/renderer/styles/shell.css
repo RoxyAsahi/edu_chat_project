@@ -36,6 +36,29 @@ textarea:focus, input:focus, select:focus {
   box-shadow: 0 0 0 1px var(--accent), 0 0 0 3px var(--md-sys-state-focus);
 }
 
+:root {
+  --v3-top-band-h: 56px;
+  --v3-top-pad-y: 10px;
+  --v3-top-ctrl-h: 36px;
+  --v3-top-surface-bg: #ffffff;
+  --v3-top-surface-border: rgba(15, 23, 42, 0.075);
+  --v3-top-surface-shadow: 0 1px 4px rgba(15, 23, 42, 0.055), 0 0.5px 1.5px rgba(15, 23, 42, 0.03);
+  --v3-top-surface-hover-bg: #f5f5f7;
+  --v3-top-surface-hover-border: rgba(15, 23, 42, 0.13);
+  --v3-top-surface-hover-shadow: 0 3px 10px rgba(15, 23, 42, 0.085);
+  --v3-top-icon-color: #27272a;
+}
+
+body.dark-theme {
+  --v3-top-surface-bg: #22252c;
+  --v3-top-surface-border: rgba(255, 255, 255, 0.10);
+  --v3-top-surface-shadow: 0 2px 8px rgba(0, 0, 0, 0.30);
+  --v3-top-surface-hover-bg: #2b2f38;
+  --v3-top-surface-hover-border: rgba(255, 255, 255, 0.18);
+  --v3-top-surface-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  --v3-top-icon-color: #e4e4e7;
+}
+
 .window-shell { height: 100vh; display: grid; grid-template-rows: 44px minmax(0, 1fr); overflow: hidden; background: var(--dsw-specific-sidebar-fill); position: relative; }
 
 .window-shell.window-shell--frameless {
@@ -47,7 +70,7 @@ textarea:focus, input:focus, select:focus {
   position: fixed;
   top: 0;
   left: 0;
-  right: 122px;
+  right: 126px;
   height: 10px;
   z-index: 60;
   -webkit-app-region: drag;
@@ -55,10 +78,10 @@ textarea:focus, input:focus, select:focus {
 
 .v3-win-controls-floating {
   position: fixed;
-  top: 8px;
-  right: 6px;
+  top: var(--v3-top-pad-y);
+  right: 8px;
   z-index: 95;
-  height: 34px;
+  height: var(--v3-top-ctrl-h);
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -67,13 +90,13 @@ textarea:focus, input:focus, select:focus {
 
 .v3-win-controls-floating .window-button {
   width: 36px;
-  height: 34px;
+  height: var(--v3-top-ctrl-h);
   min-width: 36px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
-  color: #52525b;
+  color: var(--v3-top-icon-color);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -92,7 +115,7 @@ textarea:focus, input:focus, select:focus {
 }
 
 body.dark-theme .v3-win-controls-floating .window-button {
-  color: #a1a1aa;
+  color: var(--v3-top-icon-color);
 }
 
 body.dark-theme .v3-win-controls-floating .window-button:hover {
@@ -351,7 +374,7 @@ body.dark-theme.workspace-view-source-shelf #sourceShelfBtn {
   z-index: 45;
   width: 52px;
   min-height: 0;
-  padding: 12px 0 12px;
+  padding: var(--v3-top-pad-y) 0 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -401,13 +424,13 @@ body.dark-theme .v3-nav-rail__divider {
 
 .v3-nav-rail .v3-rail-item {
   position: relative;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
+  width: var(--v3-top-ctrl-h) !important;
+  height: var(--v3-top-ctrl-h) !important;
+  min-width: var(--v3-top-ctrl-h) !important;
+  min-height: var(--v3-top-ctrl-h) !important;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 11px !important;
+  border-radius: 10px !important;
   background: transparent;
   color: var(--dsw-alias-label-tertiary);
   display: inline-flex;

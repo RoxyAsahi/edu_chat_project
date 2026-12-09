@@ -656,12 +656,6 @@
               <button id="v3VaultSettingsBtn" class="v3-vault-circle-btn" type="button" title="学科讲法与设置" aria-label="学科设置">
                 <span class="material-symbols-outlined" aria-hidden="true">settings</span>
               </button>
-              <button id="v3VaultSearchBtn" class="v3-vault-ghost-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-              </button>
-              <button id="v3VaultExpandBtn" class="v3-vault-ghost-btn" type="button" title="切换宽幅视图" aria-label="切换宽幅视图">
-                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
-              </button>
               <span id="v3VaultCompactMeta" class="v3-vault-compact-meta hidden" aria-hidden="true">0 份资料 · 0 篇笔记</span>
             </div>
             <div class="v3-vault-top__right">
@@ -701,9 +695,13 @@
                   <span class="material-symbols-outlined" aria-hidden="true">shelves</span>
                   <span>书架</span>
                 </button>
+                <button id="v3VaultSearchBtn" class="v3-vault-secondary-btn v3-vault-secondary-btn--icon" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
+                  <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                </button>
               </div>
 
               <div class="hidden" aria-hidden="true">
+                <button id="v3VaultExpandBtn" type="button" tabindex="-1" aria-hidden="true">切换宽幅视图</button>
                 <p id="sourcePanelBindingStatus" class="settings-caption">每个话题都会自动使用自己的一组资料。</p>
                 <button id="openKnowledgeBaseManagerBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">database</span> 管理来源</button>
                 <div id="topicKnowledgeBaseFilesStatus" class="topic-files__status">选择话题后可查看资料</div>

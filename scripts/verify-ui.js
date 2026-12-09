@@ -117,6 +117,42 @@ async function main() {
             throw new Error(`V3 workbench boot invariant failed: ${JSON.stringify(bootChecks)}`);
         }
 
+        // Verify mathematical single-baseline alignment (Y_center = 28px ± 1px) & unified 36px Grokbot surface across all 4 columns!
+        const topBandChecks = await win.evaluate(() => {
+            const selectors = [
+                ['railHome', '#workspaceBackToOverviewBtn'],
+                ['brand', '.v3-sidebar-top__brand'],
+                ['leftSearch', '#v3SubjectSearchToggleBtn'],
+                ['leftAdd', '#createNewAgentBtn'],
+                ['leftToggle', '#v3LeftSidebarToggleBtn'],
+                ['capsule', '#v3SubjectCapsuleBtn'],
+                ['stageSwitch', '.v3-floating-stage-switch'],
+                ['vaultSettings', '#v3VaultSettingsBtn'],
+                ['vaultClose', '#v3VaultCollapseBtn'],
+                ['winMin', '#minimize-btn'],
+            ];
+            const items = selectors.map(([name, sel]) => {
+                const node = document.querySelector(sel);
+                const r = node ? node.getBoundingClientRect() : null;
+                const cs = node ? getComputedStyle(node) : null;
+                return {
+                    name,
+                    height: r ? Math.round(r.height * 10) / 10 : -1,
+                    centerY: r ? Math.round((r.top + r.height / 2) * 10) / 10 : -1,
+                    bg: cs ? cs.backgroundColor : '',
+                };
+            });
+            const centers = items.map((i) => i.centerY);
+            const spreadY = Math.round((Math.max(...centers) - Math.min(...centers)) * 10) / 10;
+            const heights = items.map((i) => i.height);
+            const vaultLeftBtns = document.querySelectorAll('.v3-vault-top__left button').length;
+            return { items, spreadY, minH: Math.min(...heights), maxH: Math.max(...heights), vaultLeftBtns };
+        });
+        console.log('[verify:ui] Unified Grokbot Top-Band Geometry Checks:', JSON.stringify(topBandChecks));
+        if (topBandChecks.spreadY > 1.2 || topBandChecks.minH < 35 || topBandChecks.maxH > 37 || topBandChecks.vaultLeftBtns !== 1) {
+            throw new Error(`Unified Top-Band Alignment invariant failed: ${JSON.stringify(topBandChecks)}`);
+        }
+
         // Verify DSH/ZCode stroke SVG icon hydration (0 unhydrated Material font icons) + Grokbot capsule resting vs hover chevron
         await win.mouse.move(10, 10);
         await win.waitForTimeout(160);
