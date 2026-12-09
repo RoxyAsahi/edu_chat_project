@@ -1051,6 +1051,15 @@
                 <p class="eyebrow">笔记预览</p>
                 <h3 id="noteMarkdownPreviewTitle">Markdown 渲染预览</h3>
               </div>
+              <div class="note-recall-toolbar" role="toolbar" aria-label="笔记主动回忆遮罩">
+                <button id="noteRecallMaskToggleBtn" class="ghost-button note-recall-toolbar__btn" type="button" aria-pressed="false" title="遮盖加粗、高亮与行内代码重点词进行自测背诵 (Ctrl+Shift+M)">
+                  <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
+                  <span>背诵遮罩</span>
+                </button>
+                <span id="noteRecallMaskStatus" class="note-recall-toolbar__stat hidden">0 / 0</span>
+                <button id="noteRecallRevealAllBtn" class="ghost-button note-recall-toolbar__mini hidden" type="button">全部揭示</button>
+                <button id="noteRecallHideAllBtn" class="ghost-button note-recall-toolbar__mini hidden" type="button">重新遮盖</button>
+              </div>
             </div>
             <article id="noteMarkdownPreviewContent" class="analysis-preview__content"></article>
             <div id="noteMarkdownPreviewMeta" class="settings-caption analysis-preview__meta">当前没有可预览的内容。</div>

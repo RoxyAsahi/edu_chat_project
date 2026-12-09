@@ -5,7 +5,9 @@
 import {
     ESSAY_GRADING_MODES,
     ESSAY_SAMPLE_DRAFTS,
+    buildEssayFlashcardPayloads,
     buildEssayGradingPrompt,
+    buildEssayRadarSvg,
     buildLocalHeuristicGrading,
     computeEssayTextStats,
     essayResultToMarkdown,
@@ -22,12 +24,15 @@ function escapeHtml(text = '') {
         .replace(/'/g, '&#39;');
 }
 
-function renderAnnotatedBodyHtml(tokens = [], filter = 'all') {
+function renderAnnotatedBodyHtml(tokens = [], filter = 'all', selectedAnnIdx = -1, appliedMap = {}) {
     if (!Array.isArray(tokens) || tokens.length === 0) return '';
+    let annCursor = 0;
     return tokens.map((t) => {
         if (t.kind === 'text') {
             return escapeHtml(t.text).replace(/\n/g, '<br>');
         }
+        const curIdx = annCursor;
+        annCursor += 1;
         const active = filter === 'all'
             || (filter === 'error' && t.category === 'error')
             || (filter === 'suggestion' && t.category === 'suggestion')
@@ -37,22 +42,27 @@ function renderAnnotatedBodyHtml(tokens = [], filter = 'all') {
             const plain = t.kind === 'replace' ? t.oldText : t.text;
             return escapeHtml(plain).replace(/\n/g, '<br>');
         }
+        const isSel = curIdx === selectedAnnIdx;
+        const isApplied = Boolean(appliedMap?.[curIdx]);
+        const extraCls = `${isSel ? ' is-selected' : ''}${isApplied ? ' is-applied' : ''}`;
+        const interactiveAttrs = `data-essay-ann-idx="${curIdx}" role="button" tabindex="0"`;
+
         if (t.kind === 'good') {
-            return `<mark class="dsh-essay-mark dsh-essay-mark--good" title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</mark>`;
+            return `<mark class="dsh-essay-mark dsh-essay-mark--good${extraCls}" ${interactiveAttrs} title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</mark>`;
         }
         if (t.kind === 'err') {
-            return `<span class="dsh-essay-mark dsh-essay-mark--err" title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</span>`;
+            return `<span class="dsh-essay-mark dsh-essay-mark--err${extraCls}" ${interactiveAttrs} title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</span>`;
         }
         if (t.kind === 'del') {
-            return `<del class="dsh-essay-mark dsh-essay-mark--del" title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</del>`;
+            return `<del class="dsh-essay-mark dsh-essay-mark--del${extraCls}" ${interactiveAttrs} title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</del>`;
         }
         if (t.kind === 'ins') {
-            return `<ins class="dsh-essay-mark dsh-essay-mark--ins" title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</ins>`;
+            return `<ins class="dsh-essay-mark dsh-essay-mark--ins${extraCls}" ${interactiveAttrs} title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</ins>`;
         }
         if (t.kind === 'replace') {
-            return `<span class="dsh-essay-mark dsh-essay-mark--replace" title="${escapeHtml(t.reason)}"><del>${escapeHtml(t.oldText)}</del><span class="dsh-essay-mark__arrow">→</span><ins>${escapeHtml(t.newText)}</ins></span>`;
+            return `<span class="dsh-essay-mark dsh-essay-mark--replace${extraCls}" ${interactiveAttrs} title="${escapeHtml(t.reason)}"><del>${escapeHtml(t.oldText)}</del><span class="dsh-essay-mark__arrow">→</span><ins>${escapeHtml(t.newText)}</ins></span>`;
         }
-        return `<span class="dsh-essay-mark dsh-essay-mark--note" title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</span>`;
+        return `<span class="dsh-essay-mark dsh-essay-mark--note${extraCls}" ${interactiveAttrs} title="${escapeHtml(t.reason)}">${escapeHtml(t.text)}</span>`;
     }).join('');
 }
 
@@ -75,6 +85,9 @@ export function createEssayGradingArtifact({
         activeRoundIndex: -1,
         activeTab: 'overview', // 'overview' | 'details' | 'polish' | 'model'
         annotationFilter: 'all', // 'all' | 'error' | 'suggestion' | 'highlight'
+        chartMode: 'bar', // 'bar' | 'radar'
+        selectedAnnIndex: -1,
+        appliedAnnotations: {}, // { [annIdx]: { oldText, newText } }
         grading: false,
         statusNote: '',
     };
@@ -149,6 +162,9 @@ export function createEssayGradingArtifact({
         let tabBodyHtml = '';
         if (parsed) {
             if (state.activeTab === 'overview') {
+                const selectedAnn = state.selectedAnnIndex >= 0 ? annList[state.selectedAnnIndex] : null;
+                const selectedApplied = selectedAnn ? Boolean(state.appliedAnnotations[state.selectedAnnIndex]) : false;
+                const radarHtml = state.chartMode === 'radar' ? buildEssayRadarSvg(parsed.score.dimensions) : '';
                 tabBodyHtml = `
                     <div class="dsh-essay-score-card">
                         <div class="dsh-essay-score-ring">
@@ -162,23 +178,43 @@ export function createEssayGradingArtifact({
                             <div class="dsh-essay-score-head">
                                 <strong>总分 ${scoreTotal} <small>/ ${scoreMax}</small></strong>
                                 <span class="dsh-essay-tier dsh-essay-tier--${escapeHtml(parsed.score.tierTone)}">${escapeHtml(parsed.score.tierLabel)}</span>
-                                <span class="dsh-essay-source-tag">${round.source === 'ai' ? '深度阅卷' : '即时诊断'}</span>
+                                <span class="dsh-essay-source-tag">得分率 ${scorePct}% · ${round.source === 'ai' ? '深度阅卷' : '即时诊断'}</span>
+                                ${parsed.score.dimensions.length >= 3 ? `
+                                    <div class="dsh-essay-chart-switch" role="group" aria-label="评分视图切换">
+                                        <button type="button" class="dsh-essay-chart-btn ${state.chartMode === 'bar' ? 'is-active' : ''}" data-essay-chart-mode="bar">条形</button>
+                                        <button type="button" class="dsh-essay-chart-btn ${state.chartMode === 'radar' ? 'is-active' : ''}" data-essay-chart-mode="radar">雷达</button>
+                                    </div>
+                                ` : ''}
                             </div>
-                            <div class="dsh-essay-dims">
-                                ${parsed.score.dimensions.map((d) => {
-                                    const pct = d.max > 0 ? Math.min(100, Math.round((d.score / d.max) * 100)) : 0;
-                                    return `
-                                        <div class="dsh-essay-dim">
-                                            <div class="dsh-essay-dim__row">
+                            ${state.chartMode === 'radar' && radarHtml ? `
+                                <div class="dsh-essay-radar-wrap">
+                                    ${radarHtml}
+                                    <div class="dsh-essay-radar-legend">
+                                        ${parsed.score.dimensions.map((d) => `
+                                            <div class="dsh-essay-radar-legend__row">
                                                 <span>${escapeHtml(d.name)}</span>
                                                 <strong>${d.score} / ${d.max}</strong>
                                             </div>
-                                            <div class="dsh-essay-dim__bar"><span style="width:${pct}%"></span></div>
-                                            ${d.comment ? `<p class="dsh-essay-dim__comment">${escapeHtml(d.comment)}</p>` : ''}
-                                        </div>
-                                    `;
-                                }).join('')}
-                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="dsh-essay-dims">
+                                    ${parsed.score.dimensions.map((d) => {
+                                        const pct = d.max > 0 ? Math.min(100, Math.round((d.score / d.max) * 100)) : 0;
+                                        return `
+                                            <div class="dsh-essay-dim">
+                                                <div class="dsh-essay-dim__row">
+                                                    <span>${escapeHtml(d.name)}</span>
+                                                    <strong>${d.score} / ${d.max}</strong>
+                                                </div>
+                                                <div class="dsh-essay-dim__bar"><span style="width:${pct}%"></span></div>
+                                                ${d.comment ? `<p class="dsh-essay-dim__comment">${escapeHtml(d.comment)}</p>` : ''}
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            `}
                         </div>
                     </div>
 
@@ -187,11 +223,32 @@ export function createEssayGradingArtifact({
                         <button type="button" class="dsh-essay-filter-pill ${state.annotationFilter === 'error' ? 'is-active' : ''}" data-essay-filter="error">错误 (${errCount})</button>
                         <button type="button" class="dsh-essay-filter-pill ${state.annotationFilter === 'suggestion' ? 'is-active' : ''}" data-essay-filter="suggestion">建议 (${sugCount})</button>
                         <button type="button" class="dsh-essay-filter-pill ${state.annotationFilter === 'highlight' ? 'is-active' : ''}" data-essay-filter="highlight">亮点 (${goodCount})</button>
+                        <span class="dsh-essay-filter-hint">点击文内高亮可原地应用或撤销</span>
                     </div>
 
                     <div class="dsh-essay-annotated" data-essay-annotated="true">
-                        ${renderAnnotatedBodyHtml(parsed.annotatedTokens, state.annotationFilter)}
+                        ${renderAnnotatedBodyHtml(parsed.annotatedTokens, state.annotationFilter, state.selectedAnnIndex, state.appliedAnnotations)}
                     </div>
+
+                    ${selectedAnn ? `
+                        <div class="dsh-essay-ann-card" data-essay-ann-card="true">
+                            <div class="dsh-essay-ann-card__head">
+                                <strong>${selectedAnn.kind === 'replace' ? '替换升级建议' : (selectedAnn.category === 'error' ? '扣分与纠错' : (selectedAnn.category === 'highlight' ? '亮点好句' : '写作旁批'))}</strong>
+                                <button type="button" class="dsh-mm-ctrl-btn" data-essay-close-ann="true">收起</button>
+                            </div>
+                            ${selectedAnn.kind === 'replace'
+                                ? `<div class="dsh-essay-detail-card__diff"><del>${escapeHtml(selectedAnn.oldText)}</del><span>→</span><ins>${escapeHtml(selectedAnn.newText)}</ins></div>`
+                                : `<div class="dsh-essay-detail-card__quote">${escapeHtml(selectedAnn.text)}</div>`}
+                            <p class="dsh-essay-detail-card__reason">${escapeHtml(selectedAnn.reason)}</p>
+                            ${selectedAnn.kind === 'replace' || selectedAnn.kind === 'del' ? `
+                                <div class="dsh-essay-ann-card__actions">
+                                    ${selectedApplied
+                                        ? `<button type="button" class="dsh-btn dsh-btn--secondary" data-essay-undo-ann="${state.selectedAnnIndex}">已采纳 · 撤销修改</button>`
+                                        : `<button type="button" class="dsh-btn dsh-btn--primary" data-essay-apply-ann="${state.selectedAnnIndex}">应用修改到原文</button>`}
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : ''}
                 `;
             } else if (state.activeTab === 'details') {
                 tabBodyHtml = detailItems.length === 0
@@ -269,6 +326,7 @@ export function createEssayGradingArtifact({
                         <textarea class="dsh-essay-textarea" data-essay-input="true" placeholder="在此粘贴或撰写你的中英文作文…" aria-label="作文正文输入框">${escapeHtml(state.essayText)}</textarea>
                         <div class="dsh-essay-editor-foot">
                             <button type="button" class="dsh-btn dsh-btn--primary" data-essay-run-grade="true" ${state.grading ? 'disabled' : ''}>${state.grading ? '正在逐句阅卷…' : '开始批改与润色'}</button>
+                            <button type="button" class="dsh-btn dsh-btn--secondary" data-essay-to-cards="true" title="把扣分点与润色句一键加入智能复习队列">生成复习卡</button>
                             <button type="button" class="dsh-btn dsh-btn--secondary" data-essay-ask-unico="true">发给 Unico 精讲</button>
                             ${typeof onSaveNote === 'function' ? '<button type="button" class="dsh-btn dsh-btn--secondary" data-essay-save-note="true">存为笔记</button>' : ''}
                         </div>
@@ -321,6 +379,8 @@ export function createEssayGradingArtifact({
                 source: 'local',
             });
             state.activeRoundIndex = state.rounds.length - 1;
+            state.selectedAnnIndex = -1;
+            state.appliedAnnotations = {};
             render(bodyEl, helpers);
         });
 
@@ -329,6 +389,8 @@ export function createEssayGradingArtifact({
                 const idx = Number.parseInt(btn.dataset.essayRound || '0', 10);
                 if (idx >= 0 && idx < state.rounds.length) {
                     state.activeRoundIndex = idx;
+                    state.selectedAnnIndex = -1;
+                    state.appliedAnnotations = {};
                     render(bodyEl, helpers);
                 }
             });
@@ -343,8 +405,74 @@ export function createEssayGradingArtifact({
         bodyEl.querySelectorAll('[data-essay-filter]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 state.annotationFilter = btn.dataset.essayFilter || 'all';
+                state.selectedAnnIndex = -1;
                 render(bodyEl, helpers);
             });
+        });
+        bodyEl.querySelectorAll('[data-essay-chart-mode]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.chartMode = btn.dataset.essayChartMode === 'radar' ? 'radar' : 'bar';
+                render(bodyEl, helpers);
+            });
+        });
+        bodyEl.querySelectorAll('[data-essay-ann-idx]').forEach((markEl) => {
+            const pick = () => {
+                const idx = Number.parseInt(markEl.dataset.essayAnnIdx || '-1', 10);
+                if (idx >= 0) {
+                    state.selectedAnnIndex = state.selectedAnnIndex === idx ? -1 : idx;
+                    render(bodyEl, helpers);
+                }
+            };
+            markEl.addEventListener('click', pick);
+            markEl.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    pick();
+                }
+            });
+        });
+        bodyEl.querySelector('[data-essay-close-ann]')?.addEventListener('click', () => {
+            state.selectedAnnIndex = -1;
+            render(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-essay-apply-ann]')?.addEventListener('click', (ev) => {
+            const idx = Number.parseInt(ev.currentTarget?.dataset?.essayApplyAnn || '-1', 10);
+            const ann = annList[idx];
+            if (!ann) return;
+            const oldStr = ann.kind === 'replace' ? ann.oldText : ann.text;
+            const newStr = ann.kind === 'replace' ? ann.newText : '';
+            if (oldStr && state.essayText.includes(oldStr)) {
+                state.essayText = state.essayText.replace(oldStr, newStr);
+                state.appliedAnnotations[idx] = { oldText: oldStr, newText: newStr };
+                helpers.ui?.showToastNotification?.('已应用修改到原文，随时可点「撤销修改」恢复。', 'success');
+                render(bodyEl, helpers);
+            } else {
+                helpers.ui?.showToastNotification?.('原文对应片段已被改动，请手动对照调整。', 'info');
+            }
+        });
+        bodyEl.querySelector('[data-essay-undo-ann]')?.addEventListener('click', (ev) => {
+            const idx = Number.parseInt(ev.currentTarget?.dataset?.essayUndoAnn || '-1', 10);
+            const rec = state.appliedAnnotations[idx];
+            if (!rec) return;
+            if (rec.newText && state.essayText.includes(rec.newText)) {
+                state.essayText = state.essayText.replace(rec.newText, rec.oldText);
+            }
+            delete state.appliedAnnotations[idx];
+            helpers.ui?.showToastNotification?.('已撤销该条修改，原文已恢复。', 'info');
+            render(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-essay-to-cards]')?.addEventListener('click', async () => {
+            const cards = buildEssayFlashcardPayloads(parsed, { mode, topic: state.topic, maxCards: 6 });
+            if (cards.length === 0) {
+                helpers.ui?.showToastNotification?.('当前批改暂无可转卡的纠错或润色条目。', 'info');
+                return;
+            }
+            if (typeof helpers.syncFsrs === 'function') {
+                for (const card of cards) {
+                    await helpers.syncFsrs(card);
+                }
+            }
+            helpers.ui?.showToastNotification?.(`已将 ${cards.length} 条作文纠错与升格表达加入智能复习队列。`, 'success');
         });
 
         bodyEl.querySelectorAll('[data-essay-apply-polish]').forEach((btn) => {
@@ -430,6 +558,8 @@ export function createEssayGradingArtifact({
                 source,
             });
             state.activeRoundIndex = state.rounds.length - 1;
+            state.selectedAnnIndex = -1;
+            state.appliedAnnotations = {};
             state.grading = false;
             render(bodyEl, helpers);
         });

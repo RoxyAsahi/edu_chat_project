@@ -15643,3 +15643,393 @@ body.dark-theme .dsh-essay-polish-card__block--after .dsh-essay-polish-card__lab
   font-size: 13px;
   color: var(--muted, #64748b);
 }
+
+
+/* ============================================================================
+ * DeepStudent v0.20.23 Upgrades:
+ *  1) Mind Map Mastery Heat Overlay & Shift+F Spotlight Focus
+ *  2) Essay Grader Radar Chart + Inline Click Apply/Undo Card
+ *  3) Cognitive Memory Hard Rules / Preview / Snapshot Rollback / 5s Undo
+ *  4) Notes Preview Ctrl+Shift+M Active Recall Masking
+ * ============================================================================ */
+.dsh-mm-heat-btn.is-active,
+.dsh-mm-spotlight-btn.is-active {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-color: #111827 !important;
+}
+
+body.dark-theme .dsh-mm-heat-btn.is-active,
+body.dark-theme .dsh-mm-spotlight-btn.is-active {
+  background: #f8fafc !important;
+  color: #111827 !important;
+  border-color: #f8fafc !important;
+}
+
+.dsh-mm-node.is-spotlight-dimmed,
+.dsh-mm-edge.is-spotlight-dimmed,
+.dsh-mm-outline-row.is-spotlight-dimmed {
+  opacity: 0.2 !important;
+  transition: opacity 180ms ease;
+}
+
+.dsh-mm-heat--weak .dsh-mm-node__rect {
+  stroke: #dc2626 !important;
+  stroke-width: 1.8 !important;
+}
+
+.dsh-mm-heat--growing .dsh-mm-node__rect {
+  stroke: #d97706 !important;
+  stroke-width: 1.6 !important;
+}
+
+.dsh-mm-heat--mastered .dsh-mm-node__rect {
+  stroke: #16a34a !important;
+  stroke-width: 1.6 !important;
+}
+
+.dsh-mm-heat-dot--weak { fill: #dc2626; }
+.dsh-mm-heat-dot--growing { fill: #d97706; }
+.dsh-mm-heat-dot--mastered { fill: #16a34a; }
+
+.dsh-mm-heat-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-mm-heat-pill--weak { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+.dsh-mm-heat-pill--growing { background: rgba(217, 119, 6, 0.14); color: #b45309; }
+.dsh-mm-heat-pill--mastered { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+
+body.dark-theme .dsh-mm-heat-pill--weak { color: #f87171; }
+body.dark-theme .dsh-mm-heat-pill--growing { color: #fbbf24; }
+body.dark-theme .dsh-mm-heat-pill--mastered { color: #4ade80; }
+
+/* Essay Grader Radar & Inline Apply/Undo */
+.dsh-essay-chart-switch {
+  margin-left: auto;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+body.dark-theme .dsh-essay-chart-switch {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dsh-essay-chart-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.dsh-essay-chart-btn.is-active {
+  background: #ffffff;
+  color: var(--ink, #111827);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+body.dark-theme .dsh-essay-chart-btn.is-active {
+  background: #272932;
+  color: #f8fafc;
+}
+
+.dsh-essay-radar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dsh-essay-radar {
+  width: 210px;
+  height: 150px;
+  flex: none;
+  overflow: visible;
+}
+
+.dsh-essay-radar__grid {
+  fill: none;
+  stroke: rgba(15, 23, 42, 0.12);
+  stroke-width: 1;
+}
+
+.dsh-essay-radar__spoke {
+  stroke: rgba(15, 23, 42, 0.1);
+  stroke-width: 1;
+}
+
+body.dark-theme .dsh-essay-radar__grid,
+body.dark-theme .dsh-essay-radar__spoke {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.dsh-essay-radar__area {
+  fill: rgba(37, 99, 235, 0.2);
+  stroke: var(--accent, #2563eb);
+  stroke-width: 1.8;
+}
+
+.dsh-essay-radar__label {
+  font-size: 10px;
+  fill: var(--muted, #475569);
+  font-weight: 500;
+}
+
+body.dark-theme .dsh-essay-radar__label {
+  fill: #cbd5e1;
+}
+
+.dsh-essay-radar-legend {
+  flex: 1;
+  min-width: 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dsh-essay-radar-legend__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.03);
+}
+
+body.dark-theme .dsh-essay-radar-legend__row {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.dsh-essay-filter-hint {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--muted, #94a3b8);
+}
+
+.dsh-essay-mark[data-essay-ann-idx] {
+  cursor: pointer;
+}
+
+.dsh-essay-mark.is-selected {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 1px;
+}
+
+.dsh-essay-mark.is-applied {
+  opacity: 0.72;
+}
+
+.dsh-essay-ann-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  background: rgba(37, 99, 235, 0.04);
+}
+
+body.dark-theme .dsh-essay-ann-card {
+  border-color: rgba(96, 165, 250, 0.3);
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.dsh-essay-ann-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+
+.dsh-essay-ann-card__actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+/* Memory Center Transparency: Preview, History Rollback, 5s Undo */
+.cog-profile-undo-bar {
+  margin-top: 8px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(217, 119, 6, 0.1);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.cog-profile-undo-btn {
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: #ffffff;
+  color: #b45309;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.dark-theme .cog-profile-undo-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fbbf24;
+}
+
+.cog-profile-transparent-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #fcfcfc;
+}
+
+body.dark-theme .cog-profile-transparent-box {
+  background: #15171d;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.cog-profile-transparent-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.cog-profile-transparent-box__head small {
+  color: var(--muted, #64748b);
+}
+
+.cog-profile-preview-pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+body.dark-theme .cog-profile-preview-pre {
+  background: #1d1f25;
+  border-color: rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
+}
+
+.cog-profile-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.cog-profile-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+body.dark-theme .cog-profile-history-row {
+  background: #1d1f25;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+.cog-profile-history-row strong {
+  display: block;
+  font-size: 12.5px;
+}
+
+.cog-profile-history-row small {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+}
+
+/* Notes Preview Active Recall Masking (Ctrl+Shift+M) */
+.note-recall-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.note-recall-toolbar__btn.is-active {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-color: #111827 !important;
+}
+
+body.dark-theme .note-recall-toolbar__btn.is-active {
+  background: #f8fafc !important;
+  color: #111827 !important;
+}
+
+.note-recall-toolbar__stat {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent, #2563eb);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-recall-toolbar__mini {
+  padding: 3px 9px !important;
+  font-size: 11.5px !important;
+  min-height: 26px !important;
+}
+
+.note-recall-blank {
+  padding: 0 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.note-recall-blank.is-masked {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  background: rgba(37, 99, 235, 0.14);
+  border-bottom: 2px solid rgba(37, 99, 235, 0.55);
+  user-select: none;
+}
+
+body.dark-theme .note-recall-blank.is-masked {
+  background: rgba(96, 165, 250, 0.22);
+  border-bottom-color: rgba(147, 197, 253, 0.65);
+}
+
+.note-recall-blank.is-revealed {
+  color: #15803d;
+  -webkit-text-fill-color: currentColor;
+  background: rgba(22, 163, 74, 0.12);
+  border-bottom: 1.5px solid rgba(22, 163, 74, 0.45);
+}
+
+body.dark-theme .note-recall-blank.is-revealed {
+  color: #86efac;
+  background: rgba(22, 163, 74, 0.2);
+}

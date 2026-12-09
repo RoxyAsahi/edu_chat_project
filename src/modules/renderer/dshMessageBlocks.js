@@ -238,6 +238,13 @@ export function buildMemoryRecallCapsuleHtml(studyMemoryRefs = [], studyMemoryTr
         `;
     }).join('');
 
+    const inlineChipsHtml = refs.slice(0, 3).map((ref, idx) => {
+        const shortKind = ref.memoryKind === 'misconception'
+            ? (ref.lifecycleStatus === 'resolved' ? '已掌握' : '易错点')
+            : (ref.memoryKind === 'insight' ? '规律' : (ref.memoryKind === 'concept' ? '知识点' : '记录'));
+        return `<span class="cog-recall-chip" title="${escapeHtml(String(ref.snippet || '').slice(0, 80))}">忆${idx + 1} · ${escapeHtml(shortKind)}</span>`;
+    }).join('');
+
     return `
         <div class="dsh-tool-timeline cog-recall-capsule">
             <div class="dsh-tool-row" data-state="done" data-recall-capsule="true">
@@ -247,6 +254,7 @@ export function buildMemoryRecallCapsuleHtml(studyMemoryRefs = [], studyMemoryTr
                         <svg class="dsh-tool-row__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
                     </span>
                     <span class="dsh-tool-row__title">本轮参考了 ${refs.length} 条学习记忆</span>
+                    <span class="cog-recall-chips" aria-hidden="true">${inlineChipsHtml}</span>
                     <span class="dsh-tool-row__sep" aria-hidden="true"></span>
                     <span class="dsh-tool-row__summary">${escapeHtml(summaryText)}</span>
                     <span class="dsh-tool-row__state-dot" aria-hidden="true"></span>
@@ -303,6 +311,18 @@ export function buildNativeReasoningBubbleHtml(reasoningContent, reasoningElapse
     html += '</div>';
 
     return html;
+}
+
+export function isInterruptedAssistantMessage(message = null) {
+    if (!message || message.role !== 'assistant' || message.isThinking) return false;
+    const text = String(message.content || '').trim();
+    if (!text) return false;
+    const reason = String(message.finishReason || '').trim().toLowerCase();
+    return reason === 'cancelled_by_user'
+        || reason === 'length'
+        || reason === 'timed_out'
+        || reason === 'interrupted'
+        || reason === 'error';
 }
 
 export function renderAssistantMessageActionsBar(messageItem, message, {
@@ -471,6 +491,24 @@ export function renderAssistantMessageActionsBar(messageItem, message, {
         void onRegenerate?.(message);
     });
     bar.appendChild(regenBtn);
+
+    if (isInterruptedAssistantMessage(message) && message.id) {
+        const contBtn = document.createElement('button');
+        contBtn.type = 'button';
+        contBtn.className = 'dsh-message-action-btn dsh-message-action-btn--continue';
+        contBtn.dataset.continueMsgId = String(message.id);
+        contBtn.title = '原地无缝续写未完成的回答（不产生多余提问气泡）';
+        contBtn.setAttribute('aria-label', '原地继续生成');
+        contBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>继续生成</span>';
+        contBtn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            document.dispatchEvent(new CustomEvent('unistudy:continue-interrupted-message', {
+                detail: { messageId: String(message.id) },
+            }));
+        });
+        bar.appendChild(contBtn);
+    }
 
     if (typeof mainRendererReferences.electronAPI?.dshPutMessageFeedback === 'function' && message.id) {
         const currentItem = mainRendererReferences.currentSelectedItemRef?.get?.();

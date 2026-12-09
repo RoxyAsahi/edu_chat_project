@@ -225,3 +225,124 @@ test('Memory upgrades: sentence-boundary truncation, 90-day stale downweight, hi
     assert.equal(profileRead, false);
     assert.equal(res.studyMemoryRefs.length, 0);
 });
+
+
+test('DeepStudent v0.20.23 Mind Map: spotlight lineage, mastery heat overlay, and flashcard projection', async () => {
+    const mm = await importEsm('src/modules/renderer/app/artifacts/mindMapModel.js');
+    const tree = mm.buildMindMapTree({
+        subjectName: '物理',
+        topicTitle: '牛顿运动定律',
+        chatHistory: [],
+        topicNotes: [],
+    });
+    const firstBranch = tree.children[0];
+    const firstLeaf = firstBranch.children[0];
+
+    const lineage = mm.computeSpotlightLineageIds(tree, firstLeaf.id);
+    assert.ok(lineage.has(tree.id));
+    assert.ok(lineage.has(firstBranch.id));
+    assert.ok(lineage.has(firstLeaf.id));
+    if (tree.children.length > 1) {
+        assert.equal(lineage.has(tree.children[1].id), false);
+    }
+
+    const heat = mm.computeMindMapMasteryHeat(tree, [
+        { id: 'c1', label: firstLeaf.label, mastery: 0.32 },
+    ]);
+    assert.equal(heat[firstLeaf.id].tier, 'weak');
+    assert.equal(heat[firstLeaf.id].percent, 32);
+
+    const cards = mm.buildMindMapFlashcardPayloads(tree, {
+        blankMap: { [firstLeaf.id]: [{ start: 0, end: 4 }] },
+        subjectName: '物理',
+    });
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0].conceptLabel, firstLeaf.label);
+    assert.match(cards[0].front, new RegExp(firstLeaf.label.slice(0, 2)));
+});
+
+test('DeepStudent v0.20.23 Essay Grader: radar SVG chart and error-to-flashcard payloads', async () => {
+    const essay = await importEsm('src/modules/renderer/app/artifacts/essayGradingModel.js');
+    const local = essay.buildLocalHeuristicGrading({
+        modeId: 'shanghai_zhongkao_cn',
+        topic: essay.ESSAY_SAMPLE_DRAFTS.shanghai_zhongkao_cn.topic,
+        essayText: essay.ESSAY_SAMPLE_DRAFTS.shanghai_zhongkao_cn.essay,
+    });
+    const radar = essay.buildEssayRadarSvg(local.score.dimensions);
+    assert.match(radar, /dsh-essay-radar/);
+    assert.match(radar, /dsh-essay-radar__area/);
+    assert.match(radar, /立意与内容/);
+
+    const cards = essay.buildEssayFlashcardPayloads(local, {
+        mode: essay.getEssayGradingMode('shanghai_zhongkao_cn'),
+        topic: essay.ESSAY_SAMPLE_DRAFTS.shanghai_zhongkao_cn.topic,
+    });
+    assert.ok(cards.length >= 2);
+    assert.ok(cards.every((c) => c.front && c.back && c.subject.includes('作文')));
+});
+
+test('DeepStudent v0.20.23 Memory Transparency: hard rules, prompt preview, snapshot rollback, and inline chips', async () => {
+    const os = require('node:os');
+    const fs = require('node:fs');
+    const { createLearnerProfileStore } = require('../src/modules/main/study/learnerProfileStore');
+    const prevWindow = globalThis.window;
+    if (!globalThis.window) globalThis.window = {};
+    const blocks = await importEsm('src/modules/renderer/dshMessageBlocks.js');
+    if (prevWindow === undefined) delete globalThis.window;
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'unistudy-prof-v020-'));
+    try {
+        const store = createLearnerProfileStore({ dataRoot: tmpDir });
+        await store.patchProfile({
+            scope: 'global',
+            section: 'interactionRules',
+            op: 'add',
+            text: '先给生活类比再推导严格公式',
+            locked: true,
+            source: 'manual',
+        });
+        const afterAdd = await store.getProfiles({ agentId: 'math', agentName: '数学' });
+        assert.equal(afterAdd.global.interactionRules.length, 1);
+        assert.match(afterAdd.promptPreview, /互动硬规则/);
+        assert.match(afterAdd.promptPreview, /\[必遵\] 先给生活类比再推导严格公式/);
+        assert.ok(afterAdd.ruleCharBudget.used > 0);
+        assert.ok(afterAdd.history.length >= 1);
+
+        // Remove rule, then rollback to snapshot v1 -> rule returns!
+        const ruleId = afterAdd.global.interactionRules[0].id;
+        await store.patchProfile({
+            scope: 'global',
+            section: 'interactionRules',
+            op: 'remove',
+            itemId: ruleId,
+            source: 'manual',
+        });
+        const afterRemove = await store.getProfiles({});
+        assert.equal(afterRemove.global.interactionRules.length, 0);
+        const snapWithRule = afterRemove.history.find((h) => h.ruleCount === 1);
+        assert.ok(snapWithRule, 'Expected snapshot preserving the rule');
+
+        const rb = await store.patchProfile({
+            op: 'rollback_snapshot',
+            version: snapWithRule.version,
+            source: 'manual',
+        });
+        assert.equal(rb.applied, true);
+        const restored = await store.getProfiles({});
+        assert.equal(restored.global.interactionRules.length, 1);
+        assert.equal(restored.global.interactionRules[0].text, '先给生活类比再推导严格公式');
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    // Inline attribution chips & interrupted reply detector
+    const capsule = blocks.buildMemoryRecallCapsuleHtml([
+        { entryId: 'e1', memoryKind: 'misconception', lifecycleStatus: 'active', snippet: '注意二次函数开口方向', dateKey: '2026-12-09' },
+        { entryId: 'e2', memoryKind: 'insight', lifecycleStatus: 'active', snippet: '图像法辅助判别', dateKey: '2026-12-08' },
+    ]);
+    assert.match(capsule, /忆1 · 易错点/);
+    assert.match(capsule, /忆2 · 规律/);
+    assert.equal(blocks.isInterruptedAssistantMessage({ role: 'assistant', content: '半截回答', finishReason: 'cancelled_by_user' }), true);
+    assert.equal(blocks.isInterruptedAssistantMessage({ role: 'assistant', content: '半截回答', finishReason: 'length' }), true);
+    assert.equal(blocks.isInterruptedAssistantMessage({ role: 'assistant', content: '完整回答', finishReason: 'completed' }), false);
+});

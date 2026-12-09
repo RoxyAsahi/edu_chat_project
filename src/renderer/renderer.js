@@ -2562,12 +2562,22 @@ function bindShellEvents() {
         try {
             const ctx = readStudyArtifactContext();
             const { generated, exampleReason } = await generateStudyArtifactContent(STUDY_ARTIFACT_KIND.MIND_MAP, ctx);
+            let concepts = [];
+            try {
+                if (typeof chatAPI?.dshGetFsrsDashboard === 'function') {
+                    const dash = unwrapDshIpc(await chatAPI.dshGetFsrsDashboard({ subject: ctx.subjectName })) || {};
+                    concepts = Array.isArray(dash.concepts) ? dash.concepts : [];
+                }
+            } catch (_err) {
+                concepts = [];
+            }
             const artifact = createMindMapArtifact({
                 subjectName: ctx.subjectName,
                 topicTitle: ctx.topicTitle,
                 chatHistory: ctx.chatHistory,
                 topicNotes: ctx.topicNotes,
                 sourceDocs: ctx.sourceDocs,
+                concepts,
                 generated,
                 exampleReason,
                 onOpenSourceDoc: (docId) => {

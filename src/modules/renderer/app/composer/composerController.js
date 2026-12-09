@@ -247,6 +247,8 @@ function createComposerController(deps = {}) {
 
     const preparingRequestIds = new Set();
     const locallyCancelledBeforeSendRequestIds = new Set();
+    const continuingPrefixByRequestId = new Map();
+    const continuingSeededRequestIds = new Set();
     let selectedChatModelId = '';
 
     function listAvailableChatModels() {
@@ -1400,14 +1402,27 @@ function createComposerController(deps = {}) {
         }
 
         if (type === 'data') {
+            if (continuingPrefixByRequestId.has(requestId) && !continuingSeededRequestIds.has(requestId)) {
+                continuingSeededRequestIds.add(requestId);
+                const prefix = continuingPrefixByRequestId.get(requestId) || '';
+                if (prefix) {
+                    messageRendererApi.appendStreamChunk(requestId, `${prefix}\n`, context);
+                }
+            }
             messageRendererApi.appendStreamChunk(requestId, chunk, context);
             return;
         }
 
         if (type === 'end') {
+            const continuePrefix = continuingPrefixByRequestId.get(requestId) || '';
+            continuingPrefixByRequestId.delete(requestId);
+            continuingSeededRequestIds.delete(requestId);
+            const mergedFullResponse = continuePrefix
+                ? `${continuePrefix}\n${String(fullResponse || '')}`.trim()
+                : fullResponse;
             const resolvedFinishReason = finishReason || (timedOut ? 'timed_out' : interrupted ? 'cancelled_by_user' : 'completed');
             await messageRendererApi.finalizeStreamedMessage(requestId, resolvedFinishReason, context, {
-                fullResponse,
+                fullResponse: mergedFullResponse,
                 reasoningContent: typeof reasoning_content === 'string' ? reasoning_content : '',
                 dshToolEvents: Array.isArray(dshToolEvents) ? dshToolEvents : [],
                 error: error || (timedOut ? '等待回复超时了。' : ''),
@@ -1464,7 +1479,125 @@ function createComposerController(deps = {}) {
         }
     }
 
+    async function continueInterruptedMessage(messageId) {
+        if (!messageId || state.activeRequestId) {
+            if (state.activeRequestId) {
+                ui.showToastNotification('当前已有回复正在生成，请稍候。', 'info');
+            }
+            return;
+        }
+        const history = Array.isArray(state.currentChatHistory) ? state.currentChatHistory : [];
+        const msgIdx = history.findIndex((m) => m && m.id === messageId && m.role === 'assistant');
+        if (msgIdx < 0) return;
+
+        const targetMsg = history[msgIdx];
+        const existingPrefix = String(targetMsg.content || '').trim();
+        if (!existingPrefix) return;
+
+        const requestContext = buildTurnContextSnapshot(getCurrentTopic());
+        if (!requestContext?.selectedItem?.id || !requestContext?.topicId) {
+            ui.showToastNotification('请先选择一个学科和课题后再继续生成。', 'warning');
+            return;
+        }
+
+        const chatMode = state.chatModelMode;
+        const modeMeta = CHAT_MODEL_MODE_META[chatMode] || CHAT_MODEL_MODE_META.fast;
+        const agentModel = normalizeAgentModelOverride(
+            requestContext.selectedItem.config?.model,
+            requestContext.settings?.defaultModel
+        );
+        const concreteModelOverride = selectedChatModelId ? String(selectedChatModelId).trim() : '';
+        const modelConfig = {
+            purpose: modeMeta.purpose,
+            ...(concreteModelOverride ? { model: concreteModelOverride } : {}),
+            ...(agentModel ? { fallbackModel: agentModel } : {}),
+            stream: requestContext.selectedItem.config?.streamOutput !== false,
+        };
+
+        continuingPrefixByRequestId.set(messageId, existingPrefix);
+        continuingSeededRequestIds.delete(messageId);
+        setActiveRequestId(messageId);
+        updateSendButtonState();
+
+        patchCurrentHistoryMessage(messageId, (entry) => ({
+            ...entry,
+            isThinking: true,
+            finishReason: '',
+        }));
+
+        const historyUpToTarget = history.slice(0, msgIdx + 1);
+        const apiMessages = await buildApiMessages({
+            agentIdOverride: requestContext.selectedItem.id,
+            historyOverride: historyUpToTarget,
+            temporarySystemMessages: [{
+                role: 'system',
+                content: '你的上一条回复在中途被中断或截断。请紧接上一条助手回复的末尾原地无缝续写剩余内容，不要重复已输出的文字，不要输出多余致歉或过渡寒暄。',
+            }],
+        });
+
+        const requestPayloadContext = buildRequestContext(requestContext, {
+            topicName: requestContext.topicName,
+            assistantMessageId: messageId,
+            model: concreteModelOverride || agentModel,
+            chatModelMode: chatMode,
+            modelPurpose: modelConfig.purpose,
+            inPlaceContinue: true,
+            ...(windowObj?.__unistudyPrivacyMode === true ? { privacyMode: true } : {}),
+        });
+
+        ui.showToastNotification('正在原地无缝续写剩余回答…', 'info');
+        const response = await chatAPI.sendChatRequest({
+            requestId: messageId,
+            endpoint: requestContext.settings.chatEndpoint,
+            apiKey: requestContext.settings.chatApiKey,
+            executionMode: requestPayloadContext.executionMode,
+            messages: apiMessages,
+            modelConfig,
+            context: requestPayloadContext,
+        }).catch((err) => ({ error: err?.message || String(err) }));
+
+        if (response?.error) {
+            continuingPrefixByRequestId.delete(messageId);
+            continuingSeededRequestIds.delete(messageId);
+            await messageRendererApi.finalizeStreamedMessage(messageId, 'error', requestPayloadContext, {
+                fullResponse: existingPrefix,
+                error: response.error,
+            });
+            setActiveRequestId(null);
+            updateSendButtonState();
+            ui.showToastNotification(`继续生成失败：${response.error}`, 'error');
+            return;
+        }
+
+        if (!modelConfig.stream && response?.response) {
+            const responseMessage = response.response?.choices?.[0]?.message || response.response?.message || {};
+            const delta = extractTextFromResponseCandidate(responseMessage?.content);
+            const merged = `${existingPrefix}\n${delta}`.trim();
+            continuingPrefixByRequestId.delete(messageId);
+            continuingSeededRequestIds.delete(messageId);
+            patchCurrentHistoryMessage(messageId, (entry) => ({
+                ...entry,
+                isThinking: false,
+                content: merged,
+                finishReason: 'completed',
+            }));
+            await persistHistory();
+            await messageRendererApi.finalizeStreamedMessage(messageId, 'completed', requestPayloadContext, {
+                fullResponse: merged,
+            });
+            decorateChatMessages();
+            setActiveRequestId(null);
+            updateSendButtonState();
+        }
+    }
+
     function bindEvents() {
+        documentObj.addEventListener('unistudy:continue-interrupted-message', (event) => {
+            const msgId = String(event?.detail?.messageId || '').trim();
+            if (msgId) {
+                void continueInterruptedMessage(msgId);
+            }
+        });
         el.attachFileBtn?.addEventListener('click', async () => {
             await addFiles([], 'picker');
         });

@@ -819,6 +819,41 @@ async function main() {
         }
         await win.screenshot({ path: path.join(OUT_DIR, '02j_essay_grader_light.png') });
 
+        // DeepStudent v0.20.23 Essay Grader: Radar View + Inline Click Apply & Undo!
+        await win.click('[data-essay-chart-mode="radar"]');
+        await win.waitForTimeout(180);
+        const essayBeforeInline = await win.evaluate(() => document.querySelector('[data-essay-input]')?.value || '');
+        await win.click('[data-essay-ann-idx] >> nth=0');
+        await win.waitForTimeout(180);
+        const essayRadarAnnChecks = await win.evaluate(() => ({
+            radarSvgVisible: Boolean(document.querySelector('.dsh-essay-radar')),
+            annCardVisible: Boolean(document.querySelector('[data-essay-ann-card]')),
+            applyBtnVisible: Boolean(document.querySelector('[data-essay-apply-ann]')),
+            toCardsBtnVisible: Boolean(document.querySelector('[data-essay-to-cards]')),
+        }));
+        await win.screenshot({ path: path.join(OUT_DIR, '02j2_essay_radar_ann_light.png') });
+        if (essayRadarAnnChecks.applyBtnVisible) {
+            await win.click('[data-essay-apply-ann]');
+            await win.waitForTimeout(160);
+            const afterApply = await win.evaluate(() => document.querySelector('[data-essay-input]')?.value || '');
+            await win.click('[data-essay-undo-ann]');
+            await win.waitForTimeout(160);
+            const afterUndo = await win.evaluate(() => document.querySelector('[data-essay-input]')?.value || '');
+            console.log('[verify:ui] DeepStudent v0.20.23 Essay Radar & Inline Apply/Undo:', JSON.stringify({
+                ...essayRadarAnnChecks,
+                applyChanged: afterApply !== essayBeforeInline,
+                undoRestored: afterUndo === essayBeforeInline,
+            }));
+            if (afterApply === essayBeforeInline || afterUndo !== essayBeforeInline) {
+                throw new Error('Essay inline apply/undo invariant failed');
+            }
+        }
+        if (!essayRadarAnnChecks.radarSvgVisible || !essayRadarAnnChecks.annCardVisible || !essayRadarAnnChecks.toCardsBtnVisible) {
+            throw new Error(`Essay Radar/AnnCard invariant failed: ${JSON.stringify(essayRadarAnnChecks)}`);
+        }
+        await win.click('[data-essay-chart-mode="bar"]');
+        await win.waitForTimeout(140);
+
         await win.click('[data-essay-tab="polish"]');
         await win.waitForTimeout(220);
         const essayBeforePolish = await win.evaluate(() => document.querySelector('[data-essay-input]')?.value || '');
@@ -1151,6 +1186,27 @@ async function main() {
         await win.click('[data-mm-view="mindmap"]');
         await win.waitForTimeout(160);
 
+        // DeepStudent v0.20.23 Mind Map: Mastery Heat Overlay + Shift+F Spotlight Focus + Flashcard Projection
+        await win.click('[data-mm-heat-toggle]');
+        await win.waitForTimeout(160);
+        await win.click('[data-mm-spotlight-toggle]');
+        await win.waitForTimeout(200);
+        const mmV020Checks = await win.evaluate(() => ({
+            heatActive: Boolean(document.querySelector('.dsh-mindmap-shell.is-heat-mode')),
+            heatDots: document.querySelectorAll('.dsh-mm-heat-dot').length,
+            spotlightActive: Boolean(document.querySelector('.dsh-mindmap-shell.is-spotlight-mode')),
+            dimmedNodes: document.querySelectorAll('.dsh-mm-node.is-spotlight-dimmed').length,
+            projectBtnVisible: Boolean(document.querySelector('[data-mm-project-cards]')),
+        }));
+        console.log('[verify:ui] DeepStudent v0.20.23 Mind Map Heat & Spotlight Checks:', JSON.stringify(mmV020Checks));
+        if (!mmV020Checks.heatActive || !mmV020Checks.spotlightActive || mmV020Checks.dimmedNodes < 1 || !mmV020Checks.projectBtnVisible) {
+            throw new Error(`Mind Map Heat/Spotlight invariant failed: ${JSON.stringify(mmV020Checks)}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '05e3_mindmap_heat_spotlight_dark.png') });
+        await win.click('[data-mm-spotlight-toggle]');
+        await win.click('[data-mm-heat-toggle]');
+        await win.waitForTimeout(140);
+
         await win.click('#v3ArtifactCloseBtn');
         await win.waitForTimeout(250);
         await win.click('#openCompanionStudioBtn');
@@ -1415,6 +1471,21 @@ async function main() {
         ) {
             throw new Error(`Cognitive Memory Center v2 failed to mount: ${JSON.stringify(cogMemoryChecks)}`);
         }
+
+        // DeepStudent v0.20.23 Memory Transparency: Hard Rules + Prompt Preview + Snapshot History Rollback
+        await win.click('[data-profile-toggle-preview]');
+        await win.waitForTimeout(180);
+        const memPreviewVisible = await win.locator('[data-profile-preview-box]').isVisible();
+        await win.screenshot({ path: path.join(OUT_DIR, '07e2_memory_transparency_dark.png') });
+        await win.click('[data-profile-toggle-history]');
+        await win.waitForTimeout(180);
+        const memHistoryVisible = await win.locator('[data-profile-history-box]').isVisible();
+        console.log('[verify:ui] DeepStudent v0.20.23 Memory Transparency Checks:', JSON.stringify({ memPreviewVisible, memHistoryVisible }));
+        if (!memPreviewVisible || !memHistoryVisible) {
+            throw new Error(`Memory Transparency invariant failed: ${JSON.stringify({ memPreviewVisible, memHistoryVisible })}`);
+        }
+        await win.click('[data-profile-toggle-history]');
+        await win.waitForTimeout(120);
 
         // Switch to Interactive Canvas Neural Association Graph and verify canvas rendering
         await win.click('[data-cog-view="graph"]');

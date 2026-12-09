@@ -13,15 +13,20 @@ function sanitizeText(value, fallback = '') {
 }
 
 const VALID_LIST_SECTIONS = Object.freeze([
+    'interactionRules',
     'learningStyle',
     'currentGoals',
     'activeWeaknesses',
     'conqueredMilestones',
 ]);
 
+const RULE_CHAR_BUDGET_MAX = 1500;
+const MAX_PROFILE_SNAPSHOTS = 10;
+
 function createEmptySection(label = '') {
     return {
         label: sanitizeText(label),
+        interactionRules: [],
         learningStyle: [],
         currentGoals: [],
         activeWeaknesses: [],
@@ -100,10 +105,12 @@ function createLearnerProfileStore(options = {}) {
                     subjects[agentId] = normalizeSection(sec, agentId);
                 }
             }
+            const rawHistory = Array.isArray(raw.history) ? raw.history.slice(0, MAX_PROFILE_SNAPSHOTS) : [];
             cache = {
-                version: 1,
+                version: Number(raw.version || 1),
                 global: normalizeSection(raw.global, '跨学科总览'),
                 subjects,
+                history: rawHistory,
                 updatedAt: Number(raw.updatedAt || Date.now()),
             };
         } else {
@@ -111,10 +118,45 @@ function createLearnerProfileStore(options = {}) {
                 version: 1,
                 global: createEmptySection('跨学科总览'),
                 subjects: {},
+                history: [],
                 updatedAt: Date.now(),
             };
         }
         return cache;
+    }
+
+    function countSectionStats(globalSec, subjectsMap = {}) {
+        const allSecs = [globalSec, ...Object.values(subjectsMap || {})].filter(Boolean);
+        let ruleCount = 0;
+        let weakCount = 0;
+        let goalCount = 0;
+        let ruleChars = 0;
+        for (const sec of allSecs) {
+            const rules = Array.isArray(sec.interactionRules) ? sec.interactionRules : [];
+            ruleCount += rules.length;
+            ruleChars += rules.reduce((sum, r) => sum + String(r?.text || '').length, 0);
+            weakCount += (sec.activeWeaknesses || []).length;
+            goalCount += (sec.currentGoals || []).length;
+        }
+        return { ruleCount, weakCount, goalCount, ruleChars };
+    }
+
+    function pushHistorySnapshot(state, summary = '画像变更前快照') {
+        const stats = countSectionStats(state.global, state.subjects);
+        const snapVersion = Number(state.version || 1);
+        const entry = {
+            version: snapVersion,
+            savedAt: Date.now(),
+            summary: sanitizeText(summary, '画像快照'),
+            ruleCount: stats.ruleCount,
+            weakCount: stats.weakCount,
+            goalCount: stats.goalCount,
+            global: structuredClone(state.global),
+            subjects: structuredClone(state.subjects),
+        };
+        const existing = Array.isArray(state.history) ? state.history : [];
+        state.history = [entry, ...existing].slice(0, MAX_PROFILE_SNAPSHOTS);
+        state.version = snapVersion + 1;
     }
 
     async function persistState(state) {
@@ -142,20 +184,37 @@ function createLearnerProfileStore(options = {}) {
         const state = await loadState();
         const agentId = sanitizeText(optionsArg.agentId);
         const agentName = sanitizeText(optionsArg.agentName);
+        const promptPreview = await renderProfilePromptBlock({ agentId, agentName });
+        const stats = countSectionStats(state.global, state.subjects);
+        const historyMeta = (Array.isArray(state.history) ? state.history : []).map((h) => ({
+            version: h.version,
+            savedAt: h.savedAt,
+            summary: h.summary || '历史快照',
+            ruleCount: Number(h.ruleCount || 0),
+            weakCount: Number(h.weakCount || 0),
+            goalCount: Number(h.goalCount || 0),
+        }));
+        const baseMeta = {
+            version: Number(state.version || 1),
+            promptPreview,
+            history: historyMeta,
+            ruleCharBudget: { used: stats.ruleChars, max: RULE_CHAR_BUDGET_MAX },
+            updatedAt: state.updatedAt,
+        };
         if (agentId && !state.subjects[agentId]) {
             const emptySubject = createEmptySection(agentName || agentId);
             return {
                 global: structuredClone(state.global),
                 subject: emptySubject,
                 subjects: structuredClone(state.subjects),
-                updatedAt: state.updatedAt,
+                ...baseMeta,
             };
         }
         return {
             global: structuredClone(state.global),
             subject: agentId ? structuredClone(state.subjects[agentId]) : null,
             subjects: structuredClone(state.subjects),
-            updatedAt: state.updatedAt,
+            ...baseMeta,
         };
     }
 
@@ -164,6 +223,7 @@ function createLearnerProfileStore(options = {}) {
      */
     async function saveProfileSection({ scope = 'global', agentId = '', agentName = '', sectionData = {} } = {}) {
         const state = await loadState();
+        pushHistorySnapshot(state, `保存${scope === 'subject' ? (agentName || '学科') : '全局'}档案`);
         const targetKey = scope === 'subject' && sanitizeText(agentId) ? sanitizeText(agentId) : 'global';
         const fallbackLabel = targetKey === 'global' ? '跨学科总览' : sanitizeText(agentName || targetKey);
         const normalized = normalizeSection({
@@ -191,9 +251,26 @@ function createLearnerProfileStore(options = {}) {
         const agentId = sanitizeText(patch.agentId);
         const agentName = sanitizeText(patch.agentName || agentId);
         const section = sanitizeText(patch.section);
-        const op = sanitizeText(patch.op, 'add').toLowerCase(); // 'add' | 'remove' | 'toggle_lock' | 'promote_milestone' | 'set_notes'
+        const op = sanitizeText(patch.op, 'add').toLowerCase(); // 'add' | 'remove' | 'toggle_lock' | 'promote_milestone' | 'set_notes' | 'rollback_snapshot'
         const source = sanitizeText(patch.source, 'ai');
         const isManual = source === 'manual';
+
+        if (op === 'rollback_snapshot') {
+            const targetVer = Number(patch.version);
+            const snap = (Array.isArray(state.history) ? state.history : []).find((h) => Number(h.version) === targetVer);
+            if (!snap) {
+                return { applied: false, reason: `Snapshot v${patch.version} not found` };
+            }
+            pushHistorySnapshot(state, `回滚至 v${targetVer} 前自动备份`);
+            state.global = normalizeSection(snap.global, '跨学科总览');
+            const nextSubjects = {};
+            for (const [k, v] of Object.entries(snap.subjects || {})) {
+                nextSubjects[k] = normalizeSection(v, k);
+            }
+            state.subjects = nextSubjects;
+            await persistState(state);
+            return { applied: true, rolledBackTo: targetVer, version: state.version };
+        }
 
         const target = scope === 'global'
             ? state.global
@@ -276,16 +353,20 @@ function createLearnerProfileStore(options = {}) {
             if (list[idx].locked && !isManual) {
                 return { applied: false, blockedByLock: true, reason: 'Item is locked by learner', profile: structuredClone(target) };
             }
+            const removed = structuredClone(list[idx]);
+            pushHistorySnapshot(state, `移除${section === 'interactionRules' ? '互动硬规则' : '画像条目'}`);
             list.splice(idx, 1);
             target.updatedAt = Date.now();
             await persistState(state);
-            return { applied: true, blockedByLock: false, profile: structuredClone(target) };
+            return { applied: true, blockedByLock: false, removedItem: removed, profile: structuredClone(target) };
         }
 
         // Default: add or update
         if (!itemText) {
             return { applied: false, reason: 'Profile item text is required', profile: structuredClone(target) };
         }
+
+        pushHistorySnapshot(state, `更新${section === 'interactionRules' ? '互动硬规则' : '学情画像'}`);
 
         const existingIdx = list.findIndex((entry) => (
             (itemId && entry.id === itemId)
@@ -331,7 +412,7 @@ function createLearnerProfileStore(options = {}) {
         const state = await loadState();
         const agentId = sanitizeText(optionsArg.agentId);
         const agentName = sanitizeText(optionsArg.agentName);
-        const maxChars = Math.max(320, Number(optionsArg.maxChars || 1200));
+        const maxChars = Math.max(420, Number(optionsArg.maxChars || 1600));
 
         const g = state.global;
         const s = agentId && state.subjects[agentId] ? state.subjects[agentId] : null;
@@ -342,23 +423,42 @@ function createLearnerProfileStore(options = {}) {
             .filter(Boolean)
             .join('；');
 
-        const lines = [];
+        // Turn-1 Hard Interaction Rules (locked/mustFollow prioritized first so they survive truncation)
+        const combinedRules = [...(s?.interactionRules || []), ...(g.interactionRules || [])]
+            .sort((a, b) => Number(Boolean(b?.locked)) - Number(Boolean(a?.locked)));
+        const ruleLines = [];
+        let ruleChars = 0;
+        for (const r of combinedRules) {
+            const txt = sanitizeText(r?.text);
+            if (!txt) continue;
+            if (ruleChars + txt.length > RULE_CHAR_BUDGET_MAX && ruleLines.length > 0) break;
+            ruleChars += txt.length;
+            ruleLines.push(`- ${r.locked ? '[必遵] ' : ''}${txt}`);
+        }
+
         const styleText = formatList([...(s?.learningStyle || []), ...(g.learningStyle || [])], 4);
         const goalText = formatList([...(s?.currentGoals || []), ...(g.currentGoals || [])], 3);
         const weakText = formatList([...(s?.activeWeaknesses || []), ...(g.activeWeaknesses || [])], 5);
         const milestoneText = formatList([...(s?.conqueredMilestones || []), ...(g.conqueredMilestones || [])], 4);
         const notesText = [s?.customNotes, g.customNotes].filter(Boolean).join(' / ');
 
-        if (!styleText && !goalText && !weakText && !milestoneText && !notesText) {
+        if (ruleLines.length === 0 && !styleText && !goalText && !weakText && !milestoneText && !notesText) {
             return '';
         }
 
-        lines.push(`【学习者常驻核心画像 · CoreLearnerProfile${agentName ? ` (${agentName})` : ''}】`);
-        if (styleText) lines.push(`- 讲解与学习偏好：${styleText}`);
-        if (goalText) lines.push(`- 当前学习目标：${goalText}`);
-        if (weakText) lines.push(`- 活跃待攻关薄弱点：${weakText}`);
-        if (milestoneText) lines.push(`- 近期已攻克里程碑（正向肯定，勿再当弱项重复指责）：${milestoneText}`);
-        if (notesText) lines.push(`- 补充备注：${notesText}`);
+        const lines = [];
+        if (ruleLines.length > 0) {
+            lines.push(`【互动硬规则 · 首轮 100% 强制遵循${agentName ? ` (${agentName})` : ''}】`);
+            lines.push(...ruleLines);
+        }
+        if (styleText || goalText || weakText || milestoneText || notesText) {
+            lines.push(`【学习者常驻核心画像${agentName ? ` (${agentName})` : ''}】`);
+            if (styleText) lines.push(`- 讲解与学习偏好：${styleText}`);
+            if (goalText) lines.push(`- 当前学习目标：${goalText}`);
+            if (weakText) lines.push(`- 活跃待攻关薄弱点：${weakText}`);
+            if (milestoneText) lines.push(`- 近期已攻克里程碑（正向肯定，勿再当弱项重复指责）：${milestoneText}`);
+            if (notesText) lines.push(`- 补充备注：${notesText}`);
+        }
 
         const joined = lines.join('\n');
         return joined.length > maxChars ? `${joined.slice(0, maxChars - 1)}…` : joined;

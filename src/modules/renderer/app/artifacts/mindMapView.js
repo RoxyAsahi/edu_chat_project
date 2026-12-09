@@ -10,8 +10,11 @@
  */
 import {
     buildAutoReciteBlankMap,
+    buildMindMapFlashcardPayloads,
     buildMindMapTree,
     computeMindMapLayout,
+    computeMindMapMasteryHeat,
+    computeSpotlightLineageIds,
     countReciteProgress,
     flattenMindMapOutline,
     mindMapTreeToMarkdown,
@@ -62,6 +65,7 @@ export function createMindMapArtifact({
     chatHistory = [],
     topicNotes = [],
     sourceDocs = [],
+    concepts = [],
     generated = null,
     exampleReason = '',
     onOpenSourceDoc = null,
@@ -76,6 +80,7 @@ export function createMindMapArtifact({
         generated,
     });
     const markdownOutline = mindMapTreeToMarkdown(tree);
+    const masteryHeatMap = computeMindMapMasteryHeat(tree, concepts);
 
     const viewState = {
         viewMode: 'mindmap', // 'mindmap' | 'outline'
@@ -85,9 +90,12 @@ export function createMindMapArtifact({
         collapsedIds: new Set(),
         searchQuery: '',
         reciteMode: false,
+        heatMode: false,
+        spotlightMode: false,
         blankMap: {},
         revealedMap: {},
     };
+    let activeKeydownHandler = null;
 
     function ensureAutoBlanks() {
         if (Object.keys(viewState.blankMap).length === 0) {
@@ -208,6 +216,9 @@ export function createMindMapArtifact({
             ? countReciteProgress(viewState.blankMap, viewState.revealedMap)
             : { total: 0, revealed: 0, percent: 0 };
         const selectedSpoilerHidden = selectedNode ? isNodeFullyHiddenInRecite(selectedNode.id) : false;
+        const spotlightIds = viewState.spotlightMode && selectedNode
+            ? computeSpotlightLineageIds(tree, selectedNode.id)
+            : null;
 
         const svgMarkup = `
             <svg
@@ -219,13 +230,16 @@ export function createMindMapArtifact({
                 aria-label="${escapeHtml(tree.label)} 交互式思维导图"
             >
                 <g class="dsh-mm-edges">
-                    ${layout.edges.map((edge) => `
+                    ${layout.edges.map((edge) => {
+                        const edgeDimmed = Boolean(spotlightIds && (!spotlightIds.has(edge.from) || !spotlightIds.has(edge.to)));
+                        return `
                         <path
-                            class="dsh-mm-edge dsh-mm-tone--${escapeHtml(edge.tone)}"
+                            class="dsh-mm-edge dsh-mm-tone--${escapeHtml(edge.tone)} ${edgeDimmed ? 'is-spotlight-dimmed' : ''}"
                             d="${buildCubicPath(edge)}"
                             fill="none"
                         />
-                    `).join('')}
+                    `;
+                    }).join('')}
                 </g>
                 <g class="dsh-mm-nodes">
                     ${layout.nodes.map((node) => {
@@ -237,13 +251,16 @@ export function createMindMapArtifact({
                         const toggleCy = node.y + node.height / 2;
                         const nodeHidden = isNodeFullyHiddenInRecite(node.id);
                         const nodeRevealed = viewState.reciteMode && isNodeBlanked(node.id) && !nodeHidden;
+                        const nodeDimmed = Boolean(spotlightIds && !spotlightIds.has(node.id));
+                        const heatInfo = viewState.heatMode ? masteryHeatMap[node.id] : null;
+                        const heatClass = heatInfo ? `dsh-mm-heat--${heatInfo.tier}` : '';
                         const maskX = node.x + 8;
                         const maskW = Math.max(48, node.width - (node.hasChildren && node.depth > 0 ? 34 : 16));
                         const maskY = node.y + 6;
                         const maskH = Math.max(18, node.height - 12);
                         return `
                             <g
-                                class="dsh-mm-node dsh-mm-node--d${node.depth} dsh-mm-tone--${escapeHtml(node.tone)} ${isSelected ? 'is-selected' : ''} ${nodeHidden ? 'is-recite-masked' : ''} ${nodeRevealed ? 'is-recite-revealed' : ''}"
+                                class="dsh-mm-node dsh-mm-node--d${node.depth} dsh-mm-tone--${escapeHtml(node.tone)} ${heatClass} ${isSelected ? 'is-selected' : ''} ${nodeHidden ? 'is-recite-masked' : ''} ${nodeRevealed ? 'is-recite-revealed' : ''} ${nodeDimmed ? 'is-spotlight-dimmed' : ''}"
                                 data-mm-node-id="${escapeHtml(node.id)}"
                                 tabindex="0"
                                 role="button"
@@ -258,11 +275,12 @@ export function createMindMapArtifact({
                                     height="${node.height}"
                                     rx="${rx}"
                                 />
+                                ${heatInfo ? `<circle class="dsh-mm-heat-dot dsh-mm-heat-dot--${heatInfo.tier}" cx="${node.x + 8}" cy="${node.y + node.height / 2}" r="3.5" />` : ''}
                                 ${nodeHidden ? `
                                     <rect class="dsh-mm-node__mask" x="${maskX}" y="${maskY}" width="${maskW}" height="${maskH}" rx="6" />
                                     <text class="dsh-mm-node__mask-hint" x="${maskX + maskW / 2}" y="${labelY - 0.5}" text-anchor="middle">点击揭示</text>
                                 ` : `
-                                    <text class="dsh-mm-node__label" x="${labelX}" y="${labelY}">${escapeHtml(node.label)}</text>
+                                    <text class="dsh-mm-node__label" x="${labelX + (heatInfo ? 4 : 0)}" y="${labelY}">${escapeHtml(node.label)}</text>
                                 `}
                                 ${node.hasChildren && node.depth > 0 ? `
                                     <g class="dsh-mm-toggle" data-mm-toggle-id="${escapeHtml(node.id)}" role="button" aria-label="${node.isCollapsed ? '展开子节点' : '折叠子节点'}">
@@ -292,10 +310,12 @@ export function createMindMapArtifact({
                         const isSelected = selectedNode && row.id === selectedNode.id;
                         const rowHidden = isNodeFullyHiddenInRecite(row.id);
                         const rowBlanked = isNodeBlanked(row.id);
+                        const rowDimmed = Boolean(spotlightIds && !spotlightIds.has(row.id));
+                        const heatInfo = viewState.heatMode ? masteryHeatMap[row.id] : null;
                         const indentPx = Math.min(row.depth, 3) * 20;
                         return `
                             <div
-                                class="dsh-mm-outline-row dsh-mm-outline-row--d${Math.min(row.depth, 2)} dsh-mm-tone--${escapeHtml(row.tone)} ${isSelected ? 'is-selected' : ''}"
+                                class="dsh-mm-outline-row dsh-mm-outline-row--d${Math.min(row.depth, 2)} dsh-mm-tone--${escapeHtml(row.tone)} ${heatInfo ? `dsh-mm-heat--${heatInfo.tier}` : ''} ${isSelected ? 'is-selected' : ''} ${rowDimmed ? 'is-spotlight-dimmed' : ''}"
                                 data-mm-outline-row="${escapeHtml(row.id)}"
                                 data-mm-row-label="${escapeHtml(row.label)}"
                                 style="padding-left:${12 + indentPx}px"
@@ -307,6 +327,7 @@ export function createMindMapArtifact({
                                 ` : '<span class="dsh-mm-outline__bullet" aria-hidden="true"></span>'}
                                 <div class="dsh-mm-outline__main">
                                     <div class="dsh-mm-outline__line">
+                                        ${heatInfo ? `<span class="dsh-mm-heat-pill dsh-mm-heat-pill--${heatInfo.tier}">${heatInfo.percent}%</span>` : ''}
                                         <span class="dsh-mm-outline__label">${renderBlankedHtml(row.id, row.label)}</span>
                                         ${row.isCollapsed && row.hiddenCount > 0 ? `<span class="dsh-mm-outline__count">+${row.hiddenCount}</span>` : ''}
                                     </div>
@@ -335,6 +356,7 @@ export function createMindMapArtifact({
                     <span class="dsh-mm-recite-bar__stat" data-mm-recite-progress="true">${reciteProgress.revealed} / ${reciteProgress.total}</span>
                 </div>
                 <div class="dsh-mm-recite-bar__actions">
+                    <button type="button" class="dsh-mm-ctrl-btn" data-mm-project-cards="true" title="把挖空考点一键转为复习闪卡">投影为闪卡</button>
                     <button type="button" class="dsh-mm-ctrl-btn" data-mm-recite-reveal-all="true">全部揭示</button>
                     <button type="button" class="dsh-mm-ctrl-btn" data-mm-recite-hide-all="true">重新遮盖</button>
                     <button type="button" class="dsh-mm-ctrl-btn" data-mm-recite-exit="true">退出</button>
@@ -343,7 +365,7 @@ export function createMindMapArtifact({
         ` : '';
 
         bodyEl.innerHTML = `
-            <div class="dsh-mindmap-shell ${viewState.reciteMode ? 'is-recite-mode' : ''}">
+            <div class="dsh-mindmap-shell ${viewState.reciteMode ? 'is-recite-mode' : ''} ${viewState.heatMode ? 'is-heat-mode' : ''} ${viewState.spotlightMode ? 'is-spotlight-mode' : ''}">
                 <div class="dsh-mm-toolbar">
                     <div class="dsh-mm-toolbar__info">
                         <div class="dsh-mm-view-switch" role="tablist" aria-label="视图切换">
@@ -351,6 +373,9 @@ export function createMindMapArtifact({
                             <button type="button" class="dsh-mm-view-switch__btn ${viewState.viewMode === 'outline' ? 'is-active' : ''}" data-mm-view="outline" role="tab" aria-selected="${viewState.viewMode === 'outline' ? 'true' : 'false'}">大纲</button>
                         </div>
                         <button type="button" class="dsh-mm-ctrl-btn dsh-mm-recite-btn ${viewState.reciteMode ? 'is-active' : ''}" data-mm-recite-toggle="true" aria-pressed="${viewState.reciteMode ? 'true' : 'false'}" title="遮盖核心知识点进行主动回忆背诵">背诵模式</button>
+                        <button type="button" class="dsh-mm-ctrl-btn dsh-mm-heat-btn ${viewState.heatMode ? 'is-active' : ''}" data-mm-heat-toggle="true" aria-pressed="${viewState.heatMode ? 'true' : 'false'}" title="按掌握度叠加薄弱/巩固/稳固热力提示">掌握热力</button>
+                        <button type="button" class="dsh-mm-ctrl-btn dsh-mm-spotlight-btn ${viewState.spotlightMode ? 'is-active' : ''}" data-mm-spotlight-toggle="true" aria-pressed="${viewState.spotlightMode ? 'true' : 'false'}" title="聚光灯专注当前选中支线 (Shift+F)">聚光灯</button>
+                        <button type="button" class="dsh-mm-ctrl-btn" data-mm-project-cards="true" title="将选中分支或挖空节点一键投影为复习闪卡">投影为闪卡</button>
                         ${tree.isExample ? `<span class="dsh-artifact-example-badge" data-artifact-example="true" title="${escapeHtml(exampleReason || '部分分支是通用示例，不是根据你的记录生成的')}">示例</span>` : ''}
                         <span class="dsh-mm-stats">${layout.visibleNodeCount} / ${layout.totalNodeCount} 节点</span>
                     </div>
@@ -435,6 +460,49 @@ export function createMindMapArtifact({
             if (viewState.reciteMode) ensureAutoBlanks();
             renderMindMap(bodyEl, helpers);
         });
+        bodyEl.querySelector('[data-mm-heat-toggle]')?.addEventListener('click', () => {
+            viewState.heatMode = !viewState.heatMode;
+            renderMindMap(bodyEl, helpers);
+        });
+        bodyEl.querySelector('[data-mm-spotlight-toggle]')?.addEventListener('click', () => {
+            viewState.spotlightMode = !viewState.spotlightMode;
+            renderMindMap(bodyEl, helpers);
+        });
+        bodyEl.querySelectorAll('[data-mm-project-cards]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const cards = buildMindMapFlashcardPayloads(tree, {
+                    blankMap: viewState.reciteMode ? viewState.blankMap : {},
+                    selectedId: viewState.selectedId,
+                    subjectName,
+                    maxCards: 6,
+                });
+                if (cards.length === 0) {
+                    helpers.ui?.showToastNotification?.('当前导图没有可投影的知识节点。', 'warning');
+                    return;
+                }
+                if (typeof helpers.syncFsrs === 'function') {
+                    for (const card of cards) {
+                        await helpers.syncFsrs(card);
+                    }
+                }
+                helpers.ui?.showToastNotification?.(`已将 ${cards.length} 个导图节点投影到复习队列，稍后可在「复习」页巩固。`, 'success');
+            });
+        });
+
+        // Shift+F Spotlight Focus keyboard shortcut (cleaned up on artifact close)
+        if (activeKeydownHandler && bodyEl.ownerDocument) {
+            bodyEl.ownerDocument.removeEventListener('keydown', activeKeydownHandler);
+        }
+        activeKeydownHandler = (ev) => {
+            if (!ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+            if (String(ev.key || '').toLowerCase() !== 'f') return;
+            const tag = String(ev.target?.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || ev.target?.isContentEditable) return;
+            ev.preventDefault();
+            viewState.spotlightMode = !viewState.spotlightMode;
+            renderMindMap(bodyEl, helpers);
+        };
+        bodyEl.ownerDocument?.addEventListener('keydown', activeKeydownHandler);
         bodyEl.querySelector('[data-mm-recite-reveal-all]')?.addEventListener('click', () => {
             revealAllBlanks(true);
             renderMindMap(bodyEl, helpers);
@@ -639,5 +707,11 @@ export function createMindMapArtifact({
         subtitle: `知识图谱 · ${1 + (tree.children || []).reduce((n, b) => n + 1 + (b.children?.length || 0), 0)} 个节点`,
         rawContent: markdownOutline,
         renderCustom: renderMindMap,
+        onCleanup: () => {
+            if (activeKeydownHandler && typeof document !== 'undefined') {
+                document.removeEventListener('keydown', activeKeydownHandler);
+                activeKeydownHandler = null;
+            }
+        },
     };
 }

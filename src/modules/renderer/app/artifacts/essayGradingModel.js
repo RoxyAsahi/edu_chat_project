@@ -610,3 +610,113 @@ export function essayResultToMarkdown({ mode, topic = '', essayText = '', stats 
     }
     return lines.filter((line) => line !== null).join('\n');
 }
+
+/**
+ * Pure zero-dependency radar chart builder for essay scoring dimensions (3-6 axes).
+ */
+export function buildEssayRadarSvg(dimensions = []) {
+    const dims = (Array.isArray(dimensions) ? dimensions : []).filter((d) => d && d.name && Number(d.max) > 0);
+    if (dims.length < 3) return '';
+    const cx = 130;
+    const cy = 96;
+    const r = 52;
+    const n = dims.length;
+    const angleFor = (i) => (-Math.PI / 2) + (i * 2 * Math.PI) / n;
+    const pt = (i, ratio) => {
+        const a = angleFor(i);
+        return `${(cx + r * ratio * Math.cos(a)).toFixed(1)},${(cy + r * ratio * Math.sin(a)).toFixed(1)}`;
+    };
+
+    const rings = [0.33, 0.66, 1].map((lv) => {
+        const poly = dims.map((_d, i) => pt(i, lv)).join(' ');
+        return `<polygon class="dsh-essay-radar__grid" points="${poly}" />`;
+    }).join('');
+
+    const spokes = dims.map((_d, i) => {
+        const [x2, y2] = pt(i, 1).split(',');
+        return `<line class="dsh-essay-radar__spoke" x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" />`;
+    }).join('');
+
+    const dataPoints = dims.map((d, i) => {
+        const ratio = Math.max(0.08, Math.min(1, Number(d.score || 0) / Number(d.max || 1)));
+        return pt(i, ratio);
+    }).join(' ');
+
+    const labels = dims.map((d, i) => {
+        const a = angleFor(i);
+        const lx = cx + (r + 14) * Math.cos(a);
+        const ly = cy + (r + 14) * Math.sin(a);
+        const anchor = Math.abs(Math.cos(a)) < 0.2 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
+        const safeName = String(d.name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<text class="dsh-essay-radar__label" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle">${safeName}</text>`;
+    }).join('');
+
+    return `
+        <svg class="dsh-essay-radar" viewBox="0 0 260 184" role="img" aria-label="作文分项得分雷达图">
+            ${rings}
+            ${spokes}
+            <polygon class="dsh-essay-radar__area" points="${dataPoints}" />
+            ${labels}
+        </svg>
+    `;
+}
+
+/**
+ * Convert essay grading errors & polish upgrades into spaced-repetition review cards
+ * so essay feedback feeds directly back into the student's review queue.
+ */
+export function buildEssayFlashcardPayloads(parsed = null, { mode = null, topic = '', maxCards = 6 } = {}) {
+    if (!parsed) return [];
+    const m = mode || getEssayGradingMode(parsed.modeId);
+    const subject = m.lang === 'en' ? '英语 · 作文批改' : '语文 · 作文批改';
+    const cards = [];
+    const seen = new Set();
+
+    for (const ann of (parsed.annotations || [])) {
+        if (cards.length >= maxCards) break;
+        if (ann.category === 'highlight') continue;
+        if (ann.kind === 'replace' && ann.oldText && ann.newText) {
+            const key = `${ann.oldText}=>${ann.newText}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            cards.push({
+                title: `作文升级：${ann.oldText.slice(0, 18)}`,
+                conceptLabel: m.lang === 'en' ? '英语写作表达升级' : '作文语言升级',
+                subject,
+                front: `【${m.label}】如何把平淡/口语表达「${ann.oldText}」升级为更地道的高分表达？`,
+                back: `推荐改写：${ann.newText}${ann.reason ? `\n提升要点：${ann.reason}` : ''}`,
+                rating: 1,
+            });
+        } else if (ann.kind === 'err' && ann.text) {
+            const key = `err:${ann.text}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            cards.push({
+                title: `作文纠错：${ann.text.slice(0, 18)}`,
+                conceptLabel: m.lang === 'en' ? '英语语法与搭配纠错' : '作文常见扣分点',
+                subject,
+                front: `【${m.label}${topic ? ` · ${topic.slice(0, 14)}` : ''}】下面这处表达存在什么写作问题，如何改进？\n「${ann.text}」`,
+                back: ann.reason || '注意检查语法、搭配或篇幅结构完整性。',
+                rating: 1,
+            });
+        }
+    }
+
+    for (const p of (parsed.polishItems || [])) {
+        if (cards.length >= maxCards) break;
+        if (!p.before || !p.after) continue;
+        const key = `pol:${p.before}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        cards.push({
+            title: `润色句式：${p.before.slice(0, 18)}`,
+            conceptLabel: m.lang === 'en' ? '英语写作句式升格' : '记叙/议论文润色',
+            subject,
+            front: `【润色练习】请将以下句子改写得更具画面感或论证力度：\n「${p.before}」`,
+            back: `参考润色：${p.after}${p.why ? `\n升格思路：${p.why}` : ''}`,
+            rating: 2,
+        });
+    }
+
+    return cards;
+}

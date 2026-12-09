@@ -506,3 +506,148 @@ export function flattenMindMapOutline(rootNode, collapsedIds = new Set(), focuse
 
     return { focusRoot, breadcrumb, rows };
 }
+
+/**
+ * Compute the set of node IDs belonging to the spotlight lineage of `targetId`
+ * (all ancestors up to root + targetId itself + all descendants).
+ * Powers DeepStudent v0.20.23's Shift+F Spotlight Focus mode.
+ */
+export function computeSpotlightLineageIds(rootNode, targetId = '') {
+    const ids = new Set();
+    if (!rootNode || !targetId) return ids;
+
+    function collectDescendants(node) {
+        if (!node) return;
+        ids.add(node.id);
+        for (const child of (node.children || [])) {
+            collectDescendants(child);
+        }
+    }
+
+    function findPath(node) {
+        if (!node) return false;
+        if (node.id === targetId) {
+            collectDescendants(node);
+            return true;
+        }
+        for (const child of (node.children || [])) {
+            if (findPath(child)) {
+                ids.add(node.id);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    findPath(rootNode);
+    return ids;
+}
+
+/**
+ * Map learner concept mastery scores onto mind map nodes for the Mastery Heat Overlay.
+ * Matches concept labels against node labels/summaries; falls back gracefully for unmatched nodes.
+ */
+export function computeMindMapMasteryHeat(rootNode, concepts = []) {
+    const heat = {};
+    if (!rootNode) return heat;
+    const conceptList = (Array.isArray(concepts) ? concepts : [])
+        .filter((c) => c && (c.label || c.id))
+        .map((c) => ({
+            label: String(c.label || c.id || '').trim().toLowerCase(),
+            mastery: Math.max(0, Math.min(1, Number(c.mastery ?? 0.5))),
+            rawLabel: String(c.label || c.id || '').trim(),
+        }))
+        .filter((c) => c.label.length >= 2);
+
+    const toTier = (m) => (m < 0.5 ? 'weak' : (m < 0.75 ? 'growing' : 'mastered'));
+
+    function visit(node, depth) {
+        if (!node) return;
+        if (depth > 0) {
+            const hay = `${node.label || ''} ${node.summary || ''}`.toLowerCase();
+            let best = null;
+            for (const c of conceptList) {
+                if (hay.includes(c.label) || c.label.includes(String(node.label || '').toLowerCase())) {
+                    if (!best || c.mastery < best.mastery) best = c;
+                }
+            }
+            if (best) {
+                heat[node.id] = {
+                    mastery: best.mastery,
+                    percent: Math.round(best.mastery * 100),
+                    tier: toTier(best.mastery),
+                    conceptLabel: best.rawLabel,
+                };
+            } else if (/易错|混淆|误区|陷阱|遗忘/.test(node.label || '')) {
+                heat[node.id] = { mastery: 0.42, percent: 42, tier: 'weak', conceptLabel: node.label };
+            } else if (/核心|定理|公式|定义|原理|规律/.test(node.label || '')) {
+                heat[node.id] = { mastery: 0.64, percent: 64, tier: 'growing', conceptLabel: node.label };
+            } else if (depth >= 2) {
+                heat[node.id] = { mastery: 0.82, percent: 82, tier: 'mastered', conceptLabel: node.label };
+            }
+        }
+        for (const child of (node.children || [])) {
+            visit(child, depth + 1);
+        }
+    }
+
+    visit(rootNode, 0);
+    return heat;
+}
+
+/**
+ * Project mind map nodes (prioritizing recited/blanked nodes, or selected subtree)
+ * into structured spaced-repetition flashcard payloads for 1-click deck projection.
+ */
+export function buildMindMapFlashcardPayloads(rootNode, {
+    blankMap = {},
+    selectedId = '',
+    subjectName = '综合',
+    maxCards = 6,
+} = {}) {
+    if (!rootNode) return [];
+    const allNodes = [];
+    function flatten(node, depth, parentLabel) {
+        if (!node) return;
+        allNodes.push({ node, depth, parentLabel });
+        for (const child of (node.children || [])) {
+            flatten(child, depth + 1, node.label);
+        }
+    }
+    flatten(rootNode, 0, '');
+
+    const blankIds = Object.keys(blankMap || {}).filter((id) => Array.isArray(blankMap[id]) && blankMap[id].length > 0);
+    let chosen = [];
+    if (blankIds.length > 0) {
+        const blankSet = new Set(blankIds);
+        chosen = allNodes.filter((entry) => entry.depth > 0 && blankSet.has(entry.node.id));
+    } else if (selectedId && selectedId !== rootNode.id) {
+        const lineage = computeSpotlightLineageIds(rootNode, selectedId);
+        chosen = allNodes.filter((entry) => entry.depth > 0 && lineage.has(entry.node.id) && (entry.node.id === selectedId || entry.depth >= 2));
+    }
+    if (chosen.length === 0) {
+        chosen = allNodes.filter((entry) => entry.depth >= 2);
+    }
+    if (chosen.length === 0) {
+        chosen = allNodes.filter((entry) => entry.depth === 1);
+    }
+
+    return chosen.slice(0, maxCards).map(({ node, parentLabel }) => {
+        const childHints = (node.children || []).map((c) => c.label).filter(Boolean);
+        const front = parentLabel
+            ? `【${rootNode.label} · ${parentLabel}】请复述并解释关键概念：「${node.label}」`
+            : `【${rootNode.label}】请复述并解释核心概念：「${node.label}」`;
+        const backParts = [];
+        if (node.summary) backParts.push(node.summary);
+        if (childHints.length > 0) backParts.push(`下属要点：${childHints.join('、')}`);
+        const back = backParts.join('\n') || `${node.label}（来自思维导图「${rootNode.label}」）`;
+        return {
+            title: node.label,
+            conceptLabel: node.label,
+            subject: subjectName || '综合',
+            front,
+            back,
+            rating: 2,
+        };
+    });
+}

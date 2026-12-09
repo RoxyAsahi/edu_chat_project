@@ -48,6 +48,9 @@ export function createCognitiveMemoryCenter(deps = {}) {
         kindFilter: 'all', // 'all' | 'active_misconception' | 'resolved' | 'insight'
         profileScope: 'subject', // 'subject' | 'global'
         profileEditorOpen: false,
+        profilePreviewOpen: false,
+        profileHistoryOpen: false,
+        lastRemovedItem: null, // { scope, agentId, agentName, section, item, timerId }
         profiles: null,
         entries: [],
         graphData: null,
@@ -73,6 +76,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
         if (state.profileScope === 'subject' && agentId) {
             return state.profiles.subject || state.profiles.subjects?.[agentId] || {
                 label: getActiveAgent().agentName,
+                interactionRules: [],
                 learningStyle: [],
                 currentGoals: [],
                 activeWeaknesses: [],
@@ -82,6 +86,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
         }
         return state.profiles.global || {
             label: '跨学科总览',
+            interactionRules: [],
             learningStyle: [],
             currentGoals: [],
             activeWeaknesses: [],
@@ -208,16 +213,22 @@ export function createCognitiveMemoryCenter(deps = {}) {
         if (!host) return;
         const { agentId, agentName } = getActiveAgent();
         const section = getCurrentProfileSection() || {
+            interactionRules: [],
             learningStyle: [],
             currentGoals: [],
             activeWeaknesses: [],
             conqueredMilestones: [],
             customNotes: '',
         };
-        const totalItems = (section.learningStyle?.length || 0)
+        const totalItems = (section.interactionRules?.length || 0)
+            + (section.learningStyle?.length || 0)
             + (section.currentGoals?.length || 0)
             + (section.activeWeaknesses?.length || 0)
             + (section.conqueredMilestones?.length || 0);
+        const budget = state.profiles?.ruleCharBudget || { used: 0, max: 1500 };
+        const historyList = Array.isArray(state.profiles?.history) ? state.profiles.history : [];
+        const promptPreview = String(state.profiles?.promptPreview || '').trim();
+        const isPrivacy = windowObj?.__unistudyPrivacyMode === true;
 
         host.innerHTML = `
             <div class="cog-profile-card">
@@ -225,8 +236,8 @@ export function createCognitiveMemoryCenter(deps = {}) {
                     <div class="cog-profile-card__title-group">
                         <span class="material-symbols-outlined cog-profile-card__icon" aria-hidden="true">psychology</span>
                         <div>
-                            <strong>学生学情档案</strong>
-                            <span class="cog-profile-card__sub">每次对话自动参考 · 可手动锁定防误改</span>
+                            <strong>学生学情档案与互动规则</strong>
+                            <span class="cog-profile-card__sub">${isPrivacy ? '无痕模式已暂停记忆读取与写入' : `互动规则预算 ${budget.used} / ${budget.max} 字 · 透明可审可回滚`}</span>
                         </div>
                     </div>
                     <div class="cog-profile-card__controls">
@@ -234,13 +245,25 @@ export function createCognitiveMemoryCenter(deps = {}) {
                             ${agentId ? `<button type="button" class="cog-seg__btn ${state.profileScope === 'subject' ? 'is-active' : ''}" data-profile-scope="subject">${escapeHtml(agentName)}</button>` : ''}
                             <button type="button" class="cog-seg__btn ${state.profileScope === 'global' || !agentId ? 'is-active' : ''}" data-profile-scope="global">跨学科总览</button>
                         </div>
+                        <button type="button" class="cog-btn-subtle ${state.profilePreviewOpen ? 'is-active' : ''}" data-profile-toggle-preview title="查看每次对话首轮实际注入给 AI 的完整记忆原文">
+                            <span class="material-symbols-outlined">visibility</span>
+                            <span>预览注入</span>
+                        </button>
+                        <button type="button" class="cog-btn-subtle ${state.profileHistoryOpen ? 'is-active' : ''}" data-profile-toggle-history title="查看最近 10 次档案快照并支持一键回滚">
+                            <span class="material-symbols-outlined">timeline</span>
+                            <span>历史 (${historyList.length})</span>
+                        </button>
                         <button type="button" class="cog-btn-subtle" data-profile-toggle-editor>
                             <span class="material-symbols-outlined">${state.profileEditorOpen ? 'expand_less' : 'add'}</span>
-                            <span>${state.profileEditorOpen ? '收起添加' : '补充档案'}</span>
+                            <span>${state.profileEditorOpen ? '收起添加' : '添加规则 / 档案'}</span>
                         </button>
                     </div>
                 </div>
                 <div class="cog-profile-card__rows">
+                    <div class="cog-profile-row">
+                        <span class="cog-profile-row__label">互动硬规则</span>
+                        <div class="cog-profile-row__pills">${renderProfileChipList(section.interactionRules, 'interactionRules', '添加一条首轮 100% 必遵习惯（如：先讲生活例子再推公式）')}</div>
+                    </div>
                     <div class="cog-profile-row">
                         <span class="cog-profile-row__label">当前薄弱</span>
                         <div class="cog-profile-row__pills">${renderProfileChipList(section.activeWeaknesses, 'activeWeaknesses', '目前没有需要攻克的薄弱点')}</div>
@@ -252,28 +275,72 @@ export function createCognitiveMemoryCenter(deps = {}) {
                     ${(section.learningStyle?.length || section.currentGoals?.length || totalItems === 0) ? `
                         <div class="cog-profile-row">
                             <span class="cog-profile-row__label">学习偏好</span>
-                            <div class="cog-profile-row__pills">${renderProfileChipList(section.learningStyle, 'learningStyle', '点击右侧「补充档案」告诉 AI 你喜欢的讲解方式')}</div>
+                            <div class="cog-profile-row__pills">${renderProfileChipList(section.learningStyle, 'learningStyle', '点击右侧「添加规则 / 档案」告诉 AI 你喜欢的讲解方式')}</div>
                         </div>
                     ` : ''}
                 </div>
+                ${state.lastRemovedItem ? `
+                    <div class="cog-profile-undo-bar" role="status">
+                        <span>已移除「${escapeHtml(state.lastRemovedItem.item?.text || '')}」</span>
+                        <button type="button" class="cog-profile-undo-btn" data-profile-undo-remove="true">5 秒内撤销</button>
+                    </div>
+                ` : ''}
+                ${state.profilePreviewOpen ? `
+                    <div class="cog-profile-transparent-box" data-profile-preview-box="true">
+                        <div class="cog-profile-transparent-box__head">
+                            <strong>首轮注入原文预览（AI 实际看到的内容）</strong>
+                            <small>${promptPreview.length} 字</small>
+                        </div>
+                        <pre class="cog-profile-preview-pre">${escapeHtml(promptPreview || '当前还没有可注入的规则或画像条目；添加后首轮对话会自动带入。')}</pre>
+                    </div>
+                ` : ''}
+                ${state.profileHistoryOpen ? `
+                    <div class="cog-profile-transparent-box" data-profile-history-box="true">
+                        <div class="cog-profile-transparent-box__head">
+                            <strong>档案历史快照（保留最近 10 版，可无损回滚）</strong>
+                            <small>当前 v${Number(state.profiles?.version || 1)}</small>
+                        </div>
+                        ${historyList.length === 0 ? '<p class="cog-profile-empty">暂无历史变更快照，首次修改后将自动记录。</p>' : `
+                            <ul class="cog-profile-history-list">
+                                ${historyList.map((h) => {
+                                    const d = h.savedAt ? new Date(h.savedAt) : null;
+                                    const ts = d && !Number.isNaN(d.getTime())
+                                        ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+                                        : '';
+                                    return `
+                                        <li class="cog-profile-history-row">
+                                            <div>
+                                                <strong>v${h.version} · ${escapeHtml(h.summary)}</strong>
+                                                <small>${escapeHtml(ts)} · 规则 ${h.ruleCount} · 薄弱 ${h.weakCount} · 目标 ${h.goalCount}</small>
+                                            </div>
+                                            <button type="button" class="cog-btn-subtle" data-profile-rollback="${h.version}">回滚到此版</button>
+                                        </li>
+                                    `;
+                                }).join('')}
+                            </ul>
+                        `}
+                    </div>
+                ` : ''}
                 ${state.profileEditorOpen ? `
                     <form class="cog-profile-editor" data-profile-add-form>
                         <select name="section" class="cog-profile-editor__select" aria-label="档案分区">
+                            <option value="interactionRules">互动硬规则（首轮 100% 必遵）</option>
                             <option value="learningStyle">学习偏好 / 讲解风格</option>
                             <option value="activeWeaknesses">当前待攻关易错点</option>
                             <option value="currentGoals">近期学习目标</option>
                             <option value="conqueredMilestones">已掌握记录</option>
                         </select>
-                        <input name="text" class="cog-profile-editor__input" type="text" placeholder="例如：喜欢先给生活直觉类比，再推导严格公式…" required />
+                        <input name="text" class="cog-profile-editor__input" type="text" placeholder="例如：先用生活例子讲直觉，再写推导，最后留 1 道变式题不直接给答案…" required />
                         <label class="cog-profile-editor__lock">
                             <input name="locked" type="checkbox" checked />
-                            <span>锁定</span>
+                            <span>必遵 / 锁定</span>
                         </label>
                         <button type="submit" class="cog-btn-primary">添加</button>
                     </form>
                 ` : ''}
             </div>
         `;
+        windowObj?.unistudyLucideIcons?.render?.(host);
     }
 
     function renderControlStrip() {
@@ -656,6 +723,54 @@ export function createCognitiveMemoryCenter(deps = {}) {
                 renderProfileBanner();
                 return;
             }
+            if (target.closest('[data-profile-toggle-preview]')) {
+                state.profilePreviewOpen = !state.profilePreviewOpen;
+                if (state.profilePreviewOpen) state.profileHistoryOpen = false;
+                renderProfileBanner();
+                return;
+            }
+            if (target.closest('[data-profile-toggle-history]')) {
+                state.profileHistoryOpen = !state.profileHistoryOpen;
+                if (state.profileHistoryOpen) state.profilePreviewOpen = false;
+                renderProfileBanner();
+                return;
+            }
+            const rollbackBtn = target.closest('[data-profile-rollback]');
+            if (rollbackBtn) {
+                const version = Number(rollbackBtn.getAttribute('data-profile-rollback') || 0);
+                if (version > 0) {
+                    const res = await chatAPI.patchStudyLearnerProfile?.({
+                        op: 'rollback_snapshot',
+                        version,
+                        source: 'manual',
+                    });
+                    if (res?.success || res?.applied) {
+                        ui.showToastNotification(`已回滚档案至 v${version} 快照（原状态已自动备份）。`, 'success');
+                        await loadProfiles();
+                    }
+                }
+                return;
+            }
+            if (target.closest('[data-profile-undo-remove]')) {
+                const pending = state.lastRemovedItem;
+                if (pending) {
+                    clearTimeout(pending.timerId);
+                    state.lastRemovedItem = null;
+                    await chatAPI.patchStudyLearnerProfile?.({
+                        scope: pending.scope,
+                        agentId: pending.agentId,
+                        agentName: pending.agentName,
+                        section: pending.section,
+                        op: 'add',
+                        text: pending.item?.text || '',
+                        locked: Boolean(pending.item?.locked),
+                        source: 'manual',
+                    });
+                    ui.showToastNotification('已撤销删除，恢复该条目。', 'success');
+                    await loadProfiles();
+                }
+                return;
+            }
             const lockBtn = target.closest('[data-profile-lock]');
             if (lockBtn) {
                 const [section, itemId] = String(lockBtn.getAttribute('data-profile-lock') || '').split('::');
@@ -693,6 +808,8 @@ export function createCognitiveMemoryCenter(deps = {}) {
             if (removeBtn) {
                 const [section, itemId] = String(removeBtn.getAttribute('data-profile-remove') || '').split('::');
                 const { agentId, agentName } = getActiveAgent();
+                const currentSec = getCurrentProfileSection();
+                const foundItem = (currentSec?.[section] || []).find((it) => it?.id === itemId);
                 await chatAPI.patchStudyLearnerProfile?.({
                     scope: state.profileScope,
                     agentId,
@@ -702,6 +819,21 @@ export function createCognitiveMemoryCenter(deps = {}) {
                     itemId,
                     source: 'manual',
                 });
+                if (foundItem) {
+                    if (state.lastRemovedItem?.timerId) clearTimeout(state.lastRemovedItem.timerId);
+                    const timerId = setTimeout(() => {
+                        state.lastRemovedItem = null;
+                        renderProfileBanner();
+                    }, 5200);
+                    state.lastRemovedItem = {
+                        scope: state.profileScope,
+                        agentId,
+                        agentName,
+                        section,
+                        item: foundItem,
+                        timerId,
+                    };
+                }
                 await loadProfiles();
             }
         });

@@ -962,6 +962,64 @@ function createNotesController(deps = {}) {
         }
     }
 
+    let noteRecallMaskEnabled = false;
+
+    function updateNoteRecallToolbarUi() {
+        const toggleBtn = documentObj.getElementById('noteRecallMaskToggleBtn');
+        const statusEl = documentObj.getElementById('noteRecallMaskStatus');
+        const revealBtn = documentObj.getElementById('noteRecallRevealAllBtn');
+        const hideBtn = documentObj.getElementById('noteRecallHideAllBtn');
+        const host = el.noteMarkdownPreviewContent;
+        const blanks = host ? Array.from(host.querySelectorAll('.note-recall-blank')) : [];
+        const revealed = blanks.filter((b) => b.classList.contains('is-revealed')).length;
+
+        toggleBtn?.classList.toggle('is-active', noteRecallMaskEnabled);
+        toggleBtn?.setAttribute('aria-pressed', noteRecallMaskEnabled ? 'true' : 'false');
+        const showAux = noteRecallMaskEnabled && blanks.length > 0;
+        statusEl?.classList.toggle('hidden', !showAux);
+        revealBtn?.classList.toggle('hidden', !showAux);
+        hideBtn?.classList.toggle('hidden', !showAux);
+        if (statusEl) {
+            statusEl.textContent = `已揭示 ${revealed} / ${blanks.length}`;
+        }
+    }
+
+    function applyNoteRecallMask({ announceEmpty = false } = {}) {
+        const host = el.noteMarkdownPreviewContent;
+        if (!host) return;
+        host.classList.toggle('is-note-recall-mode', noteRecallMaskEnabled);
+        const existing = host.querySelectorAll('.note-recall-blank');
+        if (!noteRecallMaskEnabled) {
+            existing.forEach((node) => {
+                node.classList.remove('note-recall-blank', 'is-masked', 'is-revealed');
+                node.removeAttribute('role');
+                node.removeAttribute('tabindex');
+                node.removeAttribute('title');
+            });
+            updateNoteRecallToolbarUi();
+            return;
+        }
+        const candidates = Array.from(host.querySelectorAll('strong, mark, b, code'))
+            .filter((node) => !node.closest('pre') && String(node.textContent || '').trim().length >= 2);
+        if (candidates.length === 0) {
+            if (announceEmpty) {
+                ui?.showToastNotification?.('当前笔记暂无加粗/高亮/行内代码重点，可用 **重点** 标记后再开启背诵遮罩。', 'info');
+            }
+            noteRecallMaskEnabled = false;
+            host.classList.remove('is-note-recall-mode');
+            updateNoteRecallToolbarUi();
+            return;
+        }
+        candidates.forEach((node) => {
+            node.classList.add('note-recall-blank', 'is-masked');
+            node.classList.remove('is-revealed');
+            node.setAttribute('role', 'button');
+            node.setAttribute('tabindex', '0');
+            node.setAttribute('title', '点击揭示或重新遮盖');
+        });
+        updateNoteRecallToolbarUi();
+    }
+
     function renderNoteMarkdownPreview(note = getCurrentDetailNote()) {
         const normalized = note ? normalizeNote(note) : null;
         const draftTitle = String(el.noteTitleInput?.value || '').trim();
@@ -974,6 +1032,7 @@ function createNotesController(deps = {}) {
         }
         if (el.noteMarkdownPreviewContent) {
             renderRichNotePreview(el.noteMarkdownPreviewContent, normalized, markdown, '当前笔记暂无内容。');
+            applyNoteRecallMask({ announceEmpty: false });
         }
         if (el.noteMarkdownPreviewMeta) {
             el.noteMarkdownPreviewMeta.textContent = buildAnalysisPreviewMeta(normalized);
@@ -2581,6 +2640,41 @@ function createNotesController(deps = {}) {
         });
         el.noteViewPreviewBtn?.addEventListener('click', () => {
             setNoteDetailMode('view');
+        });
+        documentObj.getElementById('noteRecallMaskToggleBtn')?.addEventListener('click', () => {
+            noteRecallMaskEnabled = !noteRecallMaskEnabled;
+            applyNoteRecallMask({ announceEmpty: true });
+        });
+        documentObj.getElementById('noteRecallRevealAllBtn')?.addEventListener('click', () => {
+            el.noteMarkdownPreviewContent?.querySelectorAll('.note-recall-blank').forEach((node) => {
+                node.classList.remove('is-masked');
+                node.classList.add('is-revealed');
+            });
+            updateNoteRecallToolbarUi();
+        });
+        documentObj.getElementById('noteRecallHideAllBtn')?.addEventListener('click', () => {
+            el.noteMarkdownPreviewContent?.querySelectorAll('.note-recall-blank').forEach((node) => {
+                node.classList.remove('is-revealed');
+                node.classList.add('is-masked');
+            });
+            updateNoteRecallToolbarUi();
+        });
+        el.noteMarkdownPreviewContent?.addEventListener('click', (event) => {
+            const blank = event.target instanceof Element ? event.target.closest('.note-recall-blank') : null;
+            if (!blank) return;
+            const nowRevealed = blank.classList.contains('is-masked');
+            blank.classList.toggle('is-masked', !nowRevealed);
+            blank.classList.toggle('is-revealed', nowRevealed);
+            updateNoteRecallToolbarUi();
+        });
+        documentObj.addEventListener('keydown', (event) => {
+            if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.altKey) return;
+            if (String(event.key || '').toLowerCase() !== 'm') return;
+            const card = el.noteMarkdownPreviewCard;
+            if (!card || card.classList.contains('hidden')) return;
+            event.preventDefault();
+            noteRecallMaskEnabled = !noteRecallMaskEnabled;
+            applyNoteRecallMask({ announceEmpty: true });
         });
         el.quizEditSourceBtn?.addEventListener('click', () => {
             setNoteDetailMode('edit');
