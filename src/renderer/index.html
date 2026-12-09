@@ -801,69 +801,74 @@
           <div id="v3VaultPaneStudio" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabStudioBtn">
             <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel v3-vault-studio">
               <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel">
-                <div class="v3-studio-featured-grid v3-studio-core-grid" aria-label="核心学习工具">
-                  <button id="openWhiteboardStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="打开手写草稿白板：画几何辅助线、受力箭头并发给 Unico 批改 (/board)">
-                    <span class="material-symbols-outlined" aria-hidden="true">draw</span>
-                    <span>草稿白板</span>
-                  </button>
-                  <button id="openEduSkillsStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="学科讲法模板与多角色教研会诊 (/skill /team)">
-                    <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
-                    <span>学科讲法</span>
-                  </button>
-                  <button id="analyzeNotesBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="整理或新建当前话题笔记">
-                    <span class="material-symbols-outlined" aria-hidden="true">note_add</span>
-                    <span>新建笔记</span>
-                  </button>
-                  <button id="generateQuizBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按当前学习内容生成选择题">
-                    <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
-                    <span>出选择题</span>
-                  </button>
-                </div>
-
-                <div class="hidden" aria-hidden="true">
-                  <button id="openFsrsStudioBtn" type="button" tabindex="-1">复习 <em id="studioFsrsDueBadge" class="studio-due-badge hidden"></em></button>
-                  <button id="openQuestStudioBtn" type="button" tabindex="-1">动手实验</button>
-                </div>
-
-                <div class="v3-studio-more-wrap">
-                  <button id="v3StudioMoreToolsBtn" class="v3-studio-more-toggle" type="button" aria-expanded="false" aria-controls="v3StudioMoreToolsDrawer">
-                    <span class="v3-studio-more-toggle__left">
-                      <span>更多学习工具</span>
-                      <span class="v3-studio-more-toggle__count">7</span>
-                    </span>
-                    <span class="material-symbols-outlined v3-studio-more-toggle__chev" aria-hidden="true">expand_more</span>
-                  </button>
-                  <div id="v3StudioMoreToolsDrawer" class="v3-studio-more-drawer hidden" aria-label="扩展学习工具">
-                    <button id="generateFlashcardsBtn" class="v3-studio-chip" type="button" title="把重点知识整理成记忆闪卡">
-                      <span class="material-symbols-outlined" aria-hidden="true">style</span>
-                      <span>制闪卡</span>
+                <section class="v3-vault-section v3-studio-tools-section" aria-label="快捷学习工具">
+                  <div class="v3-vault-section__head">
+                    <span>快捷工具</span>
+                  </div>
+                  <div class="v3-studio-featured-grid v3-studio-core-grid" aria-label="核心学习工具">
+                    <button id="openWhiteboardStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="打开手写草稿白板：画几何辅助线、受力箭头并发给 Unico 批改 (/board)">
+                      <span class="material-symbols-outlined" aria-hidden="true">draw</span>
+                      <span>草稿白板</span>
                     </button>
-                    <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节学：一节一节讲当前课题，每节先试一题">
-                      <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
-                      <span>分节伴读</span>
+                    <button id="openEduSkillsStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="学科讲法模板与多角色教研会诊 (/skill /team)">
+                      <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+                      <span>学科讲法</span>
                     </button>
-                    <button id="openMindMapStudioBtn" class="v3-studio-chip" type="button" title="生成交互式思维导图，点击节点即可追问">
-                      <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
-                      <span>思维导图</span>
+                    <button id="analyzeNotesBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="整理或新建当前话题笔记">
+                      <span class="material-symbols-outlined" aria-hidden="true">note_add</span>
+                      <span>新建笔记</span>
                     </button>
-                    <button id="openExamBriefingStudioBtn" class="v3-studio-chip" type="button" title="生成考前速查指南（术语、易错点与简答回忆）">
-                      <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
-                      <span>考前速查</span>
-                    </button>
-                    <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="生成双人对话讲解稿并逐句跟读">
-                      <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
-                      <span>听讲概览</span>
-                    </button>
-                    <button id="exportSessionHandoutStudioBtn" class="v3-studio-chip" type="button" title="将本课对话、目标与笔记导出为可打印复盘讲义 (/handout)">
-                      <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-                      <span>复盘讲义</span>
-                    </button>
-                    <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时">
-                      <span class="material-symbols-outlined" aria-hidden="true">timer</span>
-                      <span>专注计时</span>
+                    <button id="generateQuizBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按当前学习内容生成选择题">
+                      <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
+                      <span>出选择题</span>
                     </button>
                   </div>
-                </div>
+
+                  <div class="hidden" aria-hidden="true">
+                    <button id="openFsrsStudioBtn" type="button" tabindex="-1">复习 <em id="studioFsrsDueBadge" class="studio-due-badge hidden"></em></button>
+                    <button id="openQuestStudioBtn" type="button" tabindex="-1">动手实验</button>
+                  </div>
+
+                  <div class="v3-studio-more-wrap">
+                    <button id="v3StudioMoreToolsBtn" class="v3-studio-more-toggle" type="button" aria-expanded="false" aria-controls="v3StudioMoreToolsDrawer">
+                      <span class="v3-studio-more-toggle__left">
+                        <span>更多学习工具</span>
+                        <span class="v3-studio-more-toggle__count">7</span>
+                      </span>
+                      <span class="material-symbols-outlined v3-studio-more-toggle__chev" aria-hidden="true">expand_more</span>
+                    </button>
+                    <div id="v3StudioMoreToolsDrawer" class="v3-studio-more-drawer hidden" aria-label="扩展学习工具">
+                      <button id="generateFlashcardsBtn" class="v3-studio-chip" type="button" title="把重点知识整理成记忆闪卡">
+                        <span class="material-symbols-outlined" aria-hidden="true">style</span>
+                        <span>制闪卡</span>
+                      </button>
+                      <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节学：一节一节讲当前课题，每节先试一题">
+                        <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                        <span>分节伴读</span>
+                      </button>
+                      <button id="openMindMapStudioBtn" class="v3-studio-chip" type="button" title="生成交互式思维导图，点击节点即可追问">
+                        <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
+                        <span>思维导图</span>
+                      </button>
+                      <button id="openExamBriefingStudioBtn" class="v3-studio-chip" type="button" title="生成考前速查指南（术语、易错点与简答回忆）">
+                        <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+                        <span>考前速查</span>
+                      </button>
+                      <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="生成双人对话讲解稿并逐句跟读">
+                        <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
+                        <span>听讲概览</span>
+                      </button>
+                      <button id="exportSessionHandoutStudioBtn" class="v3-studio-chip" type="button" title="将本课对话、目标与笔记导出为可打印复盘讲义 (/handout)">
+                        <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+                        <span>复盘讲义</span>
+                      </button>
+                      <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时">
+                        <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                        <span>专注计时</span>
+                      </button>
+                    </div>
+                  </div>
+                </section>
 
                 <div class="notes-stream v3-studio-stream">
                   <div id="v3StudioArtifactsFeed" class="v3-studio-artifacts-feed hidden" aria-label="本课学习产物"></div>
@@ -909,7 +914,7 @@
           <!-- Vault Pane 3: 话题与记忆 -->
           <div id="v3VaultPaneActivity" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabActivityBtn">
             <div class="v3-activity-stack">
-              <section id="v3ActivityHarnessCard" class="v3-activity-card" aria-label="当前学习状态"></section>
+              <section id="v3ActivityHarnessCard" class="v3-activity-section" aria-label="当前学习状态"></section>
 
               <section class="panel workspace-nav workspace-topic-card v3-activity-section">
                 <div class="v3-activity-section__head">

@@ -175,6 +175,12 @@ export function createArtifactCanvasController(deps = {}) {
                 ${catalog.map((item) => {
                     const meta = ARTIFACT_KIND_META[item.kind] || ARTIFACT_KIND_META.note;
                     const active = isOpen() && activeArtifactId === item.id;
+                    const rawSub = String(item.subtitle || '').trim();
+                    const cleanSub = rawSub
+                        ? (rawSub.startsWith(meta.label) || rawSub.includes('交互式学习产物')
+                            ? rawSub.replace(/\s*·\s*仅限您本人$/u, '').replace(/\s*·\s*当前学科产物$/u, ' · 当前学科')
+                            : `${meta.label} · ${rawSub}`)
+                        : `${meta.label} · 侧栏伴读`;
                     return `
                         <div class="v3-studio-feed-row ${active ? 'is-active' : ''}" data-studio-artifact-id="${escapeHtml(item.id)}">
                             <button type="button" class="v3-studio-feed-row__main" data-studio-artifact-open="${escapeHtml(item.id)}">
@@ -183,7 +189,7 @@ export function createArtifactCanvasController(deps = {}) {
                                 </span>
                                 <span class="v3-studio-feed-row__copy">
                                     <strong>${escapeHtml(item.title)}</strong>
-                                    <small>${escapeHtml(meta.label)} · ${escapeHtml(item.subtitle || '点击在右侧画布伴读')}</small>
+                                    <small>${escapeHtml(cleanSub)}</small>
                                 </span>
                             </button>
                             <button type="button" class="v3-studio-feed-row__src" data-studio-artifact-to-source="${escapeHtml(item.id)}" title="一键转为学科资料供后续引用" aria-label="转为资料">

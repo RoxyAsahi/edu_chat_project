@@ -419,6 +419,11 @@ async function main() {
         ) {
             throw new Error(`Studio Live Artifact Feed invariant failed: ${JSON.stringify(studioFeedChecks)}`);
         }
+        await win.click('#v3StudioMoreToolsBtn');
+        await win.waitForTimeout(220);
+        await win.screenshot({ path: path.join(OUT_DIR, '02b_v3_studio_more_expanded_light.png') });
+        await win.click('#v3StudioMoreToolsBtn');
+        await win.waitForTimeout(180);
         await win.click('#v3SubjectCapsuleBtn', { button: 'right' });
         await win.waitForTimeout(300);
         await win.screenshot({ path: path.join(OUT_DIR, '02_v3_capsule_studio_light.png') });

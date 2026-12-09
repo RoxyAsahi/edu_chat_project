@@ -1155,13 +1155,15 @@ export function createDshComposerController(deps = {}) {
         ].filter(Boolean).join('');
 
         host.innerHTML = `
-            <div class="v3-activity-card__top">
-                <span class="v3-activity-card__title">本课目标</span>
+            <div class="v3-activity-section__head">
+                <span>本课目标</span>
                 <div class="v3-activity-card__chips">${statusChips}</div>
             </div>
-            <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '还没定本课学习目标，设定后会置顶提醒保持专注。'}</p>
-            <div class="v3-activity-card__actions">
-                <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">${hasGoal ? '编辑目标' : '设定目标'}</button>
+            <div class="v3-activity-card">
+                <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '还没定本课学习目标，设定后会置顶提醒保持专注。'}</p>
+                <div class="v3-activity-card__actions">
+                    <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">${hasGoal ? '编辑目标' : '设定目标'}</button>
+                </div>
             </div>
         `;
     }
