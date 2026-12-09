@@ -391,9 +391,10 @@ body.workspace-view-overview .v3-nav-rail .titlebar__home-btn,
 body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn,
 body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn,
 body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn {
-  background: #18181b !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+  --v3-rail-active-bg: #ebebee;
+  background: var(--v3-rail-active-bg) !important;
+  color: #18181b !important;
+  box-shadow: none !important;
 }
 
 .v3-nav-rail .titlebar__tab--active:hover,
@@ -402,8 +403,9 @@ body.workspace-view-overview .v3-nav-rail .titlebar__home-btn:hover,
 body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn:hover,
 body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn:hover,
 body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn:hover {
-  background: #27272a !important;
-  color: #ffffff !important;
+  --v3-rail-active-bg: #e4e4e8;
+  background: var(--v3-rail-active-bg) !important;
+  color: #111827 !important;
 }
 
 .v3-nav-rail .titlebar__tab--active .material-symbols-outlined,
@@ -414,22 +416,15 @@ body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn .material-symbols-
   opacity: 1;
 }
 
-.v3-nav-rail .titlebar__tab--active .dsh-icon-svg,
-body.workspace-view-overview .v3-nav-rail .titlebar__home-btn .dsh-icon-svg,
-body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn .dsh-icon-svg,
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn .dsh-icon-svg,
-body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn .dsh-icon-svg {
-  stroke-width: 1.95;
-}
-
 body.dark-theme .v3-nav-rail .titlebar__tab--active,
 body.dark-theme.workspace-view-overview .v3-nav-rail .titlebar__home-btn,
 body.dark-theme.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn,
 body.dark-theme.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn,
 body.dark-theme.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn {
-  background: #f4f4f5 !important;
-  color: #111827 !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34) !important;
+  --v3-rail-active-bg: #2a2d36;
+  background: var(--v3-rail-active-bg) !important;
+  color: #f4f4f5 !important;
+  box-shadow: none !important;
 }
 
 body.dark-theme .v3-nav-rail .titlebar__tab--active:hover,
@@ -438,8 +433,74 @@ body.dark-theme.workspace-view-overview .v3-nav-rail .titlebar__home-btn:hover,
 body.dark-theme.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn:hover,
 body.dark-theme.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn:hover,
 body.dark-theme.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn:hover {
-  background: #ffffff !important;
-  color: #09090b !important;
+  --v3-rail-active-bg: #323640;
+  background: var(--v3-rail-active-bg) !important;
+  color: #ffffff !important;
+}
+
+/* Codex Fig 1 Active Solid-Fill Icon Treatment (Official Lucide SVG silhouettes + knockout inner details) */
+.v3-nav-rail .titlebar__tab--active svg.lucide-house path:nth-child(1),
+body.workspace-view-overview .v3-nav-rail .titlebar__home-btn svg.lucide-house path:nth-child(1) {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-house path:nth-child(2),
+body.workspace-view-overview .v3-nav-rail .titlebar__home-btn svg.lucide-house path:nth-child(2) {
+  fill: var(--v3-rail-active-bg);
+  stroke: var(--v3-rail-active-bg);
+  stroke-width: 1.4;
+  transform: translateY(0.9px);
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-message-circle path,
+body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn svg.lucide-message-circle path {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.65;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(1),
+.v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(2),
+body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(1),
+body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(2) {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check rect:nth-child(3),
+body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check rect:nth-child(3) {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(4),
+body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(4) {
+  stroke: var(--v3-rail-active-bg);
+  stroke-width: 1.7;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(5),
+body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(5) {
+  stroke: var(--v3-rail-active-bg);
+  stroke-width: 2.15;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-library-big rect:nth-child(1),
+.v3-nav-rail .titlebar__tab--active svg.lucide-library-big path:nth-child(3),
+body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn svg.lucide-library-big rect:nth-child(1),
+body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn svg.lucide-library-big path:nth-child(3) {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-library-big path:nth-child(2),
+body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn svg.lucide-library-big path:nth-child(2) {
+  stroke: var(--v3-rail-active-bg);
+  stroke-width: 1.8;
 }
 
 .v3-nav-rail .titlebar-deskpet-pill__dot {

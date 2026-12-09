@@ -302,7 +302,12 @@ function createLucideSvgElement(doc, lucideName, iconNode, token) {
         svg.classList.add('dsh-icon-svg--spin');
     }
 
-    for (const [tagName, attrs] of iconNode) {
+    // Paint outer house silhouette before inner doorway so active solid-fill rail styles can punch out the door cleanly.
+    const orderedNodes = lucideName === 'House' && Array.isArray(iconNode) && iconNode.length === 2
+        ? [iconNode[1], iconNode[0]]
+        : iconNode;
+
+    for (const [tagName, attrs] of orderedNodes) {
         const child = doc.createElementNS(SVG_NS, tagName);
         for (const [attrName, attrVal] of Object.entries(attrs || {})) {
             child.setAttribute(attrName, String(attrVal));

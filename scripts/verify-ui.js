@@ -335,18 +335,24 @@ async function main() {
         // Left-click capsule toggles the Right Sidebar directly (exact Grokbot behavior!); right-click opens topic/branch popover!
         await win.click('#v3SubjectCapsuleBtn');
         await win.waitForTimeout(260);
-        const capsuleRightCollapseCheck = await win.evaluate(() => ({
-            rightCollapsed: document.getElementById('workspaceSubjectPage')?.classList.contains('layout--right-collapsed') || false,
-            popoverHidden: document.getElementById('v3CapsulePopover')?.classList.contains('hidden') !== false,
-            activeRailBg: getComputedStyle(document.getElementById('workspaceOpenSubjectBtn')).backgroundColor,
-            activeRailColor: getComputedStyle(document.getElementById('workspaceOpenSubjectBtn')).color,
-        }));
+        const capsuleRightCollapseCheck = await win.evaluate(() => {
+            const activeBtn = document.getElementById('workspaceOpenSubjectBtn');
+            const activePath = activeBtn?.querySelector('svg.lucide-message-circle path');
+            return {
+                rightCollapsed: document.getElementById('workspaceSubjectPage')?.classList.contains('layout--right-collapsed') || false,
+                popoverHidden: document.getElementById('v3CapsulePopover')?.classList.contains('hidden') !== false,
+                activeRailBg: activeBtn ? getComputedStyle(activeBtn).backgroundColor : '',
+                activeRailColor: activeBtn ? getComputedStyle(activeBtn).color : '',
+                activeIconFill: activePath ? getComputedStyle(activePath).fill : '',
+            };
+        });
         console.log('[verify:ui] Center Capsule -> Right Sidebar Toggle Checks:', JSON.stringify(capsuleRightCollapseCheck));
         if (
             !capsuleRightCollapseCheck.rightCollapsed
             || !capsuleRightCollapseCheck.popoverHidden
-            || capsuleRightCollapseCheck.activeRailBg !== 'rgb(24, 24, 27)'
-            || capsuleRightCollapseCheck.activeRailColor !== 'rgb(255, 255, 255)'
+            || capsuleRightCollapseCheck.activeRailBg !== 'rgb(235, 235, 238)'
+            || capsuleRightCollapseCheck.activeRailColor !== 'rgb(24, 24, 27)'
+            || capsuleRightCollapseCheck.activeIconFill !== 'rgb(24, 24, 27)'
         ) {
             throw new Error(`Center capsule right-sidebar toggle / inverted rail invariant failed: ${JSON.stringify(capsuleRightCollapseCheck)}`);
         }
