@@ -506,7 +506,7 @@
   .v3-topbar {
     min-height: 44px;
     height: 44px;
-    padding: 0 10px;
+    padding: 0;
     gap: 8px;
   }
 

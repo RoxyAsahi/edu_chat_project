@@ -76,15 +76,38 @@ async function main() {
         }
 
         // Verify Plan A: booted directly into V3 3-column workbench
-        const bootChecks = await win.evaluate(() => ({
-            subjectVisible: !document.getElementById('workspaceSubjectPage')?.classList.contains('hidden'),
-            overviewHidden: document.getElementById('workspaceOverviewPage')?.classList.contains('hidden'),
-            capsuleVisible: Boolean(document.getElementById('v3SubjectCapsuleBtn')?.offsetParent),
-            vaultLibraryActive: document.getElementById('v3VaultTabLibraryBtn')?.getAttribute('aria-selected') === 'true',
-            pinnedCount: document.querySelectorAll('#v3PinnedSubjectsGrid .v3-pinned-card').length,
-        }));
+        const bootChecks = await win.evaluate(() => {
+            const rail = document.getElementById('v3NavRail');
+            const railRect = rail?.getBoundingClientRect?.();
+            const navBtns = ['#workspaceBackToOverviewBtn', '#workspaceOpenSubjectBtn', '#manualNotesLibraryBtn', '#sourceShelfBtn']
+                .map((sel) => document.querySelector(sel)?.getBoundingClientRect?.())
+                .filter(Boolean);
+            const railItemsVertical = navBtns.length === 4
+                && navBtns[0].top < navBtns[1].top
+                && navBtns[1].top < navBtns[2].top
+                && navBtns[2].top < navBtns[3].top
+                && Math.abs(navBtns[0].left - navBtns[3].left) <= 2;
+            const topbarNavTabs = document.querySelectorAll('.v3-topbar .titlebar__tab').length;
+            return {
+                subjectVisible: !document.getElementById('workspaceSubjectPage')?.classList.contains('hidden'),
+                overviewHidden: document.getElementById('workspaceOverviewPage')?.classList.contains('hidden'),
+                capsuleVisible: Boolean(document.getElementById('v3SubjectCapsuleBtn')?.offsetParent),
+                vaultLibraryActive: document.getElementById('v3VaultTabLibraryBtn')?.getAttribute('aria-selected') === 'true',
+                pinnedCount: document.querySelectorAll('#v3PinnedSubjectsGrid .v3-pinned-card').length,
+                railVisible: Boolean(railRect && railRect.width >= 48 && railRect.width <= 60 && railRect.left <= 2),
+                railItemsVertical,
+                topbarNavTabs,
+            };
+        });
         console.log('[verify:ui] V3 Boot Checks:', JSON.stringify(bootChecks));
-        if (!bootChecks.subjectVisible || !bootChecks.capsuleVisible || !bootChecks.vaultLibraryActive) {
+        if (
+            !bootChecks.subjectVisible
+            || !bootChecks.capsuleVisible
+            || !bootChecks.vaultLibraryActive
+            || !bootChecks.railVisible
+            || !bootChecks.railItemsVertical
+            || bootChecks.topbarNavTabs !== 0
+        ) {
             throw new Error(`V3 workbench boot invariant failed: ${JSON.stringify(bootChecks)}`);
         }
 
