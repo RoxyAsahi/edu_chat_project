@@ -1384,6 +1384,7 @@ async function main() {
 
         // 7c. Round 8 + Phase VII: Audit FSRS Mastery Map (Dark) + Tier Filters + Markdown Report Export + Source Shelf Page
         await win.click('#manualNotesLibraryFsrsTabBtn');
+        await win.mouse.move(1220, 120);
         await win.waitForTimeout(550);
         const fsrsDarkChecks = await win.evaluate(() => {
             const panel = document.getElementById('fsrsCognitivePanel');
@@ -1442,6 +1443,7 @@ async function main() {
 
         // Round 10: Overview Dashboard Dark Mode Audit!
         await win.click('#workspaceBackToOverviewBtn');
+        await win.mouse.move(720, 450);
         await win.waitForTimeout(550);
         await win.screenshot({ path: path.join(OUT_DIR, '08b_overview_dark.png') });
 
@@ -1463,46 +1465,118 @@ async function main() {
         await win.keyboard.press('Escape');
         await win.waitForTimeout(220);
 
-        // 9. Overview Secondary Tab (Light) + Review Light Mode + Command Palette (Ctrl+K) verification
+        // 9. Overview Secondary Tab (Light) + Review Light Mode (RemNote Hub + Mochi Focused Session) + Command Palette (Ctrl+K)
         await win.click('#manualNotesLibraryBtn');
+        await win.mouse.move(1220, 120);
         await win.waitForTimeout(550);
         const fsrsLightTitleCheck = await win.evaluate(() => {
             const filtersEl = document.querySelector('.manual-notes-library-page__filters-card');
             return {
                 title: (document.getElementById('manualNotesLibraryTitle')?.textContent || '').trim(),
                 fsrsActive: !document.getElementById('fsrsCognitivePanel')?.classList.contains('hidden'),
+                remnoteHubVisible: Boolean(document.querySelector('.remnote-home')),
+                launchBtnVisible: Boolean(document.getElementById('fsrsStartSessionBtn')),
                 emptySidebarHidden: filtersEl ? getComputedStyle(filtersEl).display === 'none' : true,
-                masteryGroupCount: document.querySelectorAll('.fsrs-mastery-group').length,
-                masteryTileCount: document.querySelectorAll('.fsrs-mastery-tile').length,
+                masteryGroupCount: document.querySelectorAll('.remnote-deck-card').length,
+                masteryTileCount: document.querySelectorAll('.fsrs-deck-concept-row').length,
                 fakeArrowSvgGone: !document.querySelector('.fsrs-concept-svg'),
-                queueChipCount: document.querySelectorAll('.fsrs-queue-chip').length,
             };
         });
-        console.log('[verify:ui] Review Light Title Sync & V4 Studio Check:', JSON.stringify(fsrsLightTitleCheck));
+        console.log('[verify:ui] Review Light Title Sync & RemNote Hub Check:', JSON.stringify(fsrsLightTitleCheck));
         if (
             !fsrsLightTitleCheck.fsrsActive
             || fsrsLightTitleCheck.title !== '智能复习 · 知识点掌握地图'
+            || !fsrsLightTitleCheck.remnoteHubVisible
+            || !fsrsLightTitleCheck.launchBtnVisible
             || !fsrsLightTitleCheck.emptySidebarHidden
             || fsrsLightTitleCheck.masteryGroupCount < 2
             || fsrsLightTitleCheck.masteryTileCount < 4
             || !fsrsLightTitleCheck.fakeArrowSvgGone
         ) {
-            throw new Error(`Review Light V4 Studio invariant failed: ${JSON.stringify(fsrsLightTitleCheck)}`);
+            throw new Error(`Review Light RemNote Hub invariant failed: ${JSON.stringify(fsrsLightTitleCheck)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '07c_fsrs_mastery_light.png') });
 
+        // Mode B: Click "开始今日复习" to enter Mochi × RemNote Distraction-Free Focused Review Session
+        await win.click('#fsrsStartSessionBtn');
+        await win.waitForTimeout(400);
+        const mochiPreFlipChecks = await win.evaluate(() => {
+            const session = document.querySelector('.mochi-session');
+            const card = document.querySelector('.mochi-card');
+            const dock = document.querySelector('.mochi-dock');
+            const flipBtn = document.getElementById('fsrsFlipCardBtn');
+            return {
+                sessionVisible: Boolean(session),
+                cardVisible: Boolean(card),
+                flipBtnVisible: Boolean(flipBtn),
+                dockHeightBefore: dock ? Math.round(dock.getBoundingClientRect().height) : 0,
+                hubHidden: !document.querySelector('.remnote-home'),
+                queueChipCount: document.querySelectorAll('.fsrs-queue-chip').length,
+            };
+        });
+        console.log('[verify:ui] Mochi Focused Review Pre-Flip Checks:', JSON.stringify(mochiPreFlipChecks));
+        if (
+            !mochiPreFlipChecks.sessionVisible
+            || !mochiPreFlipChecks.cardVisible
+            || !mochiPreFlipChecks.flipBtnVisible
+            || !mochiPreFlipChecks.hubHidden
+            || mochiPreFlipChecks.dockHeightBefore < 50
+        ) {
+            throw new Error(`Mochi Focused Review Pre-Flip invariant failed: ${JSON.stringify(mochiPreFlipChecks)}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '07c2_fsrs_focused_session_light.png') });
+
+        // Flip card -> verify answer revealed + 4 FSRS rating buttons + ZERO dock height jank!
+        await win.click('#fsrsFlipCardBtn');
+        await win.waitForTimeout(300);
+        const mochiFlippedChecks = await win.evaluate(() => {
+            const card = document.querySelector('.mochi-card--flipped');
+            const answer = document.querySelector('.mochi-card__answer');
+            const dock = document.querySelector('.mochi-dock');
+            const ratingBtns = document.querySelectorAll('[data-fsrs-panel-rate]');
+            return {
+                flipped: Boolean(card),
+                answerVisible: Boolean(answer && answer.textContent.trim().length > 0),
+                ratingBtnCount: ratingBtns.length,
+                dockHeightAfter: dock ? Math.round(dock.getBoundingClientRect().height) : 0,
+            };
+        });
+        console.log('[verify:ui] Mochi Focused Review Flipped Checks:', JSON.stringify(mochiFlippedChecks));
+        if (
+            !mochiFlippedChecks.flipped
+            || !mochiFlippedChecks.answerVisible
+            || mochiFlippedChecks.ratingBtnCount !== 4
+            || Math.abs(mochiFlippedChecks.dockHeightAfter - mochiPreFlipChecks.dockHeightBefore) > 2
+        ) {
+            throw new Error(`Mochi Focused Review Flipped / Zero-Jank Dock invariant failed: ${JSON.stringify({ ...mochiPreFlipChecks, ...mochiFlippedChecks })}`);
+        }
+        await win.screenshot({ path: path.join(OUT_DIR, '07c3_fsrs_focused_flipped_light.png') });
+
+        // Exit Focused Review Session -> must cleanly return to RemNote Deck Hub
+        await win.click('#fsrsExitSessionBtn');
+        await win.waitForTimeout(300);
+        const returnedToHub = await win.evaluate(() => Boolean(document.querySelector('.remnote-home')));
+        if (!returnedToHub) {
+            throw new Error('Clicking #fsrsExitSessionBtn did not return to .remnote-home Deck Overview!');
+        }
+
         await win.click('#workspaceBackToOverviewBtn');
+        await win.mouse.move(1220, 120);
         await win.waitForTimeout(600);
         const todayDeskChecks = await win.evaluate(() => {
             const page = document.getElementById('workspaceOverviewPage');
             const cards = Array.from(document.querySelectorAll('.home-curriculum-card'));
             const maxCardBottom = cards.reduce((m, c) => Math.max(m, Math.round(c.getBoundingClientRect().bottom)), 0);
+            const allCards = Array.from(document.querySelectorAll('.app-home--notion .home-flow--collapsible, .app-home--notion .home-diary'));
+            const maxBottomBlock = allCards.reduce((m, c) => Math.max(m, Math.round(c.getBoundingClientRect().bottom)), maxCardBottom);
+            const homeRect = document.querySelector('.app-home--notion')?.getBoundingClientRect() || { width: 0 };
             return {
-                deskHeroVisible: Boolean(document.querySelector('.home-desk-hero')),
+                deskHeroVisible: Boolean(document.querySelector('.home-desk-hero--notion')),
                 curriculumPillText: (document.querySelector('.home-desk-hero__curriculum-pill')?.textContent || '').trim(),
                 curriculumPackCount: cards.length,
+                centeredCanvasWidth: Math.round(homeRect.width),
                 scrollOverflowY: page ? Math.max(0, page.scrollHeight - page.clientHeight) : -1,
-                maxCardBottom,
+                maxCardBottom: maxBottomBlock,
                 viewportHeight: window.innerHeight,
             };
         });
@@ -1511,6 +1585,7 @@ async function main() {
             !todayDeskChecks.deskHeroVisible
             || !todayDeskChecks.curriculumPillText
             || todayDeskChecks.curriculumPackCount < 4
+            || todayDeskChecks.centeredCanvasWidth > 1080
             || todayDeskChecks.scrollOverflowY > 2
             || todayDeskChecks.maxCardBottom > todayDeskChecks.viewportHeight
         ) {

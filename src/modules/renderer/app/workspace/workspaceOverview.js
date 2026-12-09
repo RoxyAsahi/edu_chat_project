@@ -622,18 +622,16 @@ function buildSubjectOverviewMarkup({
         highlightsMarkup: '',
         heroMarkup: '',
         gridMarkup: `
-            <div class="app-home app-home--learning${playEntrance ? ' app-home--enter' : ''}">
-                <section class="home-desk-hero">
+            <div class="app-home app-home--learning${playEntrance ? ' app-home--enter' : ''} app-home--notion">
+                <section class="home-desk-hero home-desk-hero--notion">
                     <div class="home-desk-hero__main">
                         <div class="home-desk-hero__eyebrow-row">
                             <span class="home-desk-hero__brand">UniStudy</span>
-                            <button type="button" class="home-desk-hero__curriculum-pill" data-home-action="open-curriculum-settings" title="点击配置所在地区、年级与教材版本">
-                                <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
-                                <span>${escapeHtml(curriculumBadge.pillLabel)}</span>
-                                <span class="material-symbols-outlined home-desk-hero__pill-chev" aria-hidden="true">chevron_right</span>
-                            </button>
+                            <div class="home-hero__visual home-desk-hero__art" aria-hidden="true">
+                                <img class="home-hero__avatar" src="${unicoArtSrc('today')}" alt="" draggable="false" />
+                            </div>
+                            <p class="home-hero__greeting">${unicoArtHtml('hello', 'xs')}<span>${pickHomeGreeting(now)}</span></p>
                         </div>
-                        <p class="home-hero__greeting">${unicoArtHtml('hello', 'xs')}<span>${pickHomeGreeting(now)}</span></p>
                         <div class="home-hero__actions">
                             <button type="button" class="home-primary-action" data-home-action="${primaryAction}">
                                 <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
@@ -651,25 +649,28 @@ function buildSubjectOverviewMarkup({
                                 <span class="material-symbols-outlined" aria-hidden="true">article</span>
                                 <span>我的笔记</span>
                             </button>
+                            <button type="button" class="home-desk-hero__curriculum-pill" data-home-action="open-curriculum-settings" title="点击配置所在地区、年级与教材版本">
+                                <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
+                                <span>${escapeHtml(curriculumBadge.pillLabel)}</span>
+                                <span class="material-symbols-outlined home-desk-hero__pill-chev" aria-hidden="true">chevron_right</span>
+                            </button>
                         </div>
-                    </div>
-                    <div class="home-hero__visual home-desk-hero__art" aria-hidden="true">
-                        <img class="home-hero__avatar" src="${unicoArtSrc('today')}" alt="" draggable="false" />
                     </div>
                 </section>
 
-                <div class="home-grid home-grid--bento home-grid--two-col">
-                    <div class="home-primary-col">
-                        ${subjectSection}
-                        ${curriculumSection}
+                <div class="home-notebooklm-stage">
+                    ${subjectSection}
+                    ${curriculumSection}
+                    <div class="home-notion-bottom">
+                        <div class="home-notion-bottom__right">
+                            ${statusSection}
+                            ${workflowSection}
+                        </div>
+                        <div class="home-notion-bottom__left">
+                            ${recentLearningSection}
+                            ${diarySection}
+                        </div>
                     </div>
-
-                    <aside class="home-side home-right home-secondary-col">
-                        ${statusSection}
-                        ${recentLearningSection}
-                        ${diarySection}
-                        ${workflowSection}
-                    </aside>
                 </div>
             </div>
         `,
