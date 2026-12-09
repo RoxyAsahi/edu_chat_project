@@ -655,17 +655,21 @@
         <div id="notesPanelTab" class="side-panel-pane side-panel-pane--active v3-vault-shell">
           <div class="v3-vault-top">
             <div class="v3-vault-top__left">
-              <button id="v3VaultSearchBtn" class="v3-icon-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              <button id="v3VaultSettingsBtn" class="v3-vault-circle-btn" type="button" title="学科讲法与设置" aria-label="学科设置">
+                <span class="material-symbols-outlined" aria-hidden="true">settings</span>
               </button>
-              <span id="v3VaultCompactMeta" class="v3-vault-compact-meta">0 份资料 · 0 篇笔记</span>
+              <span id="v3VaultCompactMeta" class="v3-vault-compact-meta hidden" aria-hidden="true">0 份资料 · 0 篇笔记</span>
             </div>
             <div class="v3-vault-top__right">
-              <button id="v3VaultExpandBtn" class="v3-icon-btn" type="button" title="切换宽幅视图" aria-label="切换宽幅视图">
-                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
-              </button>
-              <button id="v3VaultCollapseBtn" class="v3-icon-btn" type="button" title="收起右侧栏" aria-label="收起右侧栏">
+              <button id="v3VaultCollapseBtn" class="v3-vault-circle-btn v3-vault-circle-btn--close" type="button" title="收起右侧栏" aria-label="收起右侧栏">
                 <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+              <span class="v3-vault-top__divider" aria-hidden="true"></span>
+              <button id="v3VaultSearchBtn" class="v3-vault-ghost-btn" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              </button>
+              <button id="v3VaultExpandBtn" class="v3-vault-ghost-btn" type="button" title="切换宽幅视图" aria-label="切换宽幅视图">
+                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
               </button>
             </div>
           </div>
@@ -675,7 +679,7 @@
             <input id="v3VaultSearchInput" class="v3-vault-search__input" type="text" placeholder="搜索资料、笔记或会话…" />
           </div>
 
-          <header id="v3VaultHero" class="v3-vault-hero hidden" aria-hidden="true">
+          <header id="v3VaultHero" class="v3-vault-hero">
             <div id="v3VaultHeroAvatar" class="v3-subject-orb v3-subject-orb--hero" aria-hidden="true">🎓</div>
             <h2 id="v3VaultHeroTitle" class="v3-vault-hero__title">未选择学科</h2>
             <p id="v3VaultHeroMeta" class="v3-vault-hero__meta">0 份资料 · 0 篇笔记</p>

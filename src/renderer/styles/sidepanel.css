@@ -7894,10 +7894,15 @@ body.dark-theme .settings-row textarea {
    UniStudy V3 · Upgraded Grokbot-Style Right Subject Vault & Learning Studio
    ============================================================================ */
 
+/* ============================================================================
+   Grokbot-Faithful Right Sidebar (Floating Circular Controls + Centered Hero
+   + Borderless Active Pill Tabs + Pure-White 14px Hairline Section Cards)
+   ============================================================================ */
+
 .v3-right-vault.settings-panel {
-  background: #fafafa;
+  background: #ffffff;
   border-top: 0.5px solid rgba(15, 23, 42, 0.06);
-  border-left: 0.5px solid rgba(15, 23, 42, 0.07);
+  border-left: 0.5px solid rgba(15, 23, 42, 0.08);
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -7907,7 +7912,7 @@ body.dark-theme .settings-row textarea {
 body.dark-theme .v3-right-vault.settings-panel {
   background: #181a1f;
   border-top-color: rgba(255, 255, 255, 0.06);
-  border-left-color: rgba(255, 255, 255, 0.07);
+  border-left-color: rgba(255, 255, 255, 0.08);
 }
 
 .v3-vault-shell.side-panel-pane {
@@ -7921,10 +7926,11 @@ body.dark-theme .v3-right-vault.settings-panel {
   background: transparent;
 }
 
+/* Signature Grokbot Top Bar: Floating (⚙) left · Floating (×) | quiet controls right */
 .v3-vault-top {
   flex: none;
-  height: 44px;
-  padding: 8px 12px 0;
+  height: auto;
+  padding: 12px 14px 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7936,7 +7942,7 @@ body.dark-theme .v3-right-vault.settings-panel {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: none;
 }
 
 .v3-vault-compact-meta {
@@ -7951,22 +7957,122 @@ body.dark-theme .v3-right-vault.settings-panel {
 .v3-vault-top__right {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   flex: none;
+}
+
+.v3-vault-circle-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.075);
+  background: #ffffff;
+  color: #3f3f46;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05), 0 0.5px 1px rgba(15, 23, 42, 0.03);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 150ms ease;
+}
+
+.v3-vault-circle-btn .material-symbols-outlined {
+  font-size: 16px !important;
+}
+
+.v3-vault-circle-btn:hover {
+  background: #f5f5f7;
+  border-color: rgba(15, 23, 42, 0.13);
+  color: #18181b;
+  transform: translateY(-0.5px);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+.v3-vault-circle-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+body.dark-theme .v3-vault-circle-btn {
+  background: #22252c;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: #d4d4d8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+body.dark-theme .v3-vault-circle-btn:hover {
+  background: #2b2f38;
+  border-color: rgba(255, 255, 255, 0.17);
+  color: #fafafa;
+}
+
+/* Signature delicate vertical hairline divider to the right of the circular (×) button */
+.v3-vault-top__divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: rgba(15, 23, 42, 0.12);
+  flex: none;
+}
+
+body.dark-theme .v3-vault-top__divider {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.v3-vault-ghost-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #71717a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.v3-vault-ghost-btn .material-symbols-outlined {
+  font-size: 15px !important;
+}
+
+.v3-vault-ghost-btn:hover,
+.v3-vault-ghost-btn[aria-expanded="true"] {
+  background: rgba(15, 23, 42, 0.06);
+  color: #18181b;
+}
+
+body.dark-theme .v3-vault-ghost-btn {
+  color: #a1a1aa;
+}
+
+body.dark-theme .v3-vault-ghost-btn:hover,
+body.dark-theme .v3-vault-ghost-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fafafa;
 }
 
 .v3-vault-search {
   position: relative;
   display: flex;
   align-items: center;
-  margin: 4px 14px 8px;
+  margin: 6px 14px 4px;
   flex: none;
 }
 
 .v3-vault-search__icon {
   position: absolute;
-  left: 10px;
-  font-size: 15px !important;
+  left: 11px;
+  font-size: 14px !important;
   color: var(--dsw-alias-label-caption);
   pointer-events: none;
 }
@@ -7974,29 +8080,42 @@ body.dark-theme .v3-right-vault.settings-panel {
 .v3-vault-search__input {
   width: 100%;
   height: 32px;
-  padding: 0 10px 0 30px;
-  border-radius: 10px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-module-platform);
+  padding: 0 12px 0 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f6f6f7;
   color: var(--dsw-alias-label-primary);
   font-size: 12.5px;
 }
 
-/* Hero Subject Emblem + Title (Exact Grokbot Right Column Header) */
+body.dark-theme .v3-vault-search__input {
+  background: #20232a;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+/* Centered Subject Orb + Title Hero (Exact Grokbot Right Column Centerpiece) */
 .v3-vault-hero {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 7px;
-  padding: 6px 18px 14px;
+  gap: 6px;
+  padding: 4px 18px 10px;
+}
+
+.v3-vault-hero .v3-subject-orb--hero {
+  width: 56px;
+  height: 56px;
+  font-size: 26px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
 }
 
 .v3-vault-hero__title {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: 16.5px;
-  font-weight: 650;
+  font-weight: 660;
+  letter-spacing: -0.015em;
   line-height: 1.25;
   color: var(--dsw-alias-label-primary);
   max-width: 100%;
@@ -8007,50 +8126,63 @@ body.dark-theme .v3-right-vault.settings-panel {
 
 .v3-vault-hero__meta {
   margin: 0;
-  font-size: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-caption);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Grokbot Segmented Pill Switcher (资料库 | 学习台 | 动态) */
+/* Grokbot Borderless Floating Pill Tab Switcher ([资料库]  学习台  话题与记忆) */
 .v3-vault-tabs {
   flex: none;
   align-self: center;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  margin: 6px 0 12px;
+  gap: 4px;
+  padding: 0;
+  margin: 4px 0 14px;
   border-radius: 999px;
-  background: var(--dsw-alias-bg-module-platform);
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  background: transparent;
+  border: 0;
 }
 
 .v3-vault-tab {
-  height: 28px;
-  padding: 0 14px;
+  height: 30px;
+  padding: 0 13px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12.5px;
+  color: #71717a;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .v3-vault-tab:hover {
-  color: var(--dsw-alias-label-primary);
+  color: #18181b;
+  background: rgba(15, 23, 42, 0.04);
 }
 
 .v3-vault-tab--active {
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
+  background: #efeff1;
+  color: #18181b;
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  box-shadow: none;
+}
+
+body.dark-theme .v3-vault-tab {
+  color: #a1a1aa;
+}
+
+body.dark-theme .v3-vault-tab:hover {
+  color: #fafafa;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 body.dark-theme .v3-vault-tab--active {
-  background: var(--dsw-alias-bg-layer-2);
+  background: rgba(255, 255, 255, 0.11);
+  color: #fafafa;
+  box-shadow: none;
 }
 
 /* Vault Panes */
@@ -8093,11 +8225,11 @@ body.dark-theme .v3-vault-tab--active {
 
 .v3-vault-upload-btn {
   flex: 1 1 auto;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-module-platform);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
   color: var(--dsw-alias-label-primary);
   font-size: 12.5px;
   font-weight: 550;
@@ -8106,26 +8238,38 @@ body.dark-theme .v3-vault-tab--active {
   justify-content: center;
   gap: 6px;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .v3-vault-upload-btn:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  border-color: var(--dsw-alias-border-l4);
+  background: #f6f6f7;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+body.dark-theme .v3-vault-upload-btn {
+  background: #20232a;
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: none;
+}
+
+body.dark-theme .v3-vault-upload-btn:hover {
+  background: #282c35;
 }
 
 .v3-vault-upload-btn .material-symbols-outlined,
 .v3-vault-secondary-btn .material-symbols-outlined {
-  font-size: 16px !important;
+  font-size: 15px !important;
+  color: var(--dsw-alias-label-secondary);
 }
 
 .v3-vault-secondary-btn {
   flex: none;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 10px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  background: transparent;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
   color: var(--dsw-alias-label-secondary);
   font-size: 12.5px;
   font-weight: 500;
@@ -8133,12 +8277,22 @@ body.dark-theme .v3-vault-tab--active {
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .v3-vault-secondary-btn:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: #f6f6f7;
+  border-color: rgba(15, 23, 42, 0.14);
   color: var(--dsw-alias-label-primary);
+}
+
+body.dark-theme .v3-vault-secondary-btn {
+  background: #20232a;
+  border-color: rgba(255, 255, 255, 0.085);
+}
+
+body.dark-theme .v3-vault-secondary-btn:hover {
+  background: #282c35;
 }
 
 .v3-vault-file-list {
@@ -8368,13 +8522,21 @@ body.dark-theme .kb-file-badge--sheet { background: rgba(52, 211, 153, 0.18); co
 }
 
 .v3-activity-card {
-  padding: 12px 13px;
-  border-radius: var(--ui-radius-card, 12px);
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-module-platform);
+  flex: none;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.075);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+body.dark-theme .v3-activity-card {
+  background: #20232a;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 .v3-activity-card__top {
@@ -8463,6 +8625,8 @@ body.dark-theme .kb-file-badge--sheet { background: rgba(52, 211, 153, 0.18); co
 
 .v3-activity-section.panel,
 .v3-activity-section {
+  flex: none;
+  min-height: auto;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -8479,10 +8643,14 @@ body.dark-theme .kb-file-badge--sheet { background: rgba(52, 211, 153, 0.18); co
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 4px;
+  padding: 0 2px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-tertiary);
+  font-weight: 500;
+  color: #71717a;
+}
+
+body.dark-theme .v3-activity-section__head {
+  color: #9ca3af;
 }
 
 .v3-activity-section__actions {
@@ -8492,39 +8660,64 @@ body.dark-theme .kb-file-badge--sheet { background: rgba(52, 211, 153, 0.18); co
 }
 
 .v3-activity-topics.list--topics {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: 6px;
   list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.075);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+}
+
+body.dark-theme .v3-activity-topics.list--topics {
+  background: #20232a;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 .v3-activity-memory-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .v3-activity-memory-card {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-module-platform);
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.075);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
   color: var(--dsw-alias-label-primary);
   text-align: left;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 4px;
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .v3-activity-memory-card:hover {
-  border-color: var(--dsw-alias-border-l4);
-  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #fafafa;
+}
+
+body.dark-theme .v3-activity-memory-card {
+  background: #20232a;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+body.dark-theme .v3-activity-memory-card:hover {
+  background: #272b34;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .v3-activity-memory-card strong {
@@ -11049,12 +11242,30 @@ body.dark-theme .v3-artifact-header {
    Sprint 2: "一节一节学" Interactive Study Companion (KaTeX + Active Recall)
    ============================================================================ */
 .v3-studio-chip--featured {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, var(--dsw-alias-border-l2)) !important;
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 6%, var(--dsw-alias-bg-layer-1)) !important;
+  border: 1px solid rgba(15, 23, 42, 0.075) !important;
+  background: #ffffff !important;
+  color: var(--dsw-alias-label-primary) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+}
+
+.v3-studio-chip--featured:hover {
+  background: #f6f6f7 !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+body.dark-theme .v3-studio-chip--featured {
+  background: #20232a !important;
+  border-color: rgba(255, 255, 255, 0.085) !important;
+  box-shadow: none;
+}
+
+body.dark-theme .v3-studio-chip--featured:hover {
+  background: #282c35 !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
 }
 
 .v3-studio-chip--featured .material-symbols-outlined {
-  color: var(--dsw-alias-state-business-primary) !important;
+  color: var(--dsw-alias-label-secondary) !important;
 }
 
 .dsh-companion-shell {
@@ -12215,7 +12426,7 @@ body.dark-theme .v3-artifact-header {
   justify-content: flex-start;
   padding: 0 11px;
   gap: 7px;
-  border-radius: 11px;
+  border-radius: 14px;
   font-weight: 560;
 }
 
@@ -12328,15 +12539,27 @@ body.dark-theme .v3-artifact-header {
   align-items: center;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-1);
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.075);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .v3-studio-feed-row:hover {
-  border-color: var(--dsw-alias-border-l4);
-  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #fafafa;
+}
+
+body.dark-theme .v3-studio-feed-row {
+  background: #20232a;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+body.dark-theme .v3-studio-feed-row:hover {
+  background: #272b34;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .v3-studio-feed-row.is-active {

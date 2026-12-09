@@ -482,6 +482,7 @@ function collectRootElements(rootDocument = document) {
         v3CapsulePopover: rootDocument.getElementById('v3CapsulePopover'),
         v3CapsuleTopicsList: rootDocument.getElementById('v3CapsuleTopicsList'),
         v3RightPanelExpandBtn: rootDocument.getElementById('v3RightPanelExpandBtn'),
+        v3VaultSettingsBtn: rootDocument.getElementById('v3VaultSettingsBtn'),
         v3VaultSearchBtn: rootDocument.getElementById('v3VaultSearchBtn'),
         v3VaultCompactMeta: rootDocument.getElementById('v3VaultCompactMeta'),
         v3VaultSearchWrap: rootDocument.getElementById('v3VaultSearchWrap'),

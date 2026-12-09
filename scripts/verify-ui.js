@@ -319,7 +319,10 @@ async function main() {
             coreToolCount: document.querySelectorAll('.v3-studio-core-grid .v3-studio-chip').length,
             moreDrawerCollapsedByDefault: document.getElementById('v3StudioMoreToolsDrawer')?.classList.contains('hidden') === true,
             harnessPillHiddenInSidebar: document.getElementById('dshStatusPillBtn')?.classList.contains('hidden') === true,
-            vaultHeroHidden: document.getElementById('v3VaultHero')?.classList.contains('hidden') === true,
+            vaultHeroVisible: !document.getElementById('v3VaultHero')?.classList.contains('hidden'),
+            vaultSettingsCircleVisible: Boolean(document.getElementById('v3VaultSettingsBtn')?.offsetParent),
+            vaultCloseCircleVisible: Boolean(document.getElementById('v3VaultCollapseBtn')?.offsetParent),
+            vaultDividerVisible: Boolean(document.querySelector('.v3-vault-top__divider')?.offsetParent),
             studioDeckHiddenByDefault: document.getElementById('studioInteractiveDeck')?.classList.contains('hidden') === true,
         }));
         console.log('[verify:ui] Round 6 Studio Live Artifact Feed Checks:', JSON.stringify(studioFeedChecks));
@@ -330,7 +333,10 @@ async function main() {
             || studioFeedChecks.coreToolCount !== 4
             || !studioFeedChecks.moreDrawerCollapsedByDefault
             || !studioFeedChecks.harnessPillHiddenInSidebar
-            || !studioFeedChecks.vaultHeroHidden
+            || !studioFeedChecks.vaultHeroVisible
+            || !studioFeedChecks.vaultSettingsCircleVisible
+            || !studioFeedChecks.vaultCloseCircleVisible
+            || !studioFeedChecks.vaultDividerVisible
             || !studioFeedChecks.studioDeckHiddenByDefault
         ) {
             throw new Error(`Studio Live Artifact Feed invariant failed: ${JSON.stringify(studioFeedChecks)}`);

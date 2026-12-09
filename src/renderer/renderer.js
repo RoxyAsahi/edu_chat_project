@@ -1714,8 +1714,8 @@ function setLeftSidebarMode(mode) {
     });
     el.workspaceSidebar?.classList.toggle('workspace-sidebar--reader', isReader);
     el.settingsPanel?.classList.toggle('v3-right-vault--reader', isReader);
-    el.v3VaultHero?.classList.add('hidden');
-    el.v3VaultCompactMeta?.classList.toggle('hidden', isReader);
+    el.v3VaultHero?.classList.toggle('hidden', isReader);
+    el.v3VaultCompactMeta?.classList.add('hidden');
     el.v3VaultTabs?.classList.toggle('hidden', isReader);
     el.sourceSidebarCard?.classList.toggle('hidden', isReader);
     el.workspaceReaderPanel?.classList.toggle('hidden', !isReader);
@@ -2362,6 +2362,13 @@ function bindShellEvents() {
     el.v3RightPanelExpandBtn?.addEventListener('click', () => {
         const collapsed = setRightPanelCollapsed(false);
         syncRightPanelCollapsedUi(collapsed);
+    });
+    el.v3VaultSettingsBtn?.addEventListener('click', () => {
+        if (getSessionSlice().currentSelectedItem?.id) {
+            openSubjectSettingsPanel(el.v3VaultSettingsBtn);
+        } else {
+            openSettingsModal('general', el.v3VaultSettingsBtn);
+        }
     });
     el.v3VaultExpandBtn?.addEventListener('click', () => {
         const currentRight = Number(getLayoutSlice().layoutRightWidth || 320);
