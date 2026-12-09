@@ -133,6 +133,32 @@ async function main() {
             throw new Error(`Icon/Capsule Grokbot invariant failed: ${JSON.stringify({ ...iconAndCapsuleRestChecks, ...capsuleHoverChecks })}`);
         }
 
+        // Verify #chatModelModeMenu opens right-aligned cleanly inside .chat-stage (never clipped by right sidebar!)
+        await win.click('#chatModelModeBtn');
+        await win.waitForTimeout(180);
+        const modelMenuBounds = await win.evaluate(() => {
+            const menu = document.getElementById('chatModelModeMenu');
+            const stage = document.querySelector('.chat-stage');
+            const mr = menu?.getBoundingClientRect?.();
+            const sr = stage?.getBoundingClientRect?.();
+            return {
+                open: Boolean(menu && !menu.classList.contains('hidden')),
+                menuLeft: mr ? Math.round(mr.left) : -1,
+                menuRight: mr ? Math.round(mr.right) : -1,
+                stageLeft: sr ? Math.round(sr.left) : -1,
+                stageRight: sr ? Math.round(sr.right) : -1,
+                clippedRight: Boolean(mr && sr && mr.right > sr.right + 2),
+                clippedLeft: Boolean(mr && sr && mr.left < sr.left - 2),
+            };
+        });
+        await win.screenshot({ path: path.join(OUT_DIR, '01g_v3_model_menu_unclipped_light.png') });
+        await win.keyboard.press('Escape');
+        await win.waitForTimeout(120);
+        console.log('[verify:ui] Model Mode Menu Bounds Checks:', JSON.stringify(modelMenuBounds));
+        if (!modelMenuBounds.open || modelMenuBounds.clippedRight || modelMenuBounds.clippedLeft) {
+            throw new Error(`Model mode menu clipping invariant failed: ${JSON.stringify(modelMenuBounds)}`);
+        }
+
         // 1. V3 Workbench Direct Landing (Light) — Left Subject Switcher + Dedicated Left Toggle + Center Capsule Popover + Right Vault 资料库
         // Verify dedicated #v3LeftSidebarToggleBtn left-click collapses & expands the left sidebar cleanly!
         await win.click('#v3LeftSidebarToggleBtn');

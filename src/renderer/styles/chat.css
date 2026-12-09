@@ -686,10 +686,12 @@
 
 .chat-model-mode__menu {
   position: absolute;
-  left: 0;
+  left: auto;
+  right: 0;
   bottom: calc(100% + 8px);
-  z-index: 80;
-  width: 244px;
+  z-index: 120;
+  width: min(272px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -699,7 +701,7 @@
   background: var(--ui-popup-bg);
   box-shadow: var(--ui-popup-shadow);
   animation: uiPopupIn 150ms cubic-bezier(0.2, 0, 0, 1);
-  transform-origin: bottom left;
+  transform-origin: bottom right;
 }
 
 .chat-model-mode__item {
@@ -2569,11 +2571,13 @@ body.dark-theme .dsh-context-meter__hint code {
 
 .dsh-context-meter__panel {
   position: absolute;
-  left: 50%;
+  left: auto;
+  right: 0;
   bottom: calc(100% + 8px);
-  transform: translateX(-50%);
+  transform: none;
+  transform-origin: bottom right;
   z-index: 130;
-  width: 264px;
+  width: min(264px, calc(100vw - 32px));
   padding: 12px 13px;
   border: 1px solid var(--ui-popup-border, rgba(15, 23, 42, 0.09));
   border-radius: 13px;
