@@ -7,14 +7,14 @@ function escapeHtml(text) {
         .replace(/'/g, '&#39;');
 }
 
-function createMarkdownFragmentRenderer({ renderMarkdownToSafeHtml, getMarkedInstance }) {
+function createMarkdownFragmentRenderer({ renderMarkdownToSafeHtml, getMarkedInstance, postProcessHtml } = {}) {
     return function renderMarkdownFragment(text) {
         const markdown = String(text || '').trim();
         if (!markdown) {
             return '';
         }
 
-        return renderMarkdownToSafeHtml(
+        const html = renderMarkdownToSafeHtml(
             markdown,
             getMarkedInstance() || {
                 parse(value) {
@@ -22,6 +22,8 @@ function createMarkdownFragmentRenderer({ renderMarkdownToSafeHtml, getMarkedIns
                 },
             },
         );
+
+        return typeof postProcessHtml === 'function' ? postProcessHtml(html) : html;
     };
 }
 

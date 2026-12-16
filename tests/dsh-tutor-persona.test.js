@@ -18,16 +18,32 @@ test('the tutor persona is constant text with the rule order spelled out', async
     // Ask for the goal and grade when there is no learner profile yet.
     assert.match(UNISTUDY_TUTOR_PERSONA, /学习目标和年级/);
     assert.ok(UNISTUDY_TUTOR_PERSONA.includes(LEARNER_PROFILE_HEADING));
-    assert.equal(hasLearnerProfileBlock(`【${LEARNER_PROFILE_HEADING} · CoreLearnerProfile】\n- 当前学习目标：中考`), true);
+    assert.equal(hasLearnerProfileBlock(`【${LEARNER_PROFILE_HEADING}】\n- 当前学习目标：中考`), true);
+    assert.equal(hasLearnerProfileBlock(`【${LEARNER_PROFILE_HEADING} (数学)】\n- 当前学习目标：中考`), true);
     assert.equal(hasLearnerProfileBlock('你是 数学。'), false);
 });
 
 test('the learner profile heading matches what the profile store writes', async () => {
-    const { LEARNER_PROFILE_HEADING } = await loadPersona();
+    const { LEARNER_PROFILE_HEADING, hasLearnerProfileBlock } = await loadPersona();
     const { createLearnerProfileStore } = require('../src/modules/main/study/learnerProfileStore');
     const source = await fs.readFile(path.join(__dirname, '../src/modules/main/study/learnerProfileStore.js'), 'utf8');
     assert.equal(typeof createLearnerProfileStore, 'function');
-    assert.ok(source.includes(`【${LEARNER_PROFILE_HEADING} · CoreLearnerProfile`));
+    assert.ok(source.includes(`【${LEARNER_PROFILE_HEADING}`));
+
+    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'unistudy-profile-heading-test-'));
+    try {
+        const store = createLearnerProfileStore({ dataRoot: tmpRoot });
+        await store.patchProfile({
+            scope: 'global',
+            section: 'currentGoals',
+            text: '初三中考数学冲刺',
+        });
+        const rendered = await store.renderProfilePromptBlock({ agentId: 'math', agentName: '数学' });
+        assert.ok(rendered.includes(`【${LEARNER_PROFILE_HEADING} (数学)】`), rendered);
+        assert.equal(hasLearnerProfileBlock(rendered), true);
+    } finally {
+        await fs.rm(tmpRoot, { recursive: true, force: true });
+    }
 });
 
 function textReply(text) {
@@ -49,7 +65,7 @@ test('the system prompt is byte-identical across turns with different questions 
         studyServices: {
             learnerProfileStore: {
                 async renderProfilePromptBlock() {
-                    return '【学习者常驻核心画像 · CoreLearnerProfile】\n- 当前学习目标：初三中考数学';
+                    return '【学习者常驻核心画像 (数学)】\n- 当前学习目标：初三中考数学';
                 },
             },
             studyMemoryService: {

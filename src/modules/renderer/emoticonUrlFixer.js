@@ -93,12 +93,60 @@ function extractEmoticonInfo(url) {
 }
 
 
+function safeDecodeUri(value) {
+    try {
+        return decodeURIComponent(value);
+    } catch (_error) {
+        return value;
+    }
+}
+
+function isLikelyEmoticonUrl(url) {
+    if (typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (!trimmed || /^(?:data|blob):/i.test(trimmed)) {
+        return false;
+    }
+    return safeDecodeUri(trimmed).includes('表情包');
+}
+
+function resolveBundledFallbackUrl(originalSrc) {
+    if (!isLikelyEmoticonUrl(originalSrc)) {
+        return originalSrc;
+    }
+
+    const trimmed = originalSrc.trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+        return originalSrc;
+    }
+
+    const decoded = safeDecodeUri(trimmed);
+    if (/\/assets\/emoticons\//i.test(decoded)) {
+        return originalSrc;
+    }
+
+    const { filename, packageName } = extractEmoticonInfo(trimmed);
+    if (!filename || !packageName || !/表情包$/u.test(packageName)) {
+        return originalSrc;
+    }
+
+    try {
+        const bundledAssetsBase = new URL('../../assets/emoticons/', import.meta.url);
+        return new URL(
+            `${encodeURIComponent(packageName)}/${encodeURIComponent(filename)}`,
+            bundledAssetsBase,
+        ).href;
+    } catch (_error) {
+        return originalSrc;
+    }
+}
+
 function initialize(api) {
     if (initializationPromise) {
         return initializationPromise;
     }
 
-    initializationPromise = new Promise(async (resolve, reject) => {
+    initializationPromise = new Promise(async (resolve) => {
         electronAPI = api;
         try {
             console.log('[EmoticonFixer] Initializing and fetching library...');
@@ -108,13 +156,13 @@ function initialize(api) {
             if (emoticonLibrary.length > 0) {
                 console.log(`[EmoticonFixer] Library loaded with ${emoticonLibrary.length} items.`);
             } else {
-                console.log('[EmoticonFixer] Library unavailable, fixer running in degraded passthrough mode.');
+                console.log('[EmoticonFixer] Library unavailable, fixer running in bundled fallback mode.');
             }
             resolve();
         } catch (error) {
             emoticonLibrary = [];
             isInitialized = true;
-            console.warn(`[EmoticonFixer] Library fetch failed, skipping URL repair: ${error.message || error}`);
+            console.warn(`[EmoticonFixer] Library fetch failed, falling back to bundled asset resolver: ${error.message || error}`);
             resolve();
         }
     });
@@ -123,8 +171,12 @@ function initialize(api) {
 }
 
 function fixEmoticonUrl(originalSrc) {
+    if (typeof originalSrc !== 'string' || !originalSrc.trim()) {
+        return originalSrc;
+    }
+
     if (!isInitialized || emoticonLibrary.length === 0) {
-        return originalSrc; // Not ready, pass through
+        return resolveBundledFallbackUrl(originalSrc);
     }
 
     // 1. Quick check: if the URL is already perfect, return it.
@@ -138,12 +190,8 @@ function fixEmoticonUrl(originalSrc) {
     }
 
     // 2. Check if it's likely an emoticon URL by looking for "表情包"
-    try {
-        if (!decodeURIComponent(originalSrc).includes('表情包')) {
-            return originalSrc;
-        }
-    } catch (e) {
-        return originalSrc; // Malformed URI
+    if (!isLikelyEmoticonUrl(originalSrc)) {
+        return originalSrc;
     }
 
     // 3. Extract info and find the best match based on package and filename.
@@ -186,9 +234,38 @@ function fixEmoticonUrl(originalSrc) {
         return bestMatch.url;
     }
 
-    // 5. If no good match was found, return the original URL.
+    // 5. If no good match was found, fall back to the bundled asset resolver or original URL.
+    const fallbackUrl = resolveBundledFallbackUrl(originalSrc);
+    if (fallbackUrl !== originalSrc) {
+        return fallbackUrl;
+    }
     console.log(`[EmoticonFixer] No suitable fix found for "${originalSrc}". Highest score: ${highestScore.toFixed(2)}. Passing through.`);
     return originalSrc;
 }
 
-export { initialize, fixEmoticonUrl };
+function fixEmoticonUrlsInHtml(html) {
+    if (typeof html !== 'string' || !html) {
+        return html;
+    }
+
+    return html.replace(
+        /(<img\b[^>]*?\s)(src\s*=\s*)(["'])([^"']+)\3([^>]*?>)/gi,
+        (match, before, attr, quote, url, after) => {
+            if (!isLikelyEmoticonUrl(url)) {
+                return match;
+            }
+            const fixedUrl = fixEmoticonUrl(url);
+            if (!fixedUrl || fixedUrl === url) {
+                return match;
+            }
+            return `${before}${attr}${quote}${fixedUrl}${quote}${after}`;
+        },
+    );
+}
+
+export {
+    initialize,
+    fixEmoticonUrl,
+    fixEmoticonUrlsInHtml,
+    isLikelyEmoticonUrl,
+};

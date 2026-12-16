@@ -1,5 +1,5 @@
 // modules/renderer/imageHandler.js
-import { fixEmoticonUrl } from './emoticonUrlFixer.js';
+import { fixEmoticonUrl, fixEmoticonUrlsInHtml, isLikelyEmoticonUrl } from './emoticonUrlFixer.js';
  
 
 let imageHandlerRefs = {
@@ -23,16 +23,18 @@ export function initializeImageHandler(refs) {
  * @param {string} messageId - 消息ID。
  */
 export function setContentAndProcessImages(contentDiv, rawHtml, messageId) {
-    // 🟢 直接设置 HTML，不做替换
-    contentDiv.innerHTML = rawHtml;
+    // 🟢 入 DOM 前先改写表情包伪路径，避免浏览器立即发出 file:///.../表情包/... 404 请求
+    contentDiv.innerHTML = typeof rawHtml === 'string'
+        ? fixEmoticonUrlsInHtml(rawHtml)
+        : rawHtml;
     
     // 🟢 然后对所有 <img> 添加事件监听
     const images = contentDiv.querySelectorAll('img');
     images.forEach((img, index) => {
         let src = img.src;
         
-        // 修复表情包 URL
-        if (fixEmoticonUrl && src.includes('表情包')) {
+        // 修复表情包 URL（兼容浏览器对 img.src 的百分号编码）
+        if (fixEmoticonUrl && isLikelyEmoticonUrl(src)) {
             const fixedSrc = fixEmoticonUrl(src);
             if (fixedSrc !== src) {
                 img.src = fixedSrc;

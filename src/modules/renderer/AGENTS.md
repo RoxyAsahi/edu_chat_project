@@ -34,7 +34,7 @@
 | `src/modules/renderer/messageContextMenu.js` | 聊天气泡右键菜单模型（复制/编辑/重发/收藏笔记/删除等） | `buildChatContextMenuModel` |
 | `src/modules/renderer/imageHandler.js` | 消息图片加载、缩放与点击查看器绑定 | `initializeImageHandler`, `setContentAndProcessImages` |
 | `src/modules/renderer/emoticonManager.js` | 表情包面板加载、检索与点击插入 | 本地表情库管理 |
-| `src/modules/renderer/emoticonUrlFixer.js` | 将伪路径表情标识修正为实际可加载本地 URL | 兼容历史消息表情路径 |
+| `src/modules/renderer/emoticonUrlFixer.js` | 将伪路径表情标识修正为实际可加载本地 URL，并在入 DOM 前改写 `<img>` 路径（未完成 IPC 初始化时兜底解析内置表情包） | `initialize`, `fixEmoticonUrl`, `fixEmoticonUrlsInHtml`, `isLikelyEmoticonUrl` |
 | `src/modules/renderer/inputEnhancerLite.js` | 轻量输入增强与快捷交互辅助 | 输入区扩展行为 |
 | `src/modules/renderer/interruptHandler.js` | 流式回复中断触发器 | `interrupt` |
 | `src/modules/renderer/colorUtils.js` | 头像主色提取、RGB/HSL 转换与颜色缓存 | `getDominantAvatarColor`, `rgbToHsl`, `hslToRgb`, `avatarColorCache` |

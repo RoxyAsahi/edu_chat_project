@@ -1760,7 +1760,9 @@ function mountRichNotePreview(container, note = {}, options = {}) {
 
     const nextScopeId = generateUniqueId();
     const role = normalizeSnapshotRole(snapshot.role);
-    const contentHtml = rewriteSnapshotContentScopeId(snapshot.contentHtml, snapshot.scopeId, nextScopeId);
+    const contentHtml = fixEmoticonUrlsInMarkdown(
+        rewriteSnapshotContentScopeId(snapshot.contentHtml, snapshot.scopeId, nextScopeId),
+    );
     const styleText = rewriteSnapshotStyleScope(snapshot.styleText, snapshot.scopeId, nextScopeId);
     if (styleText) {
         injectNotePreviewStyle(nextScopeId, styleText);
@@ -1809,6 +1811,10 @@ function fixEmoticonUrlsInMarkdown(text) {
     });
 
     // 2. Normalize HTML image tags: <img src="url" ...>
+    if (emoticonUrlFixer && typeof emoticonUrlFixer.fixEmoticonUrlsInHtml === 'function') {
+        return emoticonUrlFixer.fixEmoticonUrlsInHtml(text);
+    }
+
     text = text.replace(/<img([^>]*?)src=["']([^"']+)["']([^>]*?)>/gi, (match, before, url, after) => {
         if (emoticonUrlFixer && emoticonUrlFixer.fixEmoticonUrl) {
             const fixedUrl = emoticonUrlFixer.fixEmoticonUrl(url);

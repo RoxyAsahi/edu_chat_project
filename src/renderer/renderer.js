@@ -1,6 +1,7 @@
-﻿
+
 import { interrupt as interruptRequest } from '../modules/renderer/interruptHandler.js';
 import * as messageRenderer from '../modules/renderer/messageRenderer.js';
+import { fixEmoticonUrlsInHtml } from '../modules/renderer/emoticonUrlFixer.js';
 import { renderMarkdownToSafeHtml } from '../modules/renderer/safeHtml.js';
 import { createComposerController } from '../modules/renderer/app/composer/composerController.js';
 import { createDshComposerController } from '../modules/renderer/app/composer/dshComposerController.js';
@@ -146,6 +147,7 @@ const initializeMarked = createMarkedInitializer(window);
 const renderMarkdownFragment = createMarkdownFragmentRenderer({
     renderMarkdownToSafeHtml,
     getMarkedInstance: () => markedInstance,
+    postProcessHtml: fixEmoticonUrlsInHtml,
 });
 let sourceController = null;
 let workspaceController = null;
