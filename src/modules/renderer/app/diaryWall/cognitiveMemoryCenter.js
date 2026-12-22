@@ -95,13 +95,29 @@ export function createCognitiveMemoryCenter(deps = {}) {
         };
     }
 
+    function countProfileSectionItems(sec) {
+        if (!sec || typeof sec !== 'object') return 0;
+        return (sec.interactionRules?.length || 0)
+            + (sec.learningStyle?.length || 0)
+            + (sec.currentGoals?.length || 0)
+            + (sec.activeWeaknesses?.length || 0)
+            + (sec.conqueredMilestones?.length || 0);
+    }
+
     async function loadProfiles() {
         if (typeof chatAPI.getStudyLearnerProfile !== 'function') return;
         const { agentId, agentName } = getActiveAgent();
         const res = await chatAPI.getStudyLearnerProfile({ agentId, agentName }).catch(() => null);
         if (res?.success) {
             state.profiles = res;
-            if (!agentId) state.profileScope = 'global';
+            if (!agentId) {
+                state.profileScope = 'global';
+            } else if (!state.userPickedProfileScope && state.profileScope === 'subject') {
+                const subjectSec = res.subject || res.subjects?.[agentId] || null;
+                if (countProfileSectionItems(subjectSec) === 0 && countProfileSectionItems(res.global) > 0) {
+                    state.profileScope = 'global';
+                }
+            }
         }
         renderProfileBanner();
     }
@@ -462,7 +478,8 @@ export function createCognitiveMemoryCenter(deps = {}) {
             const anchors = Array.isArray(entry.anchors) ? entry.anchors : [];
             const preview = String(entry.contentMarkdown || '')
                 .replace(/^\[?\d{2}:\d{2}\]?\s*/m, '')
-                .replace(/(?:^|\n)Tag:\s*.+$/im, '')
+                .replace(/\[@!?[^\]]+\]\s*/g, '')
+                .replace(/(?:^|\n)Tags?:\s*.+$/im, '')
                 .trim();
 
             return `
@@ -740,6 +757,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
             const scopeBtn = target.closest('[data-profile-scope]');
             if (scopeBtn) {
                 state.profileScope = scopeBtn.getAttribute('data-profile-scope') || 'global';
+                state.userPickedProfileScope = true;
                 renderProfileBanner();
                 return;
             }

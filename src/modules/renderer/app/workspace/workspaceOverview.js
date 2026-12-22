@@ -24,9 +24,11 @@ function stripMarkdownForPreview(value, maxChars = 120) {
         .replace(/^#{1,6}\s*\d{2}:\d{2}(:\d{2})?\s*[·•]\s*.+$/gim, '')
         // 移除话题二级标题
         .replace(/^#{2}\s+.+$/gim, '')
-        // 移除 Subject / Tags 行
+        // 移除 Subject / Tag(s) 行
         .replace(/^Subject:\s*.+$/gim, '')
-        .replace(/^Tags:\s*(#[^\s]+\s*)*$/gim, '')
+        .replace(/^Tags?:\s*.+$/gim, '')
+        // 移除记忆锚点标记 [@!核心概念] / [@易错点]
+        .replace(/\[@!?[^\]]+\]\s*/g, '')
         // 移除普通 Markdown
         .replace(/```[\s\S]*?```/g, ' ')
         .replace(/`([^`]+)`/g, '$1')

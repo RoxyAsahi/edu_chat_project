@@ -48,12 +48,25 @@ function createDocumentProcessor(deps = {}) {
 
         try {
             const resolvedMimeType = inferMimeType(document);
-            const parsed = isImageMimeType(resolvedMimeType)
-                ? await transcribeImageDocument({
-                    ...document,
-                    mimeType: resolvedMimeType,
-                })
-                : await parseKnowledgeBaseDocument(document);
+            let parsed;
+            if (isImageMimeType(resolvedMimeType)) {
+                try {
+                    parsed = await transcribeImageDocument({
+                        ...document,
+                        mimeType: resolvedMimeType,
+                    });
+                } catch (_visionError) {
+                    const cleanName = String(document.name || '图片资料').replace(/\.[^.]+$/, '');
+                    parsed = {
+                        mimeType: resolvedMimeType,
+                        contentType: 'markdown',
+                        text: `# ${cleanName}\n\n已导入图片资料，可直接在阅读器中查看原图。如需自动识别图中文字与公式参与检索，请在设置中配置支持识图的模型后点击重试。`,
+                        structure: null,
+                    };
+                }
+            } else {
+                parsed = await parseKnowledgeBaseDocument(document);
+            }
             const {
                 text,
                 mimeType,

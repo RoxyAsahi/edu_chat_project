@@ -345,6 +345,31 @@ test('resolveAutoMatchedEssayContext auto-switches Chinese/English rubric and cl
     assert.equal(keepSample.topic, defaultCnSample.topic);
 });
 
+test('heavy-usage fixes: scroll-bottom .hidden override, Vault upload nowrap, Diary modal title, and anchor/Tag preview stripping', () => {
+    const rootDir = path.resolve(__dirname, '..');
+    const chatCss = fs.readFileSync(path.join(rootDir, 'src/renderer/styles/chat.css'), 'utf8');
+    assert.match(chatCss, /\.v3-scroll-bottom\.dsh-scroll-bottom-btn\.hidden[\s\S]*display:\s*none\s*!important/);
+    assert.match(chatCss, /\.v3-composer-actions__left\s*\{[^}]*flex-wrap:\s*wrap/);
+
+    const sidepanelCss = fs.readFileSync(path.join(rootDir, 'src/renderer/styles/sidepanel.css'), 'utf8');
+    assert.match(sidepanelCss, /\.v3-vault-upload-btn\s*\{[^}]*white-space:\s*nowrap/);
+
+    const indexHtml = fs.readFileSync(path.join(rootDir, 'src/renderer/index.html'), 'utf8');
+    assert.match(indexHtml, /aria-label="记忆详情"[\s\S]*<strong>记忆详情<\/strong>/);
+
+    const overviewJs = fs.readFileSync(path.join(rootDir, 'src/modules/renderer/app/workspace/workspaceOverview.js'), 'utf8');
+    assert.match(overviewJs, /Tags\?:/);
+    assert.match(overviewJs, /\[@!\?\[/);
+
+    const notesCtrlJs = fs.readFileSync(path.join(rootDir, 'src/modules/renderer/app/notes/notesController.js'), 'utf8');
+    assert.match(notesCtrlJs, /function getTopicDisplayLabel\(topicId,\s*agentId\s*=\s*null\)/);
+    const notesDomJs = fs.readFileSync(path.join(rootDir, 'src/modules/renderer/app/notes/notesDom.js'), 'utf8');
+    assert.match(notesDomJs, /getTopicDisplayLabel\(normalized\.topicId,\s*normalized\.agentId\)/);
+
+    const docProcJs = fs.readFileSync(path.join(rootDir, 'src/modules/main/knowledge-base/documentProcessor.js'), 'utf8');
+    assert.match(docProcJs, /已导入图片资料，可直接在阅读器中查看原图/);
+});
+
 
 
 

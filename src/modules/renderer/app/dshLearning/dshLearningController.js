@@ -1836,7 +1836,17 @@ export function createDshLearningController(deps = {}) {
                             </div>
                             <div class="remnote-launch-card__copy">
                                 <div class="remnote-launch-card__headline">
-                                    <h2>${dueTotal > 0 ? `今日待复习 ${dueTotal} 张卡片` : '今日到期卡片已全部复习完'}</h2>
+                                    <h2>${(() => {
+                                        if (dueTotal > 0) return `今日待复习 ${dueTotal} 张卡片`;
+                                        const nowMs = Date.now();
+                                        const endOfToday = new Date();
+                                        endOfToday.setHours(23, 59, 59, 999);
+                                        const laterToday = (fsrsDashboard.allCards || []).filter((c) => {
+                                            const d = new Date(c?.due || 0).getTime();
+                                            return Number.isFinite(d) && d > nowMs && d <= endOfToday.getTime();
+                                        }).length;
+                                        return laterToday > 0 ? `今天稍后还有 ${laterToday} 张待巩固` : '今日到期卡片已全部复习完';
+                                    })()}</h2>
                                 </div>
                                 <div class="remnote-launch-card__stats">
                                     <span>平均记忆保持 <strong>${avgRetPct}%</strong></span>
@@ -1850,7 +1860,17 @@ export function createDshLearningController(deps = {}) {
                         <div class="remnote-launch-card__actions">
                             <button type="button" class="remnote-primary-start-btn" id="fsrsStartSessionBtn">
                                 <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
-                                <span>${dueTotal > 0 ? `开始今日复习 (${dueTotal})` : '自由复习卡片'}</span>
+                                <span>${(() => {
+                                    if (dueTotal > 0) return `开始今日复习 (${dueTotal})`;
+                                    const nowMs = Date.now();
+                                    const endOfToday = new Date();
+                                    endOfToday.setHours(23, 59, 59, 999);
+                                    const laterToday = (fsrsDashboard.allCards || []).filter((c) => {
+                                        const d = new Date(c?.due || 0).getTime();
+                                        return Number.isFinite(d) && d > nowMs && d <= endOfToday.getTime();
+                                    }).length;
+                                    return laterToday > 0 ? `提前开始复习 (${laterToday})` : '自由复习卡片';
+                                })()}</span>
                             </button>
                             <div class="fsrs-graph-actions">
                                 ${chatAPI?.dshExportStudyBrief ? `

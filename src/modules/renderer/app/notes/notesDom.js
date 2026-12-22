@@ -650,7 +650,7 @@ function createNotesDom(deps = {}) {
     }
 
     function buildManualNoteMetaHtml(normalized, options = {}) {
-        const rawTopicLabel = String(getTopicDisplayLabel(normalized.topicId) || '').trim();
+        const rawTopicLabel = String(getTopicDisplayLabel(normalized.topicId, normalized.agentId) || '').trim();
         const agentLabelRaw = String(getManualLibraryAgentLabel(normalized.agentId) || '').trim();
         const isRawInternalTopic = !rawTopicLabel
             || rawTopicLabel === 'default'

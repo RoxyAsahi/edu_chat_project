@@ -4508,6 +4508,11 @@ body.dark-theme .v3-chat-stage .message-item.user .md-content {
   justify-content: center;
 }
 
+.v3-scroll-bottom.dsh-scroll-bottom-btn.hidden,
+.v3-scroll-bottom.dsh-scroll-bottom-btn[hidden] {
+  display: none !important;
+}
+
 body.dark-theme .v3-scroll-bottom.dsh-scroll-bottom-btn {
   background: var(--dsw-alias-bg-layer-2);
 }
@@ -5046,6 +5051,8 @@ body.dark-theme .dsh-chat-artifact-card.is-open-in-pane {
 .v3-composer-actions__left {
   min-width: 0;
   flex: 1 1 auto;
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 
 .v3-composer-actions__right {

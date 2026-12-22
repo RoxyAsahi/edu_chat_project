@@ -736,14 +736,21 @@ function createNotesController(deps = {}) {
         return normalizedAgentId;
     }
 
-    function getTopicDisplayLabel(topicId) {
+    function getTopicDisplayLabel(topicId, agentId = null) {
         const normalizedTopicId = String(topicId || '').trim();
         if (!normalizedTopicId) {
             return '未归类话题';
         }
 
-        const topic = state.topics.find((item) => item.id === normalizedTopicId);
-        return topic?.name || normalizedTopicId;
+        const activeAgentId = String(state.currentSelectedItem?.id || '').trim();
+        const normalizedAgentId = String(agentId || '').trim();
+        if (!normalizedAgentId || !activeAgentId || normalizedAgentId === activeAgentId) {
+            const topic = state.topics.find((item) => item.id === normalizedTopicId);
+            if (topic?.name) {
+                return topic.name;
+            }
+        }
+        return normalizedTopicId;
     }
 
     function findNoteById(noteId) {
