@@ -113,12 +113,27 @@ export function humanizeDshToolSummary(rawSummary = '', rawArgs = null) {
 
     const parsed = parseJsonCandidate(candidate) || (!candidate ? parseJsonCandidate(rawArgs) : null);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        const preferredKeys = ['extracted', 'expression', 'query', 'title', 'topic', 'concept', 'question', 'name', 'content', 'prompt'];
+        const preferredKeys = ['extracted', 'expression', 'query', 'title', 'topic', 'concept', 'question', 'name', 'content', 'front', 'rule', 'subject', 'prompt'];
         let picked = '';
         for (const key of preferredKeys) {
-            if (typeof parsed[key] === 'string' && parsed[key].trim()) {
-                picked = parsed[key].trim();
+            const val = parsed[key];
+            if (typeof val === 'string' && val.trim()) {
+                picked = val.trim();
                 break;
+            }
+            if (Array.isArray(val) && val.length > 0) {
+                const first = val[0];
+                if (typeof first === 'string' && first.trim()) {
+                    picked = first.trim();
+                    break;
+                }
+                if (first && typeof first === 'object') {
+                    const sub = first.front || first.title || first.concept || first.question || '';
+                    if (typeof sub === 'string' && sub.trim()) {
+                        picked = sub.trim();
+                        break;
+                    }
+                }
             }
         }
         if (!picked) {
@@ -126,6 +141,10 @@ export function humanizeDshToolSummary(rawSummary = '', rawArgs = null) {
             if (firstStr) picked = firstStr.trim();
         }
         candidate = picked;
+    } else if (/^\s*\{/.test(candidate)) {
+        // Handle truncated JSON strings (e.g. 120-char sliced '{"content":"[@泊松分布] ...')
+        const kvMatch = candidate.match(/^\s*\{\s*"[^"]+"\s*:\s*(?:\[\s*)?"([^"]*)/);
+        candidate = kvMatch ? kvMatch[1] : '';
     }
 
     const cleaned = String(candidate || '')

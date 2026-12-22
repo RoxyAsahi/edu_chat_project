@@ -68,6 +68,21 @@ function isLocalhostEndpoint(endpoint = '') {
  * embedding key, or an unkeyed built-in test provider) from making doomed /embeddings calls or
  * showing false stale-model warnings.
  */
+const degradedEmbeddingSignatures = new Map();
+const DEGRADED_EMBEDDING_TTL_MS = 5 * 60 * 1000;
+
+function buildEmbeddingSignature(endpoint = '', modelId = '', apiKey = '') {
+    return `${String(endpoint || '').trim()}|${String(modelId || '').trim()}|${String(apiKey || '').trim().slice(0, 12)}`;
+}
+
+function isSignatureDegraded(sig) {
+    const until = degradedEmbeddingSignatures.get(sig) || 0;
+    if (!until) return false;
+    if (until > Date.now()) return true;
+    degradedEmbeddingSignatures.delete(sig);
+    return false;
+}
+
 function hasConfiguredEmbeddingService(settings = {}) {
     if (!settings || typeof settings !== 'object') {
         return false;
@@ -83,7 +98,10 @@ function hasConfiguredEmbeddingService(settings = {}) {
             if (execution?.source !== 'modelService' || !execution?.model?.id || !execution?.endpoint) {
                 return false;
             }
-            return Boolean(String(execution.apiKey || '').trim()) || isLocalhostEndpoint(execution.endpoint);
+            const hasAuth = Boolean(String(execution.apiKey || '').trim()) || isLocalhostEndpoint(execution.endpoint);
+            if (!hasAuth) return false;
+            const sig = buildEmbeddingSignature(execution.endpoint, execution.model.id, execution.apiKey);
+            return !isSignatureDegraded(sig);
         } catch (_error) {
             return false;
         }
@@ -93,7 +111,17 @@ function hasConfiguredEmbeddingService(settings = {}) {
     if (!baseUrl || !modelId) {
         return false;
     }
-    return Boolean(String(settings?.kbApiKey || settings?.chatApiKey || '').trim()) || isLocalhostEndpoint(baseUrl);
+    const apiKey = String(settings?.kbApiKey || settings?.chatApiKey || '').trim();
+    if (!apiKey && !isLocalhostEndpoint(baseUrl)) {
+        return false;
+    }
+    let endpoint = baseUrl;
+    try {
+        endpoint = normalizeEmbeddingEndpoint(baseUrl);
+    } catch (_err) {
+        return false;
+    }
+    return !isSignatureDegraded(buildEmbeddingSignature(endpoint, modelId, apiKey));
 }
 
 async function requestEmbeddings(settings, inputs) {
@@ -112,53 +140,61 @@ async function requestEmbeddings(settings, inputs) {
         throw new Error('KB Base URL is required.');
     }
 
+    const apiKey = execution?.apiKey || settings?.kbApiKey || '';
+    const sig = buildEmbeddingSignature(endpoint, modelId, apiKey);
     const batchSize = Math.max(1, Number(settings?.kbEmbeddingBatchSize) || DEFAULT_EMBEDDING_BATCH_SIZE);
     const allVectors = [];
 
-    for (let start = 0; start < inputs.length; start += batchSize) {
-        const batchInputs = inputs.slice(start, start + batchSize);
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: buildRequestHeaders(execution?.apiKey || settings?.kbApiKey || '', execution?.extraHeaders),
-            body: JSON.stringify({
-                model: modelId,
-                input: batchInputs,
-            }),
-        });
+    try {
+        for (let start = 0; start < inputs.length; start += batchSize) {
+            const batchInputs = inputs.slice(start, start + batchSize);
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: buildRequestHeaders(apiKey, execution?.extraHeaders),
+                body: JSON.stringify({
+                    model: modelId,
+                    input: batchInputs,
+                }),
+            });
 
-        const responseText = await response.text();
-        let payload = null;
+            const responseText = await response.text();
+            let payload = null;
 
-        try {
-            payload = responseText ? JSON.parse(responseText) : null;
-        } catch (_error) {
-            payload = null;
+            try {
+                payload = responseText ? JSON.parse(responseText) : null;
+            } catch (_error) {
+                payload = null;
+            }
+
+            if (!response.ok) {
+                const message = payload?.error?.message || payload?.message || responseText || `Embedding request failed with ${response.status}`;
+                throw new Error(message);
+            }
+
+            const vectors = Array.isArray(payload?.data)
+                ? payload.data
+                    .slice()
+                    .sort((a, b) => Number(a.index || 0) - Number(b.index || 0))
+                    .map((item) => item.embedding)
+                : [];
+
+            if (vectors.length !== batchInputs.length) {
+                throw new Error(`Embedding response count mismatch: expected ${batchInputs.length}, received ${vectors.length}.`);
+            }
+
+            allVectors.push(...vectors);
         }
 
-        if (!response.ok) {
-            const message = payload?.error?.message || payload?.message || responseText || `Embedding request failed with ${response.status}`;
-            throw new Error(message);
+        if (allVectors.length !== inputs.length) {
+            throw new Error(`Embedding response count mismatch: expected ${inputs.length}, received ${allVectors.length}.`);
         }
 
-        const vectors = Array.isArray(payload?.data)
-            ? payload.data
-                .slice()
-                .sort((a, b) => Number(a.index || 0) - Number(b.index || 0))
-                .map((item) => item.embedding)
-            : [];
-
-        if (vectors.length !== batchInputs.length) {
-            throw new Error(`Embedding response count mismatch: expected ${batchInputs.length}, received ${vectors.length}.`);
-        }
-
-        allVectors.push(...vectors);
+        degradedEmbeddingSignatures.delete(sig);
+        return allVectors;
+    } catch (error) {
+        degradedEmbeddingSignatures.set(sig, Date.now() + DEGRADED_EMBEDDING_TTL_MS);
+        throw error;
     }
-
-    if (allVectors.length !== inputs.length) {
-        throw new Error(`Embedding response count mismatch: expected ${inputs.length}, received ${allVectors.length}.`);
-    }
-
-    return allVectors;
 }
 
 function isVectorLike(value) {

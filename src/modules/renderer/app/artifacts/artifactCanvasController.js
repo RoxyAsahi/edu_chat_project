@@ -232,7 +232,17 @@ export function createArtifactCanvasController(deps = {}) {
 
     function setWideMode(nextWide) {
         wideMode = Boolean(nextWide);
-        documentObj.body.classList.toggle('v3-artifact-wide', isOpen() && wideMode);
+        const activeOpen = isOpen();
+        if (activeOpen) {
+            if (wideMode && !isLeftPanelCollapsed()) {
+                setLeftPanelCollapsed(true);
+                autoCollapsedLeftSidebar = true;
+            } else if (!wideMode && autoCollapsedLeftSidebar) {
+                autoCollapsedLeftSidebar = false;
+                setLeftPanelCollapsed(false);
+            }
+        }
+        documentObj.body.classList.toggle('v3-artifact-wide', activeOpen && wideMode);
         const expandBtn = documentObj.getElementById('v3ArtifactExpandBtn');
         if (expandBtn) {
             expandBtn.classList.toggle('is-active', wideMode);
@@ -649,10 +659,6 @@ export function createArtifactCanvasController(deps = {}) {
         const preferWide = options.wide !== undefined
             ? Boolean(options.wide)
             : (wideMode || artifact.kind === 'companion' || artifact.kind === 'mindmap' || artifact.kind === 'audio' || artifact.kind === 'briefing' || artifact.kind === 'feynman' || artifact.kind === 'essay' || artifact.kind === 'whiteboard' || artifact.kind === 'html-artifact');
-        if (preferWide && !isLeftPanelCollapsed()) {
-            setLeftPanelCollapsed(true);
-            autoCollapsedLeftSidebar = true;
-        }
         setWideMode(preferWide);
 
         // ZCode side-pane behavior: when an inline HTML artifact is popped to the side pane,

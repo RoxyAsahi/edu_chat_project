@@ -155,6 +155,9 @@ test('IA consolidation & Grok minimalism: orthogonal rail/tabs, slimmed Right Va
         assert.equal(humanizeDshToolSummary('{"expression":"3^2 + 4^2 = 5^2"}'), '3^2 + 4^2 = 5^2');
         assert.equal(humanizeDshToolSummary('{"name":"stem-interactive"}'), 'stem-interactive');
         assert.equal(humanizeDshToolSummary('{"content":"[@泊松分布] 记住 np=λ"}'), '泊松分布 记住 np=λ');
+        // Truncated 120-char JSON strings and array-valued arguments must also strip raw braces/keys
+        assert.equal(humanizeDshToolSummary('{"content":"[@链式法则] 求导时最容易漏掉内层函数导数'), '链式法则 求导时最容易漏掉内层函数导数');
+        assert.equal(humanizeDshToolSummary('{"rule":["先讲生活直觉再写公式"]}'), '先讲生活直觉再写公式');
         const timelineHtml = buildDshToolTimelineHtml([
             { name: 'unistudy_math_verify', argsSummary: '{"expression":"3^2 + 4^2 = 5^2"}', durationMs: 12 },
         ]);
@@ -163,6 +166,12 @@ test('IA consolidation & Grok minimalism: orthogonal rail/tabs, slimmed Right Va
     } finally {
         if (!hadWindow) delete globalThis.window;
     }
+
+    // 7. Live streaming tool timeline & 1-click EduSkills GUI entries are wired
+    const streamMgrSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/streamManager.js'), 'utf8');
+    assert.match(streamMgrSrc, /humanizeDshToolSummary\(evt\.argsSummary/);
+    assert.match(html, /data-capsule-action="edu-skills"/);
+    assert.match(html, /id="subjectSettingsEduSkillsBtn"/);
 });
 
 test('Offline THREE.OrbitControls polyfill supports drag rotation, wheel zoom, external camera sync, reset, and dispose', async () => {

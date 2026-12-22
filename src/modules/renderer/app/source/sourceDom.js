@@ -301,12 +301,12 @@ function createSourceDom(deps = {}) {
         const row = documentObj.createElement('div');
         row.className = 'source-select-all-row';
         row.innerHTML = `
-            <span>选择所有来源 <small class="source-select-all-row__scope">已选 ${selectedCount}/${allIds.length} 份</small></span>
+            <span>全选资料 <small class="source-select-all-row__scope">已选 ${selectedCount}/${allIds.length} 份</small></span>
         `;
         const checkbox = renderSourceCheckbox({
             checked,
             indeterminate,
-            label: checked && !indeterminate ? '取消选择所有来源' : '选择所有来源',
+            label: checked && !indeterminate ? '取消全选资料' : '全选资料',
         });
         checkbox.addEventListener('click', (event) => {
             event.stopPropagation();

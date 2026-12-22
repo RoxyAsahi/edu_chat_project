@@ -511,17 +511,17 @@ function createReaderController(deps = {}) {
         if (!reader.documentId) {
             el.readerGuideContent.classList?.remove?.('reader-guide-content--collapsed');
             el.readerGuideContent.innerHTML = `
-                <div class="reader-guide-content__title">来源指南</div>
+                <div class="reader-guide-content__title">资料导读</div>
                 <div class="empty-list-state empty-list-state--art">
                     ${unicoArtHtml('source', 'sm')}
-                    <strong>来源指南会显示在这里</strong>
-                    <span>从右侧「资料库」打开一份资料，这里就会整理出它的目录、关键概念和可以接着问的问题。</span>
+                    <strong>资料导读会显示在这里</strong>
+                    <span>从右侧「资料」打开一份文档，这里会自动整理目录、关键概念和推荐追问。</span>
                 </div>
             `;
         } else if (reader.guideStatus === 'processing' || reader.guideStatus === 'pending') {
             el.readerGuideContent.classList?.remove?.('reader-guide-content--collapsed');
             el.readerGuideContent.innerHTML = `
-                <div class="reader-guide-content__title">来源指南</div>
+                <div class="reader-guide-content__title">资料导读</div>
                 <div class="reader-guide-skeleton">
                     <div class="reader-guide-skeleton__pill"></div>
                     <div class="reader-guide-skeleton__line"></div>
@@ -600,9 +600,9 @@ function createReaderController(deps = {}) {
             el.readerGuideContent.classList?.toggle?.('reader-guide-content--collapsed', guideCollapsed);
             el.readerGuideContent.innerHTML = `
                 <div class="reader-guide-content__head">
-                    <div class="reader-guide-content__title">来源指南</div>
+                    <div class="reader-guide-content__title">资料导读</div>
                     <div class="reader-guide-content__head-right">
-                        <span class="reader-instant-guide__badge">${hasAiGuide ? 'AI 精读指南' : '即时离线导读'}</span>
+                        <span class="reader-instant-guide__badge">${hasAiGuide ? 'AI 精读导读' : '即时离线导读'}</span>
                         <button type="button" class="reader-instant-collapse-btn" data-reader-toggle-guide="true" aria-expanded="${guideCollapsed ? 'false' : 'true'}">${guideCollapsed ? '展开' : '收起'}</button>
                     </div>
                 </div>

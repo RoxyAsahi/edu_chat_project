@@ -1822,10 +1822,16 @@ function createWorkspaceController(deps = {}) {
             `;
         }).join('');
 
+        const isPinnedSubject = activeLi.dataset?.pinnedDuplicate === 'true';
+        const activeSubjectName = String(state.currentSelectedItem?.name || '').trim();
+        const headingLabel = isPinnedSubject && activeSubjectName
+            ? `${escapeHtml(activeSubjectName)} · 对话`
+            : '对话';
+
         host.innerHTML = `
             <div class="v3-inline-topics">
                 <div class="v3-inline-topics__head">
-                    <span class="v3-inline-topics__heading">对话</span>
+                    <span class="v3-inline-topics__heading">${headingLabel}</span>
                     <button type="button" class="v3-inline-topics__new" data-inline-topic-new="true" title="在当前学科新建一条对话">+ 新对话</button>
                 </div>
                 <div class="v3-inline-topics__list">
@@ -3027,6 +3033,8 @@ function createWorkspaceController(deps = {}) {
                     void createTopic();
                 } else if (action === 'fork-session') {
                     documentObj.dispatchEvent(new CustomEvent('unistudy:fork-session', { cancelable: true, detail: { messageId: '' } }));
+                } else if (action === 'edu-skills') {
+                    documentObj.dispatchEvent(new CustomEvent('unistudy:open-edu-skills'));
                 } else if (action === 'subject-settings') {
                     if (state.currentSelectedItem.id) {
                         openSubjectSettingsPanel(el.v3SubjectCapsuleBtn);

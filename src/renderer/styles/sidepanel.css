@@ -11003,6 +11003,27 @@ body.dark-theme .v3-artifact-header {
   background: var(--dsw-alias-bg-layer-1);
 }
 
+body:not(.v3-artifact-wide) .v3-artifact-header {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--v3-top-band-h, 56px);
+  padding: 10px 12px 8px;
+  row-gap: 6px;
+}
+
+body:not(.v3-artifact-wide) .v3-artifact-switcher-anchor {
+  flex: 1 1 calc(100% - 128px);
+  max-width: calc(100% - 128px);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+body:not(.v3-artifact-wide) .v3-artifact-header-actions {
+  flex: 1 1 100%;
+  justify-content: flex-end;
+}
+
 .v3-artifact-switcher-anchor {
   position: relative;
   min-width: 0;

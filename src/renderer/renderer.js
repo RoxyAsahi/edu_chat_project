@@ -1624,13 +1624,8 @@ function syncRightVaultHeroMeta() {
     const text = parts.join(' · ');
     if (el.v3VaultHeroMeta) el.v3VaultHeroMeta.textContent = text;
     if (el.v3VaultCompactMeta) {
-        const compactParts = [];
-        if (docs.length > 0) compactParts.push(`${docs.length} 资料`);
-        if (notes.length > 0) compactParts.push(`${notes.length} 笔记`);
-        const compactText = compactParts.join(' · ');
-        const isReader = Boolean(el.settingsPanel?.classList.contains('v3-right-vault--reader'));
-        el.v3VaultCompactMeta.textContent = compactText;
-        el.v3VaultCompactMeta.classList.toggle('hidden', !compactText || isReader);
+        el.v3VaultCompactMeta.textContent = '';
+        el.v3VaultCompactMeta.classList.add('hidden');
     }
 }
 
@@ -2806,6 +2801,13 @@ function bindShellEvents() {
     }
 
     document.getElementById('openEduSkillsStudioBtn')?.addEventListener('click', () => {
+        void eduSkillsController?.open?.('skills');
+    });
+    document.getElementById('subjectSettingsEduSkillsBtn')?.addEventListener('click', () => {
+        window.__unistudyCloseSubjectSettingsPanel?.();
+        void eduSkillsController?.open?.('skills');
+    });
+    document.addEventListener('unistudy:open-edu-skills', () => {
         void eduSkillsController?.open?.('skills');
     });
     document.getElementById('exportSessionHandoutStudioBtn')?.addEventListener('click', () => {

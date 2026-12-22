@@ -5,6 +5,7 @@ import { collectMarkdownCodeDomains } from './markdownCodeDomainScanner.js';
 import {
     DSH_TOOL_META_MAP,
     escapeReasoningMarkdownOutsideCode,
+    humanizeDshToolSummary,
 } from './dshMessageBlocks.js';
 
 // --- Stream State ---
@@ -412,14 +413,15 @@ function renderStreamingToolTimeline(toolsRoot, messageId) {
         };
         const state = evt.status === 'running' ? 'running' : (evt.isError ? 'error' : 'done');
         const isExpanded = expandedSet.has(key);
-        const argPreview = evt.argsSummary || '';
+        const argPreview = humanizeDshToolSummary(evt.argsSummary || '', evt.arguments);
         const durationLabel = state === 'running' ? '' : formatToolDurationLabel(evt.durationMs);
         const inputText = formatToolArgumentsJson(evt.arguments);
         const outputText = typeof evt.summary === 'string' ? evt.summary.trim() : '';
+        const cleanOutLine = humanizeDshToolSummary(outputText.split('\n')[0] || '');
         const hasBody = Boolean(inputText || outputText);
         const summaryDisplay = state === 'error'
-            ? (outputText.split('\n')[0] || argPreview || '执行失败')
-            : (argPreview || (state === 'running' ? '正在执行…' : (outputText.split('\n')[0] || '已完成')));
+            ? (cleanOutLine || argPreview || '执行失败')
+            : (argPreview || (state === 'running' ? '正在执行…' : (cleanOutLine || '')));
 
         return `
             <div class="dsh-tool-row ${isExpanded ? 'is-expanded' : ''}" data-state="${state}" data-call-id="${escapeHtml(key)}">

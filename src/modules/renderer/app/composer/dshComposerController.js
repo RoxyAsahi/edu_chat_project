@@ -1283,7 +1283,7 @@ export function createDshComposerController(deps = {}) {
     function toggleStudyMode(targetEnabled, targetLevel) {
         const { agentId, topicId } = getActiveTopicParams();
         if (!agentId || !topicId) {
-            showToast('请先选择一个学习话题。', 'warning');
+            showToast('请先选择一条对话。', 'warning');
             return;
         }
         studyModeEnabled = typeof targetEnabled === 'boolean' ? targetEnabled : !studyModeEnabled;
@@ -2561,11 +2561,22 @@ export function createDshComposerController(deps = {}) {
         getById('dshStudyUnlockChipBtn')?.addEventListener('click', (event) => {
             event.preventDefault();
             const pending = store?.getState?.()?.composer?.studyModeUnlockNext === true;
-            store?.patchState?.('composer', { studyModeUnlockNext: !pending });
+            if (pending) {
+                store?.patchState?.('composer', { studyModeUnlockNext: false });
+                renderStudyModeControls();
+                showToast('已恢复分步引导。', 'info');
+                return;
+            }
+            store?.patchState?.('composer', { studyModeUnlockNext: true });
             renderStudyModeControls();
-            showToast(pending
-                ? '已恢复分步引导。'
-                : '下一条回复将直接给出完整解析，并自动加入明日重做巩固。', 'info');
+            const hasDraft = Boolean(String(el?.messageInput?.value || '').trim());
+            if (!hasDraft && !isStreamingActive() && typeof composerController?.sendMessage === 'function') {
+                showToast('正在给出完整解析，并自动加入明日重做巩固…', 'info');
+                void composerController.sendMessage('请直接给出这道题的完整解析和步骤。');
+            } else {
+                showToast('下一条回复将直接给出完整解析，并自动加入明日重做巩固。', 'info');
+                el?.messageInput?.focus?.();
+            }
         });
         getById('dshStudyModeBanner')?.addEventListener('click', (event) => {
             const btn = event.target?.closest?.('[data-study-action]');
@@ -2685,6 +2696,9 @@ export function createDshComposerController(deps = {}) {
                 goalCreating = false;
                 contextPopoverOpen = false;
                 closeTriggerMenu();
+                if (activeQuestion) {
+                    void cancelActiveQuestion();
+                }
                 void refreshGoal();
                 void refreshPlanMode();
                 refreshStudyMode();

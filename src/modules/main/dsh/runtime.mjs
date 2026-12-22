@@ -771,22 +771,37 @@ export async function createUnistudyDshRuntime(options = {}) {
 
         const summarizeToolArgs = (args) => {
             const parsed = parseMaybeJsonArgs(args);
+            const cleanPiece = (s) => String(s || '').replace(/\[@([^\]]+)\]/g, '$1').replace(/\s+/g, ' ').trim().slice(0, 120);
             if (!parsed || typeof parsed !== 'object') {
-                return typeof parsed === 'string' ? parsed.trim().slice(0, 120) : '';
+                return typeof parsed === 'string' ? cleanPiece(parsed) : '';
             }
-            const preferredKeys = ['description', 'query', 'q', 'topic', 'title', 'keyword', 'toolName', 'tool', 'command', 'conceptId', 'cardId', 'path', 'url', 'prompt'];
+            const preferredKeys = [
+                'extracted', 'expression', 'description', 'query', 'q', 'topic', 'title',
+                'concept', 'question', 'name', 'content', 'front', 'rule', 'subject',
+                'keyword', 'toolName', 'tool', 'command', 'conceptId', 'cardId', 'path', 'url', 'prompt',
+            ];
             for (const key of preferredKeys) {
                 const val = parsed[key];
                 if (typeof val === 'string' && val.trim()) {
-                    return val.trim().slice(0, 120);
+                    return cleanPiece(val);
+                }
+                if (Array.isArray(val) && val.length > 0) {
+                    const firstItem = val[0];
+                    if (typeof firstItem === 'string' && firstItem.trim()) {
+                        return cleanPiece(firstItem);
+                    }
+                    if (firstItem && typeof firstItem === 'object') {
+                        const sub = firstItem.front || firstItem.title || firstItem.concept || firstItem.question || '';
+                        if (typeof sub === 'string' && sub.trim()) return cleanPiece(sub);
+                    }
                 }
             }
-            try {
-                const serialized = JSON.stringify(parsed);
-                return serialized && serialized !== '{}' ? serialized.slice(0, 120) : '';
-            } catch (_err) {
-                return '';
+            for (const val of Object.values(parsed)) {
+                if (typeof val === 'string' && val.trim()) {
+                    return cleanPiece(val);
+                }
             }
+            return '';
         };
 
         let needsPostToolNewline = false;

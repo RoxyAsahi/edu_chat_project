@@ -2860,6 +2860,9 @@ export function createDshLearningController(deps = {}) {
             openFsrsTab?.();
             void loadFsrsCognitivePanel();
         });
+        getEl('workspaceBackToOverviewBtn')?.addEventListener('click', () => {
+            void refreshHomeBannerAndStatus();
+        });
         getEl('stageBackToChatBtn')?.addEventListener('click', () => void setStageMode('chat'));
         getEl('stageModeChatBtn')?.addEventListener('click', () => void setStageMode('chat'));
         getEl('stageModeQuestBtn')?.addEventListener('click', () => void setStageMode('quest'));

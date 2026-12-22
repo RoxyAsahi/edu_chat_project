@@ -447,15 +447,19 @@
                   <div class="v3-capsule-popover__group">
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="new-topic" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">add_comment</span>
-                      <span>新建话题</span>
+                      <span>新建对话</span>
                     </button>
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="fork-session" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">git_branch</span>
                       <span>从此处开新分支</span>
                     </button>
+                    <button type="button" class="v3-capsule-popover__item" data-capsule-action="edu-skills" role="menuitem">
+                      <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+                      <span>学科讲法与学习包</span>
+                    </button>
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="subject-settings" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-                      <span>学科讲法与设置</span>
+                      <span>学科设置</span>
                     </button>
                     <button type="button" class="v3-capsule-popover__item" data-capsule-action="export-topic" role="menuitem">
                       <span class="material-symbols-outlined" aria-hidden="true">download</span>
@@ -467,7 +471,7 @@
                     </button>
                   </div>
                   <div class="v3-capsule-popover__divider"></div>
-                  <div class="v3-capsule-popover__section-label">本学科话题</div>
+                  <div class="v3-capsule-popover__section-label">本学科对话</div>
                   <div id="v3CapsuleTopicsList" class="v3-capsule-popover__topics"></div>
                 </div>
               </div>
@@ -923,13 +927,13 @@
 
               <section class="panel workspace-nav workspace-topic-card v3-activity-section">
                 <div class="v3-activity-section__head">
-                  <span>本学科话题</span>
+                  <span>本学科对话</span>
                   <div class="v3-activity-section__actions">
                     <button id="v3ActivityForkBtn" class="v3-micro-pill-btn" type="button" title="从当前对话开一条新分支">
                       <span class="material-symbols-outlined" aria-hidden="true">git_branch</span>
                       <span>开分支</span>
                     </button>
-                    <button id="quickNewTopicBtn" class="v3-icon-btn v3-icon-btn--sm" type="button" title="新建对话段" aria-label="新建话题">
+                    <button id="quickNewTopicBtn" class="v3-icon-btn v3-icon-btn--sm" type="button" title="新建对话" aria-label="新建对话">
                       <span class="material-symbols-outlined" aria-hidden="true">add</span>
                     </button>
                   </div>
@@ -953,7 +957,7 @@
         <section id="v3ArtifactCanvas" class="v3-artifact-canvas hidden" aria-label="学习产物侧栏">
           <header class="v3-artifact-header">
             <div class="v3-artifact-switcher-anchor">
-              <button id="v3ArtifactSwitcherBtn" class="v3-artifact-switcher-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换当前话题的所有学习产物">
+              <button id="v3ArtifactSwitcherBtn" class="v3-artifact-switcher-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="切换当前对话的学习产物">
                 <span id="v3ArtifactKindBadge" class="v3-artifact-kind-badge">笔记</span>
                 <span id="v3ArtifactTitle" class="v3-artifact-title">学习产物</span>
                 <span class="material-symbols-outlined v3-artifact-switcher-chev" aria-hidden="true">expand_more</span>
@@ -971,7 +975,7 @@
               <button id="v3ArtifactDownloadBtn" class="v3-icon-btn" type="button" title="导出为 Markdown 学习包 (.md)" aria-label="导出为 Markdown 文件">
                 <span class="material-symbols-outlined" aria-hidden="true">download</span>
               </button>
-              <button id="v3ArtifactToSourceBtn" class="v3-icon-btn" type="button" title="转为资料库来源" aria-label="转为资料库来源">
+              <button id="v3ArtifactToSourceBtn" class="v3-icon-btn" type="button" title="存入学科资料" aria-label="存入学科资料">
                 <span class="material-symbols-outlined" aria-hidden="true">library_add</span>
               </button>
               <button id="v3ArtifactPopoutBtn" class="v3-icon-btn hidden" type="button" title="全屏编辑详情" aria-label="全屏编辑详情">
@@ -2303,6 +2307,10 @@
                 <div class="settings-row__main"><strong>模型</strong><span>当前学科优先使用的聊天模型，留空时跟随全局聊天模型。</span></div>
                 <input id="agentModel" class="settings-row__control" type="text" />
               </div>
+              <div class="settings-row">
+                <div class="settings-row__main"><strong>学科讲法与学习包</strong><span>免写提示词，直接选用 14 种学科讲法、学习流与学习包。</span></div>
+                <button id="subjectSettingsEduSkillsBtn" class="ghost-button settings-row__control" type="button">选用讲法与学习包</button>
+              </div>
               <div class="settings-row settings-row--editor settings-row--agent-prompt">
                 <div class="settings-row__main"><strong>系统提示词</strong><span>定义这个学科的回答方式和教学风格。</span></div>
                 <div id="systemPromptContainer"></div>
@@ -2349,10 +2357,10 @@
     <section class="source-shelf-picker-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="sourceShelfPickerTitle">
       <header class="source-shelf-picker-modal__header">
         <div>
-          <h2 id="sourceShelfPickerTitle">上传来源</h2>
-          <p id="sourceShelfPickerSummary" class="settings-caption">可从我的资料里选，也可以从电脑上传新资料。</p>
+          <h2 id="sourceShelfPickerTitle">添加资料</h2>
+          <p id="sourceShelfPickerSummary" class="settings-caption">可从全部资料里选用，也可以从本地上传新资料。</p>
         </div>
-        <button id="sourceShelfPickerCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭上传来源">
+        <button id="sourceShelfPickerCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭添加资料">
           <span class="material-symbols-outlined">close</span>
         </button>
       </header>

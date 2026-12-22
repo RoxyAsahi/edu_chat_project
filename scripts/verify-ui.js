@@ -495,7 +495,7 @@ async function main() {
             coreToolCount: document.querySelectorAll('.v3-studio-core-grid .v3-studio-chip').length,
             moreDrawerCollapsedByDefault: document.getElementById('v3StudioMoreToolsDrawer')?.classList.contains('hidden') === true,
             harnessPillHiddenInSidebar: document.getElementById('dshStatusPillBtn')?.classList.contains('hidden') === true,
-            vaultHeroVisible: !document.getElementById('v3VaultHero')?.classList.contains('hidden'),
+            vaultHeroHidden: document.getElementById('v3VaultHero')?.classList.contains('hidden') === true,
             vaultSettingsCircleVisible: Boolean(document.getElementById('v3VaultSettingsBtn')?.offsetParent),
             vaultCloseCircleVisible: Boolean(document.getElementById('v3VaultCollapseBtn')?.offsetParent),
             vaultDividerVisible: Boolean(document.querySelector('.v3-vault-top__divider')?.offsetParent),
@@ -509,7 +509,7 @@ async function main() {
             || studioFeedChecks.coreToolCount !== 4
             || !studioFeedChecks.moreDrawerCollapsedByDefault
             || !studioFeedChecks.harnessPillHiddenInSidebar
-            || !studioFeedChecks.vaultHeroVisible
+            || !studioFeedChecks.vaultHeroHidden
             || !studioFeedChecks.vaultSettingsCircleVisible
             || !studioFeedChecks.vaultCloseCircleVisible
             || !studioFeedChecks.vaultDividerVisible
@@ -542,7 +542,7 @@ async function main() {
             }
         };
 
-        // 2a. Round 5: Socratic "引导学" Study Mode toggle + Banner + Strict level cycle (Light)
+        // 2a. Round 5: Socratic "引导学" Study Mode toggle + Minimalist Pill (no permanent banner) + Strict level cycle (Light)
         const alreadyStudyOn = await win.evaluate(() => (
             document.getElementById('dshStudyModeBtn')?.classList.contains('is-active') || false
         ));
@@ -552,18 +552,21 @@ async function main() {
         }
         const studyModeOn = await win.evaluate(() => ({
             btnActive: document.getElementById('dshStudyModeBtn')?.classList.contains('is-active') || false,
-            bannerVisible: !document.getElementById('dshStudyModeBanner')?.classList.contains('hidden'),
-            level: document.querySelector('.dsh-study-mode-bar')?.dataset?.studyModeLevel || '',
+            bannerHidden: document.getElementById('dshStudyModeBanner')?.classList.contains('hidden') === true,
+            isStrict: document.getElementById('dshStudyModeBtn')?.classList.contains('is-strict') || false,
         }));
-        await win.click('[data-study-action="cycle-level"]');
+        await win.click('#dshStudyModeBtn', { button: 'right' });
         await win.waitForTimeout(220);
-        const studyModeStrict = await win.evaluate(() => document.querySelector('.dsh-study-mode-bar')?.dataset?.studyModeLevel || '');
-        console.log('[verify:ui] Round 5 Socratic Study Mode Checks:', JSON.stringify({ ...studyModeOn, strictLevel: studyModeStrict }));
-        if (!studyModeOn.btnActive || !studyModeOn.bannerVisible || !studyModeStrict || studyModeStrict === studyModeOn.level) {
-            throw new Error(`Socratic Study Mode invariant failed: ${JSON.stringify({ ...studyModeOn, strictLevel: studyModeStrict })}`);
+        const studyModeStrict = await win.evaluate(() => ({
+            isStrict: document.getElementById('dshStudyModeBtn')?.classList.contains('is-strict') || false,
+            label: (document.getElementById('dshStudyModeBtn')?.textContent || '').trim(),
+        }));
+        console.log('[verify:ui] Round 5 Socratic Study Mode Checks:', JSON.stringify({ ...studyModeOn, strict: studyModeStrict }));
+        if (!studyModeOn.btnActive || !studyModeOn.bannerHidden || studyModeStrict.isStrict === studyModeOn.isStrict) {
+            throw new Error(`Socratic Study Mode invariant failed: ${JSON.stringify({ ...studyModeOn, strict: studyModeStrict })}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '02f_socratic_study_mode_light.png') });
-        await win.click('[data-study-action="disable"]');
+        await win.click('#dshStudyModeBtn');
         await win.waitForTimeout(200);
 
         // 2b. Claude × ZCode In-Chat Artifact Card -> Right 50/50 Artifact Side-Pane (Light)
@@ -875,8 +878,9 @@ async function main() {
         await win.waitForTimeout(250);
 
         // 2i. DeepStudent Teaching Scenarios: Edu Skills (14), 1-Click Learning Flows (6) & Zero-Code Study Packs (3)
-        await ensureStudioMoreToolsOpen();
-        await win.click('#openEduSkillsStudioBtn');
+        await win.click('#v3VaultSettingsBtn');
+        await win.waitForSelector('#subjectSettingsEduSkillsBtn', { state: 'visible', timeout: 10000 });
+        await win.click('#subjectSettingsEduSkillsBtn');
         await win.waitForSelector('#eduSkillsModal:not(.hidden) .edu-skill-card', { timeout: 15000 });
         await win.waitForTimeout(220);
         const eduSkillsCount = await win.locator('#eduSkillsModal .edu-skill-card').count();
@@ -1502,7 +1506,7 @@ async function main() {
         await win.screenshot({ path: path.join(OUT_DIR, '07b_notes_library_dark.png') });
 
         // 7b2. Phase IV + Cognitive Active Memory v2 Audit (Core Profile + Diary Wall + Neural Graph + StudyDream)
-        await win.click('#manualNotesLibraryDiaryTabBtn');
+        await win.click('#openDiaryWallBtn');
         await win.waitForTimeout(600);
         await win.screenshot({ path: path.join(OUT_DIR, '07e_diary_wall_dark.png') });
 
@@ -1583,6 +1587,8 @@ async function main() {
         await win.waitForTimeout(200);
 
         // 7c. Round 8 + Phase VII: Audit FSRS Mastery Map (Dark) + Tier Filters + Markdown Report Export + Source Shelf Page
+        await win.click('#manualNotesLibraryBtn');
+        await win.waitForTimeout(250);
         await win.click('#manualNotesLibraryFsrsTabBtn');
         await win.mouse.move(1220, 120);
         await win.waitForTimeout(550);
@@ -1650,18 +1656,27 @@ async function main() {
         await win.click('#workspaceOpenSubjectBtn');
         await win.waitForTimeout(450);
 
-        // 8. Inspector Runtime (29 Plugins + 12 Tools) triggered cleanly via Settings -> 引擎与插件
+        // 8. Inspector Runtime (29 Plugins + 12 Tools) triggered cleanly via Settings -> 引擎与插件 -> Developer Lab
         await win.click('#themeToggleBtn');
         await win.waitForTimeout(350);
         await win.click('#globalSettingsBtn');
         await win.waitForTimeout(350);
         await win.click('#settingsNavPromptAdvancedBtn');
         await win.waitForTimeout(260);
+        const devLabHidden = await win.evaluate(() => document.getElementById('settingsDeveloperLabBody')?.classList.contains('hidden') === true);
+        if (devLabHidden) {
+            await win.click('#developerModeInput');
+            await win.waitForTimeout(220);
+        }
         await win.click('#dshOpenInspectorSettingsBtn');
         await win.waitForTimeout(600);
         await win.screenshot({ path: path.join(OUT_DIR, '07_inspector_runtime_29_light.png') });
         await win.keyboard.press('Escape');
         await win.waitForTimeout(220);
+        if (devLabHidden) {
+            await win.click('#developerModeInput');
+            await win.waitForTimeout(160);
+        }
         await win.keyboard.press('Escape');
         await win.waitForTimeout(220);
 
@@ -1687,7 +1702,7 @@ async function main() {
         console.log('[verify:ui] Review Light Title Sync & RemNote Hub Check:', JSON.stringify(fsrsLightTitleCheck));
         if (
             !fsrsLightTitleCheck.fsrsActive
-            || fsrsLightTitleCheck.title !== '智能复习 · 知识点掌握地图'
+            || fsrsLightTitleCheck.title !== '今日复习'
             || !fsrsLightTitleCheck.remnoteHubVisible
             || !fsrsLightTitleCheck.launchBtnVisible
             || !fsrsLightTitleCheck.emptySidebarHidden
@@ -1793,7 +1808,7 @@ async function main() {
                     && leftRect.right <= subjectsRect.left + 4
                     && subjectsRect.right <= rightRect.left + 4
                 ),
-                spacesUnicoVisible: Boolean(document.querySelector('.home-subjects__intro-unico')),
+                duplicateIntroRemoved: !document.querySelector('.home-subjects__intro'),
                 flowCardCount: flowCards.length,
                 diaryVisible: Boolean(document.querySelector('.home-right .home-diary')),
                 curriculumPillText: (document.querySelector('.home-subjects__actions .home-curriculum__edition-btn')?.textContent || '').trim(),
@@ -1809,7 +1824,7 @@ async function main() {
             !todayDeskChecks.gridVisible
             || !todayDeskChecks.classicHeroVisible
             || !todayDeskChecks.threeColumnOrderOk
-            || !todayDeskChecks.spacesUnicoVisible
+            || !todayDeskChecks.duplicateIntroRemoved
             || todayDeskChecks.flowCardCount !== 4
             || !todayDeskChecks.diaryVisible
             || !todayDeskChecks.curriculumPillText
