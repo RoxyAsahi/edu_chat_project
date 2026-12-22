@@ -88,12 +88,14 @@ test('Regression guards: non-stream studyTool bypasses DSH streaming, idle team 
     assert.match(chatCss, /button\[data-unistudy-prompt\]/);
 });
 
-test('parseEssayGradingXml strips structural <annotation> and <paragraph> wrapper tags', async () => {
+test('parseEssayGradingXml strips structural <annotation>, <paragraph>, and Chinese <批改>/<原文逐段批注> wrapper tags', async () => {
     const { parseEssayGradingXml } = await importRendererModule('src/modules/renderer/app/artifacts/essayGradingModel.js');
-    const parsed = parseEssayGradingXml('<annotation><paragraph>Last weekend I <err type="grammar" reason="past tense">go</err> home.</paragraph></annotation>', 'zhongkao_en');
+    const parsed = parseEssayGradingXml('<批改><原文逐段批注><annotation><paragraph>Last weekend I <err type="grammar" reason="past tense">go</err> home.</paragraph></annotation></原文逐段批注></批改>', 'zhongkao_en');
     const plain = parsed.annotatedTokens.map((t) => t.text || '').join('');
     assert.equal(plain.includes('<annotation>'), false);
     assert.equal(plain.includes('<paragraph>'), false);
+    assert.equal(plain.includes('<批改>'), false);
+    assert.equal(plain.includes('<原文逐段批注>'), false);
     assert.equal(parsed.annotations.length, 1);
 });
 
@@ -141,6 +143,178 @@ test('IA consolidation: visible AI Memory rail entry, grouped Studio drawer, Com
     const dshComposerSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/app/composer/dshComposerController.js'), 'utf8');
     assert.match(dshComposerSrc, /DEV_ONLY_SLASH_COMMANDS/);
 });
+
+test('Offline THREE.OrbitControls polyfill supports drag rotation, wheel zoom, external camera sync, reset, and dispose', async () => {
+    const { installOfflineOrbitControls } = await importRendererModule('src/modules/renderer/contentProcessor.js');
+
+    const winHandlers = new Map();
+    const domHandlers = new Map();
+    const mockWin = {
+        THREE: {},
+        addEventListener: (type, fn) => winHandlers.set(type, fn),
+        removeEventListener: (type, fn) => {
+            if (winHandlers.get(type) === fn) winHandlers.delete(type);
+        },
+        requestAnimationFrame: (cb) => cb(),
+    };
+    installOfflineOrbitControls(mockWin);
+    assert.equal(typeof mockWin.THREE.OrbitControls, 'function');
+    assert.equal(mockWin.OrbitControls, mockWin.THREE.OrbitControls);
+
+    let lookAtCalls = 0;
+    const camera = {
+        position: {
+            x: 0,
+            y: 0,
+            z: 5,
+            set(x, y, z) {
+                this.x = x;
+                this.y = y;
+                this.z = z;
+            },
+        },
+        lookAt() {
+            lookAtCalls += 1;
+        },
+    };
+    const domEl = {
+        clientWidth: 600,
+        clientHeight: 400,
+        style: {},
+        addEventListener: (type, fn) => domHandlers.set(type, fn),
+        removeEventListener: (type, fn) => {
+            if (domHandlers.get(type) === fn) domHandlers.delete(type);
+        },
+    };
+
+    const controls = new mockWin.THREE.OrbitControls(camera, domEl);
+    // Simulate LLM setting camera.position AFTER new OrbitControls(camera, domEl)
+    camera.position.set(0, 3, 4);
+    controls.saveState();
+
+    // Drag horizontally to rotate azimuth
+    domHandlers.get('mousedown')({ button: 0, shiftKey: false, clientX: 100, clientY: 100 });
+    winHandlers.get('mousemove')({ clientX: 220, clientY: 130 });
+    winHandlers.get('mouseup')({});
+    assert.notEqual(Math.round(camera.position.x * 100), 0);
+    assert.ok(lookAtCalls >= 2);
+
+    // Wheel zoom in
+    const distBefore = Math.hypot(camera.position.x, camera.position.y, camera.position.z);
+    domHandlers.get('wheel')({ deltaY: -120, preventDefault() {} });
+    const distAfter = Math.hypot(camera.position.x, camera.position.y, camera.position.z);
+    assert.ok(distAfter < distBefore);
+
+    // Reset restores saved state
+    controls.reset();
+    assert.ok(Math.abs(camera.position.x - 0) < 1e-4);
+    assert.ok(Math.abs(camera.position.y - 3) < 1e-4);
+    assert.ok(Math.abs(camera.position.z - 4) < 1e-4);
+
+    controls.dispose();
+    assert.equal(domHandlers.size, 0);
+});
+
+test('normalizeThreeJsCodeImports and normalizeThreeJsHtmlImports strip CDN/importmap and rewrite ESM Three.js + OrbitControls imports', async () => {
+    const {
+        normalizeThreeJsCodeImports,
+        normalizeThreeJsHtmlImports,
+    } = await importRendererModule('src/modules/renderer/contentProcessor.js');
+
+    const moduleCode = [
+        "import * as THREE from 'three';",
+        "import { OrbitControls } from 'three/addons/controls/OrbitControls.js';",
+        'const scene = new THREE.Scene();',
+        'const controls = new OrbitControls(camera, renderer.domElement);',
+    ].join('\n');
+    const normalizedJs = normalizeThreeJsCodeImports(moduleCode);
+    assert.doesNotMatch(normalizedJs, /^\s*import\s/m);
+    assert.match(normalizedJs, /const \{ OrbitControls \} = window\.THREE;/);
+
+    const rawHtml = [
+        '<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>',
+        '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>',
+        '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>',
+        '<script type="module">',
+        "import * as THREE from 'three';",
+        "import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';",
+        'const controls = new OrbitControls(camera, renderer.domElement);',
+        '</script>',
+    ].join('\n');
+    const patchedHtml = normalizeThreeJsHtmlImports(rawHtml, 'window.THREE = window.THREE || {};');
+    assert.doesNotMatch(patchedHtml, /type="importmap"/i);
+    assert.doesNotMatch(patchedHtml, /cdnjs\.cloudflare\.com/i);
+    assert.doesNotMatch(patchedHtml, /cdn\.jsdelivr\.net/i);
+    assert.doesNotMatch(patchedHtml, /type="module"/i);
+    assert.match(patchedHtml, /data-unistudy-three-vendor="inline"/);
+    assert.match(patchedHtml, /data-unistudy-three-orbit="inline"/);
+});
+
+test('resolveAutoMatchedEssayContext auto-switches Chinese/English rubric and clears stale pre-filled sample topic', async () => {
+    const {
+        ESSAY_SAMPLE_DRAFTS,
+        resolveAutoMatchedEssayContext,
+    } = await importRendererModule('src/modules/renderer/app/artifacts/essayGradingModel.js');
+
+    const defaultCnSample = ESSAY_SAMPLE_DRAFTS.shanghai_zhongkao_cn;
+    const studentEnglishEssay = [
+        'Last Friday afternoon, our physics club built a small solar-powered car on the school playground.',
+        'At first, the wheels refused to spin because we angled the panel away from the sunlight.',
+        'After adjusting the circuit and tilting the panel toward the sun, the tiny car rolled smoothly across the finish line.',
+    ].join(' ');
+
+    // 1. Pasting an English essay into default Chinese rubric auto-switches to English & clears stale Chinese topic
+    const autoEn = resolveAutoMatchedEssayContext({
+        modeId: 'shanghai_zhongkao_cn',
+        topic: defaultCnSample.topic,
+        essayText: studentEnglishEssay,
+        subjectName: '高二学习空间',
+        userPickedMode: false,
+        userEditedTopic: false,
+        sampleTopic: defaultCnSample.topic,
+        sampleEssay: defaultCnSample.essay,
+        storage: null,
+    });
+    assert.equal(autoEn.modeAutoSwitched, true);
+    assert.equal(autoEn.modeId, 'gaokao_en_short');
+    assert.equal(autoEn.topicCleared, true);
+    assert.equal(autoEn.topic, '');
+    assert.match(autoEn.notice, /检测到英文作文/);
+
+    // 2. Respects manual rubric choice (userPickedMode: true) while still clearing untouched sample topic
+    const manualKeep = resolveAutoMatchedEssayContext({
+        modeId: 'shanghai_zhongkao_cn',
+        topic: defaultCnSample.topic,
+        essayText: studentEnglishEssay,
+        subjectName: '高二学习空间',
+        userPickedMode: true,
+        userEditedTopic: false,
+        sampleTopic: defaultCnSample.topic,
+        sampleEssay: defaultCnSample.essay,
+        storage: null,
+    });
+    assert.equal(manualKeep.modeAutoSwitched, false);
+    assert.equal(manualKeep.modeId, 'shanghai_zhongkao_cn');
+    assert.equal(manualKeep.topicCleared, true);
+    assert.equal(manualKeep.topic, '');
+
+    // 3. Untouched sample essay preserves its matching sample topic
+    const keepSample = resolveAutoMatchedEssayContext({
+        modeId: 'shanghai_zhongkao_cn',
+        topic: defaultCnSample.topic,
+        essayText: defaultCnSample.essay,
+        subjectName: '综合学习',
+        userPickedMode: false,
+        userEditedTopic: false,
+        sampleTopic: defaultCnSample.topic,
+        sampleEssay: defaultCnSample.essay,
+        storage: null,
+    });
+    assert.equal(keepSample.modeAutoSwitched, false);
+    assert.equal(keepSample.topicCleared, false);
+    assert.equal(keepSample.topic, defaultCnSample.topic);
+});
+
 
 
 

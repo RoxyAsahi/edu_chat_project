@@ -413,6 +413,116 @@ export function computeEssayTextStats(text = '') {
     };
 }
 
+export function detectDominantEssayLanguage(essayText = '') {
+    const { hanChars, englishWords } = computeEssayTextStats(essayText);
+    if (englishWords >= 8 && hanChars <= Math.max(4, Math.floor(englishWords * 0.15))) {
+        return 'en';
+    }
+    if (hanChars >= 15 && hanChars >= englishWords * 2) {
+        return 'zh';
+    }
+    return null;
+}
+
+export function inferPreferredEssayModeByLanguage(lang = 'zh', { subjectName = '', wordCount = 0 } = {}) {
+    const subj = String(subjectName || '');
+    if (lang === 'en') {
+        if (/雅思|ielts/i.test(subj)) return 'ielts';
+        if (/考研/i.test(subj)) return 'kaoyan_en';
+        if (/四级|六级|四六级|大学|cet/i.test(subj)) return 'cet';
+        if (/高一|高二|高三|高考|高中/.test(subj)) {
+            return wordCount >= 130 ? 'gaokao_en_long' : 'gaokao_en_short';
+        }
+        if (/初一|初二|初三|中考|初中|小学/.test(subj)) return 'zhongkao_en';
+        if (wordCount >= 220) return 'ielts';
+        if (wordCount >= 135) return 'gaokao_en_long';
+        return 'zhongkao_en';
+    }
+    if (/小学|三年级|四年级|五年级|六年级/.test(subj)) return 'primary_cn';
+    if (/上海.*高|高.*上海/.test(subj)) return 'shanghai_gaokao_cn';
+    if (/高一|高二|高三|高考|高中|大学/.test(subj)) return 'gaokao_cn';
+    return 'shanghai_zhongkao_cn';
+}
+
+/**
+ * Resolves effective grading rubric & topic right before grading:
+ * 1. Clears stale pre-filled sample topic if the student replaced the sample essay
+ *    without editing the collapsed `<details>` topic input.
+ * 2. Auto-switches Chinese <-> English rubric when essay language clearly differs
+ *    and the student has not manually chosen a rubric (`!userPickedMode`).
+ */
+export function resolveAutoMatchedEssayContext({
+    modeId = 'shanghai_zhongkao_cn',
+    topic = '',
+    essayText = '',
+    subjectName = '',
+    userPickedMode = false,
+    userEditedTopic = false,
+    sampleTopic = '',
+    sampleEssay = '',
+    storage = globalThis.localStorage,
+} = {}) {
+    const currentMode = getEssayGradingMode(modeId, storage);
+    const stats = computeEssayTextStats(essayText);
+    const trimmedEssay = String(essayText || '').trim();
+    const trimmedTopic = String(topic || '').trim();
+    const trimmedSampleTopic = String(sampleTopic || '').trim();
+    const trimmedSampleEssay = String(sampleEssay || '').trim();
+
+    let nextModeId = currentMode.id;
+    let nextTopic = trimmedTopic;
+    let topicCleared = false;
+    let modeAutoSwitched = false;
+    const notices = [];
+
+    const knownSampleTopics = new Set(
+        Object.values(ESSAY_SAMPLE_DRAFTS).map((d) => String(d.topic || '').trim()).filter(Boolean),
+    );
+    if (trimmedSampleTopic) knownSampleTopics.add(trimmedSampleTopic);
+
+    if (
+        !userEditedTopic
+        && nextTopic
+        && knownSampleTopics.has(nextTopic)
+        && trimmedEssay
+        && trimmedEssay !== trimmedSampleEssay
+    ) {
+        nextTopic = '';
+        topicCleared = true;
+    }
+
+    const detectedLang = detectDominantEssayLanguage(trimmedEssay);
+    if (detectedLang && detectedLang !== currentMode.lang) {
+        const targetId = inferPreferredEssayModeByLanguage(detectedLang, {
+            subjectName,
+            wordCount: detectedLang === 'en' ? stats.englishWords : stats.hanChars,
+        });
+        const targetMode = getEssayGradingMode(targetId, storage);
+        if (!userPickedMode && targetMode && targetMode.id !== currentMode.id) {
+            nextModeId = targetMode.id;
+            modeAutoSwitched = true;
+            if (!userEditedTopic && nextTopic && knownSampleTopics.has(nextTopic)) {
+                nextTopic = '';
+                topicCleared = true;
+            }
+            notices.push(`检测到${detectedLang === 'en' ? '英文' : '中文'}作文，已自动切换为「${targetMode.label}」量表${topicCleared ? '并清空旧示例题目' : ''}。`);
+        } else if (userPickedMode) {
+            notices.push(`提示：当前正文为${detectedLang === 'en' ? '英文' : '中文'}，但当前量表为「${currentMode.label}」；如需匹配语种可切换顶部量表。`);
+        }
+    } else if (topicCleared) {
+        notices.push('已自动清空默认示例题目，避免按旧题目误判跑题（如需指定题目可展开「题目与写作要求」填写）。');
+    }
+
+    return {
+        modeId: nextModeId,
+        topic: nextTopic,
+        detectedLang,
+        modeAutoSwitched,
+        topicCleared,
+        notice: notices.join(' '),
+    };
+}
+
 function escapeXmlAttr(value = '') {
     return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -576,11 +686,11 @@ export function parseEssayGradingXml(rawOutput = '', modeId = 'shanghai_zhongkao
         text = text.replace(modelMatch[0], '');
     }
 
-    // 4. Parse inline body XML annotations safely (strip outer structural wrapper tags emitted by LLMs)
+    // 4. Parse inline body XML annotations safely (strip outer structural/Chinese wrapper tags emitted by LLMs)
     const bodyText = text
-        .replace(/<\/?(?:annotation|annotations|essay|body|annotated-essay|section-annotation|div|span)\b[^>]*>/gi, '')
         .replace(/<\/?(?:paragraph|p)\b[^>]*>/gi, '\n')
         .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/?(?!(?:replace|del|ins|note|good|err)(?=[\s/>]))[A-Za-z\u4e00-\u9fff][\w\u4e00-\u9fff-]*(?:\s[^<>]*)?\/?>/gi, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
     const annotatedTokens = [];

@@ -15,7 +15,9 @@ import {
     getAllEssayGradingModes,
     getEssayGradingMode,
     getEssaySampleDraft,
+    inferPreferredEssayModeByLanguage,
     parseEssayGradingXml,
+    resolveAutoMatchedEssayContext,
     saveCustomEssayMode,
 } from './essayGradingModel.js';
 
@@ -77,14 +79,19 @@ export function createEssayGradingArtifact({
     onSaveNote = null,
     windowObj = window,
 } = {}) {
+    const defaultLang = /英|en/i.test(subjectName) && !/语文/.test(subjectName) ? 'en' : (/英|en/i.test(subjectName) && subjectName === '语文 / 英语' ? 'zh' : (/英|en/i.test(subjectName) ? 'en' : 'zh'));
     const inferredMode = initialModeId
-        || (/英|en/i.test(subjectName) ? 'zhongkao_en' : 'shanghai_zhongkao_cn');
+        || inferPreferredEssayModeByLanguage(defaultLang, { subjectName });
     const defaultSample = getEssaySampleDraft(inferredMode, windowObj?.localStorage);
 
     const state = {
         modeId: inferredMode,
         topic: defaultSample.topic,
         essayText: defaultSample.essay,
+        sampleTopic: defaultSample.topic,
+        sampleEssay: defaultSample.essay,
+        userPickedMode: Boolean(initialModeId),
+        userEditedTopic: false,
         rounds: [], // [{ roundNumber, modeId, topic, essayText, stats, parsed, source: 'ai'|'local' }]
         activeRoundIndex: -1,
         activeTab: 'overview', // 'overview' | 'details' | 'polish' | 'model'
@@ -394,10 +401,12 @@ export function createEssayGradingArtifact({
         const topicInput = bodyEl.querySelector('[data-essay-topic]');
         topicInput?.addEventListener('input', () => {
             state.topic = topicInput.value;
+            state.userEditedTopic = true;
         });
 
         bodyEl.querySelector('[data-essay-mode]')?.addEventListener('change', (ev) => {
             state.modeId = ev.currentTarget.value;
+            state.userPickedMode = true;
             render(bodyEl, helpers);
         });
         bodyEl.querySelectorAll('[data-essay-toggle-custom]').forEach((btn) => {
@@ -411,6 +420,7 @@ export function createEssayGradingArtifact({
             if (!targetId) return;
             deleteCustomEssayMode(targetId, windowObj?.localStorage);
             state.modeId = 'shanghai_zhongkao_cn';
+            state.userPickedMode = false;
             helpers.ui?.showToastNotification?.('已删除自定义评分量表', 'info');
             render(bodyEl, helpers);
         });
@@ -430,6 +440,7 @@ export function createEssayGradingArtifact({
                     ruleHint: String(fd.get('ruleHint') || '').trim(),
                 }, windowObj?.localStorage);
                 state.modeId = saved.id;
+                state.userPickedMode = true;
                 state.showCustomForm = false;
                 helpers.ui?.showToastNotification?.(`已保存自定义量规「${saved.label}」`, 'success');
                 render(bodyEl, helpers);
@@ -441,6 +452,9 @@ export function createEssayGradingArtifact({
             const sample = getEssaySampleDraft(state.modeId, windowObj?.localStorage);
             state.topic = sample.topic;
             state.essayText = sample.essay;
+            state.sampleTopic = sample.topic;
+            state.sampleEssay = sample.essay;
+            state.userEditedTopic = false;
             const p = buildLocalHeuristicGrading({ modeId: state.modeId, topic: state.topic, essayText: state.essayText });
             state.rounds.push({
                 roundNumber: state.rounds.length + 1,
@@ -584,11 +598,32 @@ export function createEssayGradingArtifact({
                 helpers.ui?.showToastNotification?.('请先输入一段至少 12 字的作文内容再开始批改', 'warning');
                 return;
             }
+            const autoMatched = resolveAutoMatchedEssayContext({
+                modeId: state.modeId,
+                topic: state.topic,
+                essayText: textTrim,
+                subjectName,
+                userPickedMode: state.userPickedMode,
+                userEditedTopic: state.userEditedTopic,
+                sampleTopic: state.sampleTopic,
+                sampleEssay: state.sampleEssay,
+                storage: windowObj?.localStorage,
+            });
+            const prevModeId = state.modeId;
+            state.modeId = autoMatched.modeId;
+            state.topic = autoMatched.topic;
+            if (autoMatched.notice) {
+                helpers.ui?.showToastNotification?.(autoMatched.notice, 'info');
+            }
+
             state.grading = true;
-            state.statusNote = '';
+            state.statusNote = autoMatched.notice || '';
             render(bodyEl, helpers);
             const curStats = computeEssayTextStats(textTrim);
-            const prev = getActiveRound();
+            const prevActive = getActiveRound();
+            const prev = prevActive && prevActive.modeId === state.modeId && prevModeId === state.modeId
+                ? prevActive
+                : null;
             let nextParsed = null;
             let source = 'local';
 
@@ -610,16 +645,17 @@ export function createEssayGradingArtifact({
                 // Smoothly fall back to deterministic local rubric grader
             }
 
+            const baseNote = !nextParsed
+                ? '已完成本地量表即时诊断与句式润色（配置在线大模型后将自动切换深度语义阅卷）。'
+                : '已完成在线大模型多维阅卷与逐句润色。';
             if (!nextParsed) {
                 nextParsed = buildLocalHeuristicGrading({
                     modeId: state.modeId,
                     topic: state.topic,
                     essayText: textTrim,
                 });
-                state.statusNote = '已完成本地量表即时诊断与句式润色（配置在线大模型后将自动切换深度语义阅卷）。';
-            } else {
-                state.statusNote = '已完成在线大模型多维阅卷与逐句润色。';
             }
+            state.statusNote = autoMatched.notice ? `${autoMatched.notice} ${baseNote}` : baseNote;
 
             state.rounds.push({
                 roundNumber: state.rounds.length + 1,

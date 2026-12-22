@@ -534,15 +534,392 @@ function isThreeJsCodeBlock(codeElement, blockText) {
 
     const classLooksLikeScript = Array.from(codeElement.classList || [])
         .some(cls => /^language-(javascript|js|threejs)$/i.test(cls));
-    const contentLooksLikeThree = /\bTHREE\./.test(blockText);
+    const contentLooksLikeThree = /\bTHREE\./.test(blockText)
+        || /\bfrom\s+['"](?:three|https?:\/\/[^'"]*three)/i.test(blockText);
     const trimmed = blockText.trim().toLowerCase();
     const looksLikeFullHtml = trimmed.startsWith('<!doctype html>') || trimmed.startsWith('<html');
 
     return contentLooksLikeThree && !looksLikeFullHtml && (
         classLooksLikeScript
-        || /\bnew\s+THREE\.WebGLRenderer\b/.test(blockText)
-        || /\bTHREE\.(Scene|PerspectiveCamera|BoxGeometry|Mesh|WebGLRenderer)\b/.test(blockText)
+        || /\bnew\s+(?:THREE\.)?WebGLRenderer\b/.test(blockText)
+        || /\b(?:THREE\.)?(Scene|PerspectiveCamera|BoxGeometry|Mesh|WebGLRenderer)\b/.test(blockText)
     );
+}
+
+/**
+ * Self-contained offline THREE.OrbitControls implementation (supports mouse/touch drag orbit,
+ * right-drag / Shift+drag pan, wheel & pinch zoom, damping, autoRotate, target, events, and dispose).
+ * Kept dependency-free so it can run directly in window or be serialized into sandboxed iframes.
+ */
+function installOfflineOrbitControls(win) {
+    if (!win || !win.THREE) return;
+    if (win.THREE.OrbitControls) {
+        if (!win.OrbitControls) win.OrbitControls = win.THREE.OrbitControls;
+        return;
+    }
+
+    const THREE = win.THREE;
+    function OrbitControls(object, domElement) {
+        const self = this;
+        this.object = object;
+        this.domElement = domElement
+            || (win.document && (win.document.getElementById('unistudy-three-mount') || win.document.body))
+            || null;
+        this.enabled = true;
+        this.target = THREE.Vector3
+            ? new THREE.Vector3(0, 0, 0)
+            : { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }, copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; } };
+
+        this.minDistance = 0.2;
+        this.maxDistance = Infinity;
+        this.minPolarAngle = 0.02;
+        this.maxPolarAngle = Math.PI - 0.02;
+        this.minAzimuthAngle = -Infinity;
+        this.maxAzimuthAngle = Infinity;
+
+        this.enableDamping = false;
+        this.dampingFactor = 0.08;
+        this.enableZoom = true;
+        this.zoomSpeed = 1.0;
+        this.enableRotate = true;
+        this.rotateSpeed = 1.0;
+        this.enablePan = true;
+        this.panSpeed = 1.0;
+        this.autoRotate = false;
+        this.autoRotateSpeed = 2.0;
+
+        const listeners = {};
+        this.addEventListener = function (type, fn) {
+            if (!type || typeof fn !== 'function') return;
+            (listeners[type] = listeners[type] || []).push(fn);
+        };
+        this.removeEventListener = function (type, fn) {
+            const arr = listeners[type];
+            if (!arr) return;
+            const idx = arr.indexOf(fn);
+            if (idx >= 0) arr.splice(idx, 1);
+        };
+        this.dispatchEvent = function (evt) {
+            const arr = listeners[evt && evt.type];
+            if (!arr) return;
+            for (let i = 0; i < arr.length; i += 1) {
+                try { arr[i].call(self, evt); } catch (_e) { /* ignore */ }
+            }
+        };
+
+        let radius = 5;
+        let phi = Math.PI / 3;
+        let theta = 0;
+        let dTheta = 0;
+        let dPhi = 0;
+        let scale = 1;
+        let panX = 0;
+        let panY = 0;
+        let interactionState = 'none';
+        let prevX = 0;
+        let prevY = 0;
+        let pinchDist = 0;
+        let lastCam = { x: NaN, y: NaN, z: NaN };
+        let lastTgt = { x: NaN, y: NaN, z: NaN };
+        let savedTarget = { x: 0, y: 0, z: 0 };
+        let savedPos = { x: 0, y: 0, z: 5 };
+        let rerenderQueued = false;
+
+        function syncFromCameraIfMoved() {
+            const pos = self.object && self.object.position;
+            const tgt = self.target;
+            if (!pos || !tgt) return;
+            const moved = Math.abs(pos.x - lastCam.x) > 1e-5
+                || Math.abs(pos.y - lastCam.y) > 1e-5
+                || Math.abs(pos.z - lastCam.z) > 1e-5
+                || Math.abs(tgt.x - lastTgt.x) > 1e-5
+                || Math.abs(tgt.y - lastTgt.y) > 1e-5
+                || Math.abs(tgt.z - lastTgt.z) > 1e-5;
+            if (!moved && !Number.isNaN(lastCam.x)) return;
+            const dx = pos.x - tgt.x;
+            const dy = pos.y - tgt.y;
+            const dz = pos.z - tgt.z;
+            const r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (r > 1e-6) {
+                radius = r;
+                theta = Math.atan2(dx, dz);
+                phi = Math.acos(Math.max(-1, Math.min(1, dy / r)));
+            }
+            lastCam = { x: pos.x, y: pos.y, z: pos.z };
+            lastTgt = { x: tgt.x, y: tgt.y, z: tgt.z };
+        }
+
+        function scheduleFallbackRerender() {
+            if (rerenderQueued || typeof win.__unistudyScheduleThreeRerender !== 'function') return;
+            rerenderQueued = true;
+            const schedule = win.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+            schedule(function () {
+                rerenderQueued = false;
+                win.__unistudyScheduleThreeRerender();
+            });
+        }
+
+        this.saveState = function () {
+            if (self.target) savedTarget = { x: self.target.x, y: self.target.y, z: self.target.z };
+            if (self.object && self.object.position) {
+                const p = self.object.position;
+                savedPos = { x: p.x, y: p.y, z: p.z };
+            }
+        };
+
+        this.reset = function () {
+            if (self.target && self.target.set) self.target.set(savedTarget.x, savedTarget.y, savedTarget.z);
+            else if (self.target) { self.target.x = savedTarget.x; self.target.y = savedTarget.y; self.target.z = savedTarget.z; }
+            if (self.object && self.object.position) {
+                if (self.object.position.set) self.object.position.set(savedPos.x, savedPos.y, savedPos.z);
+                else { self.object.position.x = savedPos.x; self.object.position.y = savedPos.y; self.object.position.z = savedPos.z; }
+            }
+            dTheta = 0; dPhi = 0; scale = 1; panX = 0; panY = 0;
+            lastCam = { x: NaN, y: NaN, z: NaN };
+            self.update();
+        };
+
+        this.update = function () {
+            const cam = self.object;
+            if (!cam || !cam.position) return false;
+            syncFromCameraIfMoved();
+
+            if (self.enabled && self.autoRotate && interactionState === 'none') {
+                dTheta -= ((2 * Math.PI) / 60 / 60) * self.autoRotateSpeed;
+            }
+
+            const hasDelta = Math.abs(dTheta) > 1e-6
+                || Math.abs(dPhi) > 1e-6
+                || Math.abs(scale - 1) > 1e-6
+                || Math.abs(panX) > 1e-6
+                || Math.abs(panY) > 1e-6;
+
+            const damp = self.enableDamping ? Math.max(0.15, Math.min(1, self.dampingFactor * 2.5)) : 1;
+            theta += dTheta * damp;
+            phi += dPhi * damp;
+            theta = Math.max(self.minAzimuthAngle, Math.min(self.maxAzimuthAngle, theta));
+            const minP = Math.max(1e-3, self.minPolarAngle);
+            const maxP = Math.min(Math.PI - 1e-3, self.maxPolarAngle);
+            phi = Math.max(minP, Math.min(maxP, phi));
+
+            if (Math.abs(panX) > 1e-7 || Math.abs(panY) > 1e-7) {
+                const px = panX * damp * radius;
+                const py = panY * damp * radius;
+                const rx = Math.cos(theta);
+                const rz = -Math.sin(theta);
+                const ux = -Math.cos(phi) * Math.sin(theta);
+                const uy = Math.sin(phi);
+                const uz = -Math.cos(phi) * Math.cos(theta);
+                self.target.x += rx * px + ux * py;
+                self.target.y += uy * py;
+                self.target.z += rz * px + uz * py;
+            }
+
+            radius = Math.max(self.minDistance, Math.min(self.maxDistance, radius * scale));
+            scale = 1;
+
+            if (self.enableDamping) {
+                const keep = Math.max(0, 1 - damp);
+                dTheta *= keep;
+                dPhi *= keep;
+                panX *= keep;
+                panY *= keep;
+            } else {
+                dTheta = 0;
+                dPhi = 0;
+                panX = 0;
+                panY = 0;
+            }
+
+            const sinPhiR = Math.sin(phi) * radius;
+            const nx = self.target.x + sinPhiR * Math.sin(theta);
+            const ny = self.target.y + Math.cos(phi) * radius;
+            const nz = self.target.z + sinPhiR * Math.cos(theta);
+
+            if (typeof cam.position.set === 'function') cam.position.set(nx, ny, nz);
+            else { cam.position.x = nx; cam.position.y = ny; cam.position.z = nz; }
+            if (typeof cam.lookAt === 'function') cam.lookAt(self.target);
+
+            lastCam = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
+            lastTgt = { x: self.target.x, y: self.target.y, z: self.target.z };
+
+            if (hasDelta) {
+                self.dispatchEvent({ type: 'change' });
+                scheduleFallbackRerender();
+            }
+            return hasDelta;
+        };
+
+        const el = this.domElement;
+        if (el && el.style) {
+            if (!el.style.touchAction) el.style.touchAction = 'none';
+            if (!el.style.cursor) el.style.cursor = 'grab';
+        }
+
+        function onMouseMove(e) {
+            if (!self.enabled || interactionState === 'none') return;
+            const dx = e.clientX - prevX;
+            const dy = e.clientY - prevY;
+            prevX = e.clientX;
+            prevY = e.clientY;
+            const w = (el && el.clientWidth) || 600;
+            const h = (el && el.clientHeight) || 400;
+            if (interactionState === 'rotate' && self.enableRotate) {
+                dTheta -= ((2 * Math.PI * dx) / w) * self.rotateSpeed;
+                dPhi -= ((Math.PI * dy) / h) * self.rotateSpeed;
+                self.update();
+            } else if (interactionState === 'pan' && self.enablePan) {
+                panX -= (dx / w) * 1.5 * self.panSpeed;
+                panY += (dy / h) * 1.5 * self.panSpeed;
+                self.update();
+            }
+        }
+
+        function onMouseUp() {
+            if (interactionState === 'none') return;
+            interactionState = 'none';
+            if (el && el.style && el.style.cursor === 'grabbing') el.style.cursor = 'grab';
+            if (win.removeEventListener) {
+                win.removeEventListener('mousemove', onMouseMove);
+                win.removeEventListener('mouseup', onMouseUp);
+            }
+            self.dispatchEvent({ type: 'end' });
+        }
+
+        function onMouseDown(e) {
+            if (!self.enabled) return;
+            interactionState = (e.button === 2 || e.shiftKey) ? 'pan' : 'rotate';
+            prevX = e.clientX;
+            prevY = e.clientY;
+            if (el && el.style) el.style.cursor = 'grabbing';
+            if (win.addEventListener) {
+                win.addEventListener('mousemove', onMouseMove);
+                win.addEventListener('mouseup', onMouseUp);
+            }
+            self.dispatchEvent({ type: 'start' });
+        }
+
+        function onWheel(e) {
+            if (!self.enabled || !self.enableZoom) return;
+            if (e.preventDefault) e.preventDefault();
+            const factor = Math.pow(0.9, self.zoomSpeed);
+            scale *= (e.deltaY > 0 ? 1 / factor : factor);
+            self.update();
+        }
+
+        function onContextMenu(e) {
+            if (self.enabled && self.enablePan && e.preventDefault) e.preventDefault();
+        }
+
+        function onTouchStart(e) {
+            if (!self.enabled || !e.touches) return;
+            if (e.touches.length === 1 && self.enableRotate) {
+                interactionState = 'rotate';
+                prevX = e.touches[0].clientX;
+                prevY = e.touches[0].clientY;
+                self.dispatchEvent({ type: 'start' });
+            } else if (e.touches.length === 2 && self.enableZoom) {
+                interactionState = 'pinch';
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                pinchDist = Math.sqrt(dx * dx + dy * dy) || 1;
+                self.dispatchEvent({ type: 'start' });
+            }
+        }
+
+        function onTouchMove(e) {
+            if (!self.enabled || !e.touches || interactionState === 'none') return;
+            if (e.preventDefault) e.preventDefault();
+            if (interactionState === 'rotate' && e.touches.length === 1) {
+                const dx = e.touches[0].clientX - prevX;
+                const dy = e.touches[0].clientY - prevY;
+                prevX = e.touches[0].clientX;
+                prevY = e.touches[0].clientY;
+                const w = (el && el.clientWidth) || 600;
+                const h = (el && el.clientHeight) || 400;
+                dTheta -= ((2 * Math.PI * dx) / w) * self.rotateSpeed;
+                dPhi -= ((Math.PI * dy) / h) * self.rotateSpeed;
+                self.update();
+            } else if (interactionState === 'pinch' && e.touches.length === 2) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const nextDist = Math.sqrt(dx * dx + dy * dy) || 1;
+                scale *= pinchDist / nextDist;
+                pinchDist = nextDist;
+                self.update();
+            }
+        }
+
+        function onTouchEnd() {
+            if (interactionState === 'none') return;
+            interactionState = 'none';
+            self.dispatchEvent({ type: 'end' });
+        }
+
+        if (el && el.addEventListener) {
+            el.addEventListener('mousedown', onMouseDown);
+            el.addEventListener('wheel', onWheel, { passive: false });
+            el.addEventListener('contextmenu', onContextMenu);
+            el.addEventListener('touchstart', onTouchStart, { passive: false });
+            el.addEventListener('touchmove', onTouchMove, { passive: false });
+            el.addEventListener('touchend', onTouchEnd);
+        }
+
+        this.dispose = function () {
+            onMouseUp();
+            if (el && el.removeEventListener) {
+                el.removeEventListener('mousedown', onMouseDown);
+                el.removeEventListener('wheel', onWheel);
+                el.removeEventListener('contextmenu', onContextMenu);
+                el.removeEventListener('touchstart', onTouchStart);
+                el.removeEventListener('touchmove', onTouchMove);
+                el.removeEventListener('touchend', onTouchEnd);
+            }
+        };
+
+        this.saveState();
+        this.update();
+    }
+
+    try {
+        THREE.OrbitControls = OrbitControls;
+    } catch (_err) {
+        win.THREE = Object.assign({}, THREE, { OrbitControls });
+    }
+    win.OrbitControls = OrbitControls;
+}
+
+function buildOfflineOrbitControlsShimScript() {
+    return `(${installOfflineOrbitControls.toString()})(window);`;
+}
+
+/**
+ * Rewrites ES module Three.js / OrbitControls imports into globals backed by offline window.THREE,
+ * so LLM snippets written with `import * as THREE from 'three'` or `import { OrbitControls } from ...`
+ * run cleanly inside offline non-module sandbox scripts.
+ */
+function normalizeThreeJsCodeImports(code = '') {
+    return String(code || '')
+        .replace(
+            /^\s*import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s+['"][^'"]*three[^'"]*['"]\s*;?/gm,
+            (_m, alias) => (alias === 'THREE' ? '/* THREE provided offline */' : `const ${alias} = window.THREE;`),
+        )
+        .replace(
+            /^\s*import\s+([A-Za-z_$][\w$]*)\s+from\s+['"][^'"]*three[^'"]*['"]\s*;?/gm,
+            (_m, alias) => (alias === 'THREE' ? '/* THREE provided offline */' : `const ${alias} = window.THREE;`),
+        )
+        .replace(
+            /^\s*import\s*\{([^}]+)\}\s*from\s+['"][^'"]*(?:three|OrbitControls)[^'"]*['"]\s*;?/gim,
+            (_m, specifiers) => {
+                const destructured = String(specifiers)
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .map((s) => s.replace(/\s+as\s+/i, ': '))
+                    .join(', ');
+                return destructured ? `const { ${destructured} } = window.THREE;` : '';
+            },
+        );
 }
 
 function resolveThreeVendorSrc() {
@@ -574,11 +951,13 @@ function loadThreeVendorSource() {
 }
 
 function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
-    const safeScriptContent = String(codeContent || '').replace(/<\/script/gi, '<\\/script');
+    const normalizedCode = normalizeThreeJsCodeImports(codeContent);
+    const safeScriptContent = String(normalizedCode || '').replace(/<\/script/gi, '<\\/script');
     const threeScriptSrc = resolveThreeVendorSrc();
     const threeScriptTag = vendorSource
         ? `<script data-unistudy-three-vendor="inline">${String(vendorSource).replace(/<\/script/gi, '<\\/script')}<\/script>`
         : `<script src="${escapeHtml(threeScriptSrc)}"><\/script>`;
+    const orbitShimTag = `<script data-unistudy-three-orbit="inline">${buildOfflineOrbitControlsShimScript().replace(/<\/script/gi, '<\\/script')}<\/script>`;
 
     return `
         <!DOCTYPE html>
@@ -630,6 +1009,7 @@ function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
         <body>
             <div id="unistudy-three-mount"></div>
             ${threeScriptTag}
+            ${orbitShimTag}
             <script>
                 const frameId = ${JSON.stringify(frameId)};
                 const mount = document.getElementById('unistudy-three-mount');
@@ -771,9 +1151,15 @@ function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
 
                         const OriginalRenderer = THREE.WebGLRenderer;
                         THREE.WebGLRenderer = function(...args) {
+                            let patchedArgs = args;
+                            if (args.length === 0) {
+                                patchedArgs = [{ preserveDrawingBuffer: true }];
+                            } else if (args[0] && typeof args[0] === 'object' && args[0].preserveDrawingBuffer === undefined) {
+                                patchedArgs = [{ ...args[0], preserveDrawingBuffer: true }, ...args.slice(1)];
+                            }
                             let renderer;
                             try {
-                                renderer = new OriginalRenderer(...args);
+                                renderer = new OriginalRenderer(...patchedArgs);
                             } catch (error) {
                                 throw new Error('THREE.WebGLRenderer 初始化失败：' + (error && error.message || error));
                             }
@@ -783,9 +1169,28 @@ function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
                             }
 
                             const originalRender = renderer.render.bind(renderer);
+                            let lastScene = null;
+                            let lastCamera = null;
+                            let renderedSinceTick = false;
+                            window.__unistudyScheduleThreeRerender = function () {
+                                if (!renderedSinceTick && lastScene && lastCamera) {
+                                    try { originalRender(lastScene, lastCamera); } catch (_e) { /* ignore */ }
+                                }
+                                renderedSinceTick = false;
+                            };
                             renderer.render = function(scene, camera) {
+                                lastScene = scene;
+                                lastCamera = camera;
+                                renderedSinceTick = true;
                                 const result = originalRender(scene, camera);
-                                setTimeout(reportReadyOrBlank, 30);
+                                if (lastPreviewStatus !== 'ready') {
+                                    if (scene && Array.isArray(scene.children) && scene.children.length > 0 && !canvasLooksBlank(renderer.domElement)) {
+                                        postStatus('ready', 'Three.js 预览已渲染');
+                                    } else {
+                                        reportReadyOrBlank();
+                                    }
+                                }
+                                setTimeout(function () { renderedSinceTick = false; }, 0);
                                 return result;
                             };
 
@@ -1077,7 +1482,7 @@ function createIframePreview(preElement, options) {
     const openPreview = () => {
         if (container.classList.contains('preview-mode')) return;
 
-        const initialHeight = preElement.offsetHeight || options.fallbackHeight || 220;
+        const initialHeight = Math.max(preElement.offsetHeight || 0, options.fallbackHeight || 220);
         container.style.minHeight = initialHeight + 'px';
         container.classList.add('preview-mode');
         actionBtn.innerHTML = options.closeLabel || '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>';
@@ -1203,11 +1608,65 @@ function setupThreeJsPreview(preElement, codeContent) {
     });
 }
 
-const HTML_THREE_CDN_SCRIPT_RE = /<script\b[^>]*\bsrc=["']https?:\/\/[^"']*three(?:\.min)?\.js[^"']*["'][^>]*>\s*<\/script>/gi;
+const HTML_THREE_CDN_DETECT_RE = /<script\b[^>]*\bsrc=["']https?:\/\/[^"']*(?:three(?:\.min|\.module)?\.js|OrbitControls(?:\.js)?)[^"']*["'][^>]*>\s*<\/script>/i;
+const HTML_THREE_CDN_STRIP_RE = /<script\b[^>]*\bsrc=["']https?:\/\/[^"']*(?:three(?:\.min|\.module)?\.js|OrbitControls(?:\.js)?)[^"']*["'][^>]*>\s*<\/script>/gi;
+const HTML_THREE_IMPORTMAP_RE = /<script\b[^>]*\btype=["']importmap["'][^>]*>[\s\S]*?\bthree\b[\s\S]*?<\/script>/gi;
+const HTML_MODULE_SCRIPT_RE = /<script\b([^>]*?)\btype=["']module["']([^>]*)>([\s\S]*?)<\/script>/gi;
 
 function htmlNeedsThreeVendor(htmlContent = '') {
     const raw = String(htmlContent || '');
-    return HTML_THREE_CDN_SCRIPT_RE.test(raw) || /\bTHREE\.(?:Scene|WebGLRenderer|PerspectiveCamera|Mesh)\b/.test(raw);
+    return HTML_THREE_CDN_DETECT_RE.test(raw)
+        || /\bTHREE\.(?:Scene|WebGLRenderer|PerspectiveCamera|Mesh|OrbitControls)\b/.test(raw)
+        || /\bfrom\s+['"](?:three|https?:\/\/[^'"]*three)/i.test(raw);
+}
+
+function normalizeThreeJsHtmlImports(htmlContent = '', vendorSource = null) {
+    let patched = String(htmlContent || '')
+        .replace(HTML_THREE_CDN_STRIP_RE, '')
+        .replace(HTML_THREE_IMPORTMAP_RE, '')
+        .replace(HTML_MODULE_SCRIPT_RE, (full, beforeAttrs, afterAttrs, body) => {
+            if (!/\b(?:three|OrbitControls)\b/i.test(body)) return full;
+            const attrs = `${beforeAttrs || ''} ${afterAttrs || ''}`.trim();
+            const openTag = attrs ? `<script ${attrs}>` : '<script>';
+            return `${openTag}\n${normalizeThreeJsCodeImports(body)}\n</script>`;
+        });
+
+    const vendorTag = vendorSource
+        ? `<script data-unistudy-three-vendor="inline">${String(vendorSource).replace(/<\/script/gi, '<\\/script')}<\/script>`
+        : `<script src="${escapeHtml(resolveThreeVendorSrc())}"><\/script>`;
+    const orbitTag = `<script data-unistudy-three-orbit="inline">${buildOfflineOrbitControlsShimScript().replace(/<\/script/gi, '<\\/script')}
+(function () {
+    if (!window.THREE || !window.THREE.WebGLRenderer || window.THREE.__unistudyHtmlRerenderHooked) return;
+    const Orig = window.THREE.WebGLRenderer;
+    function WrappedRenderer() {
+        const inst = Reflect.construct(Orig, arguments, new.target || Orig);
+        const origRender = inst.render.bind(inst);
+        let lastScene = null;
+        let lastCam = null;
+        let rendered = false;
+        window.__unistudyScheduleThreeRerender = function () {
+            if (!rendered && lastScene && lastCam) {
+                try { origRender(lastScene, lastCam); } catch (_e) { /* ignore */ }
+            }
+            rendered = false;
+        };
+        inst.render = function (s, c) {
+            lastScene = s;
+            lastCam = c;
+            rendered = true;
+            const out = origRender(s, c);
+            setTimeout(function () { rendered = false; }, 0);
+            return out;
+        };
+        return inst;
+    }
+    WrappedRenderer.prototype = Orig.prototype;
+    WrappedRenderer.__unistudyHtmlRerenderHooked = true;
+    window.THREE.WebGLRenderer = WrappedRenderer;
+    window.THREE.__unistudyHtmlRerenderHooked = true;
+})();<\/script>`;
+    patched = `${vendorTag}\n${orbitTag}\n${patched}`;
+    return patched;
 }
 
 /**
@@ -1216,26 +1675,20 @@ function htmlNeedsThreeVendor(htmlContent = '') {
  * @param {string} htmlContent - The raw HTML content.
  */
 function setupHtmlPreview(preElement, htmlContent) {
+    const needsThree = htmlNeedsThreeVendor(htmlContent);
     createIframePreview(preElement, {
         content: htmlContent,
         frameIdPrefix: 'unistudy-frame',
         openLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>播放互动演示</span>',
         closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回源码</span>',
         title: '切换 HTML 预览 / 源码',
-        fallbackHeight: 360,
+        fallbackHeight: needsThree ? 420 : 360,
         sandbox: PREVIEW_IFRAME_SANDBOX,
         buildSrcdoc: (frameId) => {
-            if (htmlNeedsThreeVendor(htmlContent)) {
-                return loadThreeVendorSource().then((vendorSource) => {
-                    const inlineTag = vendorSource
-                        ? `<script data-unistudy-three-vendor="inline">${String(vendorSource).replace(/<\/script/gi, '<\\/script')}<\/script>`
-                        : '';
-                    let patched = String(htmlContent || '').replace(HTML_THREE_CDN_SCRIPT_RE, '');
-                    if (inlineTag) {
-                        patched = `${inlineTag}\n${patched}`;
-                    }
-                    return buildHtmlPreviewDocument(patched, frameId);
-                });
+            if (needsThree) {
+                return loadThreeVendorSource().then((vendorSource) => (
+                    buildHtmlPreviewDocument(normalizeThreeJsHtmlImports(htmlContent, vendorSource), frameId)
+                ));
             }
             return buildHtmlPreviewDocument(htmlContent, frameId);
         },
@@ -1776,5 +2229,9 @@ export {
     applyContentProcessors, // Export the new batch processor
     escapeHtml,
     processStartEndMarkers,
-    cleanupPreviewsInContent
+    cleanupPreviewsInContent,
+    installOfflineOrbitControls,
+    buildOfflineOrbitControlsShimScript,
+    normalizeThreeJsCodeImports,
+    normalizeThreeJsHtmlImports,
 };

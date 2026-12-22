@@ -4,6 +4,7 @@
  */
 
 import * as defaultVisibilityOptimizer from './visibilityOptimizer.js';
+import { installOfflineOrbitControls, normalizeThreeJsCodeImports } from './contentProcessor.js';
 
 const VENDOR_THREE_SRC = '../../vendor/three.min.js';
 const VENDOR_ANIME_SRC = '../../vendor/anime.min.js';
@@ -284,8 +285,14 @@ function loadScript(src, onLoad, onError) {
 // <script> would replace the patched window.THREE, so use the shared one when
 // it is installed and fall back to our own only without it.
 export function loadThreeRuntime(onLoad, onError, windowObj = (typeof window !== 'undefined' ? window : null)) {
-    if (windowObj?.THREE) {
+    const finishLoad = () => {
+        if (windowObj?.THREE) {
+            installOfflineOrbitControls(windowObj);
+        }
         onLoad?.();
+    };
+    if (windowObj?.THREE) {
+        finishLoad();
         return;
     }
     const ensureThree = windowObj?.UniStudyLazyVendor?.ensureThree;
@@ -293,14 +300,14 @@ export function loadThreeRuntime(onLoad, onError, windowObj = (typeof window !==
         Promise.resolve(ensureThree()).then((ok) => {
             if (ok && windowObj.THREE) {
                 getLoadedScriptsSet().add(VENDOR_THREE_SRC);
-                onLoad?.();
+                finishLoad();
             } else {
                 onError?.();
             }
         }, () => onError?.());
         return;
     }
-    loadScript(VENDOR_THREE_SRC, onLoad, onError);
+    loadScript(VENDOR_THREE_SRC, finishLoad, onError);
 }
 
 function loadPixiRuntime(onReady) {
@@ -331,13 +338,13 @@ function processScripts(containerElement, visibilityOptimizer = defaultVisibilit
     const executableScripts = allScripts.filter((script) => !isDisplayOnlyCodeScript(script));
     if (executableScripts.length === 0) return;
 
-    const threeScripts = executableScripts.filter((s) => s.src && /three/i.test(s.src));
+    const threeScripts = executableScripts.filter((s) => s.src && /(?:three|OrbitControls)/i.test(s.src));
     const pixiScripts = executableScripts.filter((s) => s.src && /pixi/i.test(s.src));
     const otherExternalScripts = executableScripts.filter(
-        (s) => s.src && !/three/i.test(s.src) && !/pixi/i.test(s.src),
+        (s) => s.src && !/(?:three|OrbitControls)/i.test(s.src) && !/pixi/i.test(s.src),
     );
     const inlineScripts = executableScripts
-        .filter((s) => !s.src && s.textContent.trim())
+        .filter((s) => !s.src && s.textContent.trim() && String(s.type || '').toLowerCase() !== 'importmap')
         .map((s) => ({
             textContent: s.textContent,
             previousElementSibling: s.previousElementSibling,
@@ -523,6 +530,9 @@ function processScripts(containerElement, visibilityOptimizer = defaultVisibilit
                             .replace(/&gt;/g, '>')
                             .replace(/&quot;/g, '"')
                             .replace(/&#39;/g, "'");
+                    }
+                    if (String(script.type || '').toLowerCase() === 'module' || /\bimport\b[\s\S]*?\b(?:three|OrbitControls)\b/i.test(scriptContent)) {
+                        scriptContent = normalizeThreeJsCodeImports(scriptContent);
                     }
                     scriptContent = scriptContent
                         .replace(/window\.PIXI/g, `window['${tempPixiId}']`)
