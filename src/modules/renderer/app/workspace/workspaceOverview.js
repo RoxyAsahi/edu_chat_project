@@ -599,12 +599,14 @@ function buildSubjectOverviewMarkup({
                 <strong>把每个学科当作一个长期学习空间</strong>
                 <p>资料、对话、笔记和复盘都会沉淀在这里。选择下方卡片，继续进入对应学科。</p>
             </div>
-            <div class="home-subjects__scroll bento-subjects__scroll" id="subjectOverviewCollectionHost">
-                ${buildSubjectCollectionMarkup({
-                    agents,
-                    statsByAgent,
-                    selectedAgentId,
-                })}
+            <div class="home-subjects__scroll bento-subjects__scroll">
+                <div id="subjectOverviewCollectionHost">
+                    ${buildSubjectCollectionMarkup({
+                        agents,
+                        statsByAgent,
+                        selectedAgentId,
+                    })}
+                </div>
                 ${curriculumDrawer}
             </div>
         </section>

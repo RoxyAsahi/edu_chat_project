@@ -14946,8 +14946,14 @@ body.dark-theme .workspace-overview-page .app-home--learning .home-primary-actio
 
 body.dark-theme .workspace-overview-page .app-home--learning .home-subjects__intro-visual {
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(244, 246, 251, 0.94) 0%, rgba(226, 232, 240, 0.78) 72%, rgba(226, 232, 240, 0) 100%);
+  background: radial-gradient(circle, rgba(244, 246, 251, 0.94) 0%, rgba(232, 237, 246, 0.88) 72%, rgba(218, 226, 240, 0.78) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30);
   padding: 6px;
+}
+
+body.dark-theme .workspace-overview-page .app-home--learning .home-hero__wordmark {
+  filter: brightness(2.3) contrast(1.06) saturate(1.12) drop-shadow(0 1px 8px rgba(147, 197, 253, 0.24));
 }
 
 .workspace-overview-page .app-home--learning .home-subjects__intro strong {
