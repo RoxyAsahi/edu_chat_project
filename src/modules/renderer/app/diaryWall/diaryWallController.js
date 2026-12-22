@@ -146,6 +146,18 @@ function buildMarkdownPreview(value, maxChars = 420) {
     };
 }
 
+function formatDiaryDisplayMarkdown(value = '') {
+    return String(value || '')
+        .replace(/<<<DailyNoteStart>>>/g, '')
+        .replace(/<<<DailyNoteEnd>>>/g, '')
+        .replace(/<<<\[TOOL_REQUEST\]>>>[\s\S]*?<<<\[END_TOOL_REQUEST\]>>>/g, '')
+        .replace(/^>\s*日记本：\s*\[?[^\]]*\]?\s*$/gim, '')
+        .replace(/^(?:Subject|Tag):\s*.+$/gim, '')
+        .replace(/\[@!?([^\]]+)\]\s*/g, '**【$1】** ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
 function buildPlainPreview(value, maxChars = 150) {
     let source = stripLeadingDiaryHeadings(value || '')
         // 移除 DailyNote 特殊标记和工具块
@@ -1013,7 +1025,7 @@ function createDiaryWallController(deps = {}) {
                       entry.subjectSignature || entry.subjectRaw || '未记录主题',
                       entry.topicNameSnapshot || entry.topicId || '未命名话题',
                   ].join(' · '))}</div>
-                  <div class="diary-wall-entry__body">${renderMarkdownFragment(entry.contentMarkdown || '')}</div>
+                  <div class="diary-wall-entry__body">${renderMarkdownFragment(formatDiaryDisplayMarkdown(entry.contentMarkdown || ''))}</div>
                   <div class="diary-wall-entry__tags">${(entry.tags || []).map((tag) => `<button type="button" class="diary-wall-chip diary-wall-chip--button" data-diary-wall-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join('')}</div>
                   <div class="diary-wall-entry__sources">${Array.isArray(entry.sourceMessageIds) && entry.sourceMessageIds.length
                         ? entry.sourceMessageIds.map((messageId, index, all) => `<button type="button" class="ghost-button icon-text-btn" data-diary-wall-jump="${escapeHtml(messageId)}" data-diary-wall-topic="${escapeHtml(entry.topicId || '')}">
@@ -1046,7 +1058,7 @@ function createDiaryWallController(deps = {}) {
                     </button>
                 ` : ''}
               </div>
-              <div class="diary-wall-detail__markdown ${state.detailExpanded ? '' : 'diary-wall-detail__markdown--preview'}">${renderMarkdownFragment(detailMarkdown || '当前没有聚合日记内容。')}</div>
+              <div class="diary-wall-detail__markdown ${state.detailExpanded ? '' : 'diary-wall-detail__markdown--preview'}">${renderMarkdownFragment(formatDiaryDisplayMarkdown(detailMarkdown || '当前没有聚合日记内容。'))}</div>
             </div>
             <div class="diary-wall-detail__section">
               <strong>逐条日记</strong>

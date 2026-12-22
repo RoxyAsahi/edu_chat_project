@@ -370,6 +370,41 @@ test('heavy-usage fixes: scroll-bottom .hidden override, Vault upload nowrap, Di
     assert.match(docProcJs, /已导入图片资料，可直接在阅读器中查看原图/);
 });
 
+test('competition polish: STEM KaTeX |...| norms & symbolic tuples, V1 rich HTML prompt, and 6-tool DSH default filter', async () => {
+    const { looksLikeSafeSingleDollarMath } = await importRendererModule('src/modules/renderer/contentProcessor.js');
+    assert.equal(looksLikeSafeSingleDollarMath('|\\nabla f|'), true);
+    assert.equal(looksLikeSafeSingleDollarMath('E = nS|\\Delta B/\\Delta t|'), true);
+    assert.equal(looksLikeSafeSingleDollarMath('|x|'), true);
+    assert.equal(looksLikeSafeSingleDollarMath('(u, v)'), true);
+    assert.equal(looksLikeSafeSingleDollarMath('100 | 200'), false);
+    assert.equal(looksLikeSafeSingleDollarMath('100 and '), false);
+
+    const { selectToolsForStudentTurn } = await importRendererModule('src/modules/main/dsh/unistudyLlmAdapter.mjs');
+    const allTools = [
+        'ask_user_question', 'exit_plan_mode', 'todo_write', 'skill',
+        'get_goal', 'create_goal', 'update_goal', 'study_subagent',
+        'spawn_teammate', 'list_agents', 'send_message', 'wait_agent',
+        'interrupt_agent', 'team_task_create', 'team_task_list',
+        'team_task_get', 'team_task_update', 'unistudy_kb_search',
+        'unistudy_math_verify', 'unistudy_daily_note', 'study_topic_memo',
+        'study_profile_patch', 'unistudy_fsrs_schedule',
+        'unistudy_record_lab_telemetry', 'vcp_memo_recall', 'vcp_memo_save',
+    ].map((name) => ({ name, description: name }));
+
+    const defaultTurn = selectToolsForStudentTurn(allTools, { lastUserText: '请讲一下电磁感应双杆导轨模型' });
+    assert.deepEqual(
+        defaultTurn.map((t) => t.name),
+        ['unistudy_kb_search', 'unistudy_math_verify', 'unistudy_daily_note', 'study_topic_memo', 'study_profile_patch', 'unistudy_fsrs_schedule'],
+    );
+
+    const planTurn = selectToolsForStudentTurn(allTools, { lastUserText: '/plan 帮我制定物理复习计划' });
+    assert.ok(planTurn.some((t) => t.name === 'todo_write'));
+    assert.ok(!planTurn.some((t) => t.name === 'spawn_teammate'));
+
+    const askTurn = selectToolsForStudentTurn(allTools, { lastUserText: '/ask 先摸底问我 3 个问题' });
+    assert.ok(askTurn.some((t) => t.name === 'ask_user_question'));
+});
+
 
 
 

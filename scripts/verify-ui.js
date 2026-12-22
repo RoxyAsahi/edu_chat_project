@@ -1665,7 +1665,7 @@ async function main() {
         await win.waitForTimeout(260);
         const devLabHidden = await win.evaluate(() => document.getElementById('settingsDeveloperLabBody')?.classList.contains('hidden') === true);
         if (devLabHidden) {
-            await win.click('#developerModeInput');
+            await win.click('label:has(#developerModeInput)');
             await win.waitForTimeout(220);
         }
         await win.click('#dshOpenInspectorSettingsBtn');
@@ -1674,11 +1674,21 @@ async function main() {
         await win.keyboard.press('Escape');
         await win.waitForTimeout(220);
         if (devLabHidden) {
-            await win.click('#developerModeInput');
+            const settingsClosed = await win.evaluate(() => document.getElementById('globalSettingsModal')?.classList.contains('hidden') !== false);
+            if (settingsClosed) {
+                await win.click('#globalSettingsBtn');
+                await win.waitForTimeout(280);
+                await win.click('#settingsNavPromptAdvancedBtn');
+                await win.waitForTimeout(220);
+            }
+            await win.click('label:has(#developerModeInput)');
             await win.waitForTimeout(160);
         }
-        await win.keyboard.press('Escape');
-        await win.waitForTimeout(220);
+        const stillOpen = await win.evaluate(() => document.getElementById('globalSettingsModal')?.classList.contains('hidden') === false);
+        if (stillOpen) {
+            await win.keyboard.press('Escape');
+            await win.waitForTimeout(220);
+        }
 
         // 9. Overview Secondary Tab (Light) + Review Light Mode (RemNote Hub + Mochi Focused Session) + Command Palette (Ctrl+K)
         await win.click('#manualNotesLibraryBtn');

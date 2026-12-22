@@ -10951,7 +10951,8 @@ body.v3-artifact-wide .layout.layout--left-collapsed {
 }
 
 @media (max-width: 1080px) and (min-width: 921px) {
-  body.v3-artifact-wide .layout {
+  body.v3-artifact-wide .layout,
+  body.v3-artifact-wide .layout.layout--left-collapsed {
     grid-template-columns: minmax(360px, 0.92fr) 6px minmax(420px, 1.08fr) !important;
   }
 

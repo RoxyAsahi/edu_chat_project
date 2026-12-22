@@ -1842,7 +1842,8 @@ export function createDshLearningController(deps = {}) {
                                         const endOfToday = new Date();
                                         endOfToday.setHours(23, 59, 59, 999);
                                         const laterToday = (fsrsDashboard.allCards || []).filter((c) => {
-                                            const d = new Date(c?.due || 0).getTime();
+                                            const rawDue = c?.dueAt ?? c?.due ?? 0;
+                                            const d = typeof rawDue === 'number' ? rawDue : new Date(rawDue).getTime();
                                             return Number.isFinite(d) && d > nowMs && d <= endOfToday.getTime();
                                         }).length;
                                         return laterToday > 0 ? `今天稍后还有 ${laterToday} 张待巩固` : '今日到期卡片已全部复习完';
@@ -1866,7 +1867,8 @@ export function createDshLearningController(deps = {}) {
                                     const endOfToday = new Date();
                                     endOfToday.setHours(23, 59, 59, 999);
                                     const laterToday = (fsrsDashboard.allCards || []).filter((c) => {
-                                        const d = new Date(c?.due || 0).getTime();
+                                        const rawDue = c?.dueAt ?? c?.due ?? 0;
+                                        const d = typeof rawDue === 'number' ? rawDue : new Date(rawDue).getTime();
                                         return Number.isFinite(d) && d > nowMs && d <= endOfToday.getTime();
                                     }).length;
                                     return laterToday > 0 ? `提前开始复习 (${laterToday})` : '自由复习卡片';
@@ -1946,13 +1948,20 @@ export function createDshLearningController(deps = {}) {
                             </section>
 
                             ${buildSevenDayForecastMarkup(fsrsDashboard.allCards || fsrsDashboard.dueCards || [])}
-                            ${buildSelfTestHistoryMarkup(selfTestHistory)}
-                            ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
-                            ${buildMistakeBookMarkup(fsrsDashboard)}
-                            ${buildReviewInsightsMarkup(fsrsDashboard)}
-                            ${buildWeeklyReportMarkup(fsrsDashboard, { goals: currentWeeklyGoals(), editingGoals: weeklyGoalsEditing })}
 
-                            <details class="fsrs-simulator-section fsrs-lab-accordion" id="fsrsLabAccordion" ${fsrsLabExpanded ? 'open' : ''}>
+                            <details class="remnote-more-tools" id="fsrsMoreToolsAccordion" ${fsrsLabExpanded ? 'open' : ''}>
+                                <summary class="remnote-more-tools__summary">
+                                    <span>更多复习工具（错题本 · 考试计划 · 自测与周报）</span>
+                                    ${iconHtml('chevron_down', 'ui-accordion-chevron')}
+                                </summary>
+                                <div class="remnote-more-tools__body">
+                                    ${buildSelfTestHistoryMarkup(selfTestHistory)}
+                                    ${buildExamPlannerMarkup(currentExamPlans(), { subject: getActiveContextParams().agentName })}
+                                    ${buildMistakeBookMarkup(fsrsDashboard)}
+                                    ${buildReviewInsightsMarkup(fsrsDashboard)}
+                                    ${buildWeeklyReportMarkup(fsrsDashboard, { goals: currentWeeklyGoals(), editingGoals: weeklyGoalsEditing })}
+
+                                    <details class="fsrs-simulator-section fsrs-lab-accordion" id="fsrsLabAccordion" ${fsrsLabExpanded ? 'open' : ''}>
                                 <summary class="fsrs-lab-accordion__summary">
                                     <span class="ui-inline-meta">${iconHtml('search')}<span>探索：AI 如何排序复习优先级</span></span>
                                     <span class="fsrs-lab-accordion__hint"><span>调参实验</span>${iconHtml('chevron_down', 'ui-accordion-chevron')}</span>
@@ -1976,6 +1985,8 @@ export function createDshLearningController(deps = {}) {
                                         <label><span><i class="fsrs-dot fsrs-dot--err"></i>历史爱错 (δ)</span><strong>${recallWeights.delta.toFixed(2)}</strong><input class="dsh-range-slider" type="range" data-recall-weight="delta" min="0" max="1" step="0.05" value="${recallWeights.delta}" /></label>
                                     </div>
                                     <div class="fsrs-recall-list">${recallRows}</div>
+                                </div>
+                                    </details>
                                 </div>
                             </details>
                         </aside>

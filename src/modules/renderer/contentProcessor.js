@@ -1995,17 +1995,24 @@ function looksLikeSafeSingleDollarMath(content) {
     const trimmedContent = (content || '').trim();
     if (!trimmedContent) return false;
 
-    const hasExplicitMathSignal = /\\|[\^_=+\-*/<>]|[A-Za-z]\s*\(|\b(?:lim|sum|int|frac|sqrt|text|mathrm|mathbf|alpha|beta|gamma|theta|lambda|mu|sigma|pi|infty)\b/i.test(trimmedContent);
+    const hasExplicitMathSignal = /\\|[\^_=+\-*/<>]|[A-Za-z]\s*\(|\b(?:lim|sum|int|frac|sqrt|text|mathrm|mathbf|alpha|beta|gamma|theta|lambda|mu|sigma|pi|infty|nabla|Delta|Phi)\b/i.test(trimmedContent);
     const isSimpleNumericMath = /^[+-]?(?:\d+(?:[.,]\d+)*|\.\d+)(?:\s*(?:%|\\%|‰|°))?$/.test(trimmedContent);
     const isSimpleNumericTuple = /^\(?\s*[+-]?\d+(?:\.\d+)?(?:\s*,\s*[+-]?\d+(?:\.\d+)?)+\s*\)?$/.test(trimmedContent);
+    const isSimpleSymbolicTuple = /^\(\s*[A-Za-z_][A-Za-z0-9_']*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_']*)+\s*\)$/.test(trimmedContent);
     const isSimpleIdentifierMath = /^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmedContent);
+    const hasPairedAbsBars = /\|[^|\s][^|]*\|/.test(trimmedContent);
 
     if (/^\d/.test(trimmedContent) && !hasExplicitMathSignal && !isSimpleNumericMath && !isSimpleNumericTuple) return false;
     if (trimmedContent.startsWith('/')) return false;
     if (trimmedContent.startsWith('{') && trimmedContent.endsWith('}')) return false;
-    if (trimmedContent.includes('|')) return false;
+    if (trimmedContent.includes('|')) {
+        const looksLikeTableDivider = /\s\|\s/.test(trimmedContent) && !/\\(?:mid|vert|left|right)/.test(trimmedContent);
+        if (looksLikeTableDivider || (!hasPairedAbsBars && !hasExplicitMathSignal)) {
+            return false;
+        }
+    }
 
-    return hasExplicitMathSignal || isSimpleNumericMath || isSimpleNumericTuple || isSimpleIdentifierMath;
+    return hasExplicitMathSignal || hasPairedAbsBars || isSimpleNumericMath || isSimpleNumericTuple || isSimpleSymbolicTuple || isSimpleIdentifierMath;
 }
 
 function normalizeSafeSingleDollarMathInTextNodes(root) {

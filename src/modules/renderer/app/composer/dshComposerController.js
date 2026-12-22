@@ -1192,15 +1192,28 @@ export function createDshComposerController(deps = {}) {
                 : '',
         ].filter(Boolean).join('');
 
+        if (!hasGoal) {
+            host.innerHTML = `
+                <div class="v3-activity-section__head v3-activity-section__head--compact">
+                    <span>本课目标</span>
+                    <div class="v3-activity-card__chips">
+                        ${statusChips}
+                        <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">+ 设定目标</button>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
         host.innerHTML = `
             <div class="v3-activity-section__head">
                 <span>本课目标</span>
                 <div class="v3-activity-card__chips">${statusChips}</div>
             </div>
             <div class="v3-activity-card">
-                <p class="v3-activity-card__goal">${hasGoal ? escapeHtml(activeGoal.objective) : '还没定本课学习目标，设定后会置顶提醒保持专注。'}</p>
+                <p class="v3-activity-card__goal">${escapeHtml(activeGoal.objective)}</p>
                 <div class="v3-activity-card__actions">
-                    <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">${hasGoal ? '编辑目标' : '设定目标'}</button>
+                    <button type="button" class="v3-micro-pill-btn" data-activity-action="open-goal">编辑目标</button>
                 </div>
             </div>
         `;

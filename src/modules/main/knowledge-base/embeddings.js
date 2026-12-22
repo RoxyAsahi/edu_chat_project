@@ -98,6 +98,10 @@ function hasConfiguredEmbeddingService(settings = {}) {
             if (execution?.source !== 'modelService' || !execution?.model?.id || !execution?.endpoint) {
                 return false;
             }
+            const hasCustomEnabledProvider = providers.some((p) => p && p.enabled !== false && p.id !== 'aip-test-provider');
+            if (execution?.provider?.id === 'aip-test-provider' && hasCustomEnabledProvider) {
+                return false;
+            }
             const hasAuth = Boolean(String(execution.apiKey || '').trim()) || isLocalhostEndpoint(execution.endpoint);
             if (!hasAuth) return false;
             const sig = buildEmbeddingSignature(execution.endpoint, execution.model.id, execution.apiKey);

@@ -148,11 +148,97 @@ function serializeDshMessageToOpenAi(message) {
     return null;
 }
 
-function serializeTools(tools = []) {
+const CORE_STUDENT_TOOLS = new Set([
+    'unistudy_kb_search',
+    'unistudy_daily_note',
+    'study_topic_memo',
+    'study_profile_patch',
+    'unistudy_math_verify',
+    'unistudy_fsrs_schedule',
+]);
+
+const OPTIONAL_WORKFLOW_TOOL_GROUPS = {
+    ask: new Set(['ask_user_question']),
+    plan: new Set(['todo_write', 'exit_plan_mode']),
+    goal: new Set(['get_goal', 'create_goal', 'update_goal']),
+    team: new Set([
+        'study_subagent',
+        'spawn_teammate',
+        'list_agents',
+        'send_message',
+        'wait_agent',
+        'interrupt_agent',
+        'team_task_create',
+        'team_task_list',
+        'team_task_get',
+        'team_task_update',
+    ]),
+    skill: new Set(['skill']),
+    lab: new Set(['unistudy_record_lab_telemetry']),
+    legacyVcp: new Set(['vcp_memo_recall', 'vcp_memo_save']),
+};
+
+const ALL_MANAGED_OPTIONAL_TOOLS = new Set(
+    Object.values(OPTIONAL_WORKFLOW_TOOL_GROUPS).flatMap((set) => [...set]),
+);
+
+function extractLastUserText(messages = []) {
+    if (!Array.isArray(messages)) return '';
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+        const msg = messages[i];
+        if (msg?.role !== 'user') continue;
+        if (typeof msg.content === 'string') return msg.content;
+        if (Array.isArray(msg.content)) {
+            return msg.content
+                .filter((p) => p && (p.type === 'text' || typeof p.text === 'string'))
+                .map((p) => p.text || '')
+                .join('\n');
+        }
+    }
+    return '';
+}
+
+export function selectToolsForStudentTurn(tools = [], options = {}) {
+    if (!Array.isArray(tools) || tools.length === 0) {
+        return [];
+    }
+    const lastUser = String(options.lastUserText || '').trim();
+    const systemText = String(options.systemText || '');
+    const turnCfg = options.turnCfg || {};
+    const hasDailyNote = tools.some((t) => t?.name === 'unistudy_daily_note');
+
+    const allowAsk = /\/ask\b|摸底问卷|问我几个问题|弹窗提问/.test(lastUser);
+    const allowPlan = turnCfg.planModeActive === true || /\/plan\b|当前处于 UniStudy 教学计划模式/.test(`${lastUser}\n${systemText}`);
+    const allowGoal = turnCfg.goalActive === true || /\/goal\b|\[当前学习目标/.test(`${lastUser}\n${systemText}`);
+    const allowTeam = /\/team\b|教研团|多专家协作|协同会诊/.test(lastUser);
+    const allowSkill = /\/skill\b|学科讲法|加载讲法/.test(lastUser);
+    const allowLab = /实验遥测|inline_lab|UniStudyLab/.test(lastUser);
+
+    return tools.filter((tool) => {
+        const name = String(tool?.name || '').trim();
+        if (!name) return false;
+        if (CORE_STUDENT_TOOLS.has(name)) return true;
+        if (!ALL_MANAGED_OPTIONAL_TOOLS.has(name)) return true;
+        if (OPTIONAL_WORKFLOW_TOOL_GROUPS.legacyVcp.has(name)) return !hasDailyNote;
+        if (OPTIONAL_WORKFLOW_TOOL_GROUPS.ask.has(name)) return allowAsk;
+        if (OPTIONAL_WORKFLOW_TOOL_GROUPS.plan.has(name)) return allowPlan;
+        if (OPTIONAL_WORKFLOW_TOOL_GROUPS.goal.has(name)) return allowGoal;
+        if (OPTIONAL_WORKFLOW_TOOL_GROUPS.team.has(name)) return allowTeam;
+        if (OPTIONAL_WORKFLOW_TOOL_GROUPS.skill.has(name)) return allowSkill;
+        if (OPTIONAL_WORKFLOW_TOOL_GROUPS.lab.has(name)) return allowLab;
+        return false;
+    });
+}
+
+function serializeTools(tools = [], filterOptions = null) {
     if (!Array.isArray(tools) || tools.length === 0) {
         return undefined;
     }
-    return tools.map((tool) => ({
+    const effective = filterOptions ? selectToolsForStudentTurn(tools, filterOptions) : tools;
+    if (effective.length === 0) {
+        return undefined;
+    }
+    return effective.map((tool) => ({
         type: 'function',
         function: {
             name: tool.name,
@@ -347,7 +433,13 @@ export function createUnistudyLlmAdapter(LlmAdapterBase, options = {}) {
                 }
             }
 
-            const serializedTools = turnCfg.disableNativeTools ? undefined : serializeTools(generateOptions.tools);
+            const serializedTools = turnCfg.disableNativeTools
+                ? undefined
+                : serializeTools(generateOptions.tools, {
+                    lastUserText: extractLastUserText(finalMessages),
+                    systemText: typeof generateOptions.system === 'string' ? generateOptions.system : '',
+                    turnCfg,
+                });
             if (serializedTools && serializedTools.length > 0) {
                 requestBody.tools = serializedTools;
                 requestBody.tool_choice = 'auto';

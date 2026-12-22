@@ -17141,3 +17141,49 @@ body.dark-theme .v3-inline-topics__item.is-active .v3-inline-topics__dot {
   color: var(--dsw-alias-label-primary, #18181b);
 }
 
+.remnote-more-tools {
+  border: 1px solid var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.08));
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-module-platform, #ffffff);
+  overflow: hidden;
+}
+
+.remnote-more-tools__summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary, #52525b);
+  user-select: none;
+}
+
+.remnote-more-tools__summary::-webkit-details-marker {
+  display: none;
+}
+
+.remnote-more-tools__summary:hover {
+  color: var(--dsw-alias-label-primary, #18181b);
+}
+
+.remnote-more-tools[open] > .remnote-more-tools__summary .ui-accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.remnote-more-tools__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+
+.v3-activity-section__head--compact {
+  padding: 6px 2px;
+  gap: 6px;
+}
+
+
