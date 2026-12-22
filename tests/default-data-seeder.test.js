@@ -206,7 +206,7 @@ test('default data seeder repairs seeded shelf knowledge base kind in existing D
         sql: `INSERT INTO kb_document
             (id, kb_id, name, stored_path, mime_type, file_size, file_hash, status, chunk_count, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [docId, kbId, fileName, `KnowledgeBase/files/${fileName}`, 'application/pdf', 10, 'seed-shelf-hash', 'done', 0, 3, 4],
+        args: [docId, kbId, fileName, `KnowledgeBase\\files\\${fileName}`, 'application/pdf', 10, 'seed-shelf-hash', 'done', 0, 3, 4],
     });
     await seedKbDb.close?.();
     await fs.outputFile(path.join(seedRoot, 'KnowledgeBase', 'files', fileName), 'pdf bytes');

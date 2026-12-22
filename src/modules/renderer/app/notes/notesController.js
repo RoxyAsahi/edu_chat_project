@@ -1037,6 +1037,9 @@ function createNotesController(deps = {}) {
 
         if (el.noteMarkdownPreviewTitle) {
             el.noteMarkdownPreviewTitle.textContent = title;
+            const modalHeaderTitle = String(el.noteDetailTitle?.textContent || '').trim();
+            const isDuplicateHeader = Boolean(modalHeaderTitle && modalHeaderTitle === String(title || '').trim());
+            el.noteMarkdownPreviewTitle.classList.toggle('hidden', isDuplicateHeader);
         }
         if (el.noteMarkdownPreviewContent) {
             renderRichNotePreview(el.noteMarkdownPreviewContent, normalized, markdown, '当前笔记暂无内容。');

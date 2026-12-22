@@ -320,6 +320,10 @@ async function repairSeedKnowledgeBaseKinds(targetDb, knowledgeBases = []) {
     }
 }
 
+function extractStoredFileName(storedPath) {
+    return path.basename(String(storedPath || '').trim().replace(/\\/g, '/'));
+}
+
 async function rewriteKnowledgeBaseStoredPaths(dbPath, targetFilesDir) {
     const db = createClient({ url: `file:${dbPath}` });
 
@@ -334,7 +338,7 @@ async function rewriteKnowledgeBaseStoredPaths(dbPath, targetFilesDir) {
 
             await db.execute({
                 sql: 'UPDATE kb_document SET stored_path = ? WHERE id = ?',
-                args: [path.join(targetFilesDir, path.basename(storedPath)), documentId],
+                args: [path.join(targetFilesDir, extractStoredFileName(storedPath)), documentId],
             });
         }
     } finally {
@@ -378,7 +382,7 @@ async function importSeedKnowledgeBase({ dataRoot, seedRoot }) {
             knowledgeBases: await insertRowsIfMissing(targetDb, 'knowledge_base', knowledgeBases),
             documents: await insertRowsIfMissing(targetDb, 'kb_document', documents, (row) => ({
                 ...row,
-                stored_path: path.join(targetFilesDir, path.basename(String(row.stored_path || ''))),
+                stored_path: path.join(targetFilesDir, extractStoredFileName(row.stored_path)),
             })),
             chunks: await insertRowsIfMissing(targetDb, 'kb_chunk', chunks),
         };

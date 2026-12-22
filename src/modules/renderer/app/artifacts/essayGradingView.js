@@ -363,7 +363,14 @@ export function createEssayGradingArtifact({
                         ${state.statusNote ? `<p class="dsh-essay-status-note">${escapeHtml(state.statusNote)}</p>` : ''}
                     </section>
 
-                    <section class="dsh-essay-result-pane">
+                    <section class="dsh-essay-result-pane ${state.grading ? 'is-grading' : ''}" aria-busy="${state.grading ? 'true' : 'false'}">
+                        ${state.grading ? `
+                            <div class="dsh-essay-grading-overlay" role="status" aria-live="polite">
+                                <span class="material-symbols-outlined dsh-essay-grading-overlay__spin" aria-hidden="true">progress_activity</span>
+                                <strong>正在逐句阅卷与量表评分…</strong>
+                                <span>正在分析你的作文结构、语法准确度与润色建议，请稍候</span>
+                            </div>
+                        ` : ''}
                         <div class="dsh-essay-tabs" role="tablist" aria-label="批改结果视图">
                             <button type="button" class="dsh-essay-tab ${state.activeTab === 'overview' ? 'is-active' : ''}" data-essay-tab="overview" role="tab" aria-selected="${state.activeTab === 'overview' ? 'true' : 'false'}">批注总览</button>
                             <button type="button" class="dsh-essay-tab ${state.activeTab === 'details' ? 'is-active' : ''}" data-essay-tab="details" role="tab" aria-selected="${state.activeTab === 'details' ? 'true' : 'false'}">逐句详解 (${detailItems.length})</button>

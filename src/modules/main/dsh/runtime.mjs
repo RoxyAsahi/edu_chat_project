@@ -772,18 +772,27 @@ export async function createUnistudyDshRuntime(options = {}) {
             }
         };
 
+        let needsPostToolNewline = false;
+
         const handleStreamChunk = (chunk) => {
             if (!chunk || typeof chunk !== 'object') {
                 return;
             }
             if (chunk.type === 'text-delta' && chunk.text) {
-                fullResponse += chunk.text;
+                let deltaText = chunk.text;
+                if (needsPostToolNewline) {
+                    needsPostToolNewline = false;
+                    if (fullResponse.trim() && !fullResponse.endsWith('\n') && !deltaText.startsWith('\n')) {
+                        deltaText = `\n\n${deltaText}`;
+                    }
+                }
+                fullResponse += deltaText;
                 safeSendStream(webContents, streamChannel, {
                     type: 'data',
                     requestId,
                     context,
-                    chunk: { content: chunk.text },
-                    textDelta: chunk.text,
+                    chunk: { content: deltaText },
+                    textDelta: deltaText,
                     reasoningDelta: '',
                     hasRenderableText: true,
                     hasRenderableReasoning: false,
@@ -817,6 +826,9 @@ export async function createUnistudyDshRuntime(options = {}) {
             if (event.type === 'assistant/chunk') {
                 handleStreamChunk(event.data?.chunk);
             } else if (event.type === 'tool/call') {
+                if (fullResponse.trim()) {
+                    needsPostToolNewline = true;
+                }
                 const name = event.data?.name || event.data?.call?.name || 'tool';
                 const callId = event.data?.callId || event.data?.id || event.data?.call?.id || `call_${Date.now()}_${dshToolTrace.length}`;
                 const rawArgs = parseMaybeJsonArgs(event.data?.arguments ?? event.data?.call?.arguments ?? {});

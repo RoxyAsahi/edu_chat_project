@@ -1640,7 +1640,8 @@ export function createDshLearningController(deps = {}) {
         if (!panel || !fsrsDashboard) return;
 
         const summary = fsrsDashboard.summary || {};
-        const baseQueue = fsrsDashboard.dueCards?.length > 0 ? fsrsDashboard.dueCards : (fsrsDashboard.allCards || []);
+        const actualDueCards = Array.isArray(fsrsDashboard.dueCards) ? fsrsDashboard.dueCards : [];
+        const baseQueue = actualDueCards.length > 0 ? actualDueCards : (fsrsDashboard.allCards || []);
         const subjectFilteredQueue = fsrsSessionSubjectFilter
             ? baseQueue.filter((c) => {
                 const subj = String(c?.subject || '').trim();
@@ -1911,7 +1912,7 @@ export function createDshLearningController(deps = {}) {
                                 </div>
                             </div>
                             <div id="fsrsConceptGraphHost" class="fsrs-mastery-host">
-                                ${filteredConcepts.length > 0 ? buildConceptGraphSvg(filteredConcepts, baseQueue) : buildConceptEmptyMarkup(tierCounts.all)}
+                                ${filteredConcepts.length > 0 ? buildConceptGraphSvg(filteredConcepts, actualDueCards) : buildConceptEmptyMarkup(tierCounts.all)}
                             </div>
                         </section>
 
@@ -2331,7 +2332,7 @@ export function createDshLearningController(deps = {}) {
                 query: fsrsConceptQuery,
             });
             host.innerHTML = nextList.length > 0
-                ? buildConceptGraphSvg(nextList, baseQueue)
+                ? buildConceptGraphSvg(nextList, actualDueCards)
                 : buildConceptEmptyMarkup((fsrsDashboard?.concepts || []).length);
             panel.querySelectorAll('[data-fsrs-tier]').forEach((pill) => {
                 const active = pill.getAttribute('data-fsrs-tier') === fsrsConceptTier;

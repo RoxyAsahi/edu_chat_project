@@ -4558,7 +4558,7 @@ body.dark-theme .v3-scroll-bottom.dsh-scroll-bottom-btn {
 
 /* DSH Empty Hero Surface */
 .v3-chat-stage .chat-empty-stage {
-  margin: 72px auto 24px;
+  margin: 92px auto 24px;
   max-width: 540px;
   padding: 28px 24px;
   gap: 10px;
@@ -4590,6 +4590,57 @@ body.dark-theme .v3-chat-stage .chat-empty-stage__art {
   border-color: var(--dsw-alias-border-l4);
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
+}
+
+/* Declarative pedagogical card prompt buttons (<button data-unistudy-prompt="...">) */
+.message-item .md-content button[data-unistudy-prompt],
+.message-item .message-content button[data-unistudy-prompt],
+#response-root button[data-unistudy-prompt] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 8px 4px 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.32);
+  background: rgba(59, 130, 246, 0.08);
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.message-item .md-content button[data-unistudy-prompt]:hover,
+.message-item .message-content button[data-unistudy-prompt]:hover,
+#response-root button[data-unistudy-prompt]:hover {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.55);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.14);
+}
+
+.message-item .md-content button[data-unistudy-prompt]:focus-visible,
+.message-item .message-content button[data-unistudy-prompt]:focus-visible,
+#response-root button[data-unistudy-prompt]:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.55);
+  outline-offset: 2px;
+}
+
+body.dark-theme .message-item .md-content button[data-unistudy-prompt],
+body.dark-theme .message-item .message-content button[data-unistudy-prompt],
+body.dark-theme #response-root button[data-unistudy-prompt] {
+  border-color: rgba(96, 165, 250, 0.36);
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+}
+
+body.dark-theme .message-item .md-content button[data-unistudy-prompt]:hover,
+body.dark-theme .message-item .message-content button[data-unistudy-prompt]:hover,
+body.dark-theme #response-root button[data-unistudy-prompt]:hover {
+  background: rgba(59, 130, 246, 0.28);
+  border-color: rgba(147, 197, 253, 0.55);
 }
 
 /* 首次使用引导：空对话页的「三步开始学习」卡片 */

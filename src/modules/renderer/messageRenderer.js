@@ -1120,22 +1120,58 @@ function ensureHtmlFenced(text) {
 function deIndentHtml(text) {
     const lines = text.split('\n');
     let inFence = false;
-    return lines.map(line => {
-        if (line.trim().startsWith('```')) {
+    let svgDepth = 0;
+    let responseRootDepth = 0;
+    const output = [];
+
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('```')) {
             inFence = !inFence;
-            return line;
+            output.push(line);
+            continue;
         }
 
-    // Keep inline <img> tags intact instead of splitting them.
-        if (!inFence && line.includes('<img')) {
-            return line; // 娣囨繃瀵旈崢鐔哥壉
+        if (inFence) {
+            output.push(line);
+            continue;
         }
 
-        if (!inFence && /^\s+<(!|[a-zA-Z])/.test(line)) {
-            return line.trimStart();
+        // Collapse blank lines inside raw <svg> or <div id="response-root"> HTML blocks
+        // so CommonMark/marked never splits the HTML block and leaks comments/tags as text.
+        if (!trimmed && (svgDepth > 0 || responseRootDepth > 0)) {
+            continue;
         }
-        return line;
-    }).join('\n');
+
+        const lower = trimmed.toLowerCase();
+        if (/<div\b[^>]*\bid=["']response-root["']/.test(lower)) {
+            responseRootDepth += 1;
+        } else if (responseRootDepth > 0) {
+            const openDivs = (lower.match(/<div\b/g) || []).length;
+            const closeDivs = (lower.match(/<\/div\s*>/g) || []).length;
+            responseRootDepth = Math.max(0, responseRootDepth + openDivs - closeDivs);
+        }
+
+        const openSvgs = (lower.match(/<svg\b/g) || []).length;
+        const closeSvgs = (lower.match(/<\/svg\s*>/g) || []).length;
+        if (openSvgs > 0 || svgDepth > 0) {
+            svgDepth = Math.max(0, svgDepth + openSvgs - closeSvgs);
+        }
+
+        // Keep inline <img> tags intact instead of splitting them.
+        if (line.includes('<img')) {
+            output.push(line);
+            continue;
+        }
+
+        if (/^\s+<(!|\/|[a-zA-Z])/.test(line)) {
+            output.push(line.trimStart());
+            continue;
+        }
+        output.push(line);
+    }
+
+    return output.join('\n');
 }
 
 
@@ -2981,6 +3017,7 @@ async function renderMessage(message, isInitialLoad = false, appendToDom = true,
 
     // Append the message to the DOM before starting visibility tracking.
     if (appendToDom) {
+        chatMessagesDiv.querySelectorAll('.chat-empty-stage').forEach((node) => node.remove());
         chatMessagesDiv.appendChild(messageItem);
         // Observe the new message for visibility-based optimizations.
         visibilityOptimizer.observeMessage(messageItem);
@@ -3241,7 +3278,7 @@ async function renderMessage(message, isInitialLoad = false, appendToDom = true,
     // Highlighting is now part of processRenderedContent
 
     if (appendToDom) {
-        mainRendererReferences.uiHelper.scrollToBottom();
+        mainRendererReferences.uiHelper.scrollToBottom({ force: !isInitialLoad });
     }
     return messageItem;
 }

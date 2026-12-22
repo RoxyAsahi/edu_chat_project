@@ -406,8 +406,8 @@ export function computeDefaultBlankRanges(label = '', depth = 0, nodeId = '') {
     if (suffixMatch && str.length - suffixMatch[1].length >= 2) {
         return [{ start: 0, end: str.length - suffixMatch[1].length }];
     }
-    if (str.length >= 6) {
-        const keepTail = Math.min(2, Math.floor(str.length / 4));
+    if (str.length >= 8) {
+        const keepTail = 2;
         return [{ start: 0, end: str.length - keepTail }];
     }
     return [{ start: 0, end: str.length }];

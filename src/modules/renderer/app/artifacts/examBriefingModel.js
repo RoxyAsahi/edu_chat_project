@@ -94,8 +94,10 @@ export function buildExamBriefingData({
     const label = safeTopic && safeTopic !== '默认话题' ? safeTopic : safeSubject;
 
     if (generated && Array.isArray(generated.takeaways) && generated.takeaways.length > 0) {
+        const rawTitle = cleanText(generated.title, 40) || label;
+        const finalTitle = /考前速查/.test(rawTitle) ? rawTitle : `${rawTitle} · 考前速查`;
         return {
-            title: `${cleanText(generated.title, 40) || label} · 考前速查`,
+            title: finalTitle,
             subtitle: '根据你的错题、记忆情况和最近的对话生成',
             takeaways: generated.takeaways,
             glossary: Array.isArray(generated.glossary) ? generated.glossary : [],

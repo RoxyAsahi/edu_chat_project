@@ -704,7 +704,11 @@ export function createEduSkillsController({
             || documentObj.querySelector('.chat-input-area');
         if (!host) return;
 
-        if (!summary) {
+        const hasActiveTeamCollaboration = Boolean(
+            summary
+            && (summary.memberCount > 1 || summary.totalTasks > 0 || summary.runningMembers > 0)
+        );
+        if (!hasActiveTeamCollaboration) {
             if (teamDockEl) {
                 teamDockEl.remove();
                 teamDockEl = null;
@@ -761,11 +765,23 @@ export function createEduSkillsController({
         });
     }
 
+    let escListenerBound = false;
+    const handleEscKeyDown = (event) => {
+        if (event.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
+            event.preventDefault();
+            close();
+        }
+    };
+
     async function open(tab = 'skills') {
         activeTab = (tab === 'team' || tab === 'workflows') ? tab : 'skills';
         const el = ensureModal();
         syncHeaderTabs();
         el.classList.remove('hidden');
+        if (!escListenerBound) {
+            documentObj.addEventListener('keydown', handleEscKeyDown);
+            escListenerBound = true;
+        }
         await fetchSkills();
         const ctxInfo = getActiveContext() || {};
         if (ctxInfo.agentId && ctxInfo.topicId && typeof chatAPI?.dshGetSessionInsights === 'function') {
@@ -784,6 +800,10 @@ export function createEduSkillsController({
     function close() {
         if (modalEl) {
             modalEl.classList.add('hidden');
+        }
+        if (escListenerBound) {
+            documentObj.removeEventListener('keydown', handleEscKeyDown);
+            escListenerBound = false;
         }
     }
 

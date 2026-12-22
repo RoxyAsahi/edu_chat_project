@@ -576,8 +576,12 @@ export function parseEssayGradingXml(rawOutput = '', modeId = 'shanghai_zhongkao
         text = text.replace(modelMatch[0], '');
     }
 
-    // 4. Parse inline body XML annotations safely
-    const bodyText = text.trim();
+    // 4. Parse inline body XML annotations safely (strip outer structural wrapper tags emitted by LLMs)
+    const bodyText = text
+        .replace(/<\/?(?:annotation|annotations|essay|body|annotated-essay|section-annotation)\b[^>]*>/gi, '')
+        .replace(/<\/?paragraph\b[^>]*>/gi, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
     const annotatedTokens = [];
     const annotations = [];
     const tagRx = /<replace\b([^>]*?)\/>|<(del|ins|note|good|err)\b([^>]*)>([\s\S]*?)<\/\2>/gi;

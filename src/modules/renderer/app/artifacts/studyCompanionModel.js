@@ -573,20 +573,31 @@ export function buildStudyCompanion({
 
     const normalizedSections = sections.slice(0, 6).map((sec, idx) => {
         const plainBody = stripHtmlTags(sec.bodyMarkdown);
-        const firstSentence = plainBody.split(/[。！？!?\n]/).find((s) => s.trim().length >= 8) || sec.title;
+        const cleanMarkdownLine = (raw) => String(raw || '')
+            .replace(/^\s*(?:>+\s*|#{1,6}\s*|[-*+]\s+|\d+[.)]\s+)/g, '')
+            .replace(/\*\*([^*]+)\*\*/g, '$1')
+            .replace(/`([^`]+)`/g, '$1')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const candidateSentences = plainBody
+            .split(/[。！？!?\n]/)
+            .map(cleanMarkdownLine)
+            .filter((s) => s.length >= 8);
+        const firstSentence = candidateSentences[0] || cleanMarkdownLine(sec.title);
+        const keySnippet = firstSentence.slice(0, 48) + (firstSentence.length > 48 ? '…' : '');
         const sectionQuiz = savedQuizItems.length > 0
             ? savedQuizItems.slice(idx * 2, idx * 2 + 2)
             : [
                 {
                     id: `dyn-q-${idx}`,
-                    stem: `关于「${sec.title}」，以下哪种学习检查方式最能验证你真正掌握了本节内容？`,
+                    stem: `结合本节「${sec.title}」，以下哪项最准确地体现了核心结论？`,
                     options: [
-                        { id: 'A', label: 'A', text: '不看原文，用自己的话复述核心结论并举出一个新例子' },
-                        { id: 'B', label: 'B', text: '把原文逐字高亮三遍但合上书不回想' },
-                        { id: 'C', label: 'C', text: '直接跳过练习去看下一章' },
+                        { id: 'A', label: 'A', text: keySnippet },
+                        { id: 'B', label: 'B', text: `仅凭死记硬背「${sec.title}」的字面表述，无需结合例句或条件判断` },
+                        { id: 'C', label: 'C', text: `「${sec.title}」的规则在所有语境下都没有前提或例外限制` },
                     ],
                     correctId: 'A',
-                    explanation: '主动回忆（Active Recall）与费曼复述能暴露理解盲区，点击右侧「追问」即可让 Unico 为本节出 3 道针对性考题！',
+                    explanation: `核心要点：${firstSentence.slice(0, 120)}。你可以点击上方「费曼自述检验」用自己的话复述并举出新例子！`,
                 },
             ];
         const sectionCards = savedFlashcards.length > 0

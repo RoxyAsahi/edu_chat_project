@@ -556,6 +556,17 @@ export function createCognitiveMemoryCenter(deps = {}) {
         const history = proposals.filter((p) => p.status !== 'pending_review').slice(0, 8);
         const latestDream = state.dreamData?.latestDream || null;
 
+        const cleanPreview = (raw, maxLen) => {
+            const text = String(raw || '').trim();
+            if (text.length <= maxLen) return text;
+            let cut = text.slice(0, maxLen);
+            // Avoid slicing in the middle of an ASCII word (e.g. "wat" from "watch")
+            if (/[A-Za-z0-9]$/.test(cut) && /^[A-Za-z0-9]/.test(text.slice(maxLen))) {
+                cut = cut.replace(/[A-Za-z0-9]+$/, '').trimEnd();
+            }
+            return `${cut.replace(/[,，、;；:\s]+$/, '')}…`;
+        };
+
         const renderProposalCard = (prop) => {
             const meta = PROPOSAL_TYPE_META[prop.type] || { label: prop.type, icon: 'auto_awesome', tone: 'neutral' };
             const isPending = prop.status === 'pending_review';
@@ -565,11 +576,11 @@ export function createCognitiveMemoryCenter(deps = {}) {
                     <div class="cog-dream-diff">
                         <div class="cog-dream-diff__col">
                             <span>待合并源记忆 (${prop.sourceEntries.length})</span>
-                            ${prop.sourceEntries.map((s) => `<pre>${escapeHtml(String(s.contentMarkdown || '').slice(0, 140))}</pre>`).join('')}
+                            ${prop.sourceEntries.map((s) => `<pre>${escapeHtml(cleanPreview(s.contentMarkdown, 160))}</pre>`).join('')}
                         </div>
                         <div class="cog-dream-diff__col is-next">
                             <span>合并后建议</span>
-                            <pre>${escapeHtml(String(prop.proposedContent || '').slice(0, 240))}</pre>
+                            <pre>${escapeHtml(cleanPreview(prop.proposedContent, 260))}</pre>
                         </div>
                     </div>
                 `;

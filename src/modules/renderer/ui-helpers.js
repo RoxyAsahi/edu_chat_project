@@ -1,4 +1,4 @@
-﻿// modules/ui-helpers.js
+// modules/ui-helpers.js
 (function() {
     'use strict';
 
@@ -212,8 +212,8 @@
         const force = options === true || options?.force === true;
 
         // 🟢 核心修复：使用真正的滚动容器（parentContainer）进行判断
-        // 之前的逻辑错误地使用了 chatMessagesDiv，而它通常没有滚动条，导致判断永远为 true
-        const scrollThreshold = 50; // 像素容差
+        // 放宽容差至 220px，避免流式输出多行段落/SVG 卡片时单次增高 >50px 导致自动滚底意外断开
+        const scrollThreshold = 220;
         const isScrolledToBottom = parentContainer.scrollHeight - parentContainer.clientHeight <= parentContainer.scrollTop + scrollThreshold;
 
         // 只有当用户已经位于底部时，才执行自动滚动。

@@ -34,11 +34,12 @@ export function buildFeynmanSession({
     const label = safeTopic && safeTopic !== '默认话题' ? safeTopic : safeSubject;
 
     if (generated && Array.isArray(generated.pillars) && generated.pillars.length >= 3 && generated.prompt) {
-        const title = cleanText(generated.title, 30) || label;
+        const title = cleanText(generated.title, 34) || label;
+        const displayTitle = /费曼/.test(title) ? title : `${title} · 费曼自述检验`;
         return {
             id: `feynman-ai:${title}`,
             subjectName: safeSubject,
-            title: `${title} · 费曼自述检验`,
+            title: displayTitle,
             audience: cleanText(generated.audience, 40) || '假装给完全零基础的同桌讲',
             prompt: generated.prompt,
             pillars: generated.pillars,

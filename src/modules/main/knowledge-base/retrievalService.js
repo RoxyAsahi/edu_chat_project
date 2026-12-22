@@ -348,11 +348,41 @@ function createRetrievalService(deps = {}) {
             };
         }
 
+        const chunkRows = await chunkRowsCache.list(kbId, documentIds);
+        if (!Array.isArray(chunkRows) || chunkRows.length === 0) {
+            return {
+                kbId,
+                kbName: kb.name,
+                query,
+                refs: [],
+                contextText: '',
+                itemCount: 0,
+                topK,
+                candidateTopK,
+                threshold: scoreThreshold,
+                useRerank,
+                rerankModel,
+                rerankApplied: false,
+                rerankFallbackReason: null,
+                vectorCandidates: [],
+                finalItems: [],
+            };
+        }
+
         const currentModel = resolveEmbeddingModelId(settings);
-        const [queryEmbedding, chunkRows] = await Promise.all([
-            queryEmbeddingCache.get(currentModel, query, async () => (await requestEmbeddings(settings, [query]))?.[0]),
-            chunkRowsCache.list(kbId, documentIds),
-        ]);
+        let queryEmbedding = null;
+        let embeddingFallbackReason = null;
+        try {
+            queryEmbedding = await queryEmbeddingCache.get(
+                currentModel,
+                query,
+                async () => (await requestEmbeddings(settings, [query]))?.[0],
+            );
+        } catch (error) {
+            embeddingFallbackReason = error?.message || 'Embedding provider unavailable';
+            queryEmbedding = null;
+        }
+
         // Score every row first and build the full candidate only for rows that
         // pass the threshold, so a large library does not allocate an object per chunk.
         const scored = [];
@@ -363,29 +393,56 @@ function createRetrievalService(deps = {}) {
         let unknownChunks = 0;
         const staleDocuments = new Map();
         const staleModels = new Map();
-        for (const row of chunkRows) {
-            const vector = parseChunkEmbedding(row, embeddingCache);
-            if (isStaleChunk(row, vector, { queryDim, currentModel, fallbackModel })) {
-                staleChunks += 1;
-                const docKey = String(row.document_id || row.document_name || '');
-                if (!staleDocuments.has(docKey)) staleDocuments.set(docKey, String(row.document_name || ''));
-                const model = String(row.embedding_model || fallbackModel || '');
-                if (model === UNKNOWN_EMBEDDING_MODEL) unknownChunks += 1;
-                else if (model) staleModels.set(model, (staleModels.get(model) || 0) + 1);
+
+        if (queryDim > 0) {
+            for (const row of chunkRows) {
+                const vector = parseChunkEmbedding(row, embeddingCache);
+                if (isStaleChunk(row, vector, { queryDim, currentModel, fallbackModel })) {
+                    staleChunks += 1;
+                    const docKey = String(row.document_id || row.document_name || '');
+                    if (!staleDocuments.has(docKey)) staleDocuments.set(docKey, String(row.document_name || ''));
+                    const model = String(row.embedding_model || fallbackModel || '');
+                    if (model === UNKNOWN_EMBEDDING_MODEL) unknownChunks += 1;
+                    else if (model) staleModels.set(model, (staleModels.get(model) || 0) + 1);
+                }
+                const vectorScore = cosineSimilarity(queryEmbedding, vector);
+                if (vectorScore >= scoreThreshold) scored.push({ row, vectorScore });
             }
-            const vectorScore = cosineSimilarity(queryEmbedding, vector);
-            if (vectorScore >= scoreThreshold) scored.push({ row, vectorScore });
+        } else {
+            const rawTokens = String(query || '')
+                .toLowerCase()
+                .match(/[\u4e00-\u9fff]{2,}|[a-z0-9_]{2,}/g) || [];
+            const queryTerms = new Set(rawTokens);
+            if (queryTerms.size === 0) {
+                for (const ch of String(query || '').toLowerCase()) {
+                    if (/[\u4e00-\u9fff]/.test(ch)) queryTerms.add(ch);
+                }
+            }
+            for (const row of chunkRows) {
+                const haystack = `${row.document_name || ''}\n${row.section_title || ''}\n${row.content || ''}`.toLowerCase();
+                if (!haystack.trim()) continue;
+                let hits = 0;
+                for (const term of queryTerms) {
+                    if (haystack.includes(term)) hits += 1;
+                }
+                const lexicalScore = queryTerms.size > 0 ? hits / queryTerms.size : 0;
+                if (lexicalScore > 0) {
+                    scored.push({ row, vectorScore: roundScore(Math.min(0.95, 0.25 + lexicalScore * 0.7)) });
+                }
+            }
         }
-        const embeddingMismatch = describeEmbeddingMismatch({
-            kb,
-            currentModel,
-            queryDim,
-            staleChunks,
-            totalChunks: chunkRows.length,
-            staleDocuments: [...staleDocuments.values()],
-            unknownChunks,
-            staleModel: [...staleModels.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '',
-        });
+        const embeddingMismatch = queryDim > 0
+            ? describeEmbeddingMismatch({
+                kb,
+                currentModel,
+                queryDim,
+                staleChunks,
+                totalChunks: chunkRows.length,
+                staleDocuments: [...staleDocuments.values()],
+                unknownChunks,
+                staleModel: [...staleModels.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '',
+            })
+            : null;
         scored.sort((a, b) => b.vectorScore - a.vectorScore);
         const vectorCandidates = scored.map(({ row, vectorScore }) => mapChunkRowToCandidate(row, vectorScore));
 
@@ -398,7 +455,7 @@ function createRetrievalService(deps = {}) {
         let rerankApplied = false;
         let rerankFallbackReason = null;
 
-        if (useRerank && rerankModel && rerankCandidates.length >= 2) {
+        if (!embeddingFallbackReason && useRerank && rerankModel && rerankCandidates.length >= 2) {
             try {
                 const rerankResults = await requestRerank(
                     {
@@ -437,6 +494,8 @@ function createRetrievalService(deps = {}) {
                 rerankFallbackReason = error?.message || String(error);
                 console.warn('[KnowledgeBase] Rerank failed, falling back to vector order:', rerankFallbackReason);
             }
+        } else if (embeddingFallbackReason && useRerank) {
+            rerankFallbackReason = embeddingFallbackReason;
         } else if (useRerank && rerankCandidates.length < 2) {
             rerankFallbackReason = 'Not enough candidates for rerank.';
         }
@@ -458,6 +517,7 @@ function createRetrievalService(deps = {}) {
             rerankModel,
             rerankApplied,
             rerankFallbackReason,
+            embeddingFallbackReason,
             embeddingMismatch,
             vectorCandidates: vectorCandidates.map((item) => ({
                 ...formatRetrievalRef(kbId, {
@@ -483,6 +543,7 @@ function createRetrievalService(deps = {}) {
             contextText: result.contextText,
             itemCount: result.itemCount,
             chunks: result.finalItems || [],
+            ...(result.embeddingFallbackReason ? { embeddingFallbackReason: result.embeddingFallbackReason } : {}),
             ...(result.embeddingMismatch ? { embeddingMismatch: result.embeddingMismatch } : {}),
         };
     }
@@ -498,6 +559,7 @@ function createRetrievalService(deps = {}) {
             useRerank: result.useRerank,
             rerankApplied: result.rerankApplied,
             rerankFallbackReason: result.rerankFallbackReason,
+            ...(result.embeddingFallbackReason ? { embeddingFallbackReason: result.embeddingFallbackReason } : {}),
             ...(result.embeddingMismatch ? { embeddingMismatch: result.embeddingMismatch } : {}),
         };
     }

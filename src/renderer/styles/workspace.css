@@ -15301,8 +15301,18 @@ body.dark-theme .workspace-overview-page .app-home--learning .home-diary__empty 
   }
 
   .workspace-overview-page .app-home.app-home--learning,
-  .workspace-overview-page .app-home--learning .home-grid.home-grid--bento {
+  .workspace-overview-page .app-home--learning .home-grid.home-grid--bento,
+  .workspace-overview-page .app-home--learning .home-subjects,
+  .workspace-overview-page .app-home--learning .home-diary,
+  .workspace-overview-page .app-home--learning .home-recent-learning {
     height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .workspace-overview-page .app-home--learning .home-subjects__scroll,
+  .workspace-overview-page .app-home--learning .home-diary__list {
+    flex: none;
     overflow: visible;
   }
 }
@@ -15336,11 +15346,34 @@ body.dark-theme .workspace-overview-page .app-home--learning .home-diary__empty 
   }
 
   .workspace-overview-page .app-home--learning .home-hero { grid-area: hero; }
-  .workspace-overview-page .app-home--learning .home-subjects { grid-area: subjects; }
+  .workspace-overview-page .app-home--learning .home-subjects {
+    grid-area: subjects;
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+  .workspace-overview-page .app-home--learning .home-subjects__scroll {
+    flex: none;
+    overflow: visible;
+    padding-right: 0;
+  }
   .workspace-overview-page .app-home--learning .home-status { grid-area: status; }
-  .workspace-overview-page .app-home--learning .home-recent-learning { grid-area: recent; }
+  .workspace-overview-page .app-home--learning .home-recent-learning {
+    grid-area: recent;
+    height: auto;
+    overflow: visible;
+  }
   .workspace-overview-page .app-home--learning .home-flow { grid-area: flow; }
-  .workspace-overview-page .app-home--learning .home-diary { grid-area: diary; }
+  .workspace-overview-page .app-home--learning .home-diary {
+    grid-area: diary;
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+  .workspace-overview-page .app-home--learning .home-diary__list {
+    flex: none;
+    overflow: visible;
+  }
 
   .workspace-overview-page .app-home--learning .home-side .home-flow__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,4 +1,4 @@
-﻿// modules/ipc/chatHandlers.js
+// modules/ipc/chatHandlers.js
 const { ipcMain, dialog, BrowserWindow } = require('electron');
 const fs = require('fs-extra');
 const path = require('path');
@@ -2142,7 +2142,10 @@ function initialize(mainWindow, context) {
             }
             : event.sender;
 
-        if (typeof onChatStreamEvent === 'function') {
+        const isNonStreamOrStudyTool = finalModelConfig?.stream === false
+            || finalModelConfig?.purpose === 'studyTool';
+
+        if (!isNonStreamOrStudyTool && typeof onChatStreamEvent === 'function') {
             try {
                 onChatStreamEvent({ type: 'start', requestId }, enrichedContext);
             } catch (_mirrorError) {
@@ -2150,7 +2153,8 @@ function initialize(mainWindow, context) {
             }
         }
 
-        const useDshRuntime = Boolean(dshBridge && typeof dshBridge.isReady === 'function' && dshBridge.isReady());
+        const useDshRuntime = !isNonStreamOrStudyTool
+            && Boolean(dshBridge && typeof dshBridge.isReady === 'function' && dshBridge.isReady());
         const orchestrationResult = useDshRuntime
             ? await dshBridge.runChatTurn({
                 requestId,

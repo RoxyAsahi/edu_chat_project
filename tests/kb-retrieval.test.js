@@ -274,3 +274,57 @@ test('mainProcessLogger buffers async writes, rotates oversized files, and flush
         await fs.remove(tmpDir);
     }
 });
+
+test('retrieveKnowledgeBaseContext short-circuits empty KB without calling embeddings and degrades to lexical search on HTTP 530', async () => {
+    let embedCalls = 0;
+    const emptyService = createRetrievalService({
+        runtime: { readSettings: async () => ({}) },
+        repository: {
+            async getKnowledgeBaseById(kbId) { return { id: kbId, name: 'Empty KB' }; },
+            async listChunkRowsByKnowledgeBase() { return []; },
+        },
+        requestEmbeddings: async () => {
+            embedCalls += 1;
+            throw new Error('HTTP 530');
+        },
+        requestRerank: async () => [],
+        resolveRetrievalConfig: () => ({ topK: 3, scoreThreshold: 0.2 }),
+        resolveRerankConfig: () => ({ useRerank: true, rerankModel: 'rerank-1', candidateTopK: 6 }),
+        cosineSimilarity: () => 0,
+    });
+
+    const emptyResult = await emptyService.retrieveKnowledgeBaseContext({ kbId: 'kb-empty', query: '勾股定理' });
+    assert.equal(emptyResult.itemCount, 0);
+    assert.equal(embedCalls, 0);
+
+    let rerankCalls = 0;
+    const fallbackService = createRetrievalService({
+        runtime: { readSettings: async () => ({}) },
+        repository: {
+            async getKnowledgeBaseById(kbId) { return { id: kbId, name: 'Math KB' }; },
+            async listChunkRowsByKnowledgeBase() {
+                return [
+                    { id: 'c1', document_id: 'd1', document_name: '几何笔记.md', chunk_index: 0, content: '勾股定理公式为 a^2 + b^2 = c^2，适用于直角三角形。', embedding: '[0,1]' },
+                    { id: 'c2', document_id: 'd2', document_name: '英语课文.md', chunk_index: 0, content: 'Past simple tense uses did plus base verb.', embedding: '[1,0]' },
+                ];
+            },
+        },
+        requestEmbeddings: async () => {
+            throw new Error('模型中转服务暂时不可达（HTTP 530）');
+        },
+        requestRerank: async () => {
+            rerankCalls += 1;
+            return [];
+        },
+        resolveRetrievalConfig: () => ({ topK: 3, scoreThreshold: 0.2 }),
+        resolveRerankConfig: () => ({ useRerank: true, rerankModel: 'rerank-1', candidateTopK: 6 }),
+        cosineSimilarity: () => 0,
+    });
+
+    const fallbackResult = await fallbackService.retrieveKnowledgeBaseContext({ kbId: 'kb-math', query: '勾股定理 直角三角形' });
+    assert.equal(fallbackResult.itemCount, 1);
+    assert.equal(fallbackResult.refs[0].documentName, '几何笔记.md');
+    assert.match(fallbackResult.embeddingFallbackReason || '', /530/);
+    assert.equal(rerankCalls, 0);
+});
+

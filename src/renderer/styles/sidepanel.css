@@ -12754,6 +12754,8 @@ body.dark-theme .v3-studio-more-toggle__chev {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding-top: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .v3-studio-more-drawer.hidden {
@@ -12762,9 +12764,91 @@ body.dark-theme .v3-studio-more-toggle__chev {
 
 .v3-studio-more-drawer .v3-studio-chip {
   justify-content: flex-start;
-  padding: 0 13px;
+  padding: 0 11px;
   height: 44px;
   border-radius: 14px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.v3-studio-featured-grid .v3-studio-chip--featured {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.v3-studio-featured-grid .v3-studio-chip--featured > span:last-child,
+.v3-studio-more-drawer .v3-studio-chip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  .v3-studio-featured-grid,
+  .v3-studio-more-drawer {
+    gap: 6px;
+    padding-right: 4px;
+  }
+
+  .v3-studio-featured-grid .v3-studio-chip--featured,
+  .v3-studio-more-drawer .v3-studio-chip {
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+
+.dsh-essay-result-pane {
+  position: relative;
+}
+
+.dsh-essay-result-pane.is-grading .dsh-essay-tabs,
+.dsh-essay-result-pane.is-grading .dsh-essay-tab-body {
+  opacity: 0.22;
+  pointer-events: none;
+  filter: blur(1px);
+  transition: opacity 160ms ease;
+}
+
+.dsh-essay-grading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.dsh-essay-grading-overlay strong {
+  font-size: 14.5px;
+  color: var(--dsw-alias-label-primary, #18181b);
+}
+
+.dsh-essay-grading-overlay span {
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary, #52525b);
+}
+
+.dsh-essay-grading-overlay__spin {
+  font-size: 28px !important;
+  color: #2563eb;
+  animation: dsh-essay-spin 950ms linear infinite;
+}
+
+@keyframes dsh-essay-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+body.dark-theme .dsh-essay-grading-overlay {
+  background: rgba(24, 27, 34, 0.82);
 }
 
 .v3-studio-artifacts-feed {
