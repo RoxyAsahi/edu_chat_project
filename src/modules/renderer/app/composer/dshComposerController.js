@@ -570,13 +570,18 @@ export function createDshComposerController(deps = {}) {
         ].filter((g) => g.items.length > 0);
     }
 
+    const DEV_ONLY_SLASH_COMMANDS = new Set(['inspector', 'compact', 'fork']);
+
     function buildSlashGroups(query = '', { fromLauncher = false } = {}) {
         const q = String(query || '').trim().toLowerCase();
         if (fromLauncher && !q) {
             return buildLauncherGroups();
         }
+        const isDevMode = store?.getState?.()?.settings?.settings?.developerMode === true;
         const filtered = SLASH_COMMANDS.filter((cmd) => {
-            if (!q) return true;
+            if (!q) {
+                return isDevMode || !DEV_ONLY_SLASH_COMMANDS.has(cmd.name);
+            }
             return cmd.name.toLowerCase().includes(q)
                 || cmd.title.toLowerCase().includes(q)
                 || cmd.description.toLowerCase().includes(q);

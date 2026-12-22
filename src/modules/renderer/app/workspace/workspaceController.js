@@ -1389,8 +1389,13 @@ function createWorkspaceController(deps = {}) {
         el.settingsModal?.classList.remove('settings-page--open');
         el.workspaceBackToOverviewBtn?.classList.toggle('titlebar__tab--active', isOverview);
         el.workspaceOpenSubjectBtn?.classList.toggle('titlebar__tab--active', isSubject);
-        el.manualNotesLibraryBtn?.classList.toggle('titlebar__tab--active', isManualNotes);
+        const isAiMemoryActive = isManualNotes && Boolean(documentObj.body?.classList?.contains('workspace-view-ai-memory'));
+        el.manualNotesLibraryBtn?.classList.toggle('titlebar__tab--active', isManualNotes && !isAiMemoryActive);
         el.sourceShelfBtn?.classList.toggle('titlebar__tab--active', isSourceShelf);
+        if (!isManualNotes) {
+            el.openDiaryWallBtn?.classList.remove('titlebar__tab--active');
+            documentObj.body?.classList?.remove('workspace-view-ai-memory');
+        }
         documentObj.body?.classList?.toggle('workspace-view-overview', isOverview);
         documentObj.body?.classList?.toggle('workspace-view-subject', isSubject);
         documentObj.body?.classList?.toggle('workspace-view-manual-notes', isManualNotes);

@@ -3826,6 +3826,11 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         if (el.enableTopicTitleGenerationInput) {
             el.enableTopicTitleGenerationInput.checked = settings.enableTopicTitleGeneration !== false;
         }
+        if (el.developerModeInput) {
+            const devEnabled = settings.developerMode === true;
+            el.developerModeInput.checked = devEnabled;
+            el.settingsDeveloperLabBody?.classList.toggle('hidden', !devEnabled);
+        }
         if (el.topicTitlePromptTemplateInput) {
             const storedTopicTitlePromptTemplate = settings.topicTitlePromptTemplate || '';
             el.topicTitlePromptTemplateInput.value = storedTopicTitlePromptTemplate || DEFAULT_TOPIC_TITLE_PROMPT_TEMPLATE;
@@ -3933,6 +3938,7 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
             dailyNoteGuide: getPromptTextareaRawValue(el.dailyNoteGuideInput),
             followUpPromptTemplate: getPromptTextareaRawValue(el.followUpPromptTemplateInput),
             enableTopicTitleGeneration: el.enableTopicTitleGenerationInput?.checked !== false,
+            developerMode: el.developerModeInput?.checked === true,
             topicTitlePromptTemplate: getPromptTextareaRawValue(el.topicTitlePromptTemplateInput),
             currentThemeMode: themeMode,
         };
@@ -5126,6 +5132,11 @@ function renderModelServiceProviderList(service = getNormalizedModelService()) {
         });
         el.enableTopicTitleGenerationInput?.addEventListener('change', () => {
             syncPromptInjectionState();
+            scheduleGlobalSettingsSave();
+        });
+        el.developerModeInput?.addEventListener('change', () => {
+            const devEnabled = el.developerModeInput?.checked === true;
+            el.settingsDeveloperLabBody?.classList.toggle('hidden', !devEnabled);
             scheduleGlobalSettingsSave();
         });
         el.agentBubbleThemePrompt?.addEventListener('input', () => {

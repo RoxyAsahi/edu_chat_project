@@ -115,4 +115,32 @@ test('Adversarial fixes: inline KaTeX numeric tuples, DSH local interrupt, Queue
     assert.match(selBarSrc, /aria-modal="true"/);
 });
 
+test('IA consolidation: visible AI Memory rail entry, grouped Studio drawer, Composer privacy toggle, FSRS flashcard sync, and Developer Lab gate', () => {
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'src/renderer/index.html'), 'utf8');
+    // 1. AI Memory (#openDiaryWallBtn) is promoted into primary nav rail and not hidden
+    const primaryNav = html.slice(html.indexOf('v3-nav-rail__primary'), html.indexOf('v3-nav-rail__divider'));
+    assert.match(primaryNav, /id="openDiaryWallBtn"/);
+    assert.doesNotMatch(primaryNav, /id="openDiaryWallBtn"[^>]*\bhidden\b/);
+
+    // 2. Right Studio drawer has 3 clear groups + visible Feynman & Self-Test triggers
+    assert.match(html, /class="v3-studio-group__label">精讲与整理/);
+    assert.match(html, /class="v3-studio-group__label">自测与批改/);
+    assert.match(html, /class="v3-studio-group__label">教研与专注/);
+    assert.match(html, /id="openFeynmanStudioBtn"/);
+    assert.match(html, /id="openSelfTestStudioBtn"/);
+
+    // 3. Composer has 1-click Incognito Privacy toggle & Flashcards has Sync All to FSRS
+    assert.match(html, /id="composerPrivacyToggleBtn"/);
+    assert.match(html, /id="flashcardsSyncAllFsrsBtn"/);
+
+    // 4. Geek diagnostic tools are gated behind Developer Lab toggle (#developerModeInput)
+    assert.match(html, /id="developerModeInput"/);
+    assert.match(html, /id="settingsDeveloperLabBody"[^>]*\bhidden\b/);
+
+    // 5. Slash menu filters developer-only commands when developerMode is off
+    const dshComposerSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/app/composer/dshComposerController.js'), 'utf8');
+    assert.match(dshComposerSrc, /DEV_ONLY_SLASH_COMMANDS/);
+});
+
+
 

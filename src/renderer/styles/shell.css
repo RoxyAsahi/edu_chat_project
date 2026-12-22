@@ -265,7 +265,8 @@ body.workspace-view-overview .titlebar {
 .titlebar__tab--active,
 body.workspace-view-overview .titlebar__home-btn,
 body.workspace-view-subject #workspaceOpenSubjectBtn,
-body.workspace-view-manual-notes #manualNotesLibraryBtn,
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) #manualNotesLibraryBtn,
+body.workspace-view-ai-memory #openDiaryWallBtn,
 body.workspace-view-source-shelf #sourceShelfBtn {
   background: var(--dsw-specific-sidebar-nav-item-active);
   color: var(--dsw-alias-label-primary);
@@ -288,7 +289,8 @@ body.dark-theme .titlebar__tab:focus-visible {
 body.dark-theme .titlebar__tab--active,
 body.dark-theme.workspace-view-overview .titlebar__home-btn,
 body.dark-theme.workspace-view-subject #workspaceOpenSubjectBtn,
-body.dark-theme.workspace-view-manual-notes #manualNotesLibraryBtn,
+body.dark-theme.workspace-view-manual-notes:not(.workspace-view-ai-memory) #manualNotesLibraryBtn,
+body.dark-theme.workspace-view-ai-memory #openDiaryWallBtn,
 body.dark-theme.workspace-view-source-shelf #sourceShelfBtn {
   background: var(--dsw-specific-sidebar-nav-item-active);
   color: var(--dsw-alias-label-primary);
@@ -493,7 +495,8 @@ body.dark-theme .v3-nav-rail__divider {
 .v3-nav-rail .titlebar__tab--active,
 body.workspace-view-overview .v3-nav-rail .titlebar__home-btn,
 body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn,
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn,
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn,
+body.workspace-view-ai-memory .v3-nav-rail #openDiaryWallBtn,
 body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn {
   --v3-rail-active-bg: #ebebee;
   background: var(--v3-rail-active-bg) !important;
@@ -505,7 +508,8 @@ body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn {
 .v3-nav-rail .titlebar__tab--active:focus-visible,
 body.workspace-view-overview .v3-nav-rail .titlebar__home-btn:hover,
 body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn:hover,
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn:hover,
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn:hover,
+body.workspace-view-ai-memory .v3-nav-rail #openDiaryWallBtn:hover,
 body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn:hover {
   --v3-rail-active-bg: #e4e4e8;
   background: var(--v3-rail-active-bg) !important;
@@ -515,7 +519,8 @@ body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn:hover {
 .v3-nav-rail .titlebar__tab--active .material-symbols-outlined,
 body.workspace-view-overview .v3-nav-rail .titlebar__home-btn .material-symbols-outlined,
 body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn .material-symbols-outlined,
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn .material-symbols-outlined,
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn .material-symbols-outlined,
+body.workspace-view-ai-memory .v3-nav-rail #openDiaryWallBtn .material-symbols-outlined,
 body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn .material-symbols-outlined {
   opacity: 1;
 }
@@ -523,7 +528,8 @@ body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn .material-symbols-
 body.dark-theme .v3-nav-rail .titlebar__tab--active,
 body.dark-theme.workspace-view-overview .v3-nav-rail .titlebar__home-btn,
 body.dark-theme.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn,
-body.dark-theme.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn,
+body.dark-theme.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn,
+body.dark-theme.workspace-view-ai-memory .v3-nav-rail #openDiaryWallBtn,
 body.dark-theme.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn {
   --v3-rail-active-bg: #2a2d36;
   background: var(--v3-rail-active-bg) !important;
@@ -535,7 +541,8 @@ body.dark-theme .v3-nav-rail .titlebar__tab--active:hover,
 body.dark-theme .v3-nav-rail .titlebar__tab--active:focus-visible,
 body.dark-theme.workspace-view-overview .v3-nav-rail .titlebar__home-btn:hover,
 body.dark-theme.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn:hover,
-body.dark-theme.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn:hover,
+body.dark-theme.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn:hover,
+body.dark-theme.workspace-view-ai-memory .v3-nav-rail #openDiaryWallBtn:hover,
 body.dark-theme.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn:hover {
   --v3-rail-active-bg: #323640;
   background: var(--v3-rail-active-bg) !important;
@@ -567,29 +574,35 @@ body.workspace-view-subject .v3-nav-rail #workspaceOpenSubjectBtn svg.lucide-mes
 
 .v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(1),
 .v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(2),
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(1),
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(2) {
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(1),
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(2) {
   stroke: currentColor;
   stroke-width: 2;
 }
 
 .v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check rect:nth-child(3),
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check rect:nth-child(3) {
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check rect:nth-child(3) {
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1.5;
 }
 
 .v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(4),
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(4) {
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(4) {
   stroke: var(--v3-rail-active-bg);
   stroke-width: 1.7;
 }
 
 .v3-nav-rail .titlebar__tab--active svg.lucide-calendar-check path:nth-child(5),
-body.workspace-view-manual-notes .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(5) {
+body.workspace-view-manual-notes:not(.workspace-view-ai-memory) .v3-nav-rail #manualNotesLibraryBtn svg.lucide-calendar-check path:nth-child(5) {
   stroke: var(--v3-rail-active-bg);
   stroke-width: 2.15;
+}
+
+.v3-nav-rail .titlebar__tab--active svg.lucide-brain path,
+body.workspace-view-ai-memory .v3-nav-rail #openDiaryWallBtn svg.lucide-brain path {
+  stroke: currentColor;
+  stroke-width: 2.1;
 }
 
 .v3-nav-rail .titlebar__tab--active svg.lucide-library-big rect:nth-child(1),

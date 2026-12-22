@@ -195,6 +195,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     studyReminderEnabled: false,
     studyReminderTime: '20:00',
     launchAtLogin: false,
+    developerMode: false,
     renderingPrompt: '',
     emoticonPrompt: '',
     dailyNoteGuide: '',
@@ -429,6 +430,11 @@ function validateSettings(settings, defaultSettings = DEFAULT_SETTINGS) {
 
     if (typeof sourceSettings.enableTopicTitleGeneration !== 'boolean') {
         validated.enableTopicTitleGeneration = defaultSettings.enableTopicTitleGeneration;
+        hasIssues = true;
+    }
+
+    if (typeof sourceSettings.developerMode !== 'boolean') {
+        validated.developerMode = defaultSettings.developerMode;
         hasIssues = true;
     }
 

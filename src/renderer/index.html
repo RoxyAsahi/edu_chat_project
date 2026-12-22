@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -52,22 +52,26 @@
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">home</span>
             <span class="titlebar__tab-text sr-only">今天</span>
           </button>
-          <button id="workspaceOpenSubjectBtn" class="ghost-button titlebar__context-card titlebar__tab titlebar__tab--active v3-rail-item" type="button" title="理解" aria-label="理解" data-rail-label="理解">
+          <button id="workspaceOpenSubjectBtn" class="ghost-button titlebar__context-card titlebar__tab titlebar__tab--active v3-rail-item" type="button" title="学习 · 对话与练习" aria-label="学习" data-rail-label="学习">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">chat_bubble</span>
-            <span class="titlebar__tab-text sr-only">理解</span>
+            <span class="titlebar__tab-text sr-only">学习</span>
             <span class="hidden" aria-hidden="true">
               <strong id="titlebarCurrentAgent">未选择学科</strong>
               <span class="titlebar__context-separator">|</span>
               <strong id="titlebarCurrentTopic">请选择一个话题</strong>
             </span>
           </button>
-          <button id="manualNotesLibraryBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="复习" aria-label="复习" data-rail-label="复习">
+          <button id="manualNotesLibraryBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="复习 · 今日复习与笔记" aria-label="复习" data-rail-label="复习">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">plan</span>
             <span class="titlebar__tab-text sr-only">复习</span>
           </button>
-          <button id="sourceShelfBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="我的资料" aria-label="我的资料" data-rail-label="我的资料">
+          <button id="sourceShelfBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="我的资料" aria-label="我的资料" data-rail-label="资料">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">shelves</span>
             <span class="titlebar__tab-text sr-only">我的资料</span>
+          </button>
+          <button id="openDiaryWallBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="AI 记忆 · 学情档案与图谱" aria-label="AI 记忆" data-rail-label="AI 记忆">
+            <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">psychology</span>
+            <span class="titlebar__tab-text sr-only">AI 记忆</span>
           </button>
         </div>
         <span class="v3-nav-rail__divider" aria-hidden="true"></span>
@@ -77,7 +81,6 @@
           </button>
         </div>
         <div class="v3-nav-rail__footer">
-          <button id="openDiaryWallBtn" class="ghost-button icon-btn hidden" title="AI 主动记忆" aria-hidden="true" tabindex="-1"><span class="material-symbols-outlined">auto_stories</span></button>
           <button id="deskpetToggleBtn" class="ghost-button icon-btn titlebar-icon-pill titlebar-deskpet-pill v3-rail-item v3-rail-item--utility" type="button" title="开启桌面桌宠 (Ctrl+Alt+Shift+P)" aria-label="切换桌面桌宠" aria-pressed="false" data-rail-label="桌面桌宠">
             <span class="material-symbols-outlined" aria-hidden="true">pets</span>
             <span class="titlebar-deskpet-pill__dot" aria-hidden="true"></span>
@@ -581,6 +584,10 @@
                     </svg>
                     <span>截图提问</span>
                   </button>
+                  <button id="composerPrivacyToggleBtn" class="v3-composer-mode-chip v3-composer-privacy-btn" type="button" title="无痕模式 (/privacy)：本轮对话暂停读取与写入学习记忆" aria-pressed="false">
+                    <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
+                    <span>无痕</span>
+                  </button>
                   <button id="v3GroundingScopePill" class="v3-grounding-scope-pill hidden" type="button" title="当前回答所依据的学习资料范围，点击管理来源勾选">
                     <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
                     <span id="v3GroundingScopeLabel">0 份来源</span>
@@ -798,10 +805,6 @@
                       <span class="material-symbols-outlined" aria-hidden="true">draw</span>
                       <span>草稿白板</span>
                     </button>
-                    <button id="openEduSkillsStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="学科讲法模板与多角色教研会诊 (/skill /team)">
-                      <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
-                      <span>学科讲法</span>
-                    </button>
                     <button id="analyzeNotesBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="整理或新建当前话题笔记">
                       <span class="material-symbols-outlined" aria-hidden="true">note_add</span>
                       <span>新建笔记</span>
@@ -809,6 +812,10 @@
                     <button id="generateQuizBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按当前学习内容生成选择题">
                       <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
                       <span>出选择题</span>
+                    </button>
+                    <button id="generateFlashcardsBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="把重点知识整理成记忆闪卡，支持一键同步进今日复习">
+                      <span class="material-symbols-outlined" aria-hidden="true">style</span>
+                      <span>制闪卡</span>
                     </button>
                   </div>
 
@@ -821,43 +828,66 @@
                     <button id="v3StudioMoreToolsBtn" class="v3-studio-more-toggle" type="button" aria-expanded="false" aria-controls="v3StudioMoreToolsDrawer">
                       <span class="v3-studio-more-toggle__left">
                         <span>更多学习工具</span>
-                        <span class="v3-studio-more-toggle__count">8</span>
+                        <span class="v3-studio-more-toggle__count">10</span>
                       </span>
                       <span class="material-symbols-outlined v3-studio-more-toggle__chev" aria-hidden="true">expand_more</span>
                     </button>
-                    <div id="v3StudioMoreToolsDrawer" class="v3-studio-more-drawer hidden" aria-label="扩展学习工具">
-                      <button id="generateFlashcardsBtn" class="v3-studio-chip" type="button" title="把重点知识整理成记忆闪卡">
-                        <span class="material-symbols-outlined" aria-hidden="true">style</span>
-                        <span>制闪卡</span>
-                      </button>
-                      <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节学：一节一节讲当前课题，每节先试一题">
-                        <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
-                        <span>分节伴读</span>
-                      </button>
-                      <button id="openMindMapStudioBtn" class="v3-studio-chip" type="button" title="生成交互式思维导图，点击节点即可追问">
-                        <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
-                        <span>思维导图</span>
-                      </button>
-                      <button id="openExamBriefingStudioBtn" class="v3-studio-chip" type="button" title="生成考前速查指南（术语、易错点与简答回忆）">
-                        <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
-                        <span>考前速查</span>
-                      </button>
-                      <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="生成双人对话讲解稿并逐句跟读">
-                        <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
-                        <span>听讲概览</span>
-                      </button>
-                      <button id="exportSessionHandoutStudioBtn" class="v3-studio-chip" type="button" title="将本课对话、目标与笔记导出为可打印复盘讲义 (/handout)">
-                        <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-                        <span>复盘讲义</span>
-                      </button>
-                      <button id="openEssayGraderStudioBtn" class="v3-studio-chip" type="button" title="中英文作文按考试量表批改、高亮批注与逐句润色 (/essay)">
-                        <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
-                        <span>作文批改</span>
-                      </button>
-                      <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时">
-                        <span class="material-symbols-outlined" aria-hidden="true">timer</span>
-                        <span>专注计时</span>
-                      </button>
+                    <div id="v3StudioMoreToolsDrawer" class="v3-studio-more-drawer v3-studio-more-drawer--grouped hidden" aria-label="扩展学习工具">
+                      <div class="v3-studio-group">
+                        <span class="v3-studio-group__label">精讲与整理</span>
+                        <div class="v3-studio-group__grid">
+                          <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节学：一节一节讲当前课题，每节先试一题 (/companion)">
+                            <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                            <span>分节伴读</span>
+                          </button>
+                          <button id="openMindMapStudioBtn" class="v3-studio-chip" type="button" title="生成交互式思维导图，点击节点即可追问 (/mindmap)">
+                            <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
+                            <span>思维导图</span>
+                          </button>
+                          <button id="openExamBriefingStudioBtn" class="v3-studio-chip" type="button" title="生成考前速查指南（术语、易错点与简答回忆）(/briefing)">
+                            <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+                            <span>考前速查</span>
+                          </button>
+                          <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="生成双人对话讲解稿并逐句跟读 (/audio)">
+                            <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
+                            <span>听讲概览</span>
+                          </button>
+                          <button id="exportSessionHandoutStudioBtn" class="v3-studio-chip" type="button" title="将本课对话、目标与笔记导出为可打印复盘讲义 (/handout)">
+                            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+                            <span>复盘讲义</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="v3-studio-group">
+                        <span class="v3-studio-group__label">自测与批改</span>
+                        <div class="v3-studio-group__grid">
+                          <button id="openFeynmanStudioBtn" class="v3-studio-chip" type="button" title="合上笔记用自己的话讲一遍，AI 评估核心概念覆盖率 (/feynman)">
+                            <span class="material-symbols-outlined" aria-hidden="true">record_voice_over</span>
+                            <span>费曼自述</span>
+                          </button>
+                          <button id="openSelfTestStudioBtn" class="v3-studio-chip" type="button" title="基于你的复习卡生成闭卷限时小卷 (/exam)">
+                            <span class="material-symbols-outlined" aria-hidden="true">exam</span>
+                            <span>闭卷自测</span>
+                          </button>
+                          <button id="openEssayGraderStudioBtn" class="v3-studio-chip" type="button" title="中英文作文按考试量表批改、高亮批注与逐句润色 (/essay)">
+                            <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
+                            <span>作文批改</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="v3-studio-group">
+                        <span class="v3-studio-group__label">教研与专注</span>
+                        <div class="v3-studio-group__grid">
+                          <button id="openEduSkillsStudioBtn" class="v3-studio-chip" type="button" title="学科讲法模板、学习包与多角色教研会诊 (/skill /workflow /team)">
+                            <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+                            <span>学科讲法</span>
+                          </button>
+                          <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时 (/focus)">
+                            <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                            <span>专注计时</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </section>
@@ -1092,6 +1122,10 @@
                 <p id="flashcardsDeckMeta" class="settings-caption">请选择一组结构化闪卡开始抽认。</p>
               </div>
               <div class="flashcards-practice__summary">
+                <button id="flashcardsSyncAllFsrsBtn" class="ghost-button flashcards-sync-fsrs-btn" type="button" title="将本组所有闪卡一键加入「今日复习」间隔复习计划">
+                  <span class="material-symbols-outlined" aria-hidden="true">event_note</span>
+                  <span>整组加入今日复习</span>
+                </button>
                 <span id="flashcardsDeckProgress" class="flashcards-practice__pill">0 / 0</span>
                 <div class="flashcards-practice__stats">
                   <span id="flashcardsUnknownCount" class="flashcards-practice__stat flashcards-practice__stat--unknown">
@@ -1825,11 +1859,38 @@
                 </section>
               </section>
 
-              <!-- 4. 引擎与插件 (DSH Plugins & Developer Diagnostics) -->
+              <!-- 4. 引擎与插件 (Shortcuts + Developer Lab Diagnostics) -->
               <section id="settingsModalSectionPromptAdvanced" class="settings-modal__section hidden" data-settings-section="prompt-advanced">
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
-                    <h3>学习引擎与插件状态</h3>
+                    <h3>快捷操作与开发者实验室</h3>
+                    <p>日常学习保持极简界面；如需排查插件运行、会话轨迹或提示词细节，可开启下方开发者实验室。</p>
+                  </div>
+                  <div class="dsh-settings-list">
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>快捷键与斜杠指令清单</strong>
+                        <span>查看全部常用快捷键与学习指令，随时按 / 或 Ctrl+K 呼出。</span>
+                      </div>
+                      <button id="dshOpenShortcutsSettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">查看快捷键</button>
+                    </div>
+                    <div class="dsh-settings-row">
+                      <div class="dsh-settings-row__main">
+                        <strong>开发者实验室模式</strong>
+                        <span>默认关闭以保持学生界面清爽；开启后显示引擎监控台、会话轨迹回放、记忆实测、System Prompt 预览及 /inspector、/compact、/fork 调试指令。</span>
+                      </div>
+                      <label class="toggle-switch dsh-settings-row__control" aria-label="开启开发者实验室模式">
+                        <input id="developerModeInput" type="checkbox" />
+                        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+                </section>
+
+                <div id="settingsDeveloperLabBody" class="hidden">
+                <section class="dsh-settings-block">
+                  <div class="dsh-settings-block__head">
+                    <h3>学习引擎与插件诊断</h3>
                     <p>查看内置学习模块、工具清单与本机保存的对话运行记录，供进阶排查或演示查看。</p>
                   </div>
                   <div class="dsh-plugin-cards">
@@ -1849,12 +1910,11 @@
                       <div class="dsh-plugin-card__head">
                         <div class="dsh-plugin-card__identity">
                           <span class="dsh-status-dot dsh-status-dot--ok" aria-hidden="true"></span>
-                          <strong>会话轨迹回放与快捷键盘</strong>
+                          <strong>会话轨迹回放</strong>
                           <span class="dsh-pill-tag">回看 · 分支</span>
                         </div>
                         <div class="dsh-plugin-card__actions">
                           <button id="dshOpenTrajectorySettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">轨迹回放</button>
-                          <button id="dshOpenShortcutsSettingsBtn" class="dsh-btn dsh-btn--secondary" type="button">快捷键</button>
                         </div>
                       </div>
                       <p class="dsh-plugin-card__desc">逐条回看当前话题的对话过程：分出去的小任务、自动整理上下文的时刻都能看到。</p>
@@ -1876,7 +1936,7 @@
 
                 <section class="dsh-settings-block">
                   <div class="dsh-settings-block__head">
-                    <h3>开发者诊断</h3>
+                    <h3>System Prompt 诊断</h3>
                     <p>检查当前选中学科实际发往模型服务的 System Prompt 拼接片段与完整内容。</p>
                   </div>
                   <details class="dsh-disclosure">
@@ -1894,6 +1954,7 @@
                     </div>
                   </details>
                 </section>
+                </div>
               </section>
 
               <!-- 5. 桌面桌宠 (DSH Style DeskPet Gallery & Preferences) -->

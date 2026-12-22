@@ -85,6 +85,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     studyReminderEnabled: false,
     studyReminderTime: '20:00',
     launchAtLogin: false,
+    developerMode: false,
     renderingPrompt: '',
     emoticonPrompt: '',
     dailyNoteGuide: '',

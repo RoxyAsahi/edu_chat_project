@@ -16237,3 +16237,82 @@ body.dark-theme .dsh-essay-custom-form__row select {
   background: #15171d;
   color: #f1f5f9;
 }
+
+/* === IA Consolidation: Grouped Studio Tools, Composer Privacy Pill, Flashcard FSRS Sync === */
+.v3-studio-more-drawer--grouped {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.v3-studio-more-drawer--grouped.hidden {
+  display: none !important;
+}
+
+.v3-studio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.v3-studio-group__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted, #6b7280);
+  padding-left: 2px;
+}
+
+.v3-studio-group__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.v3-composer-privacy-btn .material-symbols-outlined {
+  font-size: 14px;
+}
+
+.v3-composer-privacy-btn.is-active {
+  background: rgba(124, 58, 237, 0.14);
+  border-color: rgba(124, 58, 237, 0.42);
+  color: #6d28d9;
+}
+
+body.dark-theme .v3-composer-privacy-btn.is-active {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(167, 139, 250, 0.48);
+  color: #ddd6fe;
+}
+
+.flashcards-sync-fsrs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.flashcards-sync-fsrs-btn:hover:not(:disabled) {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+.flashcards-sync-fsrs-btn .material-symbols-outlined {
+  font-size: 15px;
+}
+
+body.dark-theme .flashcards-sync-fsrs-btn {
+  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(37, 99, 235, 0.2);
+  color: #bfdbfe;
+}
+

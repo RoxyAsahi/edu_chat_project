@@ -11358,7 +11358,8 @@ body.dark-theme .titlebar__tab:focus-visible {
 body.dark-theme .titlebar__tab--active,
 body.dark-theme.workspace-view-overview .titlebar__home-btn,
 body.dark-theme.workspace-view-subject #workspaceOpenSubjectBtn,
-body.dark-theme.workspace-view-manual-notes #manualNotesLibraryBtn,
+body.dark-theme.workspace-view-manual-notes:not(.workspace-view-ai-memory) #manualNotesLibraryBtn,
+body.dark-theme.workspace-view-ai-memory #openDiaryWallBtn,
 body.dark-theme.workspace-view-source-shelf #sourceShelfBtn {
   background: var(--dsw-specific-sidebar-nav-item-active, rgba(255, 255, 255, 0.11)) !important;
   border: 0 !important;

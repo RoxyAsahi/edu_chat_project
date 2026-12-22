@@ -26,6 +26,7 @@
 | [CLAUDE.md](../CLAUDE.md) | 兼容 AI 客户端入口指针与 5 条硬约束摘要 | `verify:governance` |
 | [docs/module-registry.json](./module-registry.json) | 机器可读模块清单（目录归属、进程边界、禁用依赖、测试映射） | `verify:governance` |
 | [docs/DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md) | 本文件：全景文档总索引与功能矩阵 | `verify:governance` |
+| [docs/PRODUCT_MAP.md](./PRODUCT_MAP.md) | 产品功能与信息架构总览（5 主入口、分组学习台、闪卡与复习打通、开发者实验室边界） | 人工维护 |
 
 ### 主进程与 Preload 模块知识库
 

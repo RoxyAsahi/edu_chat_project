@@ -435,9 +435,50 @@ function createFlashcardController(deps = {}) {
         }
     }
 
+    async function syncAllToFsrs() {
+        const note = getActiveFlashcardNote();
+        if (!hasStructuredFlashcards(note) || typeof recordRecall !== 'function') {
+            ui?.showToastNotification?.('当前没有可同步的闪卡组。', 'warning');
+            return 0;
+        }
+        const cards = Array.isArray(note.flashcardDeck?.cards) ? note.flashcardDeck.cards : [];
+        if (cards.length === 0) return 0;
+
+        const btn = el.flashcardsSyncAllFsrsBtn;
+        if (btn) btn.disabled = true;
+        let synced = 0;
+        try {
+            for (let i = 0; i < cards.length; i += 1) {
+                const progressAtIndex = {
+                    ...(note.flashcardProgress || createInitialFlashcardProgress(note.flashcardDeck)),
+                    currentIndex: i,
+                };
+                const recallCard = buildFlashcardRecallCard(progressAtIndex, note.flashcardDeck, 'unknown', note);
+                if (!recallCard) continue;
+                try {
+                    await recordRecall(recallCard, note);
+                    synced += 1;
+                } catch (_err) {
+                    // Best-effort per card
+                }
+            }
+            if (synced > 0) {
+                lastScheduleNote = { noteId: note.id, text: `已将本组 ${synced} 张闪卡加入「今日复习」计划` };
+                renderPractice();
+                ui?.showToastNotification?.(`已将 ${synced} 张闪卡同步到「今日复习」间隔重复队列`, 'success');
+            }
+            return synced;
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
     function bindEvents() {
         el.flashcardsBackToNotesBtn?.addEventListener('click', returnToNotesPanel);
         el.flashcardCardButton?.addEventListener('click', toggleFlip);
+        el.flashcardsSyncAllFsrsBtn?.addEventListener('click', () => {
+            void syncAllToFsrs();
+        });
         el.flashcardsPrevBtn?.addEventListener('click', () => {
             void navigate(-1);
         });
@@ -466,6 +507,7 @@ function createFlashcardController(deps = {}) {
         openPractice,
         renderPractice,
         resetState,
+        syncAllToFsrs,
         updatePendingGeneration,
     };
 }

@@ -1496,6 +1496,9 @@ function setManualNotesLibraryPanel(panel, options = {}) {
     el.manualNotesLibraryNotesTabBtn?.setAttribute('aria-selected', showNotes ? 'true' : 'false');
     el.manualNotesLibraryDiaryTabBtn?.setAttribute('aria-selected', showDiary ? 'true' : 'false');
     el.manualNotesLibraryFsrsTabBtn?.setAttribute('aria-selected', showFsrs ? 'true' : 'false');
+    el.manualNotesLibraryBtn?.classList.toggle('titlebar__tab--active', !showDiary);
+    el.openDiaryWallBtn?.classList.toggle('titlebar__tab--active', showDiary);
+    document.body?.classList?.toggle('workspace-view-ai-memory', showDiary);
 
     if (showFsrs && el.manualNotesLibraryTitle) {
         el.manualNotesLibraryTitle.textContent = '智能复习 · 知识点掌握地图';
@@ -2729,6 +2732,23 @@ function bindShellEvents() {
     document.getElementById('openAudioOverviewStudioBtn')?.addEventListener('click', () => {
         void openAudioOverviewCanvas();
     });
+    document.getElementById('openFeynmanStudioBtn')?.addEventListener('click', () => {
+        void openFeynmanCoachCanvas();
+    });
+    document.getElementById('openSelfTestStudioBtn')?.addEventListener('click', () => {
+        const session = getSessionSlice();
+        const subject = String(
+            session.currentSelectedItem?.config?.name
+            || session.currentSelectedItem?.name
+            || ''
+        ).trim();
+        document.dispatchEvent(new CustomEvent('unistudy:open-selftest', {
+            detail: { subject, args: '' },
+        }));
+    });
+    document.getElementById('composerPrivacyToggleBtn')?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('unistudy:toggle-privacy'));
+    });
     function openStudyWhiteboardCanvas() {
         const session = getSessionSlice();
         const subjectName = String(
@@ -2819,6 +2839,11 @@ function bindShellEvents() {
     function syncPrivacyModeUi() {
         const active = window.__unistudyPrivacyMode === true;
         document.body.classList.toggle('is-privacy-mode', active);
+        const privacyToggleBtn = document.getElementById('composerPrivacyToggleBtn');
+        if (privacyToggleBtn) {
+            privacyToggleBtn.classList.toggle('is-active', active);
+            privacyToggleBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
         void cognitiveMemoryCenter?.refresh?.();
         const banner = document.getElementById('dshPrivacyBanner');
         if (!banner) return;
