@@ -542,7 +542,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
                 </div>
                 <h4>${escapeHtml(node.label)}</h4>
                 ${isMemory ? `
-                    <div class="cog-graph-inspector__meta">${escapeHtml(node.notebookName || '默认')} · ${escapeHtml(node.dateKey || '')} · 引用 ${Number(node.recallCount || 0)} 次${Number.isFinite(Number(node.retrievability)) ? ` · 记忆保持率 ${Math.round(node.retrievability * 100)}%` : ''}</div>
+                    <div class="cog-graph-inspector__meta">${escapeHtml(node.notebookName || '默认')} · ${escapeHtml(node.dateKey || '')} · 引用 ${Number(node.recallCount || 0)} 次${node.retrievability !== null && node.retrievability !== undefined && Number.isFinite(Number(node.retrievability)) ? ` · 记忆保持率 ${Math.round(Number(node.retrievability) * 100)}%` : ''}</div>
                     <p class="cog-graph-inspector__snippet">${escapeHtml(node.snippet || '')}</p>
                     ${status === 'active' ? `
                         <button type="button" class="cog-btn-primary cog-btn-full" data-cog-resolve-entry="${escapeHtml(node.entryId)}" data-cog-entry-agent="${escapeHtml(node.agentId || '')}" data-cog-entry-topic="${escapeHtml(node.topicId || '')}">
