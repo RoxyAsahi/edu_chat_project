@@ -148,38 +148,90 @@ function createDynamicIslandController(deps = {}) {
         };
     }
 
+    function ensureFloatingFocusPill() {
+        let pill = documentObj.getElementById('v3FocusFloatingPill');
+        if (pill) return pill;
+        if (!documentObj.body) return null;
+        pill = documentObj.createElement('div');
+        pill.id = 'v3FocusFloatingPill';
+        pill.className = 'v3-focus-floating-pill hidden';
+        pill.setAttribute('role', 'status');
+        pill.setAttribute('aria-live', 'off');
+        pill.innerHTML = `
+            <span class="v3-focus-floating-pill__dot" aria-hidden="true"></span>
+            <span class="v3-focus-floating-pill__label" data-focus-pill-label>专注中</span>
+            <strong class="v3-focus-floating-pill__time" data-focus-pill-time>25:00</strong>
+            <button type="button" class="v3-focus-floating-pill__btn" data-focus-pill-action="pause" title="暂停专注">暂停</button>
+            <button type="button" class="v3-focus-floating-pill__btn hidden" data-focus-pill-action="resume" title="继续专注">继续</button>
+            <button type="button" class="v3-focus-floating-pill__btn v3-focus-floating-pill__btn--stop" data-focus-pill-action="reset" title="结束本轮专注">结束</button>
+        `;
+        pill.addEventListener('click', (event) => {
+            const btn = event.target?.closest?.('[data-focus-pill-action]');
+            if (!btn) return;
+            const action = btn.getAttribute('data-focus-pill-action');
+            if (action === 'pause') pausePomodoro();
+            else if (action === 'resume') resumePomodoro();
+            else if (action === 'reset') resetPomodoro();
+        });
+        documentObj.body.appendChild(pill);
+        return pill;
+    }
+
     function render() {
         const layout = getLayoutSlice();
         const currentTime = nowProvider();
         const presentation = getStatusPresentation(layout, currentTime);
         const remainingMs = getPomodoroRemainingMs(layout, currentTime);
+        const activePomodoro = isPomodoroActive(layout.pomodoroStatus);
 
-        if (!el.dynamicIsland) {
-            return;
-        }
+        if (el.dynamicIsland) {
+            el.dynamicIsland.classList.toggle('dynamic-island--expanded', layout.dynamicIslandExpanded === true);
+            el.dynamicIsland.classList.toggle('dynamic-island--active', activePomodoro);
+            el.dynamicIsland.classList.toggle('dynamic-island--overview-idle', isOverviewMode() && layout.pomodoroStatus === 'idle');
 
-        el.dynamicIsland.classList.toggle('dynamic-island--expanded', layout.dynamicIslandExpanded === true);
-        el.dynamicIsland.classList.toggle('dynamic-island--active', isPomodoroActive(layout.pomodoroStatus));
-        el.dynamicIsland.classList.toggle('dynamic-island--overview-idle', isOverviewMode() && layout.pomodoroStatus === 'idle');
-
-        if (el.dynamicIslandStatusBtn) {
-            el.dynamicIslandStatusBtn.setAttribute('aria-expanded', layout.dynamicIslandExpanded === true ? 'true' : 'false');
-        }
-        if (el.dynamicIslandPanel) {
-            el.dynamicIslandPanel.setAttribute('aria-hidden', layout.dynamicIslandExpanded === true ? 'false' : 'true');
-        }
-        if (el.dynamicIslandStatusEyebrow) {
-            el.dynamicIslandStatusEyebrow.textContent = presentation.eyebrow;
-        }
-        if (el.dynamicIslandStatusText) {
-            el.dynamicIslandStatusText.textContent = presentation.text;
-            el.dynamicIslandStatusText.classList.toggle('is-placeholder', presentation.isPlaceholder);
-        }
-        [el.dynamicIslandTimerDisplay].forEach((node) => {
-            if (node) {
-                node.textContent = formatPomodoroRemaining(remainingMs);
+            if (el.dynamicIslandStatusBtn) {
+                el.dynamicIslandStatusBtn.setAttribute('aria-expanded', layout.dynamicIslandExpanded === true ? 'true' : 'false');
             }
-        });
+            if (el.dynamicIslandPanel) {
+                el.dynamicIslandPanel.setAttribute('aria-hidden', layout.dynamicIslandExpanded === true ? 'false' : 'true');
+            }
+            if (el.dynamicIslandStatusEyebrow) {
+                el.dynamicIslandStatusEyebrow.textContent = presentation.eyebrow;
+            }
+            if (el.dynamicIslandStatusText) {
+                el.dynamicIslandStatusText.textContent = presentation.text;
+                el.dynamicIslandStatusText.classList.toggle('is-placeholder', presentation.isPlaceholder);
+            }
+            [el.dynamicIslandTimerDisplay].forEach((node) => {
+                if (node) {
+                    node.textContent = formatPomodoroRemaining(remainingMs);
+                }
+            });
+        } else {
+            const pill = activePomodoro
+                ? ensureFloatingFocusPill()
+                : documentObj.getElementById('v3FocusFloatingPill');
+            if (pill) {
+                pill.classList.toggle('hidden', !activePomodoro);
+                pill.classList.toggle('is-paused', layout.pomodoroStatus === 'paused');
+                const labelEl = pill.querySelector('[data-focus-pill-label]');
+                const timeEl = pill.querySelector('[data-focus-pill-time]');
+                const pauseEl = pill.querySelector('[data-focus-pill-action="pause"]');
+                const resumeEl = pill.querySelector('[data-focus-pill-action="resume"]');
+                if (labelEl) {
+                    const goalText = String(layout.focusGoal || '').trim();
+                    labelEl.textContent = layout.pomodoroStatus === 'paused'
+                        ? (goalText ? `已暂停 · ${goalText}` : '专注已暂停')
+                        : (goalText ? `专注 · ${goalText}` : '专注中');
+                }
+                if (timeEl) {
+                    timeEl.textContent = formatPomodoroRemaining(remainingMs);
+                }
+                pauseEl?.classList.toggle('hidden', layout.pomodoroStatus !== 'running');
+                resumeEl?.classList.toggle('hidden', layout.pomodoroStatus !== 'paused');
+            }
+        }
+
         if (el.studioPomodoroDisplayInput && documentObj.activeElement !== el.studioPomodoroDisplayInput) {
             el.studioPomodoroDisplayInput.value = layout.pomodoroStatus === 'idle'
                 ? `${clampPomodoroMinutes(layout.pomodoroDurationMinutes, 25)}:00`

@@ -2349,7 +2349,17 @@ function initialize(mainWindow, context) {
 
         const requestId = request.requestId;
         const dshInterrupted = dshBridge?.abortTurn?.(requestId) === true;
-        const localInterrupted = dshInterrupted || studyServices?.chatOrchestrator?.abortSyntheticRequest?.(requestId) === true;
+        if (dshInterrupted) {
+            return {
+                success: true,
+                requestId,
+                localAborted: true,
+                remoteAttempted: false,
+                remoteSucceeded: false,
+            };
+        }
+
+        const localInterrupted = studyServices?.chatOrchestrator?.abortSyntheticRequest?.(requestId) === true;
         const remoteResult = await chatClient.interrupt(request);
 
         if (localInterrupted && !remoteResult?.success) {

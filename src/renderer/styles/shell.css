@@ -647,6 +647,109 @@ body.dark-theme .v3-nav-rail .v3-rail-item[data-rail-label]::after {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.44);
 }
 
+/* Global floating Focus / Pomodoro pill when legacy topbar #dynamicIsland is absent */
+.v3-focus-floating-pill {
+  position: fixed;
+  left: 68px;
+  bottom: 18px;
+  z-index: 240;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(12px);
+  color: #18181b;
+  font-size: 12.5px;
+}
+
+.v3-focus-floating-pill.hidden {
+  display: none !important;
+}
+
+.v3-focus-floating-pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.v3-focus-floating-pill.is-paused .v3-focus-floating-pill__dot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+}
+
+.v3-focus-floating-pill__label {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #52525b;
+}
+
+.v3-focus-floating-pill__time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.v3-focus-floating-pill__btn {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #f4f4f5;
+  color: #27272a;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.v3-focus-floating-pill__btn:hover {
+  background: #e4e4e7;
+}
+
+.v3-focus-floating-pill__btn--stop {
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.22);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.v3-focus-floating-pill__btn--stop:hover {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+body.dark-theme .v3-focus-floating-pill {
+  background: rgba(24, 27, 34, 0.94);
+  border-color: rgba(96, 165, 250, 0.28);
+  color: #f4f4f5;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+body.dark-theme .v3-focus-floating-pill__label {
+  color: #a1a1aa;
+}
+
+body.dark-theme .v3-focus-floating-pill__time {
+  color: #93c5fd;
+}
+
+body.dark-theme .v3-focus-floating-pill__btn {
+  background: #272b34;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+}
+
+body.dark-theme .v3-focus-floating-pill__btn--stop {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.3);
+}
+
 /* Flush native-feel Windows caption buttons inside 44px topbar */
 .titlebar__win-controls {
   display: inline-flex;

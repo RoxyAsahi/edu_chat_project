@@ -144,6 +144,13 @@ export function createSelectionActionBarController({
             hide();
             return;
         }
+        const openModal = Array.from(
+            documentObj.querySelectorAll('.selftest-overlay, [role="dialog"][aria-modal="true"]'),
+        ).find((el) => !el.closest('.hidden, [aria-hidden="true"]') && el.getClientRects().length > 0);
+        if (openModal && !openModal.contains(range.commonAncestorContainer)) {
+            hide();
+            return;
+        }
         const rect = range.getBoundingClientRect();
         if (!rect || (rect.width === 0 && rect.height === 0)) {
             hide();
@@ -156,8 +163,10 @@ export function createSelectionActionBarController({
         const barW = bar.offsetWidth || 230;
         const barH = bar.offsetHeight || 36;
         const vw = windowObj.innerWidth || 1280;
+        const vh = windowObj.innerHeight || 800;
         const left = Math.max(12, Math.min(vw - barW - 12, Math.round(rect.left + rect.width / 2 - barW / 2)));
-        const top = rect.top > barH + 18 ? Math.round(rect.top - barH - 8) : Math.round(rect.bottom + 8);
+        const rawTop = rect.top > barH + 18 ? Math.round(rect.top - barH - 8) : Math.round(rect.bottom + 8);
+        const top = Math.max(12, Math.min(Math.max(12, vh - barH - 12), rawTop));
         bar.style.left = `${left}px`;
         bar.style.top = `${top}px`;
     }

@@ -1523,14 +1523,15 @@ function looksLikeSafeSingleDollarMath(content) {
 
     const hasExplicitMathSignal = /\\|[\^_=+\-*/<>]|[A-Za-z]\s*\(|\b(?:lim|sum|int|frac|sqrt|text|mathrm|mathbf|alpha|beta|gamma|theta|lambda|mu|sigma|pi|infty)\b/i.test(trimmedContent);
     const isSimpleNumericMath = /^[+-]?(?:\d+(?:[.,]\d+)*|\.\d+)(?:\s*(?:%|\\%|‰|°))?$/.test(trimmedContent);
+    const isSimpleNumericTuple = /^\(?\s*[+-]?\d+(?:\.\d+)?(?:\s*,\s*[+-]?\d+(?:\.\d+)?)+\s*\)?$/.test(trimmedContent);
     const isSimpleIdentifierMath = /^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmedContent);
 
-    if (/^\d/.test(trimmedContent) && !hasExplicitMathSignal && !isSimpleNumericMath) return false;
+    if (/^\d/.test(trimmedContent) && !hasExplicitMathSignal && !isSimpleNumericMath && !isSimpleNumericTuple) return false;
     if (trimmedContent.startsWith('/')) return false;
     if (trimmedContent.startsWith('{') && trimmedContent.endsWith('}')) return false;
     if (trimmedContent.includes('|')) return false;
 
-    return hasExplicitMathSignal || isSimpleNumericMath || isSimpleIdentifierMath;
+    return hasExplicitMathSignal || isSimpleNumericMath || isSimpleNumericTuple || isSimpleIdentifierMath;
 }
 
 function normalizeSafeSingleDollarMathInTextNodes(root) {

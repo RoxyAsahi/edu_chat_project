@@ -2755,7 +2755,13 @@ export function createDshComposerController(deps = {}) {
             void refreshPlanMode();
             renderTurnNavigator();
             syncBusySendButtonVisual();
-            if (queuedItems.length > 0) {
+            const wasInterruptedOrFailed = Boolean(
+                eventData?.interrupted === true
+                || eventData?.timedOut === true
+                || eventData?.error
+                || eventData?.finishReason === 'cancelled_by_user'
+            );
+            if (queuedItems.length > 0 && !wasInterruptedOrFailed) {
                 setTimeout(() => {
                     void drainNextQueuedMessage();
                 }, 140);

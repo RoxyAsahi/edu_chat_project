@@ -97,3 +97,22 @@ test('parseEssayGradingXml strips structural <annotation> and <paragraph> wrappe
     assert.equal(parsed.annotations.length, 1);
 });
 
+test('Adversarial fixes: inline KaTeX numeric tuples, DSH local interrupt, QueueDock pause on abort, and Focus pill without legacy island', () => {
+    const contentProcessorSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/contentProcessor.js'), 'utf8');
+    assert.match(contentProcessorSrc, /isSimpleNumericTuple/);
+
+    const chatHandlersSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/main/ipc/chatHandlers.js'), 'utf8');
+    assert.match(chatHandlersSrc, /if \(dshInterrupted\) \{[\s\S]*remoteAttempted:\s*false/);
+
+    const dshComposerSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/app/composer/dshComposerController.js'), 'utf8');
+    assert.match(dshComposerSrc, /wasInterruptedOrFailed/);
+
+    const islandSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/app/dynamicIsland/dynamicIslandController.js'), 'utf8');
+    assert.match(islandSrc, /ensureFloatingFocusPill/);
+    assert.match(islandSrc, /v3FocusFloatingPill/);
+
+    const selBarSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/app/artifacts/selectionActionBar.js'), 'utf8');
+    assert.match(selBarSrc, /aria-modal="true"/);
+});
+
+

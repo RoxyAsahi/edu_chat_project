@@ -918,7 +918,8 @@ export async function createUnistudyDshRuntime(options = {}) {
                     active: Boolean(event.data?.active),
                 });
             } else if (event.type === 'turn/end') {
-                if (event.data?.reason?.kind === 'cancelled') {
+                const endKind = event.data?.reason?.kind;
+                if (endKind === 'cancelled' || endKind === 'user' || endKind === 'aborted') {
                     wasCancelled = true;
                 }
             }
@@ -933,6 +934,9 @@ export async function createUnistudyDshRuntime(options = {}) {
         activeTurnMap.set(requestId, {
             agent: handle.agent,
             sidString,
+            markCancelled: () => {
+                wasCancelled = true;
+            },
         });
         activeSessionStreamTargets.set(sidString, {
             requestId,
@@ -1092,6 +1096,7 @@ export async function createUnistudyDshRuntime(options = {}) {
             return false;
         }
         try {
+            active.markCancelled?.();
             active.agent.cancel({ kind: 'user' });
             return true;
         } catch (_err) {
