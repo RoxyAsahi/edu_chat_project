@@ -1769,31 +1769,55 @@ async function main() {
         await win.waitForTimeout(600);
         const todayDeskChecks = await win.evaluate(() => {
             const page = document.getElementById('workspaceOverviewPage');
-            const cards = Array.from(document.querySelectorAll('.home-curriculum-card'));
-            const maxCardBottom = cards.reduce((m, c) => Math.max(m, Math.round(c.getBoundingClientRect().bottom)), 0);
-            const allCards = Array.from(document.querySelectorAll('.app-home--notion .home-flow--collapsible, .app-home--notion .home-diary'));
-            const maxBottomBlock = allCards.reduce((m, c) => Math.max(m, Math.round(c.getBoundingClientRect().bottom)), maxCardBottom);
-            const homeRect = document.querySelector('.app-home--notion')?.getBoundingClientRect() || { width: 0 };
+            const grid = document.querySelector('.app-home--learning .home-grid.home-grid--bento');
+            const left = document.querySelector('.home-left');
+            const subjects = document.querySelector('.home-subjects');
+            const right = document.querySelector('.home-side.home-right');
+            const leftRect = left?.getBoundingClientRect() || null;
+            const subjectsRect = subjects?.getBoundingClientRect() || null;
+            const rightRect = right?.getBoundingClientRect() || null;
+            const flowCards = Array.from(document.querySelectorAll('.home-side .home-flow-card'));
+            const curriculumCards = Array.from(document.querySelectorAll('.home-curriculum-card'));
+            const maxColumnBottom = Math.max(
+                Math.round(leftRect?.bottom || 0),
+                Math.round(subjectsRect?.bottom || 0),
+                Math.round(rightRect?.bottom || 0),
+            );
             return {
-                deskHeroVisible: Boolean(document.querySelector('.home-desk-hero--notion')),
-                curriculumPillText: (document.querySelector('.home-desk-hero__curriculum-pill')?.textContent || '').trim(),
-                curriculumPackCount: cards.length,
-                centeredCanvasWidth: Math.round(homeRect.width),
+                classicHeroVisible: Boolean(document.querySelector('.home-left .home-hero')),
+                threeColumnOrderOk: Boolean(
+                    leftRect && subjectsRect && rightRect
+                    && leftRect.width >= 220
+                    && subjectsRect.width >= 320
+                    && rightRect.width >= 220
+                    && leftRect.right <= subjectsRect.left + 4
+                    && subjectsRect.right <= rightRect.left + 4
+                ),
+                spacesUnicoVisible: Boolean(document.querySelector('.home-subjects__intro-unico')),
+                flowCardCount: flowCards.length,
+                diaryVisible: Boolean(document.querySelector('.home-right .home-diary')),
+                curriculumPillText: (document.querySelector('.home-subjects__actions .home-curriculum__edition-btn')?.textContent || '').trim(),
+                curriculumPackCount: curriculumCards.length,
+                gridVisible: Boolean(grid),
                 scrollOverflowY: page ? Math.max(0, page.scrollHeight - page.clientHeight) : -1,
-                maxCardBottom: maxBottomBlock,
+                maxColumnBottom,
                 viewportHeight: window.innerHeight,
             };
         });
-        console.log('[verify:ui] Redesigned Today Study Desk Checks:', JSON.stringify(todayDeskChecks));
+        console.log('[verify:ui] Restored Classic 3-Column Home Checks:', JSON.stringify(todayDeskChecks));
         if (
-            !todayDeskChecks.deskHeroVisible
+            !todayDeskChecks.gridVisible
+            || !todayDeskChecks.classicHeroVisible
+            || !todayDeskChecks.threeColumnOrderOk
+            || !todayDeskChecks.spacesUnicoVisible
+            || todayDeskChecks.flowCardCount !== 4
+            || !todayDeskChecks.diaryVisible
             || !todayDeskChecks.curriculumPillText
             || todayDeskChecks.curriculumPackCount < 4
-            || todayDeskChecks.centeredCanvasWidth > 1080
             || todayDeskChecks.scrollOverflowY > 2
-            || todayDeskChecks.maxCardBottom > todayDeskChecks.viewportHeight
+            || todayDeskChecks.maxColumnBottom > todayDeskChecks.viewportHeight
         ) {
-            throw new Error(`Redesigned Today One-Page Desk invariant failed: ${JSON.stringify(todayDeskChecks)}`);
+            throw new Error(`Restored Classic 3-Column Home invariant failed: ${JSON.stringify(todayDeskChecks)}`);
         }
         await win.screenshot({ path: path.join(OUT_DIR, '08_overview_light.png') });
 

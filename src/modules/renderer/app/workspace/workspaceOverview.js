@@ -448,19 +448,17 @@ function buildCurriculumPacksMarkup({ studyProfile = {}, agents = [] } = {}) {
     `).join('');
 
     return `
-        <section class="home-curriculum" aria-label="上海与全国同步教材快捷开课">
-            <div class="home-section-header">
-                <div class="home-curriculum__head">
-                    <h3>同步教材 · 快捷开课</h3>
-                    <p class="home-subjects__sub">按上海五四制与全国新课标预置讲解规范与防超纲范围，点击即可开课。</p>
-                </div>
-                <button type="button" class="home-curriculum__edition-btn" data-home-action="open-curriculum-settings" title="切换所在地区、年级与教材版本">
+        <details class="home-curriculum-drawer" aria-label="同步教材快捷开课">
+            <summary class="home-curriculum-drawer__summary">
+                <span class="home-curriculum-drawer__title">
                     <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
-                    <span>${escapeHtml(badge.pillLabel)}</span>
-                </button>
-            </div>
+                    <span>同步教材 · 快捷开课</span>
+                    <span class="home-curriculum-drawer__badge">${escapeHtml(badge.pillLabel)}</span>
+                </span>
+                <span class="home-curriculum-drawer__hint">展开推荐课程</span>
+            </summary>
             <div class="home-curriculum__grid">${cardsHtml}</div>
-        </section>
+        </details>
     `;
 }
 
@@ -491,10 +489,12 @@ function buildSubjectOverviewMarkup({
     const curriculumBadge = resolveCurriculumBadge(studyProfile);
 
     const primaryAction = hasAgents ? 'continue-learning' : 'create-subject';
-    const resumeHint = currentTopicLabel
-        ? `继续：${currentTopicLabel.slice(0, 14)}${currentTopicLabel.length > 14 ? '…' : ''}`
-        : (currentAgentLabel ? `继续学 ${currentAgentLabel}` : '继续学习');
-    const primaryActionText = hasAgents ? resumeHint : '新建学科';
+    const primaryActionText = hasAgents ? '继续学习' : '新建学科';
+    const primaryActionTitle = hasAgents
+        ? (currentTopicLabel
+            ? `继续：${currentTopicLabel}`
+            : (currentAgentLabel ? `继续学 ${currentAgentLabel}` : '继续学习'))
+        : '新建学科';
 
     const workflowCards = [
         { title: '放入资料', desc: '将课本、讲义和知识清单放入我的资料。', icon: 'upload_file', action: 'open-source-shelf', step: '01' },
@@ -526,13 +526,12 @@ function buildSubjectOverviewMarkup({
     `).join('');
 
     const workflowSection = `
-        <details class="home-flow home-flow--collapsible">
-            <summary class="home-flow__summary">
-                <span class="home-flow__summary-title">功能怎么用 · 四步学习法</span>
-                <span class="home-flow__summary-hint">展开指南</span>
-            </summary>
+        <section class="home-flow">
+            <div class="home-section-header">
+                <h3>功能怎么用</h3>
+            </div>
             <div class="home-flow__grid">${workflowCards}</div>
-        </details>
+        </section>
     `;
     const statusSection = `
         <section class="home-status">
@@ -563,7 +562,7 @@ function buildSubjectOverviewMarkup({
     `;
 
     const diarySection = `
-        <section class="home-diary home-diary--compact">
+        <section class="home-diary">
             <div class="home-section-header">
                 <h3>AI 主动记忆</h3>
                 <button type="button" class="ghost-button" data-home-action="open-diary">
@@ -571,29 +570,34 @@ function buildSubjectOverviewMarkup({
                     <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 </button>
             </div>
-            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards: diaryCards.slice(0, 1) })}</div>
+            <div class="home-diary__list">${buildDiaryCardsMarkup({ diaryCards })}</div>
         </section>
     `;
 
+    const curriculumDrawer = buildCurriculumPacksMarkup({ studyProfile, agents });
+
     const subjectSection = hasAgents
         ? `
-        <section class="home-subjects home-subjects--compact">
+        <section class="home-subjects">
             <div class="home-section-header">
-                <div class="home-subjects__head-main">
-                    <div class="home-subjects__intro-visual home-subjects__intro-visual--mini" aria-hidden="true">
-                        <img class="home-subjects__intro-unico" src="${unicoArtSrc('spaces')}" alt="" draggable="false" />
-                    </div>
-                    <div>
-                        <h3>学习空间</h3>
-                        <p class="home-subjects__sub">把每个学科当作一个长期学习空间，点击卡片直接继续。</p>
-                    </div>
-                </div>
+                <h3>学习空间</h3>
                 <div class="home-subjects__actions">
+                    <button type="button" class="home-curriculum__edition-btn" data-home-action="open-curriculum-settings" title="切换所在地区、年级与教材版本">
+                        <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
+                        <span>${escapeHtml(curriculumBadge.pillLabel)}</span>
+                    </button>
                     <button type="button" class="overview-subject-browser__create" id="subjectOverviewCreateCard">
                         <span class="material-symbols-outlined" aria-hidden="true">add</span>
                         <span>新建</span>
                     </button>
                 </div>
+            </div>
+            <div class="home-subjects__intro">
+                <div class="home-subjects__intro-visual" aria-hidden="true">
+                    <img class="home-subjects__intro-unico" src="${unicoArtSrc('spaces')}" alt="" draggable="false" />
+                </div>
+                <strong>把每个学科当作一个长期学习空间</strong>
+                <p>资料、对话、笔记和复盘都会沉淀在这里。选择下方卡片，继续进入对应学科。</p>
             </div>
             <div class="home-subjects__scroll bento-subjects__scroll" id="subjectOverviewCollectionHost">
                 ${buildSubjectCollectionMarkup({
@@ -601,6 +605,7 @@ function buildSubjectOverviewMarkup({
                     statsByAgent,
                     selectedAgentId,
                 })}
+                ${curriculumDrawer}
             </div>
         </section>
         `
@@ -611,10 +616,9 @@ function buildSubjectOverviewMarkup({
                 <strong>创建第一个学科工作台</strong>
                 <p>例如：数学、英语、论文阅读、考研复习。每个学科下面可以继续拆话题、放资料、做笔记。</p>
             </button>
+            ${curriculumDrawer}
         </section>
         `;
-
-    const curriculumSection = buildCurriculumPacksMarkup({ studyProfile, agents });
 
     return {
         headline: '学习工作台',
@@ -622,55 +626,40 @@ function buildSubjectOverviewMarkup({
         highlightsMarkup: '',
         heroMarkup: '',
         gridMarkup: `
-            <div class="app-home app-home--learning${playEntrance ? ' app-home--enter' : ''} app-home--notion">
-                <section class="home-desk-hero home-desk-hero--notion">
-                    <div class="home-desk-hero__main">
-                        <div class="home-desk-hero__eyebrow-row">
-                            <span class="home-desk-hero__brand">UniStudy</span>
-                            <div class="home-hero__visual home-desk-hero__art" aria-hidden="true">
-                                <img class="home-hero__avatar" src="${unicoArtSrc('today')}" alt="" draggable="false" />
+            <div class="app-home app-home--learning${playEntrance ? ' app-home--enter' : ''}">
+                <div class="home-grid home-grid--bento">
+                    <div class="home-left">
+                        <section class="home-hero">
+                            <div class="home-hero__visual" aria-hidden="true">
+                                <img class="home-hero__avatar" src="../assets/logo.png" alt="" />
                             </div>
-                            <p class="home-hero__greeting">${unicoArtHtml('hello', 'xs')}<span>${pickHomeGreeting(now)}</span></p>
-                        </div>
-                        <div class="home-hero__actions">
-                            <button type="button" class="home-primary-action" data-home-action="${primaryAction}">
-                                <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
-                                <span>${escapeHtml(primaryActionText)}</span>
-                            </button>
-                            <button type="button" class="home-secondary-action" data-home-action="screenshot-ask">
-                                <span class="material-symbols-outlined" aria-hidden="true">center_focus_strong</span>
-                                <span>拍题提问</span>
-                            </button>
-                            <button type="button" class="home-secondary-action" data-home-action="open-source-shelf">
-                                <span class="material-symbols-outlined" aria-hidden="true">shelves</span>
-                                <span>资料书架</span>
-                            </button>
-                            <button type="button" class="home-secondary-action" data-home-action="open-notes">
-                                <span class="material-symbols-outlined" aria-hidden="true">article</span>
-                                <span>我的笔记</span>
-                            </button>
-                            <button type="button" class="home-desk-hero__curriculum-pill" data-home-action="open-curriculum-settings" title="点击配置所在地区、年级与教材版本">
-                                <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
-                                <span>${escapeHtml(curriculumBadge.pillLabel)}</span>
-                                <span class="material-symbols-outlined home-desk-hero__pill-chev" aria-hidden="true">chevron_right</span>
-                            </button>
-                        </div>
-                    </div>
-                </section>
+                            <div class="home-hero__copy">
+                                <img class="home-hero__wordmark" src="../assets/UniStudy.png" alt="UniStudy" />
+                                <p class="home-hero__greeting">${unicoArtHtml('hello', 'xs')}<span>${pickHomeGreeting(now)}</span></p>
+                                <div class="home-hero__actions">
+                                    <button type="button" class="home-primary-action" data-home-action="${primaryAction}" title="${escapeHtml(primaryActionTitle)}">
+                                        <span>${escapeHtml(primaryActionText)}</span>
+                                    </button>
+                                    <button type="button" class="home-secondary-action" data-home-action="open-notes">
+                                        <span>我的笔记</span>
+                                    </button>
+                                    <button type="button" class="home-secondary-action home-hero__icon-action" data-home-action="screenshot-ask" title="拍题提问" aria-label="拍题提问">
+                                        <span class="material-symbols-outlined" aria-hidden="true">center_focus_strong</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
 
-                <div class="home-notebooklm-stage">
-                    ${subjectSection}
-                    ${curriculumSection}
-                    <div class="home-notion-bottom">
-                        <div class="home-notion-bottom__right">
-                            ${statusSection}
-                            ${workflowSection}
-                        </div>
-                        <div class="home-notion-bottom__left">
-                            ${recentLearningSection}
-                            ${diarySection}
-                        </div>
+                        ${statusSection}
+                        ${recentLearningSection}
                     </div>
+
+                    ${subjectSection}
+
+                    <aside class="home-side home-right">
+                        ${workflowSection}
+                        ${diarySection}
+                    </aside>
                 </div>
             </div>
         `,

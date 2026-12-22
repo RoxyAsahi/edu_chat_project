@@ -13987,10 +13987,8 @@ body.dark-theme .fsrs-export-menu__panel {
   color: var(--dsw-alias-label-secondary);
 }
 
-/* ============================================================================
-   Redesigned Grokbot × Notion Calm Daily Study Desk (`今天`)
-   ============================================================================ */
-.app-home--learning {
+/* Legacy two-column desk rules (no longer applied to classic 3-column Home) */
+.app-home--learning.app-home--two-col {
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
@@ -14233,168 +14231,31 @@ body.dark-theme .home-desk-hero__art .home-hero__avatar {
   min-width: 0;
 }
 
-/* Unified Grokbot Hairline Surface Cards */
+/* Unified Hairline Surface Cards for Learning Home */
+.app-home--learning .home-hero,
 .app-home--learning .home-subjects,
 .app-home--learning .home-curriculum,
 .app-home--learning .home-status,
 .app-home--learning .home-recent-learning,
+.app-home--learning .home-flow,
 .app-home--learning .home-diary {
-  border-radius: 18px !important;
-  border: 0.5px solid rgba(15, 23, 42, 0.08) !important;
-  background: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025) !important;
-  padding: 18px 20px !important;
+  border-radius: 18px;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025);
 }
 
+body.dark-theme .app-home--learning .home-hero,
 body.dark-theme .app-home--learning .home-subjects,
 body.dark-theme .app-home--learning .home-curriculum,
 body.dark-theme .app-home--learning .home-status,
 body.dark-theme .app-home--learning .home-recent-learning,
+body.dark-theme .app-home--learning .home-flow,
 body.dark-theme .app-home--learning .home-diary {
   background: #1d1f25 !important;
   border: 0.5px solid rgba(255, 255, 255, 0.08) !important;
   color: var(--ink) !important;
   box-shadow: none !important;
-}
-
-/* Upgraded Subject Space Cards (horizontal crisp Grokbot cards, zero clipping!) */
-.app-home--learning .overview-subject-wall {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 10px !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 12px !important;
-  min-height: 76px !important;
-  height: auto !important;
-  padding: 13px 14px !important;
-  border-radius: 14px !important;
-  border: 0.5px solid rgba(15, 23, 42, 0.08) !important;
-  background: #fafafa !important;
-  text-align: left !important;
-  overflow: visible !important;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
-body.dark-theme .app-home--learning .home-subjects__scroll .subject-overview-card {
-  background: rgba(255, 255, 255, 0.035) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card:hover {
-  background: #f2f4f8 !important;
-  border-color: rgba(15, 23, 42, 0.15) !important;
-  transform: translateY(-1px);
-}
-
-body.dark-theme .app-home--learning .home-subjects__scroll .subject-overview-card:hover {
-  background: rgba(255, 255, 255, 0.07) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card--current {
-  border-color: rgba(77, 107, 254, 0.42) !important;
-  background: rgba(77, 107, 254, 0.055) !important;
-}
-
-body.dark-theme .app-home--learning .home-subjects__scroll .subject-overview-card--current {
-  border-color: rgba(122, 162, 255, 0.42) !important;
-  background: rgba(77, 107, 254, 0.12) !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card--create {
-  border-style: dashed !important;
-  background: transparent !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card__create-body {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 12px !important;
-  width: 100% !important;
-  min-height: 0 !important;
-  text-align: left !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card__emoji,
-.app-home--learning .home-subjects__scroll .subject-overview-card__create-icon {
-  width: 42px !important;
-  height: 42px !important;
-  min-height: 42px !important;
-  flex: 0 0 42px !important;
-  border-radius: 12px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-size: 21px !important;
-  line-height: 1 !important;
-  background: #ffffff !important;
-  border: 0.5px solid rgba(15, 23, 42, 0.07) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-body.dark-theme .app-home--learning .home-subjects__scroll .subject-overview-card__emoji,
-body.dark-theme .app-home--learning .home-subjects__scroll .subject-overview-card__create-icon {
-  background: rgba(255, 255, 255, 0.06) !important;
-  border-color: rgba(255, 255, 255, 0.09) !important;
-  box-shadow: none;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card__content {
-  flex: 1 1 auto !important;
-  width: auto !important;
-  min-width: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-  overflow: hidden !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card__title {
-  font-size: 14px !important;
-  font-weight: 640 !important;
-  line-height: 1.3 !important;
-  color: var(--dsw-alias-label-primary) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card__count {
-  font-size: 12px !important;
-  line-height: 1.35 !important;
-  color: var(--dsw-alias-label-secondary) !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card__topic {
-  font-size: 11.5px !important;
-  line-height: 1.35 !important;
-  color: var(--dsw-alias-label-tertiary) !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card__chev {
-  font-size: 16px !important;
-  flex: 0 0 auto;
-  color: var(--dsw-alias-label-caption);
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity 150ms ease, transform 150ms ease;
-}
-
-.app-home--learning .home-subjects__scroll .subject-overview-card:hover .subject-overview-card__chev {
-  opacity: 0.9;
-  transform: translateX(0);
 }
 
 /* Grounded China & Shanghai Curriculum Starter Packs */
@@ -14846,582 +14707,530 @@ body.dark-theme .workspace-overview-page .home-dsh-cta {
   opacity: 0.9;
 }
 
-/* Centered Notion × NotebookLM Gallery Canvas (generous side whitespace on 1440px!) */
-.workspace-overview-page .app-home.app-home--notion {
-  max-width: 1060px;
+/* ---------- 1B. RESTORED CLASSIC 3-COLUMN LEARNING HOME ---------- */
+.workspace-overview-page .app-home.app-home--learning {
   width: 100%;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace-overview-page .app-home--learning .home-grid.home-grid--bento {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(276px, 0.85fr) minmax(0, 1.40fr) minmax(268px, 0.75fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "left subjects side";
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace-overview-page .app-home--learning .home-left,
+.workspace-overview-page .app-home--learning .home-side {
+  gap: 12px;
   min-height: 0;
 }
 
-/* Open Borderless Notion-Style Editorial Greeting Hero (NO box wrapper!) */
-.workspace-overview-page .home-desk-hero.home-desk-hero--notion {
-  flex: none;
-  padding: 6px 0 2px !important;
-  margin: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
+.workspace-overview-page .app-home--learning .home-hero,
+.workspace-overview-page .app-home--learning .home-status,
+.workspace-overview-page .app-home--learning .home-recent-learning,
+.workspace-overview-page .app-home--learning .home-subjects,
+.workspace-overview-page .app-home--learning .home-flow,
+.workspace-overview-page .app-home--learning .home-diary {
+  padding: 14px 16px;
+  border-radius: 18px;
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-desk-hero__main {
-  width: 100%;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 12px !important;
-  text-align: center;
+.workspace-overview-page .app-home--learning .home-section-header {
+  height: 32px;
+  margin-left: -16px;
+  margin-right: -16px;
+  padding: 0 16px 9px;
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.08);
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-desk-hero__eyebrow-row {
-  display: inline-flex;
-  align-items: center;
+body.dark-theme .workspace-overview-page .app-home--learning .home-section-header {
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.workspace-overview-page .app-home--learning .home-section-header h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary, #18181b);
+}
+
+/* Left Column: Classic Hero + Status + Recent Learning */
+.workspace-overview-page .app-home--learning .home-hero {
+  grid-template-columns: 102px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 14px 14px 12px;
+}
+
+.workspace-overview-page .app-home--learning .home-hero__visual {
+  width: 102px;
+  min-height: 104px;
   justify-content: center;
-  gap: 12px;
+  border-radius: 16px;
+  background: transparent;
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-desk-hero__brand {
-  display: none !important;
+.workspace-overview-page .app-home--learning .home-hero__visual .home-hero__avatar {
+  width: 98px;
+  height: 98px;
+  object-fit: contain;
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-desk-hero__art {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  max-width: 44px !important;
-  max-height: 44px !important;
-  align-self: center !important;
-  aspect-ratio: 1 / 1 !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  flex: 0 0 44px !important;
-  border-radius: 50% !important;
-  overflow: hidden !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  background: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+.workspace-overview-page .app-home--learning .home-hero__wordmark {
+  max-width: 142px;
+  margin-top: 0;
 }
 
-body.dark-theme .workspace-overview-page .home-desk-hero--notion .home-desk-hero__art {
-  background: #23262f !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+.workspace-overview-page .app-home--learning .home-hero__greeting {
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 9px 4px 6px;
+  min-height: 26px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-desk-hero__art .home-hero__avatar {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  max-width: 44px !important;
-  max-height: 44px !important;
-  display: block !important;
-  object-fit: cover !important;
-  object-position: center 18% !important;
-  border-radius: 50% !important;
+.workspace-overview-page .app-home--learning .home-hero__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-hero__greeting .unico-art {
-  display: none !important;
+.workspace-overview-page .app-home--learning .home-primary-action {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 0;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-hero__greeting,
-body.dark-theme .workspace-overview-page .home-desk-hero--notion .home-hero__greeting {
-  margin: 0 !important;
-  font-size: 21px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.025em !important;
-  line-height: 1.25 !important;
-  color: var(--dsw-alias-label-primary) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0 !important;
-}
-
-.workspace-overview-page .home-desk-hero--notion .home-hero__actions {
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-}
-
-.workspace-overview-page .home-desk-hero--notion .home-primary-action {
-  height: 35px !important;
-  padding: 0 16px !important;
-  border-radius: 9999px !important;
-  border: 0 !important;
-  background: #18181b !important;
-  color: #ffffff !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14) !important;
-}
-
-body.dark-theme .workspace-overview-page .home-desk-hero--notion .home-primary-action {
+body.dark-theme .workspace-overview-page .app-home--learning .home-primary-action {
   background: #f4f4f5 !important;
   color: #18181b !important;
 }
 
-.workspace-overview-page .home-desk-hero--notion .home-secondary-action,
-.workspace-overview-page .home-desk-hero--notion .home-desk-hero__curriculum-pill {
-  height: 35px !important;
-  padding: 0 13px !important;
-  border-radius: 9999px !important;
-  border: 1px solid rgba(15, 23, 42, 0.085) !important;
-  background: #ffffff !important;
-  color: var(--dsw-alias-label-primary) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
-  font-size: 12.5px !important;
-  font-weight: 540 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
-}
-
-body.dark-theme .workspace-overview-page .home-desk-hero--notion .home-secondary-action,
-body.dark-theme .workspace-overview-page .home-desk-hero--notion .home-desk-hero__curriculum-pill {
-  background: #1d1f25 !important;
-  border-color: rgba(255, 255, 255, 0.10) !important;
-  color: #e4e4e7 !important;
-  box-shadow: none !important;
-}
-
-.workspace-overview-page .home-desk-hero--notion .home-secondary-action:hover,
-.workspace-overview-page .home-desk-hero--notion .home-desk-hero__curriculum-pill:hover {
-  background: #f5f5f7 !important;
-  border-color: rgba(15, 23, 42, 0.16) !important;
+.workspace-overview-page .app-home--learning .home-primary-action:hover {
+  opacity: 0.9;
   transform: translateY(-0.5px);
 }
 
-body.dark-theme .workspace-overview-page .home-desk-hero--notion .home-secondary-action:hover,
-body.dark-theme .workspace-overview-page .home-desk-hero--notion .home-desk-hero__curriculum-pill:hover {
-  background: #272a34 !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+.workspace-overview-page .app-home--learning .home-secondary-action {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(15, 23, 42, 0.11);
+  background: #fafafa;
+  color: var(--dsw-alias-label-primary, #18181b);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-/* NotebookLM Stage: Borderless Sections with Single-Layer Pure-White Cards directly on #fcfcfc */
-.home-notebooklm-stage {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.workspace-overview-page .app-home--learning .home-secondary-action:hover {
+  background: #f0f2f6;
+  border-color: rgba(15, 23, 42, 0.18);
+}
+
+.workspace-overview-page .app-home--learning .home-hero__icon-action {
+  width: 32px;
+  min-width: 32px;
+  flex: 0 0 32px;
+  padding: 0;
+}
+
+.workspace-overview-page .app-home--learning .home-hero__icon-action .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.workspace-overview-page .app-home--learning .home-status-trend {
+  margin-top: 8px;
+  padding: 8px 8px 6px;
+}
+
+.workspace-overview-page .app-home--learning .home-status-trend__chart {
+  aspect-ratio: auto;
+  height: 94px;
+  min-height: 86px;
+}
+
+.workspace-overview-page .app-home--learning .home-recent-learning {
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
 }
 
-.workspace-overview-page .app-home--notion .home-subjects,
-.workspace-overview-page .app-home--notion .home-curriculum,
-body.dark-theme .workspace-overview-page .app-home--notion .home-subjects,
-body.dark-theme .workspace-overview-page .app-home--notion .home-curriculum {
-  grid-area: auto !important;
-  flex: none !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow: visible !important;
+.workspace-overview-page .app-home--learning .home-recent-learning__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 6px;
 }
 
-.workspace-overview-page .app-home--notion .home-section-header {
-  height: auto !important;
-  min-height: 24px !important;
-  padding: 0 !important;
-  margin: 0 0 10px !important;
-  border: 0 !important;
-  overflow: visible !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
+.workspace-overview-page .app-home--learning .home-recent-learning__item {
+  min-height: 40px;
+  padding: 2px 8px 2px 2px;
 }
 
-.workspace-overview-page .app-home--notion .home-section-header h3 {
-  font-size: 13.5px !important;
-  font-weight: 660 !important;
-  letter-spacing: -0.01em !important;
-  color: var(--dsw-alias-label-secondary) !important;
-  margin: 0 !important;
+.workspace-overview-page .app-home--learning .home-recent-learning__copy strong {
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
-.workspace-overview-page .app-home--notion .home-subjects__intro-visual--mini,
-.workspace-overview-page .app-home--notion .home-subjects__sub,
-.workspace-overview-page .app-home--notion .home-curriculum__edition-btn {
-  display: none !important;
+/* Center Column: Classic Study Spaces Showcase + Square Subject Wall + Collapsible Curriculum Packs */
+.workspace-overview-page .app-home--learning .home-subjects {
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.workspace-overview-page .app-home--notion .overview-subject-browser__create {
-  height: 26px !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  background: #ffffff !important;
-  color: var(--dsw-alias-label-secondary) !important;
-  font-size: 12px !important;
-  font-weight: 550 !important;
+.workspace-overview-page .app-home--learning .home-subjects__actions {
+  gap: 6px;
+  overflow: visible;
+  flex: none;
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .overview-subject-browser__create {
-  background: #1d1f25 !important;
-  border-color: rgba(255, 255, 255, 0.09) !important;
-  color: #d4d4d8 !important;
+.workspace-overview-page .app-home--learning .home-subjects__actions .home-curriculum__edition-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
 }
 
-/* Zone 2: NotebookLM 4-Column Horizontal Subject Gallery */
-.workspace-overview-page .app-home--notion .home-subjects__scroll {
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  max-height: 112px;
-  padding: 2px 1px !important;
+.workspace-overview-page .app-home--learning .home-subjects__actions .overview-subject-browser__create {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
 }
 
-.workspace-overview-page .app-home--notion .overview-subject-wall {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  grid-auto-rows: auto !important;
-  gap: 12px !important;
-  align-content: start !important;
+.workspace-overview-page .app-home--learning .home-subjects__intro {
+  width: min(100%, 540px);
+  margin: 14px auto 8px;
+  gap: 6px;
+  flex: none;
 }
 
-.workspace-overview-page .app-home--notion .subject-overview-card {
-  min-height: 82px !important;
-  height: auto !important;
-  padding: 13px 14px !important;
-  border-radius: 14px !important;
-  border: 1px solid rgba(15, 23, 42, 0.075) !important;
-  background: #ffffff !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+.workspace-overview-page .app-home--learning .home-subjects__intro-visual {
+  width: 162px;
+  height: 162px;
+  align-items: center;
+  justify-content: center;
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .subject-overview-card {
-  background: #1d1f25 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: none !important;
+.workspace-overview-page .app-home--learning .home-subjects__intro-visual img {
+  width: 162px;
+  height: 162px;
+  object-fit: contain;
 }
 
-.workspace-overview-page .app-home--notion .subject-overview-card:hover {
-  transform: translateY(-1.5px) !important;
-  border-color: rgba(15, 23, 42, 0.16) !important;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06) !important;
+body.dark-theme .workspace-overview-page .app-home--learning .home-subjects__intro-visual {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244, 246, 251, 0.94) 0%, rgba(226, 232, 240, 0.78) 72%, rgba(226, 232, 240, 0) 100%);
+  padding: 6px;
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .subject-overview-card:hover {
-  border-color: rgba(255, 255, 255, 0.18) !important;
-  background: #22252d !important;
+.workspace-overview-page .app-home--learning .home-subjects__intro strong {
+  font-size: 21px;
+  font-weight: 680;
+  line-height: 1.28;
 }
 
-.workspace-overview-page .app-home--notion .subject-overview-card--create {
-  background: rgba(255, 255, 255, 0.65) !important;
-  border: 1px dashed rgba(15, 23, 42, 0.16) !important;
-  box-shadow: none !important;
+.workspace-overview-page .app-home--learning .home-subjects__intro p {
+  font-size: 13.5px;
+  line-height: 1.48;
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .subject-overview-card--create {
-  background: rgba(255, 255, 255, 0.025) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 2px 6px;
 }
 
-.workspace-overview-page .app-home--notion .subject-overview-card--current {
-  border-color: rgba(24, 24, 27, 0.28) !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .overview-subject-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+  grid-auto-rows: auto;
+  gap: 10px;
+  align-items: stretch;
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .subject-overview-card--current {
-  border-color: rgba(244, 244, 245, 0.34) !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 122px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: #fafafa;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
-.workspace-overview-page .app-home--notion .subject-overview-card__emoji,
-.workspace-overview-page .app-home--notion .subject-overview-card__create-icon {
-  width: 38px !important;
-  height: 38px !important;
-  min-height: 38px !important;
-  flex: 0 0 38px !important;
-  font-size: 18px !important;
-  border-radius: 10px !important;
+body.dark-theme .workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.09);
 }
 
-/* Zone 3: Single-Row 4-Column Synchronized Textbook Packs (Pure White Single Layer) */
-.workspace-overview-page .app-home--notion .home-curriculum__grid {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 12px !important;
-  margin-top: 0 !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card:hover,
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card:focus-visible {
+  background: #f2f5fb;
+  border-color: rgba(77, 107, 254, 0.28);
+  transform: translateY(-1px);
+  outline: none;
 }
 
-.workspace-overview-page .app-home--notion .home-curriculum-card {
-  gap: 6px !important;
-  padding: 13px 14px !important;
-  border-radius: 14px !important;
-  border: 1px solid rgba(15, 23, 42, 0.075) !important;
-  background: #ffffff !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+body.dark-theme .workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card:hover,
+body.dark-theme .workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(122, 162, 255, 0.34);
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .home-curriculum-card {
-  background: #1d1f25 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: none !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card--current {
+  border-color: rgba(77, 107, 254, 0.42);
+  background: rgba(77, 107, 254, 0.06);
+  box-shadow: inset 0 0 0 0.5px rgba(77, 107, 254, 0.2);
 }
 
-.workspace-overview-page .app-home--notion .home-curriculum-card:hover {
-  transform: translateY(-1.5px);
-  border-color: rgba(15, 23, 42, 0.16) !important;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06) !important;
+body.dark-theme .workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card--current {
+  border-color: rgba(122, 162, 255, 0.44);
+  background: rgba(77, 107, 254, 0.14);
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .home-curriculum-card:hover {
-  border-color: rgba(255, 255, 255, 0.18) !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card--create {
+  border-style: dashed;
+  background: transparent;
 }
 
-.workspace-overview-page .app-home--notion .home-curriculum-card__emoji {
-  width: 30px !important;
-  height: 30px !important;
-  font-size: 15px !important;
-  border-radius: 9px !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__emoji {
+  min-height: 40px;
+  font-size: 32px;
+  line-height: 1.2;
 }
 
-.workspace-overview-page .app-home--notion .home-curriculum-card__name {
-  font-size: 13px !important;
-  font-weight: 660 !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__create-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__create-icon .material-symbols-outlined {
+  font-size: 24px;
+}
+
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__content {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__title {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__count {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__topic {
+  display: block;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--dsw-alias-label-tertiary, #71717a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.workspace-overview-page .app-home--notion .home-curriculum-card__edition {
-  font-size: 10.5px !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card__chev {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 16px;
+  color: var(--dsw-alias-label-tertiary, #71717a);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity 150ms ease, transform 150ms ease;
 }
 
-.workspace-overview-page .app-home--notion .home-curriculum-card__desc {
-  font-size: 11.5px !important;
-  line-height: 1.4 !important;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0 !important;
+.workspace-overview-page .app-home--learning .home-subjects__scroll .subject-overview-card:hover .subject-overview-card__chev {
+  opacity: 0.85;
+  transform: translateX(0);
 }
 
-.workspace-overview-page .app-home--notion .home-curriculum-card__foot {
-  margin-top: 2px !important;
-  padding-top: 6px !important;
-  border-top: 1px solid rgba(15, 23, 42, 0.055) !important;
-}
-
-body.dark-theme .workspace-overview-page .app-home--notion .home-curriculum-card__foot {
-  border-top-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-/* Zone 4: Calm Notion 2-Column Bottom Row (ZERO Nested Boxes!) */
-.home-notion-bottom {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: 14px;
-  flex: 1 1 auto;
-  min-height: 0;
-  align-items: stretch;
-}
-
-.home-notion-bottom__left,
-.home-notion-bottom__right {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  min-width: 0;
-}
-
-.home-notion-bottom__left {
-  order: 1;
-}
-
-.home-notion-bottom__right {
-  order: 2;
-}
-
-.workspace-overview-page .app-home--notion .home-recent-learning,
-.workspace-overview-page .app-home--notion .home-diary,
-.workspace-overview-page .app-home--notion .home-status,
-.workspace-overview-page .app-home--notion .home-flow--collapsible {
-  grid-area: auto !important;
-  border-radius: 15px !important;
-  border: 1px solid rgba(15, 23, 42, 0.075) !important;
-  background: #ffffff !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025) !important;
-  padding: 14px 16px !important;
-  margin: 0 !important;
-}
-
-body.dark-theme .workspace-overview-page .app-home--notion .home-recent-learning,
-body.dark-theme .workspace-overview-page .app-home--notion .home-diary,
-body.dark-theme .workspace-overview-page .app-home--notion .home-status,
-body.dark-theme .workspace-overview-page .app-home--notion .home-flow--collapsible {
-  background: #1d1f25 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: none !important;
-}
-
-.workspace-overview-page .app-home--notion .home-recent-learning {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+/* Collapsible Curriculum Starter Drawer inside Study Spaces Scroll Area */
+.home-curriculum-drawer {
+  margin-top: 12px;
+  border-radius: 14px;
+  border: 0.5px solid rgba(15, 23, 42, 0.08);
+  background: #fafafa;
   overflow: hidden;
 }
 
-.workspace-overview-page .app-home--notion .home-recent-learning__list {
+body.dark-theme .home-curriculum-drawer {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.home-curriculum-drawer__summary {
+  list-style: none;
   display: flex;
-  flex-direction: column;
-  gap: 4px !important;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.workspace-overview-page .app-home--notion .home-recent-learning__item {
-  padding: 8px 10px !important;
-  min-height: 38px !important;
-  border-radius: 10px !important;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.workspace-overview-page .app-home--notion .home-recent-learning__item:hover {
-  background: rgba(15, 23, 42, 0.035) !important;
-}
-
-body.dark-theme .workspace-overview-page .app-home--notion .home-recent-learning__item:hover {
-  background: rgba(255, 255, 255, 0.045) !important;
-}
-
-.workspace-overview-page .app-home--notion .home-diary--compact {
-  flex: none;
-  padding: 12px 16px !important;
-}
-
-.workspace-overview-page .app-home--notion .home-diary--compact .home-section-header {
-  margin-bottom: 6px !important;
-}
-
-.workspace-overview-page .app-home--notion .home-diary--compact .home-diary-card,
-.workspace-overview-page .app-home--notion .home-diary--compact .empty-list-state {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 2px 0 0 !important;
-  min-height: 0 !important;
-}
-
-.workspace-overview-page .app-home--notion .home-diary--compact .home-diary-card p {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.48 !important;
-  margin: 3px 0 0 !important;
-}
-
-/* Status Card: Hairline-Separated Borderless Inline KPIs (NO 4 Gray Inner Boxes!) */
-.workspace-overview-page .app-home--notion .home-status {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.home-curriculum-drawer__summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-curriculum-drawer__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.home-curriculum-drawer__title .material-symbols-outlined {
+  font-size: 15px;
+  color: var(--dsw-alias-state-business-primary, #4d6bfe);
+}
+
+.home-curriculum-drawer__badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(77, 107, 254, 0.09);
+  color: var(--dsw-alias-state-business-primary, #4d6bfe);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.home-curriculum-drawer__hint {
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+}
+
+.home-curriculum-drawer[open] .home-curriculum-drawer__hint {
+  opacity: 0.65;
+}
+
+.home-curriculum-drawer .home-curriculum__grid {
+  margin-top: 0;
+  padding: 0 12px 12px;
+}
+
+/* Right Column: Always-Visible 4-Step Guide + AI Active Memory Diary List */
+.workspace-overview-page .app-home--learning .home-side .home-flow {
+  flex: 0 0 auto;
   gap: 10px;
 }
 
-.workspace-overview-page .app-home--notion .home-status__grid {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 0 !important;
-  margin-bottom: 0 !important;
-  padding: 4px 0 6px !important;
+.workspace-overview-page .app-home--learning .home-side .home-flow__grid {
+  grid-template-columns: 1fr;
+  gap: 7px;
+  overflow: visible;
 }
 
-.workspace-overview-page .app-home--notion .home-status__grid > div {
-  padding: 2px 10px !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  gap: 2px !important;
+.workspace-overview-page .app-home--learning .home-side .home-flow-card {
+  min-height: 60px;
+  padding: 9px 12px;
+  border-radius: 12px;
 }
 
-.workspace-overview-page .app-home--notion .home-status__grid > div:first-child {
-  padding-left: 2px !important;
+.workspace-overview-page .app-home--learning .home-side .home-flow-card strong {
+  font-size: 13.5px;
 }
 
-.workspace-overview-page .app-home--notion .home-status__grid > div + div {
-  border-left: 1px solid rgba(15, 23, 42, 0.08) !important;
+.workspace-overview-page .app-home--learning .home-side .home-flow-card > span:last-child {
+  font-size: 11.5px;
+  line-height: 1.38;
+  -webkit-line-clamp: 2;
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .home-status__grid > div + div {
-  border-left-color: rgba(255, 255, 255, 0.09) !important;
+.workspace-overview-page .app-home--learning .home-diary {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 10px;
 }
 
-.workspace-overview-page .app-home--notion .home-status__grid span {
-  font-size: 11px !important;
-  color: var(--dsw-alias-label-tertiary) !important;
+.workspace-overview-page .app-home--learning .home-diary__list {
+  gap: 8px;
 }
 
-.workspace-overview-page .app-home--notion .home-status__grid strong {
-  font-size: 19px !important;
-  font-weight: 700 !important;
-  line-height: 1.15 !important;
-  font-variant-numeric: tabular-nums;
+.workspace-overview-page .app-home--learning .home-diary-card {
+  min-height: 78px;
+  padding: 11px 13px;
+  border-radius: 13px;
 }
 
-.workspace-overview-page .app-home--notion .home-status-trend {
-  padding: 6px 10px 4px !important;
-  border-radius: 11px !important;
-  background: rgba(15, 23, 42, 0.022) !important;
-  border: 0 !important;
-  overflow: visible !important;
+body.dark-theme .workspace-overview-page .app-home--learning .home-diary__empty .unico-art {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244, 246, 251, 0.92) 0%, rgba(226, 232, 240, 0.72) 72%, rgba(226, 232, 240, 0) 100%);
+  padding: 6px;
 }
 
-body.dark-theme .workspace-overview-page .app-home--notion .home-status-trend {
-  background: rgba(255, 255, 255, 0.03) !important;
+/* Empty Subjects Column */
+.workspace-overview-page .app-home--learning .home-subjects--empty {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  overflow-y: auto;
 }
 
-.workspace-overview-page .app-home--notion .home-status-trend__chart {
-  display: block !important;
-  width: 100% !important;
-  aspect-ratio: auto !important;
-  min-height: 0 !important;
-  height: 104px !important;
-  max-height: 104px !important;
+.workspace-overview-page .app-home--learning .home-subjects--empty .home-curriculum-drawer {
+  width: min(100%, 520px);
+  margin-top: 0;
 }
 
-.workspace-overview-page .app-home--notion .home-flow--collapsible {
-  flex: none;
-  padding: 0 !important;
-}
-
-.workspace-overview-page .app-home--notion .home-flow__summary {
-  padding: 11px 16px !important;
-}
-
-/* TRUE SINGLE-SCREEN ZERO-SCROLL VIEWPORT LOCK ON DESKTOP (>=1120px wide & >=760px tall) */
-@media (min-width: 1120px) and (min-height: 760px) {
+/* Desktop Zero-Scroll 3-Column Viewport Lock (>=1180px wide & >=720px tall) */
+@media (min-width: 1180px) and (min-height: 720px) {
   .workspace-overview-page {
     overflow: hidden !important;
+    padding: 0 20px 16px !important;
   }
 
   .workspace-overview-page__inner {
@@ -15437,7 +15246,7 @@ body.dark-theme .workspace-overview-page .app-home--notion .home-status-trend {
     overflow: hidden;
   }
 
-  .workspace-overview-page .app-home.app-home--notion {
+  .workspace-overview-page .app-home.app-home--learning {
     flex: 1 1 auto;
     height: 100%;
     min-height: 0;
@@ -15445,13 +15254,107 @@ body.dark-theme .workspace-overview-page .app-home--notion .home-status-trend {
   }
 }
 
-@media (max-width: 1100px) {
-  .workspace-overview-page .app-home--notion .overview-subject-wall,
-  .workspace-overview-page .app-home--notion .home-curriculum__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+@media (max-width: 1500px), (max-height: 900px) {
+  .workspace-overview-page .app-home--learning .home-grid.home-grid--bento {
+    grid-template-columns: minmax(256px, 0.80fr) minmax(0, 1.44fr) minmax(248px, 0.72fr);
   }
 
-  .home-notion-bottom {
+  .workspace-overview-page .app-home--learning .home-subjects__intro {
+    margin: 10px auto 6px;
+    gap: 5px;
+  }
+
+  .workspace-overview-page .app-home--learning .home-subjects__intro-visual,
+  .workspace-overview-page .app-home--learning .home-subjects__intro-visual img {
+    width: 144px;
+    height: 144px;
+  }
+
+  .workspace-overview-page .app-home--learning .home-subjects__intro strong {
+    font-size: 19px;
+  }
+
+  .workspace-overview-page .app-home--learning .home-subjects__intro p {
+    font-size: 12.5px;
+  }
+
+  .workspace-overview-page .app-home--learning .home-side .home-flow-card {
+    min-height: 54px;
+    padding: 8px 11px;
+  }
+
+  .workspace-overview-page .app-home--learning .home-side .home-flow-card > span:last-child {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@media (max-height: 719px) {
+  .workspace-overview-page {
+    overflow-y: auto !important;
+    padding: 0 20px 18px !important;
+  }
+
+  .workspace-overview-page .app-home.app-home--learning,
+  .workspace-overview-page .app-home--learning .home-grid.home-grid--bento {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 1179px) {
+  .workspace-overview-page {
+    overflow-y: auto !important;
+    padding: 0 16px 20px !important;
+  }
+
+  .workspace-overview-page .app-home.app-home--learning {
+    height: auto;
+    overflow: visible;
+  }
+
+  .workspace-overview-page .app-home--learning .home-grid.home-grid--bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    grid-template-areas:
+      "hero hero"
+      "subjects subjects"
+      "status recent"
+      "flow diary";
+    height: auto;
+    overflow: visible;
+  }
+
+  .workspace-overview-page .app-home--learning .home-left,
+  .workspace-overview-page .app-home--learning .home-side {
+    display: contents;
+  }
+
+  .workspace-overview-page .app-home--learning .home-hero { grid-area: hero; }
+  .workspace-overview-page .app-home--learning .home-subjects { grid-area: subjects; }
+  .workspace-overview-page .app-home--learning .home-status { grid-area: status; }
+  .workspace-overview-page .app-home--learning .home-recent-learning { grid-area: recent; }
+  .workspace-overview-page .app-home--learning .home-flow { grid-area: flow; }
+  .workspace-overview-page .app-home--learning .home-diary { grid-area: diary; }
+
+  .workspace-overview-page .app-home--learning .home-side .home-flow__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .workspace-overview-page .app-home--learning .home-grid.home-grid--bento {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "hero"
+      "subjects"
+      "status"
+      "recent"
+      "flow"
+      "diary";
+  }
+
+  .workspace-overview-page .app-home--learning .home-curriculum__grid,
+  .workspace-overview-page .app-home--learning .home-side .home-flow__grid {
     grid-template-columns: 1fr;
   }
 }

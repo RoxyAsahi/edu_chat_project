@@ -61,6 +61,16 @@ test('buildSubjectOverviewMarkup renders the learning home flow, status, and sub
     assert.equal(result.headline, '学习工作台');
     assert.equal(result.highlightsMarkup, '');
     assert.match(result.gridMarkup, /app-home--learning/);
+    assert.match(result.gridMarkup, /home-grid home-grid--bento/);
+    assert.match(result.gridMarkup, /class="home-left"/);
+    assert.match(result.gridMarkup, /class="home-side home-right"/);
+    assert.match(result.gridMarkup, /class="home-hero"/);
+    assert.match(result.gridMarkup, /home-hero__wordmark/);
+    assert.match(result.gridMarkup, /data-home-action="screenshot-ask"/);
+    assert.match(result.gridMarkup, /class="home-subjects__intro"/);
+    assert.match(result.gridMarkup, /home-curriculum-drawer/);
+    assert.doesNotMatch(result.gridMarkup, /app-home--notion/);
+    assert.doesNotMatch(result.gridMarkup, /home-flow--collapsible/);
     assert.match(result.gridMarkup, /功能怎么用/);
     assert.match(result.gridMarkup, /放入资料/);
     assert.match(result.gridMarkup, /提问理解/);
