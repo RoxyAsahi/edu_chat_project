@@ -4259,7 +4259,9 @@ body.dark-theme .v3-composer-card.chat-input-card {
 
 .v3-composer-mode-chip.dsh-plan-mode-btn,
 .v3-composer-mode-chip.dsh-study-mode-btn,
-.v3-composer-mode-chip.screenshot-ask-btn {
+.v3-composer-mode-chip.v3-composer-unlock-chip,
+.v3-composer-mode-chip.screenshot-ask-btn,
+.v3-composer-mode-chip.v3-composer-privacy-btn {
   display: inline-flex;
   align-items: center;
   height: 28px;
@@ -4278,7 +4280,9 @@ body.dark-theme .v3-composer-card.chat-input-card {
 
 .v3-composer-mode-chip.dsh-plan-mode-btn:hover:not(:disabled),
 .v3-composer-mode-chip.dsh-study-mode-btn:hover:not(:disabled),
-.v3-composer-mode-chip.screenshot-ask-btn:hover:not(:disabled) {
+.v3-composer-mode-chip.v3-composer-unlock-chip:hover:not(:disabled),
+.v3-composer-mode-chip.screenshot-ask-btn:hover:not(:disabled),
+.v3-composer-mode-chip.v3-composer-privacy-btn:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
@@ -4295,6 +4299,10 @@ body.dark-theme .v3-composer-card.chat-input-card {
   border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #10b981) 42%, transparent);
   color: var(--dsw-alias-state-success-primary, #059669);
   font-weight: 600;
+}
+
+.v3-composer-mode-chip.hidden {
+  display: none !important;
 }
 
 .v3-composer-mode-chip:disabled {
@@ -4643,13 +4651,44 @@ body.dark-theme #response-root button[data-unistudy-prompt]:hover {
   border-color: rgba(147, 197, 253, 0.55);
 }
 
-/* 首次使用引导：空对话页的「三步开始学习」卡片 */
+/* 首次使用引导：空对话页的「3 分钟上手」卡片显示时，收起外层立绘与胶囊避免四层叠罗汉 */
 .chat-empty-stage__guide {
   width: 100%;
 }
 
 .chat-empty-stage__guide:empty {
   display: none;
+}
+
+.v3-chat-stage .chat-empty-stage:has([data-first-run-slot]:not(:empty)) {
+  margin-top: 56px;
+}
+
+.v3-chat-stage .chat-empty-stage:has([data-first-run-slot]:not(:empty)) .chat-empty-stage__art,
+.v3-chat-stage .chat-empty-stage:has([data-first-run-slot]:not(:empty)) .chat-empty-stage__title,
+.v3-chat-stage .chat-empty-stage:has([data-first-run-slot]:not(:empty)) .chat-empty-stage__desc,
+.v3-chat-stage .chat-empty-stage:has([data-first-run-slot]:not(:empty)) .chat-empty-stage__chips {
+  display: none;
+}
+
+.v3-composer-mode-chip.v3-composer-unlock-chip {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #10b981) 34%, var(--dsw-alias-border-l2));
+  color: var(--dsw-alias-state-success-primary, #059669);
+}
+
+.v3-composer-mode-chip.v3-composer-unlock-chip.is-active {
+  border-color: rgba(16, 185, 129, 0.5) !important;
+  background: rgba(16, 185, 129, 0.13) !important;
+  color: #059669 !important;
+  font-weight: 600;
+}
+
+body.dark-theme .v3-composer-mode-chip.v3-composer-unlock-chip {
+  color: #6ee7b7;
+}
+
+body.dark-theme .v3-composer-mode-chip.v3-composer-unlock-chip.is-active {
+  color: #6ee7b7 !important;
 }
 
 .first-run-guide {

@@ -1129,7 +1129,7 @@ test('manual notes library exposes deep analysis reports separately from subject
     controller.renderManualNotesLibrary();
 
     assert.equal(el.manualNotesLibraryGrid.querySelector('[data-manual-notes-start-analysis]'), null);
-    assert.match(el.manualNotesLibraryTitle.textContent, /AI 主动记忆/);
+    assert.match(el.manualNotesLibraryTitle.textContent, /学习记忆/);
     assert.equal(
         el.manualNotesLibrarySubjectTabs.querySelector('[data-subject-filter="all"] .manual-notes-library-page__subject-tab-icon')?.textContent,
         'auto_stories'

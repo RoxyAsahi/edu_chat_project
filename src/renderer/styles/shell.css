@@ -647,10 +647,10 @@ body.workspace-view-source-shelf .v3-nav-rail #sourceShelfBtn svg.lucide-library
   transition: opacity 110ms ease 0ms, transform 110ms cubic-bezier(0.2, 0, 0, 1) 0ms;
 }
 
-.v3-nav-rail .v3-rail-item[data-rail-label]:hover:not(:active)::after {
+.v3-nav-rail .v3-rail-item:not(.titlebar__tab--active)[data-rail-label]:hover:not(:active)::after {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
-  transition-delay: 260ms;
+  transition-delay: 280ms;
 }
 
 body.dark-theme .v3-nav-rail .v3-rail-item[data-rail-label]::after {

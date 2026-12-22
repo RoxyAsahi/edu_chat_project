@@ -953,6 +953,12 @@ artifactCanvasController = createArtifactCanvasController({
         syncRightPanelCollapsedUi(result);
         return result;
     },
+    isLeftPanelCollapsed: () => isLeftPanelCollapsed(),
+    setLeftPanelCollapsed: (collapsed) => {
+        const result = setLeftPanelCollapsed(collapsed);
+        syncLeftPanelCollapsedUi(result);
+        return result;
+    },
     onOpenArtifact: () => {
         if (isNarrowWorkspaceLayout()) {
             setMobileWorkspaceTab('studio');
@@ -1490,6 +1496,10 @@ function setManualNotesLibraryPanel(panel, options = {}) {
     el.manualNotesLibraryFilters?.classList.toggle('hidden', !showNotes);
     el.manualNotesLibrarySubjectTabsWrapper?.classList.toggle('hidden', showFsrs);
     el.manualNotesLibraryTools?.classList.toggle('hidden', !showNotes);
+    el.manualNotesLibraryPanelSwitch?.classList.toggle('hidden', showDiary);
+    if (el.manualNotesLibraryPanelSwitch) {
+        el.manualNotesLibraryPanelSwitch.hidden = showDiary;
+    }
     el.manualNotesLibraryNotesTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showNotes);
     el.manualNotesLibraryDiaryTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showDiary);
     el.manualNotesLibraryFsrsTabBtn?.classList.toggle('notes-studio-panel-switch__btn--active', showFsrs);
@@ -1501,10 +1511,12 @@ function setManualNotesLibraryPanel(panel, options = {}) {
     document.body?.classList?.toggle('workspace-view-ai-memory', showDiary);
 
     if (showFsrs && el.manualNotesLibraryTitle) {
-        el.manualNotesLibraryTitle.textContent = '智能复习 · 知识点掌握地图';
+        el.manualNotesLibraryTitle.textContent = '今日复习';
+    } else if (showDiary && el.manualNotesLibraryTitle) {
+        el.manualNotesLibraryTitle.textContent = '学习记忆';
     }
     if (showFsrs && el.manualNotesLibrarySubtitle) {
-        el.manualNotesLibrarySubtitle.textContent = '自动记录你的错题与遗忘节奏，把最容易忘、最爱错的考点优先安排复习。';
+        el.manualNotesLibrarySubtitle.textContent = '自动记录错题与遗忘节奏，优先安排快忘的考点。';
     }
 
     notesController?.setManualNotesLibraryActivePanel?.(nextPanel);
@@ -1607,11 +1619,19 @@ function syncRightVaultHeroMeta() {
     const topics = Array.isArray(getSessionSlice().topics) ? getSessionSlice().topics : [];
     const parts = [`${docs.length} 份资料`, `${notes.length} 篇笔记`];
     if (topics.length > 1) {
-        parts.push(`${topics.length} 个话题`);
+        parts.push(`${topics.length} 条对话`);
     }
     const text = parts.join(' · ');
     if (el.v3VaultHeroMeta) el.v3VaultHeroMeta.textContent = text;
-    if (el.v3VaultCompactMeta) el.v3VaultCompactMeta.textContent = text;
+    if (el.v3VaultCompactMeta) {
+        const compactParts = [];
+        if (docs.length > 0) compactParts.push(`${docs.length} 资料`);
+        if (notes.length > 0) compactParts.push(`${notes.length} 笔记`);
+        const compactText = compactParts.join(' · ');
+        const isReader = Boolean(el.settingsPanel?.classList.contains('v3-right-vault--reader'));
+        el.v3VaultCompactMeta.textContent = compactText;
+        el.v3VaultCompactMeta.classList.toggle('hidden', !compactText || isReader);
+    }
 }
 
 async function refreshVaultActivityMemory() {
@@ -1770,8 +1790,12 @@ function setLeftSidebarMode(mode) {
     });
     el.workspaceSidebar?.classList.toggle('workspace-sidebar--reader', isReader);
     el.settingsPanel?.classList.toggle('v3-right-vault--reader', isReader);
-    el.v3VaultHero?.classList.toggle('hidden', isReader);
-    el.v3VaultCompactMeta?.classList.add('hidden');
+    el.v3VaultHero?.classList.add('hidden');
+    if (isReader) {
+        el.v3VaultCompactMeta?.classList.add('hidden');
+    } else {
+        syncRightVaultHeroMeta();
+    }
     el.v3VaultTabs?.classList.toggle('hidden', isReader);
     el.sourceSidebarCard?.classList.toggle('hidden', isReader);
     el.workspaceReaderPanel?.classList.toggle('hidden', !isReader);
@@ -2072,15 +2096,13 @@ async function renderCurrentHistory() {
                 .replace(/>/g, '&gt;');
             el.chatMessages.innerHTML = `<div class="chat-empty-stage">
   <img class="chat-empty-stage__art" src="../assets/拍照片.png" alt="" />
-  <strong class="chat-empty-stage__title">在「${safeSubjectName}」开始深度学习</strong>
-  <p class="chat-empty-stage__desc">右侧资料库可随时拖入课本、讲义或图片；输入 <code>/</code> 唤起快捷指令，输入 <code>@</code> 精准引用资料。</p>
+  <strong class="chat-empty-stage__title">${safeSubjectName}</strong>
+  <p class="chat-empty-stage__desc">直接提问、拖入题目图片，或挑一个起点开始</p>
   <div class="chat-empty-stage__guide" data-first-run-slot></div>
   <div class="chat-empty-stage__chips">
-    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="${buildPretestRequest()}" data-empty-pretest="true">先测一测再学</button>
-    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="请帮我按「核心概念 → 易错点 → 练习题」梳理这个主题的重点">梳理重点框架</button>
-    <button type="button" class="chat-empty-stage__chip" data-empty-action="upload">上传本学科资料</button>
-    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="/goal ">设定学习目标</button>
-    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="/plan ">教学计划模式</button>
+    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="${buildPretestRequest()}" data-empty-pretest="true">先测 3 题摸底</button>
+    <button type="button" class="chat-empty-stage__chip" data-empty-prompt="请帮我按「核心概念 → 易错点 → 练习题」梳理这个主题的重点">梳理核心框架</button>
+    <button type="button" class="chat-empty-stage__chip" data-empty-action="upload">上传资料</button>
   </div>
 </div>`;
             mountFirstRunGuide(el.chatMessages.querySelector('.chat-empty-stage'));

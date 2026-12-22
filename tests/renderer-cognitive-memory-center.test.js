@@ -201,7 +201,7 @@ test('createCognitiveMemoryCenter renders profile banner, switches to Neural Gra
     await center.refresh();
 
     assert.match(doc.getElementById('cognitiveProfileBanner').innerHTML, /圆锥直径误当半径/);
-    assert.match(doc.getElementById('cognitiveMemoryBar').innerHTML, /课后记忆整理/);
+    assert.match(doc.getElementById('cognitiveMemoryBar').innerHTML, /整理记忆/);
     assert.match(doc.getElementById('cognitiveMemoryBar').innerHTML, /cog-dream-badge">1/);
 
     // Switch to Neural Graph view

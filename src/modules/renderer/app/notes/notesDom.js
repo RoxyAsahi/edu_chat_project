@@ -1020,14 +1020,14 @@ function createNotesDom(deps = {}) {
 
         if (el.manualNotesLibraryTitle) {
             if (isFsrsPanel) {
-                el.manualNotesLibraryTitle.textContent = '智能复习 · 知识点掌握地图';
+                el.manualNotesLibraryTitle.textContent = '今日复习';
             } else {
                 const titlePrefix = isAnalysisFilter
                     ? '深度分析'
                     : (currentFilter === 'all' ? '全部学科' : currentAgentName);
                 el.manualNotesLibraryTitle.textContent = isDiaryPanel
-                    ? `${titlePrefix} · AI 主动记忆`
-                    : `${titlePrefix} · 我的笔记`;
+                    ? (currentFilter === 'all' ? '学习记忆' : `${titlePrefix} · 记忆`)
+                    : (currentFilter === 'all' ? '我的笔记' : `${titlePrefix} · 笔记`);
             }
         }
         if (el.manualNotesLibrarySubtitle) {

@@ -60,6 +60,8 @@ export function createArtifactCanvasController(deps = {}) {
     const documentObj = deps.documentObj || document;
     const getMarkedInstance = deps.getMarkedInstance || (() => null);
     const setRightPanelCollapsed = deps.setRightPanelCollapsed || (() => {});
+    const isLeftPanelCollapsed = deps.isLeftPanelCollapsed || (() => false);
+    const setLeftPanelCollapsed = deps.setLeftPanelCollapsed || (() => {});
     const onOpenArtifact = deps.onOpenArtifact || (() => {});
     const onOpenNoteModal = deps.onOpenNoteModal || (() => {});
     const onAskUnico = deps.onAskUnico || (() => {});
@@ -71,6 +73,7 @@ export function createArtifactCanvasController(deps = {}) {
     let wideMode = false;
     let switcherOpen = false;
     let activeCleanupFn = null;
+    let autoCollapsedLeftSidebar = false;
     const customArtifacts = new Map();
     const chatArtifactMap = new Map();
     const collapsedInlineMessages = new Set();
@@ -642,10 +645,14 @@ export function createArtifactCanvasController(deps = {}) {
         canvas?.classList.remove('hidden');
         documentObj.body.classList.add('v3-artifact-open');
 
-        // Default to 50/50 wide companion mode when explicitly requested or opening rich companion/mindmap/audio/briefing/feynman/essay
+        // Default to 50/50 wide companion mode when explicitly requested or opening rich companion/mindmap/audio/briefing/feynman/essay/whiteboard
         const preferWide = options.wide !== undefined
             ? Boolean(options.wide)
-            : (wideMode || artifact.kind === 'companion' || artifact.kind === 'mindmap' || artifact.kind === 'audio' || artifact.kind === 'briefing' || artifact.kind === 'feynman' || artifact.kind === 'essay' || artifact.kind === 'html-artifact');
+            : (wideMode || artifact.kind === 'companion' || artifact.kind === 'mindmap' || artifact.kind === 'audio' || artifact.kind === 'briefing' || artifact.kind === 'feynman' || artifact.kind === 'essay' || artifact.kind === 'whiteboard' || artifact.kind === 'html-artifact');
+        if (preferWide && !isLeftPanelCollapsed()) {
+            setLeftPanelCollapsed(true);
+            autoCollapsedLeftSidebar = true;
+        }
         setWideMode(preferWide);
 
         // ZCode side-pane behavior: when an inline HTML artifact is popped to the side pane,
@@ -680,6 +687,10 @@ export function createArtifactCanvasController(deps = {}) {
         el.notesPanelTab?.classList.remove('hidden');
         documentObj.body.classList.remove('v3-artifact-open');
         documentObj.body.classList.remove('v3-artifact-wide');
+        if (autoCollapsedLeftSidebar) {
+            autoCollapsedLeftSidebar = false;
+            setLeftPanelCollapsed(false);
+        }
         collapsedInlineMessages.clear();
         syncInChatCardStates();
     }

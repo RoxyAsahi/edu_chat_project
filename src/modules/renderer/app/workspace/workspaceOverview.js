@@ -305,7 +305,7 @@ function buildSubjectWallCard({ agent, stats = {}, isCurrent = false, tone = 'vi
             <span class="subject-overview-card__emoji" aria-hidden="true">${escapeHtml(subjectEmoji)}</span>
             <span class="subject-overview-card__content">
                 <strong class="subject-overview-card__title">${escapeHtml(agentName)}</strong>
-                <span class="subject-overview-card__count">${escapeHtml(`${topicCount} 个话题`)}</span>
+                <span class="subject-overview-card__count">${escapeHtml(`${topicCount} 条对话`)}</span>
                 ${lastTopicName ? `<span class="subject-overview-card__topic">${escapeHtml(lastTopicName)}</span>` : ''}
             </span>
             <span class="subject-overview-card__chev material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -326,7 +326,7 @@ function buildSubjectCreateCard() {
                 </span>
                 <span class="subject-overview-card__content">
                     <strong class="subject-overview-card__title">新建学科</strong>
-                    <span class="subject-overview-card__count">创建学习空间</span>
+                    <span class="subject-overview-card__count">创建新学科</span>
                 </span>
             </span>
         </button>
@@ -497,16 +497,14 @@ function buildSubjectOverviewMarkup({
         : '新建学科';
 
     const workflowCards = [
-        { title: '放入资料', desc: '将课本、讲义和知识清单放入我的资料。', icon: 'upload_file', action: 'open-source-shelf', step: '01' },
-        { title: '提问理解', desc: '围绕资料追问概念、推导、例题和作业思路。', icon: 'forum', action: 'open-subject', step: '02' },
-        { title: '整理笔记', desc: '把关键结论、错因和可复用模板沉淀下来。', icon: 'edit_note', action: 'open-notes', step: '03' },
-        { title: '复盘巩固', desc: '用学习日志和闪卡检查今天真正掌握了什么。', icon: 'task_alt', action: 'open-diary', step: '04' },
+        { title: '资料', icon: 'upload_file', action: 'open-source-shelf' },
+        { title: '对话', icon: 'forum', action: 'open-subject' },
+        { title: '笔记', icon: 'edit_note', action: 'open-notes' },
+        { title: '记忆', icon: 'psychology', action: 'open-diary' },
     ].map((item) => `
-        <button type="button" class="home-flow-card" data-home-action="${item.action}">
-            <span class="home-flow-card__step">${item.step}</span>
+        <button type="button" class="home-flow-card home-flow-card--compact" data-home-action="${item.action}">
             <span class="home-flow-card__icon material-symbols-outlined" aria-hidden="true">${item.icon}</span>
             <strong>${item.title}</strong>
-            <span>${item.desc}</span>
         </button>
     `).join('');
 
@@ -526,11 +524,11 @@ function buildSubjectOverviewMarkup({
     `).join('');
 
     const workflowSection = `
-        <section class="home-flow">
+        <section class="home-flow home-flow--quick">
             <div class="home-section-header">
-                <h3>功能怎么用</h3>
+                <h3>快捷入口</h3>
             </div>
-            <div class="home-flow__grid">${workflowCards}</div>
+            <div class="home-flow__grid home-flow__grid--quick">${workflowCards}</div>
         </section>
     `;
     const statusSection = `
@@ -540,8 +538,8 @@ function buildSubjectOverviewMarkup({
             </div>
             <div class="home-status__grid">
                 <div><span>学科</span><strong>${agents.length}</strong></div>
-                <div><span>话题</span><strong>${totalTopics}</strong></div>
-                <div><span>待整理</span><strong>${totalUnread}</strong></div>
+                <div><span>对话</span><strong>${totalTopics}</strong></div>
+                <div><span>未读</span><strong>${totalUnread}</strong></div>
                 <div><span>${streakDays > 0 ? '连续' : (totalLearningDays > 0 ? '累计' : '连续')}</span><strong>${streakDays > 0 ? streakDays : totalLearningDays}<small>天</small></strong></div>
             </div>
             ${buildStreakMilestoneMarkup(streakDays)}
@@ -553,7 +551,7 @@ function buildSubjectOverviewMarkup({
             <div class="home-section-header">
                 <h3>最近学习</h3>
                 <button type="button" class="ghost-button" data-home-action="continue-learning">
-                    查看更多
+                    进入
                     <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                 </button>
             </div>
@@ -564,9 +562,9 @@ function buildSubjectOverviewMarkup({
     const diarySection = `
         <section class="home-diary">
             <div class="home-section-header">
-                <h3>AI 主动记忆</h3>
+                <h3>最近记忆</h3>
                 <button type="button" class="ghost-button" data-home-action="open-diary">
-                    查看全部
+                    全部
                     <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 </button>
             </div>
@@ -580,7 +578,7 @@ function buildSubjectOverviewMarkup({
         ? `
         <section class="home-subjects">
             <div class="home-section-header">
-                <h3>学习空间</h3>
+                <h3>我的学科</h3>
                 <div class="home-subjects__actions">
                     <button type="button" class="home-curriculum__edition-btn" data-home-action="open-curriculum-settings" title="切换所在地区、年级与教材版本">
                         <span class="material-symbols-outlined" aria-hidden="true">graduation_cap</span>
@@ -591,13 +589,6 @@ function buildSubjectOverviewMarkup({
                         <span>新建</span>
                     </button>
                 </div>
-            </div>
-            <div class="home-subjects__intro">
-                <div class="home-subjects__intro-visual" aria-hidden="true">
-                    <img class="home-subjects__intro-unico" src="${unicoArtSrc('spaces')}" alt="" draggable="false" />
-                </div>
-                <strong>把每个学科当作一个长期学习空间</strong>
-                <p>资料、对话、笔记和复盘都会沉淀在这里。选择下方卡片，继续进入对应学科。</p>
             </div>
             <div class="home-subjects__scroll bento-subjects__scroll">
                 <div id="subjectOverviewCollectionHost">
@@ -616,7 +607,7 @@ function buildSubjectOverviewMarkup({
             <button id="subjectOverviewCreateCard" type="button" class="home-empty-subject">
                 ${unicoArtHtml('subject', 'lg')}
                 <strong>创建第一个学科工作台</strong>
-                <p>例如：数学、英语、论文阅读、考研复习。每个学科下面可以继续拆话题、放资料、做笔记。</p>
+                <p>例如：数学、英语、论文阅读、考研复习。每个学科下面可以继续发起对话、放资料、记笔记。</p>
             </button>
             ${curriculumDrawer}
         </section>

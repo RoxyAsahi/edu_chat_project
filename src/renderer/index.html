@@ -65,27 +65,27 @@
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">plan</span>
             <span class="titlebar__tab-text sr-only">复习</span>
           </button>
-          <button id="sourceShelfBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="我的资料" aria-label="我的资料" data-rail-label="资料">
+          <button id="sourceShelfBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="资料" aria-label="资料" data-rail-label="资料">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">shelves</span>
-            <span class="titlebar__tab-text sr-only">我的资料</span>
+            <span class="titlebar__tab-text sr-only">资料</span>
           </button>
-          <button id="openDiaryWallBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="AI 记忆 · 学情档案与图谱" aria-label="AI 记忆" data-rail-label="AI 记忆">
+          <button id="openDiaryWallBtn" class="ghost-button titlebar__context-card titlebar__tab v3-rail-item" type="button" title="记忆 · 学情与关联图谱" aria-label="记忆" data-rail-label="记忆">
             <span class="material-symbols-outlined titlebar__tab-icon" aria-hidden="true">psychology</span>
-            <span class="titlebar__tab-text sr-only">AI 记忆</span>
+            <span class="titlebar__tab-text sr-only">记忆</span>
           </button>
         </div>
         <span class="v3-nav-rail__divider" aria-hidden="true"></span>
         <div class="v3-nav-rail__tools">
-          <button id="globalCommandPaletteBtn" class="ghost-button icon-btn v3-rail-item v3-rail-item--utility" type="button" title="快捷命令面板 (Ctrl+K)" aria-label="打开快捷命令面板" data-rail-label="快捷命令 Ctrl+K">
+          <button id="globalCommandPaletteBtn" class="ghost-button icon-btn v3-rail-item v3-rail-item--utility" type="button" title="快捷命令面板 (Ctrl+K)" aria-label="打开快捷命令面板" data-rail-label="搜索命令 Ctrl+K">
             <span class="material-symbols-outlined" aria-hidden="true">search</span>
           </button>
         </div>
         <div class="v3-nav-rail__footer">
-          <button id="deskpetToggleBtn" class="ghost-button icon-btn titlebar-icon-pill titlebar-deskpet-pill v3-rail-item v3-rail-item--utility" type="button" title="开启桌面桌宠 (Ctrl+Alt+Shift+P)" aria-label="切换桌面桌宠" aria-pressed="false" data-rail-label="桌面桌宠">
+          <button id="deskpetToggleBtn" class="ghost-button icon-btn titlebar-icon-pill titlebar-deskpet-pill v3-rail-item v3-rail-item--utility" type="button" title="开启桌面桌宠 (Ctrl+Alt+Shift+P)" aria-label="切换桌面桌宠" aria-pressed="false" data-rail-label="桌宠">
             <span class="material-symbols-outlined" aria-hidden="true">pets</span>
             <span class="titlebar-deskpet-pill__dot" aria-hidden="true"></span>
           </button>
-          <button id="themeToggleBtn" class="ghost-button icon-btn titlebar-icon-pill v3-rail-item v3-rail-item--utility" type="button" title="切换深色/浅色主题" aria-label="切换主题" data-rail-label="切换主题">
+          <button id="themeToggleBtn" class="ghost-button icon-btn titlebar-icon-pill v3-rail-item v3-rail-item--utility" type="button" title="切换深色/浅色主题" aria-label="切换主题" data-rail-label="主题">
             <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
           </button>
           <button id="globalSettingsBtn" class="titlebar-settings-pill v3-rail-item v3-rail-item--utility" type="button" title="设置" aria-label="打开设置" data-rail-label="设置">
@@ -106,13 +106,13 @@
         <div class="manual-notes-library-page__inner">
           <header class="v4-review-topbar">
             <div class="v4-review-topbar__left">
-              <h1 id="manualNotesLibraryTitle" class="chat-stage__title v4-review-topbar__title">智能复习 · 知识点掌握地图</h1>
-              <p id="manualNotesLibrarySubtitle" class="manual-notes-library-page__subtitle sr-only">自动记录你的错题与遗忘节奏，把最容易忘、最爱错的考点优先安排复习。</p>
+              <h1 id="manualNotesLibraryTitle" class="chat-stage__title v4-review-topbar__title">今日复习</h1>
+              <p id="manualNotesLibrarySubtitle" class="manual-notes-library-page__subtitle sr-only">自动记录错题与遗忘节奏，优先安排快忘的考点。</p>
             </div>
             <div id="manualNotesLibraryPanelSwitch" class="notes-studio-panel-switch v4-review-segmented" role="tablist" aria-label="复习页面面板">
               <button id="manualNotesLibraryFsrsTabBtn" class="notes-studio-panel-switch__btn notes-studio-panel-switch__btn--active" type="button" role="tab" aria-selected="true" aria-controls="fsrsCognitivePanel">今日复习</button>
               <button id="manualNotesLibraryNotesTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="manualNotesLibraryNotesPanel">我的笔记</button>
-              <button id="manualNotesLibraryDiaryTabBtn" class="notes-studio-panel-switch__btn" type="button" role="tab" aria-selected="false" aria-controls="diaryWallModal">AI 主动记忆</button>
+              <button id="manualNotesLibraryDiaryTabBtn" class="notes-studio-panel-switch__btn hidden" type="button" role="tab" aria-selected="false" aria-hidden="true" tabindex="-1" aria-controls="diaryWallModal">学习记忆</button>
             </div>
             <div class="v4-review-topbar__right">
               <div id="manualNotesLibraryTools" class="manual-notes-toolbar hidden" aria-label="笔记筛选与导出工具">
@@ -204,18 +204,18 @@
                       <aside class="diary-wall-detail">
                         <div id="diaryWallDetail" class="diary-wall-detail__content">
                           <div class="empty-list-state">
-                            <strong>选择一张日记卡</strong>
-                            <span>点击卡片后，会展示完整聚合日记、条目列表和来源消息。</span>
+                            <strong>选择一张记忆卡</strong>
+                            <span>点击卡片查看完整学习记录、重点锚点与来源对话。</span>
                           </div>
                         </div>
                       </aside>
                     </div>
                     <div id="cognitiveDreamModal" class="diary-wall-note-modal cog-dream-modal hidden" aria-hidden="true">
                       <div id="cognitiveDreamModalBackdrop" class="diary-wall-note-modal__backdrop"></div>
-                      <section class="diary-wall-note-modal__dialog cog-dream-modal__dialog" role="dialog" aria-modal="true" aria-label="课后记忆整理与确认">
+                      <section class="diary-wall-note-modal__dialog cog-dream-modal__dialog" role="dialog" aria-modal="true" aria-label="整理记忆与确认">
                         <header class="diary-wall-note-modal__header">
-                          <strong>课后记忆整理 · 待确认清单</strong>
-                          <button id="cognitiveDreamCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭课后记忆整理">
+                          <strong>整理记忆 · 待确认清单</strong>
+                          <button id="cognitiveDreamCloseBtn" class="ghost-button icon-btn" type="button" aria-label="关闭整理记忆">
                             <span class="material-symbols-outlined">close</span>
                           </button>
                         </header>
@@ -249,11 +249,11 @@
             <div class="source-shelf-page__header-main">
               <span class="material-symbols-outlined source-shelf-page__header-icon" aria-hidden="true">shelves</span>
               <div>
-                <h1 id="sourceShelfTitle">我的资料</h1>
-                <p id="sourceShelfSubtitle" class="source-shelf-page__subtitle">提前收纳可复用资料，再添加到任意对话来源。</p>
+                <h1 id="sourceShelfTitle">资料</h1>
+                <p id="sourceShelfSubtitle" class="source-shelf-page__subtitle">统一管理课本、讲义与试卷，随时在任意对话中引用。</p>
               </div>
             </div>
-            <div class="source-shelf-page__metrics" aria-label="我的资料概览">
+            <div class="source-shelf-page__metrics" aria-label="资料概览">
               <div class="source-shelf-page__metric">
                 <strong id="sourceShelfGroupCount">0</strong>
                 <span>分组</span>
@@ -292,24 +292,24 @@
                 <div class="workspace-reader-panel source-shelf-reader-panel" role="dialog" aria-modal="true" aria-labelledby="sourceShelfReaderDocumentTitle" aria-live="polite">
                   <div class="workspace-card__header workspace-reader-panel__header">
                     <div class="workspace-card__titleblock">
-                      <p class="workspace-card__title">资料内容</p>
+                      <p class="workspace-card__title">资料阅读</p>
                     </div>
                     <button id="sourceShelfReaderBackBtn" class="ghost-button icon-text-btn workspace-reader-panel__close" type="button">
                       <span class="material-symbols-outlined">arrow_back</span>
-                      <span>返回我的资料</span>
+                      <span>返回资料</span>
                     </button>
                   </div>
 
                   <div class="workspace-reader-panel__body">
                     <div class="workspace-reader-panel__title-block">
                       <h2 id="sourceShelfReaderDocumentTitle">选择一份资料开始阅读</h2>
-                      <p id="sourceShelfReaderDocumentMeta" class="settings-caption hidden">打开资料后，系统会异步生成来源指南；你也可以随时切到原文进行阅读。</p>
+                      <p id="sourceShelfReaderDocumentMeta" class="settings-caption hidden">打开资料后可查看导读与原文。</p>
                     </div>
 
                     <div class="workspace-reader-panel__compat hidden" aria-hidden="true">
                       <div class="workspace-reader-panel__header-actions">
                         <button id="sourceShelfRefreshReaderGuideBtn" class="ghost-button icon-text-btn" type="button">
-                          <span class="material-symbols-outlined">refresh</span> 刷新指南
+                          <span class="material-symbols-outlined">refresh</span> 刷新导读
                         </button>
                         <button id="sourceShelfReaderPrevBtn" class="ghost-button icon-btn" type="button" title="上一页 / 上一段"><span class="material-symbols-outlined">navigate_before</span></button>
                         <button id="sourceShelfReaderNextBtn" class="ghost-button icon-btn" type="button" title="下一页 / 下一段"><span class="material-symbols-outlined">navigate_next</span></button>
@@ -318,10 +318,10 @@
                         <div id="sourceShelfReaderLocationBadge" class="reader-badge">未打开文档</div>
                         <div id="sourceShelfReaderIndexStatusBadge" class="reader-badge">尚未入库</div>
                         <div id="sourceShelfReaderProcessingStatusBadge" class="reader-badge">等待中</div>
-                        <div id="sourceShelfReaderGuideStatusBadge" class="reader-badge">指南未生成</div>
+                        <div id="sourceShelfReaderGuideStatusBadge" class="reader-badge">导读未生成</div>
                       </div>
                       <div class="workspace-reader-tabs">
-                        <button id="sourceShelfReaderGuideTabBtn" class="workspace-reader-tab workspace-reader-tab--active" type="button">来源指南</button>
+                        <button id="sourceShelfReaderGuideTabBtn" class="workspace-reader-tab workspace-reader-tab--active" type="button">导读</button>
                         <button id="sourceShelfReaderContentTabBtn" class="workspace-reader-tab" type="button">原文</button>
                       </div>
                       <div id="sourceShelfReaderSelectionBar" class="reader-selection-bar hidden">
@@ -331,7 +331,7 @@
                         </div>
                         <div class="panel__actions">
                           <button id="sourceShelfClearReaderSelectionBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">close</span> 清空</button>
-                          <button id="sourceShelfInjectReaderSelectionBtn" class="accent-button icon-text-btn" type="button"><span class="material-symbols-outlined">arrow_circle_up</span> 注入当前对话</button>
+                          <button id="sourceShelfInjectReaderSelectionBtn" class="accent-button icon-text-btn" type="button"><span class="material-symbols-outlined">arrow_circle_up</span> 引用到对话</button>
                         </div>
                       </div>
                     </div>
@@ -339,10 +339,10 @@
                     <div id="sourceShelfReaderGuidePane" class="workspace-reader-pane workspace-reader-pane--stacked">
                       <div class="reader-guide-shell">
                         <div id="sourceShelfReaderGuideContent" class="reader-guide-content">
-                          <div class="reader-guide-content__title">来源指南</div>
+                          <div class="reader-guide-content__title">导读</div>
                           <div class="empty-list-state">
-                            <strong>来源指南会显示在这里</strong>
-                            <span>打开我的资料里的一份资料后，系统会先展示或生成一份学习导向的阅读指南。</span>
+                            <strong>资料导读</strong>
+                            <span>打开任意资料后，这里会自动提炼结构导读与重点问题。</span>
                           </div>
                         </div>
                       </div>
@@ -548,7 +548,7 @@
               <div id="dshTriggerMenu" class="dsh-trigger-menu hidden"></div>
               <div id="attachmentPreviewArea" class="attachment-preview-area"></div>
               <div id="selectionContextPreview" class="selection-context-preview hidden"></div>
-              <textarea id="messageInput" rows="1" placeholder="发消息，输入 / 唤起学习指令或 @ 引用资料…" disabled></textarea>
+              <textarea id="messageInput" rows="1" placeholder="问问当前学科…（/ 指令 · @ 资料）" disabled></textarea>
               <div class="chat-input-actions v3-composer-actions">
                 <div class="v3-composer-actions__left">
                   <button id="dshCommandLauncherBtn" class="dsh-command-launcher-btn v3-composer-plus-btn" type="button" title="附件、指令与学习工具 (/)" aria-label="添加附件或唤起学习指令" aria-haspopup="listbox" aria-expanded="false" disabled>
@@ -567,14 +567,17 @@
                     </svg>
                     <span>计划</span>
                   </button>
-                  <button id="dshStudyModeBtn" class="dsh-study-mode-btn v3-composer-mode-chip" type="button" title="引导学 (/study)：先问你、一步步提示，不直接给答案" aria-pressed="false" disabled>
+                  <button id="dshStudyModeBtn" class="dsh-study-mode-btn v3-composer-mode-chip" type="button" title="引导学 (/study)：先问卡点再一步步启发，右键切换强度" aria-pressed="false" disabled>
                     <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
                       <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
                     </svg>
                     <span>引导学</span>
                   </button>
-                  <button id="screenshotAskBtn" class="v3-composer-mode-chip screenshot-ask-btn" type="button" title="截图提问：框选屏幕上的题目，先聊你的思路再提示" disabled>
+                  <button id="dshStudyUnlockChipBtn" class="v3-composer-mode-chip v3-composer-unlock-chip hidden" type="button" title="卡住了？下一条回复直接给出完整解析，并自动加入明日重做巩固" aria-pressed="false">
+                    <span>直接看解析</span>
+                  </button>
+                  <button id="screenshotAskBtn" class="v3-composer-mode-chip screenshot-ask-btn" type="button" title="截图提问：框选屏幕上的题目" disabled>
                     <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M4 8V5a1 1 0 0 1 1-1h3"></path>
                       <path d="M16 4h3a1 1 0 0 1 1 1v3"></path>
@@ -584,13 +587,13 @@
                     </svg>
                     <span>截图提问</span>
                   </button>
-                  <button id="composerPrivacyToggleBtn" class="v3-composer-mode-chip v3-composer-privacy-btn" type="button" title="无痕模式 (/privacy)：本轮对话暂停读取与写入学习记忆" aria-pressed="false">
+                  <button id="composerPrivacyToggleBtn" class="v3-composer-mode-chip v3-composer-privacy-btn" type="button" title="无痕模式 (/privacy)：暂停读取与写入记忆" aria-pressed="false">
                     <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
                     <span>无痕</span>
                   </button>
-                  <button id="v3GroundingScopePill" class="v3-grounding-scope-pill hidden" type="button" title="当前回答所依据的学习资料范围，点击管理来源勾选">
+                  <button id="v3GroundingScopePill" class="v3-grounding-scope-pill hidden" type="button" title="当前回答所依据的资料范围，点击管理">
                     <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
-                    <span id="v3GroundingScopeLabel">0 份来源</span>
+                    <span id="v3GroundingScopeLabel">0 份资料</span>
                   </button>
                   <div class="v3-composer-compat hidden" aria-hidden="true">
                     <button id="composerQuickNewTopicBtn" type="button" title="新建聊天话题" disabled></button>
@@ -662,11 +665,11 @@
               <button id="v3VaultSettingsBtn" class="v3-vault-circle-btn" type="button" title="学科讲法与设置" aria-label="学科设置">
                 <span class="material-symbols-outlined" aria-hidden="true">settings</span>
               </button>
-              <span id="v3VaultCompactMeta" class="v3-vault-compact-meta hidden" aria-hidden="true">0 份资料 · 0 篇笔记</span>
+              <span id="v3VaultCompactMeta" class="v3-vault-compact-meta hidden"></span>
             </div>
             <div class="v3-vault-top__right">
               <button id="v3VaultCollapseBtn" class="v3-vault-circle-btn v3-vault-circle-btn--close" type="button" title="收起右侧栏" aria-label="收起右侧栏">
-                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                <span class="material-symbols-outlined" aria-hidden="true">dock_to_left</span>
               </button>
               <span class="v3-vault-top__divider" aria-hidden="true"></span>
             </div>
@@ -674,22 +677,22 @@
 
           <div id="v3VaultSearchWrap" class="v3-vault-search hidden">
             <span class="material-symbols-outlined v3-vault-search__icon" aria-hidden="true">search</span>
-            <input id="v3VaultSearchInput" class="v3-vault-search__input" type="text" placeholder="搜索资料、笔记或会话…" />
+            <input id="v3VaultSearchInput" class="v3-vault-search__input" type="text" placeholder="搜索资料、笔记或对话…" />
           </div>
 
-          <header id="v3VaultHero" class="v3-vault-hero">
+          <header id="v3VaultHero" class="v3-vault-hero hidden" aria-hidden="true">
             <div id="v3VaultHeroAvatar" class="v3-subject-orb v3-subject-orb--hero" aria-hidden="true">🎓</div>
             <h2 id="v3VaultHeroTitle" class="v3-vault-hero__title">未选择学科</h2>
             <p id="v3VaultHeroMeta" class="v3-vault-hero__meta">0 份资料 · 0 篇笔记</p>
           </header>
 
           <div id="v3VaultTabs" class="v3-vault-tabs" role="tablist" aria-label="右侧栏视图">
-            <button id="v3VaultTabLibraryBtn" class="v3-vault-tab v3-vault-tab--active" type="button" role="tab" aria-selected="true" data-vault-tab="library">资料库</button>
+            <button id="v3VaultTabLibraryBtn" class="v3-vault-tab v3-vault-tab--active" type="button" role="tab" aria-selected="true" data-vault-tab="library">资料</button>
             <button id="v3VaultTabStudioBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="studio">学习台</button>
-            <button id="v3VaultTabActivityBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="activity">话题与记忆</button>
+            <button id="v3VaultTabActivityBtn" class="v3-vault-tab" type="button" role="tab" aria-selected="false" data-vault-tab="activity">对话</button>
           </div>
 
-          <!-- Vault Pane 1: 资料库 (Uploaded Sources + Inline Reader) -->
+          <!-- Vault Pane 1: 资料 (Uploaded Sources + Inline Reader) -->
           <div id="v3VaultPaneLibrary" class="v3-vault-pane v3-vault-pane--active" role="tabpanel" aria-labelledby="v3VaultTabLibraryBtn">
             <section class="panel source-sidebar-card v3-vault-sources">
               <div class="v3-vault-source-actions">
@@ -697,9 +700,9 @@
                   <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
                   <span>上传资料</span>
                 </button>
-                <button id="v3VaultShelfImportBtn" class="v3-vault-secondary-btn" type="button" title="打开我的资料">
+                <button id="v3VaultShelfImportBtn" class="v3-vault-secondary-btn" type="button" title="从全部资料中选用">
                   <span class="material-symbols-outlined" aria-hidden="true">shelves</span>
-                  <span>书架</span>
+                  <span>全部资料</span>
                 </button>
                 <button id="v3VaultSearchBtn" class="v3-vault-secondary-btn v3-vault-secondary-btn--icon" type="button" title="筛选当前学科资料与笔记" aria-label="筛选资料与笔记" aria-expanded="false">
                   <span class="material-symbols-outlined" aria-hidden="true">search</span>
@@ -708,10 +711,10 @@
 
               <div class="hidden" aria-hidden="true">
                 <button id="v3VaultExpandBtn" type="button" tabindex="-1" aria-hidden="true">切换宽幅视图</button>
-                <p id="sourcePanelBindingStatus" class="settings-caption">每个话题都会自动使用自己的一组资料。</p>
-                <button id="openKnowledgeBaseManagerBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">database</span> 管理来源</button>
-                <div id="topicKnowledgeBaseFilesStatus" class="topic-files__status">选择话题后可查看资料</div>
-                <div id="topicKnowledgeBaseFilesHint" class="topic-files__hint">当前话题有自己独立的一组资料，上传的文件会直接放进这一组。</div>
+                <p id="sourcePanelBindingStatus" class="settings-caption">每个对话自动关联独立资料。</p>
+                <button id="openKnowledgeBaseManagerBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">database</span> 管理资料</button>
+                <div id="topicKnowledgeBaseFilesStatus" class="topic-files__status">选择对话后可查看资料</div>
+                <div id="topicKnowledgeBaseFilesHint" class="topic-files__hint">上传的资料会直接用于当前对话检索与引用。</div>
               </div>
 
               <div id="topicKnowledgeBaseFiles" class="knowledge-base-documents topic-knowledge-base-documents v3-vault-file-list"></div>
@@ -720,9 +723,9 @@
             <!-- Relocated Inline Source Reader (Opens right inside Right Vault!) -->
             <section id="workspaceReaderPanel" class="panel workspace-reader-panel v3-vault-reader hidden" aria-live="polite">
               <div class="workspace-card__header workspace-reader-panel__header v3-vault-reader__header">
-                <button id="workspaceReaderBackBtn" class="v3-vault-reader__back" type="button" aria-label="返回资料库">
+                <button id="workspaceReaderBackBtn" class="v3-vault-reader__back" type="button" aria-label="返回资料">
                   <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-                  <span>返回资料库</span>
+                  <span>返回资料</span>
                 </button>
                 <div class="v3-reader-search" id="workspaceReaderSearchWrap">
                   <input id="workspaceReaderSearchInput" class="v3-reader-search__input" type="search" placeholder="搜原文…" aria-label="在当前资料中搜索" />
@@ -735,13 +738,13 @@
               <div class="workspace-reader-panel__body">
                 <div class="workspace-reader-panel__title-block">
                   <h2 id="readerDocumentTitle">选择一份资料开始阅读</h2>
-                  <p id="readerDocumentMeta" class="settings-caption hidden">打开资料后，系统会异步生成来源指南；你也可以随时切到原文进行阅读和选段注入。</p>
+                  <p id="readerDocumentMeta" class="settings-caption hidden">打开资料后可查看导读与原文，也可把选中段落引用到对话。</p>
                 </div>
 
                 <div class="workspace-reader-panel__compat hidden" aria-hidden="true">
                   <div class="workspace-reader-panel__header-actions">
                     <button id="refreshReaderGuideBtn" class="ghost-button icon-text-btn" type="button">
-                      <span class="material-symbols-outlined">refresh</span> 刷新指南
+                      <span class="material-symbols-outlined">refresh</span> 刷新导读
                     </button>
                     <button id="readerPrevBtn" class="ghost-button icon-btn" type="button" title="上一页 / 上一段"><span class="material-symbols-outlined">navigate_before</span></button>
                     <button id="readerNextBtn" class="ghost-button icon-btn" type="button" title="下一页 / 下一段"><span class="material-symbols-outlined">navigate_next</span></button>
@@ -750,10 +753,10 @@
                     <div id="readerLocationBadge" class="reader-badge">未打开文档</div>
                     <div id="readerIndexStatusBadge" class="reader-badge">尚未入库</div>
                     <div id="readerProcessingStatusBadge" class="reader-badge">等待中</div>
-                    <div id="readerGuideStatusBadge" class="reader-badge">指南未生成</div>
+                    <div id="readerGuideStatusBadge" class="reader-badge">导读未生成</div>
                   </div>
                   <div class="workspace-reader-tabs">
-                    <button id="leftReaderGuideTabBtn" class="workspace-reader-tab workspace-reader-tab--active" type="button">来源指南</button>
+                    <button id="leftReaderGuideTabBtn" class="workspace-reader-tab workspace-reader-tab--active" type="button">导读</button>
                     <button id="leftReaderContentTabBtn" class="workspace-reader-tab" type="button">原文</button>
                   </div>
                   <div id="readerSelectionBar" class="reader-selection-bar hidden">
@@ -763,7 +766,7 @@
                     </div>
                     <div class="panel__actions">
                       <button id="clearReaderSelectionBtn" class="ghost-button icon-text-btn" type="button"><span class="material-symbols-outlined">close</span> 清空</button>
-                      <button id="injectReaderSelectionBtn" class="accent-button icon-text-btn" type="button"><span class="material-symbols-outlined">arrow_circle_up</span> 注入当前对话</button>
+                      <button id="injectReaderSelectionBtn" class="accent-button icon-text-btn" type="button"><span class="material-symbols-outlined">arrow_circle_up</span> 引用到对话</button>
                     </div>
                   </div>
                 </div>
@@ -771,10 +774,10 @@
                 <div id="readerGuidePane" class="workspace-reader-pane workspace-reader-pane--stacked">
                   <div class="reader-guide-shell">
                     <div id="readerGuideContent" class="reader-guide-content">
-                      <div class="reader-guide-content__title">来源指南</div>
+                      <div class="reader-guide-content__title">导读</div>
                       <div class="empty-list-state">
-                        <strong>来源指南会显示在这里</strong>
-                        <span>从右侧“资料库”中打开任意 PDF、DOCX 或文本资料后，系统会先生成一份学习导向的阅读指南。</span>
+                        <strong>资料导读</strong>
+                        <span>打开任意 PDF、DOCX 或文本资料后，这里会自动提炼结构导读。</span>
                       </div>
                     </div>
                   </div>
@@ -783,8 +786,8 @@
                 <div id="readerContentPane" class="workspace-reader-pane workspace-reader-pane--stacked">
                   <div id="readerContent" class="reader-content reader-content--plain">
                     <div class="empty-list-state">
-                      <strong>原文阅读区已就绪</strong>
-                      <span>你可以在这里查看 PDF 页级内容、DOCX 段落结构，并把选中的片段直接注入当前对话。</span>
+                      <strong>原文阅读</strong>
+                      <span>查看页级内容与段落结构，选中片段即可直接引用到当前对话。</span>
                     </div>
                   </div>
                 </div>
@@ -792,28 +795,25 @@
             </section>
           </div>
 
-          <!-- Vault Pane 2: 学习台 (4 Core Tools + Collapsible More Learning Tools Drawer) -->
+          <!-- Vault Pane 2: 学习台 (4 Core Tools + 6 Zero-Overlap Extended Tools) -->
           <div id="v3VaultPaneStudio" class="v3-vault-pane hidden" role="tabpanel" aria-labelledby="v3VaultTabStudioBtn">
             <section id="notesWorkspaceCard" class="panel notes-studio notes-studio--panel v3-vault-studio">
               <div id="notesStudioNotesPanel" class="notes-studio__pane notes-studio__pane--active" role="tabpanel">
                 <section class="v3-vault-section v3-studio-tools-section" aria-label="快捷学习工具">
-                  <div class="v3-vault-section__head">
-                    <span>快捷工具</span>
-                  </div>
                   <div class="v3-studio-featured-grid v3-studio-core-grid" aria-label="核心学习工具">
-                    <button id="openWhiteboardStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="打开手写草稿白板：画几何辅助线、受力箭头并发给 Unico 批改 (/board)">
+                    <button id="openWhiteboardStudioBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="手写草稿白板：画几何辅助线、受力箭头并发给 Unico 批改 (/board)">
                       <span class="material-symbols-outlined" aria-hidden="true">draw</span>
                       <span>草稿白板</span>
                     </button>
-                    <button id="analyzeNotesBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="整理或新建当前话题笔记">
+                    <button id="analyzeNotesBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="整理或新建当前对话笔记">
                       <span class="material-symbols-outlined" aria-hidden="true">note_add</span>
                       <span>新建笔记</span>
                     </button>
-                    <button id="generateQuizBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按当前学习内容生成选择题">
+                    <button id="generateQuizBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="按当前学习内容生成随堂自测题">
                       <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
-                      <span>出选择题</span>
+                      <span>自测出题</span>
                     </button>
-                    <button id="generateFlashcardsBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="把重点知识整理成记忆闪卡，支持一键同步进今日复习">
+                    <button id="generateFlashcardsBtn" class="v3-studio-chip v3-studio-chip--featured" type="button" title="提炼记忆闪卡，支持一键加入今日复习">
                       <span class="material-symbols-outlined" aria-hidden="true">style</span>
                       <span>制闪卡</span>
                     </button>
@@ -822,13 +822,17 @@
                   <div class="hidden" aria-hidden="true">
                     <button id="openFsrsStudioBtn" type="button" tabindex="-1">复习 <em id="studioFsrsDueBadge" class="studio-due-badge hidden"></em></button>
                     <button id="openQuestStudioBtn" type="button" tabindex="-1">动手实验</button>
+                    <button id="exportSessionHandoutStudioBtn" type="button" tabindex="-1">复盘讲义</button>
+                    <button id="openSelfTestStudioBtn" type="button" tabindex="-1">闭卷自测</button>
+                    <button id="openEduSkillsStudioBtn" type="button" tabindex="-1">学科讲法</button>
+                    <button id="openPomodoroBtn" type="button" tabindex="-1">专注计时</button>
                   </div>
 
                   <div class="v3-studio-more-wrap">
                     <button id="v3StudioMoreToolsBtn" class="v3-studio-more-toggle" type="button" aria-expanded="false" aria-controls="v3StudioMoreToolsDrawer">
                       <span class="v3-studio-more-toggle__left">
-                        <span>更多学习工具</span>
-                        <span class="v3-studio-more-toggle__count">10</span>
+                        <span>更多工具</span>
+                        <span class="v3-studio-more-toggle__count">6</span>
                       </span>
                       <span class="material-symbols-outlined v3-studio-more-toggle__chev" aria-hidden="true">expand_more</span>
                     </button>
@@ -836,55 +840,34 @@
                       <div class="v3-studio-group">
                         <span class="v3-studio-group__label">精讲与整理</span>
                         <div class="v3-studio-group__grid">
-                          <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节学：一节一节讲当前课题，每节先试一题 (/companion)">
+                          <button id="openCompanionStudioBtn" class="v3-studio-chip" type="button" title="分节伴读：一节一节讲透当前课题 (/companion)">
                             <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
                             <span>分节伴读</span>
                           </button>
-                          <button id="openMindMapStudioBtn" class="v3-studio-chip" type="button" title="生成交互式思维导图，点击节点即可追问 (/mindmap)">
+                          <button id="openMindMapStudioBtn" class="v3-studio-chip" type="button" title="交互式思维导图与挖空背诵 (/mindmap)">
                             <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
                             <span>思维导图</span>
                           </button>
-                          <button id="openExamBriefingStudioBtn" class="v3-studio-chip" type="button" title="生成考前速查指南（术语、易错点与简答回忆）(/briefing)">
+                          <button id="openExamBriefingStudioBtn" class="v3-studio-chip" type="button" title="考前速查：核心结论、易错点与简答回忆 (/briefing)">
                             <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
                             <span>考前速查</span>
                           </button>
-                          <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="生成双人对话讲解稿并逐句跟读 (/audio)">
+                          <button id="openAudioOverviewStudioBtn" class="v3-studio-chip" type="button" title="双人对话播客稿与语音朗读 (/audio)">
                             <span class="material-symbols-outlined" aria-hidden="true">podcasts</span>
                             <span>听讲概览</span>
-                          </button>
-                          <button id="exportSessionHandoutStudioBtn" class="v3-studio-chip" type="button" title="将本课对话、目标与笔记导出为可打印复盘讲义 (/handout)">
-                            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-                            <span>复盘讲义</span>
                           </button>
                         </div>
                       </div>
                       <div class="v3-studio-group">
                         <span class="v3-studio-group__label">自测与批改</span>
                         <div class="v3-studio-group__grid">
-                          <button id="openFeynmanStudioBtn" class="v3-studio-chip" type="button" title="合上笔记用自己的话讲一遍，AI 评估核心概念覆盖率 (/feynman)">
+                          <button id="openFeynmanStudioBtn" class="v3-studio-chip" type="button" title="合上笔记用自己的话讲一遍，检验掌握度 (/feynman)">
                             <span class="material-symbols-outlined" aria-hidden="true">record_voice_over</span>
                             <span>费曼自述</span>
                           </button>
-                          <button id="openSelfTestStudioBtn" class="v3-studio-chip" type="button" title="基于你的复习卡生成闭卷限时小卷 (/exam)">
-                            <span class="material-symbols-outlined" aria-hidden="true">exam</span>
-                            <span>闭卷自测</span>
-                          </button>
-                          <button id="openEssayGraderStudioBtn" class="v3-studio-chip" type="button" title="中英文作文按考试量表批改、高亮批注与逐句润色 (/essay)">
+                          <button id="openEssayGraderStudioBtn" class="v3-studio-chip" type="button" title="中英文作文量表评分、高亮批注与逐句润色 (/essay)">
                             <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
                             <span>作文批改</span>
-                          </button>
-                        </div>
-                      </div>
-                      <div class="v3-studio-group">
-                        <span class="v3-studio-group__label">教研与专注</span>
-                        <div class="v3-studio-group__grid">
-                          <button id="openEduSkillsStudioBtn" class="v3-studio-chip" type="button" title="学科讲法模板、学习包与多角色教研会诊 (/skill /workflow /team)">
-                            <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
-                            <span>学科讲法</span>
-                          </button>
-                          <button id="openPomodoroBtn" class="v3-studio-chip" type="button" title="开启一轮专注计时 (/focus)">
-                            <span class="material-symbols-outlined" aria-hidden="true">timer</span>
-                            <span>专注计时</span>
                           </button>
                         </div>
                       </div>

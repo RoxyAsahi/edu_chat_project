@@ -117,21 +117,25 @@ test('Adversarial fixes: inline KaTeX numeric tuples, DSH local interrupt, Queue
     assert.match(selBarSrc, /aria-modal="true"/);
 });
 
-test('IA consolidation: visible AI Memory rail entry, grouped Studio drawer, Composer privacy toggle, FSRS flashcard sync, and Developer Lab gate', () => {
+test('IA consolidation & Grok minimalism: orthogonal rail/tabs, slimmed Right Vault, 4+6 zero-overlap Studio, inline unlock chip, and Developer Lab gate', async () => {
     const html = fs.readFileSync(path.join(REPO_ROOT, 'src/renderer/index.html'), 'utf8');
-    // 1. AI Memory (#openDiaryWallBtn) is promoted into primary nav rail and not hidden
+    // 1. Memory (#openDiaryWallBtn) is promoted into primary nav rail and decoupled from Review segmented bar
     const primaryNav = html.slice(html.indexOf('v3-nav-rail__primary'), html.indexOf('v3-nav-rail__divider'));
     assert.match(primaryNav, /id="openDiaryWallBtn"/);
     assert.doesNotMatch(primaryNav, /id="openDiaryWallBtn"[^>]*\bhidden\b/);
+    assert.match(html, /id="manualNotesLibraryDiaryTabBtn"[^>]*\bhidden\b/);
 
-    // 2. Right Studio drawer has 3 clear groups + visible Feynman & Self-Test triggers
+    // 2. Right Vault hides redundant 140px Hero, avoids close-× collision, and trims Studio to 4 core + 6 extended tools
+    assert.match(html, /id="v3VaultHero"[^>]*\bhidden\b/);
+    assert.match(html, /id="v3VaultCollapseBtn"[\s\S]{0,300}dock_to_left/);
     assert.match(html, /class="v3-studio-group__label">精讲与整理/);
     assert.match(html, /class="v3-studio-group__label">自测与批改/);
-    assert.match(html, /class="v3-studio-group__label">教研与专注/);
+    assert.match(html, /class="v3-studio-more-toggle__count">6</);
     assert.match(html, /id="openFeynmanStudioBtn"/);
-    assert.match(html, /id="openSelfTestStudioBtn"/);
+    assert.match(html, /id="openEssayGraderStudioBtn"/);
 
-    // 3. Composer has 1-click Incognito Privacy toggle & Flashcards has Sync All to FSRS
+    // 3. Composer has inline contextual 直接看解析 chip, 1-click Incognito Privacy toggle & Flashcards Sync All
+    assert.match(html, /id="dshStudyUnlockChipBtn"/);
     assert.match(html, /id="composerPrivacyToggleBtn"/);
     assert.match(html, /id="flashcardsSyncAllFsrsBtn"/);
 
@@ -142,6 +146,23 @@ test('IA consolidation: visible AI Memory rail entry, grouped Studio drawer, Com
     // 5. Slash menu filters developer-only commands when developerMode is off
     const dshComposerSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/renderer/app/composer/dshComposerController.js'), 'utf8');
     assert.match(dshComposerSrc, /DEV_ONLY_SLASH_COMMANDS/);
+
+    // 6. Tool call collapsed headers strip raw JSON braces/keys into clean human summaries
+    const hadWindow = 'window' in globalThis;
+    if (!hadWindow) globalThis.window = {};
+    try {
+        const { humanizeDshToolSummary, buildDshToolTimelineHtml } = await importRendererModule('src/modules/renderer/dshMessageBlocks.js');
+        assert.equal(humanizeDshToolSummary('{"expression":"3^2 + 4^2 = 5^2"}'), '3^2 + 4^2 = 5^2');
+        assert.equal(humanizeDshToolSummary('{"name":"stem-interactive"}'), 'stem-interactive');
+        assert.equal(humanizeDshToolSummary('{"content":"[@泊松分布] 记住 np=λ"}'), '泊松分布 记住 np=λ');
+        const timelineHtml = buildDshToolTimelineHtml([
+            { name: 'unistudy_math_verify', argsSummary: '{"expression":"3^2 + 4^2 = 5^2"}', durationMs: 12 },
+        ]);
+        assert.doesNotMatch(timelineHtml, /\{"expression"/);
+        assert.match(timelineHtml, /3\^2 \+ 4\^2 = 5\^2/);
+    } finally {
+        if (!hadWindow) delete globalThis.window;
+    }
 });
 
 test('Offline THREE.OrbitControls polyfill supports drag rotation, wheel zoom, external camera sync, reset, and dispose', async () => {

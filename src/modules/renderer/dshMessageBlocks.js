@@ -96,6 +96,46 @@ export function escapeReasoningMarkdownOutsideCode(text) {
     return out;
 }
 
+export function humanizeDshToolSummary(rawSummary = '', rawArgs = null) {
+    let candidate = String(rawSummary || '').trim();
+    const parseJsonCandidate = (val) => {
+        if (!val) return null;
+        if (typeof val === 'object') return val;
+        const s = String(val).trim();
+        if (!s.startsWith('{') && !s.startsWith('[')) return null;
+        try {
+            return JSON.parse(s);
+        } catch (_err) {
+            const kv = s.match(/"(?:expression|query|title|topic|name|content|prompt|concept|question)"\s*:\s*"([^"]+)"/i);
+            return kv ? { extracted: kv[1] } : null;
+        }
+    };
+
+    const parsed = parseJsonCandidate(candidate) || (!candidate ? parseJsonCandidate(rawArgs) : null);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const preferredKeys = ['extracted', 'expression', 'query', 'title', 'topic', 'concept', 'question', 'name', 'content', 'prompt'];
+        let picked = '';
+        for (const key of preferredKeys) {
+            if (typeof parsed[key] === 'string' && parsed[key].trim()) {
+                picked = parsed[key].trim();
+                break;
+            }
+        }
+        if (!picked) {
+            const firstStr = Object.values(parsed).find((v) => typeof v === 'string' && v.trim());
+            if (firstStr) picked = firstStr.trim();
+        }
+        candidate = picked;
+    }
+
+    const cleaned = String(candidate || '')
+        .replace(/\[@([^\]]+)\]/g, '$1')
+        .replace(/^\s*\{[\s\S]*\}\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return cleaned.length > 56 ? `${cleaned.slice(0, 56)}…` : cleaned;
+}
+
 export function buildDshToolTimelineHtml(dshToolEvents = []) {
     if (!Array.isArray(dshToolEvents) || dshToolEvents.length === 0) {
         return '';
@@ -122,9 +162,11 @@ export function buildDshToolTimelineHtml(dshToolEvents = []) {
         }
         const outputText = typeof evt.summary === 'string' ? evt.summary.trim() : '';
         const hasBody = Boolean(inputText || outputText);
+        const cleanArgSummary = humanizeDshToolSummary(evt.argsSummary || '', evt.arguments);
+        const cleanOutLine = humanizeDshToolSummary(outputText.split('\n')[0] || '');
         const summaryDisplay = state === 'error'
-            ? (outputText.split('\n')[0] || evt.argsSummary || '执行失败')
-            : (evt.argsSummary || outputText.split('\n')[0] || '已完成');
+            ? (cleanOutLine || cleanArgSummary || '执行失败')
+            : (cleanArgSummary || cleanOutLine || '');
         const callId = evt.callId || `tool_row_${idx}`;
 
         return `

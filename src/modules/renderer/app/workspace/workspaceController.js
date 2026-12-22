@@ -1305,7 +1305,7 @@ function createWorkspaceController(deps = {}) {
             el.v3VaultHeroAvatar.innerHTML = orbHtml;
         }
         if (el.messageInput && state.currentSelectedItem.id) {
-            el.messageInput.placeholder = `给 ${agentName} 发消息，输入 / 唤起学习指令或 @ 引用资料…`;
+            el.messageInput.placeholder = `问问${agentName}…（/ 指令 · @ 资料）`;
         }
         if (el.v3SidebarUserInitials) {
             const settings = getGlobalSettings() || {};
@@ -1328,6 +1328,10 @@ function createWorkspaceController(deps = {}) {
             el.v3PinnedSubjectsGrid.classList.toggle('hidden', isSearching || pinnedCardCount === 0);
         }
         Array.from(el.agentList?.children || []).forEach((item) => {
+            if (item.classList?.contains('v3-inline-topics-host')) {
+                item.hidden = isSearching;
+                return;
+            }
             if (!item.dataset || typeof item.dataset.searchText !== 'string') return;
             const matches = item.dataset.searchText.includes(keyword);
             const hideAsPinned = !isSearching && item.dataset.pinnedDuplicate === 'true';
@@ -1779,7 +1783,88 @@ function createWorkspaceController(deps = {}) {
             el.agentList.appendChild(li);
         });
 
+        renderInlineActiveSubjectTopics();
         filterAgents();
+    }
+
+    function renderInlineActiveSubjectTopics() {
+        if (!el.agentList) return;
+        el.agentList.querySelectorAll('.v3-inline-topics-host').forEach((n) => n.remove());
+        const activeAgentId = state.currentSelectedItem?.id || '';
+        if (!activeAgentId || !Array.isArray(state.topics)) return;
+
+        const activeLi = Array.from(el.agentList.querySelectorAll('li.list-item--agent'))
+            .find((node) => node.dataset?.agentId === activeAgentId);
+        if (!activeLi) return;
+
+        const host = documentObj.createElement('li');
+        host.className = 'v3-inline-topics-host';
+        host.setAttribute('aria-label', '当前学科对话列表');
+        const visibleTopics = state.topics.slice(0, 5);
+        const overflowCount = Math.max(0, state.topics.length - visibleTopics.length);
+
+        const rowsHtml = visibleTopics.map((topic) => {
+            const isCurrent = topic.id === state.currentTopicId;
+            const rawTitle = topic.name || topic.id;
+            const cleanTitle = String(formatTopicDisplayTitle(rawTitle) || rawTitle)
+                .replace(/^💬\s*/, '')
+                .trim();
+            return `
+                <button
+                    type="button"
+                    class="v3-inline-topics__item${isCurrent ? ' is-active' : ''}"
+                    data-inline-topic-id="${escapeHtml(topic.id || '')}"
+                    title="${escapeHtml(cleanTitle)}"
+                >
+                    <span class="v3-inline-topics__dot" aria-hidden="true"></span>
+                    <span class="v3-inline-topics__label">${escapeHtml(cleanTitle || '新对话')}</span>
+                </button>
+            `;
+        }).join('');
+
+        host.innerHTML = `
+            <div class="v3-inline-topics">
+                <div class="v3-inline-topics__head">
+                    <span class="v3-inline-topics__heading">对话</span>
+                    <button type="button" class="v3-inline-topics__new" data-inline-topic-new="true" title="在当前学科新建一条对话">+ 新对话</button>
+                </div>
+                <div class="v3-inline-topics__list">
+                    ${rowsHtml}
+                    ${overflowCount > 0 ? `<button type="button" class="v3-inline-topics__more" data-inline-topic-more="true">全部 ${state.topics.length} 条对话 →</button>` : ''}
+                </div>
+            </div>
+        `;
+
+        host.addEventListener('click', (event) => {
+            const target = event.target instanceof Element ? event.target : null;
+            if (!target) return;
+            if (target.closest('[data-inline-topic-new]')) {
+                event.stopPropagation();
+                void createTopic();
+                return;
+            }
+            if (target.closest('[data-inline-topic-more]')) {
+                event.stopPropagation();
+                el.v3VaultTabActivityBtn?.click?.();
+                return;
+            }
+            const itemBtn = target.closest('[data-inline-topic-id]');
+            if (itemBtn) {
+                event.stopPropagation();
+                const tid = itemBtn.getAttribute('data-inline-topic-id') || '';
+                if (tid && tid !== state.currentTopicId) {
+                    void selectTopic(tid);
+                }
+            }
+        });
+
+        if (activeLi.dataset?.pinnedDuplicate === 'true') {
+            el.agentList.prepend(host);
+        } else {
+            activeLi.after(host);
+        }
+        const keyword = el.agentSearchInput?.value.trim().toLowerCase() || '';
+        host.hidden = Boolean(keyword);
     }
 
     async function loadAgents() {
@@ -1812,6 +1897,7 @@ function createWorkspaceController(deps = {}) {
     }
 
     function renderTopics() {
+        renderInlineActiveSubjectTopics();
         if (!el.topicList) {
             return;
         }
@@ -1821,7 +1907,7 @@ function createWorkspaceController(deps = {}) {
         if (state.topics.length === 0) {
             const emptyItem = documentObj.createElement('li');
             emptyItem.className = 'empty-list-state empty-list-state--topics';
-            emptyItem.innerHTML = `${unicoArtHtml('newtopic', 'xs')}<span>还没有话题，新建一个开始学习吧</span>`;
+            emptyItem.innerHTML = `${unicoArtHtml('newtopic', 'xs')}<span>还没有对话，新建一条开始学习吧</span>`;
             el.topicList.appendChild(emptyItem);
             return;
         }

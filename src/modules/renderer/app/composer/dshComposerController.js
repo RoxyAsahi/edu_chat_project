@@ -1225,39 +1225,47 @@ export function createDshComposerController(deps = {}) {
 
     function renderStudyModeControls() {
         const btn = getById('dshStudyModeBtn');
+        const unlockBtn = getById('dshStudyUnlockChipBtn');
         const levelMeta = STUDY_MODE_LEVELS[studyModeLevel] || STUDY_MODE_LEVELS.gentle;
+        const unlockPending = store?.getState?.()?.composer?.studyModeUnlockNext === true;
+        const examActive = store?.getState?.()?.composer?.examActive === true;
+        const history = getCurrentChatHistory?.() || [];
+        const hasAssistantTurn = Array.isArray(history) && history.some((m) => m && m.role === 'assistant');
+
         if (btn) {
             btn.disabled = Boolean(el?.messageInput?.disabled);
             btn.classList.toggle('is-active', studyModeEnabled);
+            btn.classList.toggle('is-strict', studyModeEnabled && studyModeLevel === 'strict');
             btn.setAttribute('aria-pressed', studyModeEnabled ? 'true' : 'false');
+            const labelSpan = btn.querySelector('span:last-child');
+            if (labelSpan) {
+                labelSpan.textContent = studyModeEnabled && studyModeLevel === 'strict'
+                    ? '引导学·只给提示'
+                    : '引导学';
+            }
             btn.title = studyModeEnabled
-                ? `引导学已开启（${levelMeta.label}）· 点击或输入 /study off 关闭`
-                : '切换引导学 (/study)：先问清楚你卡在哪，再一步步启发你想，不直接给答案';
+                ? `引导学已开启（${studyModeLevel === 'strict' ? '只给提示' : '分步引导'}）· 点击关闭，右键切换强度`
+                : '开启引导学 (/study)：先问卡点再一步步启发，不直接给答案';
         }
+        if (unlockBtn) {
+            const showUnlock = Boolean(studyModeEnabled && !examActive && (unlockPending || hasAssistantTurn));
+            unlockBtn.classList.toggle('hidden', !showUnlock);
+            unlockBtn.disabled = Boolean(el?.messageInput?.disabled);
+            unlockBtn.classList.toggle('is-active', unlockPending);
+            unlockBtn.setAttribute('aria-pressed', unlockPending ? 'true' : 'false');
+            const span = unlockBtn.querySelector('span');
+            if (span) {
+                span.textContent = unlockPending ? '下条给解析 ×' : '直接看解析';
+            }
+            unlockBtn.title = unlockPending
+                ? '下一条回复将给出完整解析（点击取消，恢复分步引导）'
+                : '卡住了？下一条回复直接给出完整解析，并自动加入明日重做巩固';
+        }
+        // First-Principles De-clutter: never render a permanent 44px green banner above the input box.
         const host = getById('dshStudyModeBanner');
         if (host) {
-            if (!studyModeEnabled) {
-                host.classList.add('hidden');
-                host.innerHTML = '';
-            } else {
-                const unlockPending = store?.getState?.()?.composer?.studyModeUnlockNext === true;
-                // No full solutions while a closed-book test is open.
-                const examActive = store?.getState?.()?.composer?.examActive === true;
-                host.classList.remove('hidden');
-                host.innerHTML = `
-                    <div class="dsh-study-mode-bar" data-study-mode-level="${escapeHtml(studyModeLevel)}">
-                        <span class="dsh-study-mode-bar__badge">引导学 · ${escapeHtml(levelMeta.label)}</span>
-                        <span class="dsh-study-mode-bar__text">${escapeHtml(levelMeta.shortDesc)}</span>
-                        <button type="button" class="dsh-study-mode-bar__level" data-study-action="cycle-level" title="切换启发强度（循序启发 / 严格防代写）">
-                            切至「${escapeHtml(studyModeLevel === 'strict' ? STUDY_MODE_LEVELS.gentle.label : STUDY_MODE_LEVELS.strict.label)}」
-                        </button>
-                        ${examActive ? '' : `<button type="button" class="dsh-study-mode-bar__level${unlockPending ? ' is-active' : ''}" data-study-action="unlock" aria-pressed="${unlockPending ? 'true' : 'false'}" title="下一条回复给出完整解析；这道题会在明天作为重做题回来">
-                            ${unlockPending ? '下一条给完整解析（点击取消）' : '看完整解析（明天多一道重做题）'}
-                        </button>`}
-                        <button type="button" class="dsh-study-mode-bar__close" data-study-action="disable" title="关闭引导学" aria-label="关闭引导学">×</button>
-                    </div>
-                `;
-            }
+            host.classList.add('hidden');
+            host.innerHTML = '';
         }
         renderActivityHarnessCard();
     }
@@ -2536,7 +2544,28 @@ export function createDshComposerController(deps = {}) {
         });
         getById('dshStudyModeBtn')?.addEventListener('click', (event) => {
             event.preventDefault();
+            if (event.shiftKey && studyModeEnabled) {
+                cycleStudyModeLevel();
+                return;
+            }
             toggleStudyMode();
+        });
+        getById('dshStudyModeBtn')?.addEventListener('contextmenu', (event) => {
+            event.preventDefault();
+            if (!studyModeEnabled) {
+                toggleStudyMode(true, 'strict');
+            } else {
+                cycleStudyModeLevel();
+            }
+        });
+        getById('dshStudyUnlockChipBtn')?.addEventListener('click', (event) => {
+            event.preventDefault();
+            const pending = store?.getState?.()?.composer?.studyModeUnlockNext === true;
+            store?.patchState?.('composer', { studyModeUnlockNext: !pending });
+            renderStudyModeControls();
+            showToast(pending
+                ? '已恢复分步引导。'
+                : '下一条回复将直接给出完整解析，并自动加入明日重做巩固。', 'info');
         });
         getById('dshStudyModeBanner')?.addEventListener('click', (event) => {
             const btn = event.target?.closest?.('[data-study-action]');
@@ -2551,8 +2580,8 @@ export function createDshComposerController(deps = {}) {
                 store?.patchState?.('composer', { studyModeUnlockNext: !pending });
                 renderStudyModeControls();
                 showToast(pending
-                    ? '已取消，继续一步步引导。'
-                    : '下一条回复会给出完整解析，这道题明天会作为重做题回来。', 'info');
+                    ? '已恢复分步引导。'
+                    : '下一条回复将直接给出完整解析，并自动加入明日重做巩固。', 'info');
             }
         });
         getById('dshTodoDock')?.addEventListener('click', (event) => {
@@ -2667,6 +2696,7 @@ export function createDshComposerController(deps = {}) {
                     renderTurnNavigator();
                 }, 100);
             } else {
+                renderStudyModeControls();
                 void refreshContextMetrics();
                 setTimeout(renderTurnNavigator, 80);
             }

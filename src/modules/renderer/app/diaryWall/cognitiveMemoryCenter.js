@@ -244,8 +244,8 @@ export function createCognitiveMemoryCenter(deps = {}) {
                     <div class="cog-profile-card__title-group">
                         <span class="material-symbols-outlined cog-profile-card__icon" aria-hidden="true">psychology</span>
                         <div>
-                            <strong>学生学情档案与互动规则</strong>
-                            <span class="cog-profile-card__sub">${isPrivacy ? '无痕模式已暂停记忆读取与写入' : `互动规则预算 ${budget.used} / ${budget.max} 字 · 透明可审可回滚`}</span>
+                            <strong>我的学情与讲法偏好</strong>
+                            <span class="cog-profile-card__sub">${isPrivacy ? '无痕模式已暂停记忆读写' : '告诉 AI 你习惯的讲法，随时可改可撤回'}</span>
                         </div>
                     </div>
                     <div class="cog-profile-card__controls">
@@ -397,7 +397,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
 
                 <button type="button" class="cog-dream-btn ${pendingCount > 0 ? 'has-pending' : ''}" data-cog-open-dream>
                     <span class="material-symbols-outlined">auto_fix_high</span>
-                    <span>课后记忆整理</span>
+                    <span>整理记忆</span>
                     ${pendingCount > 0 ? `<span class="cog-dream-badge">${pendingCount}</span>` : ''}
                 </button>
             </div>

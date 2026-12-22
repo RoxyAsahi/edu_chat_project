@@ -2770,6 +2770,8 @@ export function createDshLearningController(deps = {}) {
             if (banner) {
                 const due = status.fsrsSummary?.dueCount ?? 0;
                 const ret = Math.round((status.fsrsSummary?.avgRetrievability ?? 0) * 100);
+                const xp = Number(status.xp || 0);
+                const hasDue = due > 0;
                 const circumference = 2 * Math.PI * 16;
                 const dashOffset = (circumference * (1 - Math.min(100, Math.max(0, ret)) / 100)).toFixed(1);
                 banner.innerHTML = `
@@ -2784,19 +2786,19 @@ export function createDshLearningController(deps = {}) {
                             <span>${ret}%</span>
                         </div>
                         <div class="home-dsh-banner__copy home-dsh-banner__copy--lean">
-                            <strong>今日待复习 ${due} 张薄弱卡</strong>
+                            <strong>${hasDue ? `今日待复习 ${due} 张` : '今日复习已完成'}</strong>
                             <span class="home-dsh-banner__sub">掌握率 ${ret}%</span>
-                            <span class="dsh-streak-badge">${iconHtml('local_fire_department', 'ui-icon--stat')}<span>${status.xp || 0} XP</span></span>
+                            ${xp > 0 ? `<span class="dsh-streak-badge">${iconHtml('local_fire_department', 'ui-icon--stat')}<span>${xp} XP</span></span>` : ''}
                         </div>
                     </div>
                     <div class="home-dsh-banner__actions">
                         <button type="button" class="ghost-button home-dsh-action-pill home-dsh-action-pill--guide" id="homeBannerOpenGuideBtn">
                             <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
-                            <span>新手案例</span>
+                            <span>新手引导</span>
                         </button>
-                        <button type="button" class="accent-button home-dsh-cta" id="homeBannerOpenFsrsBtn">
-                            <span class="material-symbols-outlined" aria-hidden="true">neurology</span>
-                            <span>开始今日复习</span>
+                        <button type="button" class="accent-button home-dsh-cta" id="homeBannerOpenFsrsBtn" data-has-due="${hasDue ? 'true' : 'false'}">
+                            <span class="material-symbols-outlined" aria-hidden="true">${hasDue ? 'neurology' : 'chat_bubble'}</span>
+                            <span>${hasDue ? `开始复习 (${due})` : '进入学习'}</span>
                         </button>
                     </div>
                 `;
@@ -2809,7 +2811,11 @@ export function createDshLearningController(deps = {}) {
                     await setStageMode('quest', { force: true });
                 });
                 getEl('homeBannerOpenFsrsBtn')?.addEventListener('click', () => {
-                    openFsrsTab?.();
+                    if (hasDue) {
+                        openFsrsTab?.();
+                    } else {
+                        openSubjectWorkspace?.();
+                    }
                 });
             }
         } catch (_err) {
@@ -2829,12 +2835,12 @@ export function createDshLearningController(deps = {}) {
             : 0;
         badge.classList.toggle('dsh-source-pill--has-docs', active > 0);
         if (total > 0) {
-            const label = active === total ? `${total} 份来源` : `${active}/${total} 份来源`;
+            const label = active === total ? `${total} 份资料` : `${active}/${total} 份资料`;
             badge.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">description</span><span>${label}</span>`;
-            badge.title = `当前对话已勾选 ${active} / ${total} 份课本来源（点击继续上传）`;
+            badge.title = `当前对话已启用 ${active} / ${total} 份资料（点击继续上传）`;
         } else {
             badge.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">upload_file</span><span>添加资料</span>';
-            badge.title = '上传 PDF / Word / 图片资料，让 Unico 按课本讲';
+            badge.title = '上传 PDF / Word / 图片资料，让 Unico 按资料讲';
         }
         syncIcons(badge);
     }

@@ -143,12 +143,12 @@ test('notes library empty states use Unico art that matches each case', () => {
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', 'report.webp')));
 });
 
-test('home subjects intro uses the Unico study-spaces art instead of the old line drawing', () => {
+test('home overview uses single clean Unico art without legacy line drawing or duplicate intro banner', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'modules', 'renderer', 'app', 'workspace', 'workspaceOverview.js'), 'utf8');
     assert.doesNotMatch(src, /写作业\.svg/);
-    assert.match(src, /home-subjects__intro-visual[^]*?unicoArtSrc\('spaces'\)/);
-    const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles', 'workspace.css'), 'utf8');
-    assert.match(css, /body\.dark-theme \.home-subjects__intro-visual img\.home-subjects__intro-unico \{\s*filter: none;/);
+    assert.doesNotMatch(src, /home-subjects__intro/);
+    assert.match(src, /unicoArtHtml\('hello'/);
+    assert.match(src, /unicoArtHtml\('subject'/);
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'illustrations', 'unico', 'spaces.webp')));
 });
 
