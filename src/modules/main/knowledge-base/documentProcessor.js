@@ -1,4 +1,5 @@
 const {
+    LEXICAL_ONLY_EMBEDDING_MODEL,
     toNumber,
     toOptionalNumber,
 } = require('./helpers');
@@ -14,6 +15,9 @@ function createDocumentProcessor(deps = {}) {
     const chunkText = deps.chunkText;
     const requestEmbeddings = deps.requestEmbeddings;
     const resolveEmbeddingModelId = deps.resolveEmbeddingModelId || (() => '');
+    const hasConfiguredEmbeddingService = typeof deps.hasConfiguredEmbeddingService === 'function'
+        ? deps.hasConfiguredEmbeddingService
+        : null;
     const KB_UNSUPPORTED_OCR_ERROR = deps.KB_UNSUPPORTED_OCR_ERROR;
     const isImageMimeType = deps.isImageMimeType || (() => false);
 
@@ -75,13 +79,34 @@ function createDocumentProcessor(deps = {}) {
 
             const settings = await runtime.readSettings();
             const chunkInputs = chunks.map((chunk) => `${document.name}\n${chunk.content}`);
-            const embeddings = await requestEmbeddings(settings, chunkInputs);
+            const shouldAttemptEmbedding = typeof requestEmbeddings === 'function'
+                && (hasConfiguredEmbeddingService ? hasConfiguredEmbeddingService(settings) : true);
+            let embeddings = null;
+            let usedLocalLexicalIndex = false;
+            if (shouldAttemptEmbedding) {
+                try {
+                    const vectors = await requestEmbeddings(settings, chunkInputs);
+                    if (Array.isArray(vectors) && vectors.length === chunks.length && vectors.some((v) => v && v.length > 0)) {
+                        embeddings = vectors;
+                    } else {
+                        usedLocalLexicalIndex = true;
+                    }
+                } catch (embedError) {
+                    usedLocalLexicalIndex = true;
+                    const reason = embedError instanceof Error ? embedError.message : String(embedError);
+                    console.warn(`[KnowledgeBase] Embedding unavailable for "${document.name}", using local BM25 index:`, reason);
+                }
+            } else {
+                usedLocalLexicalIndex = true;
+            }
 
             await repository.deleteDocumentChunks(documentId);
             // The model is recorded on each chunk; the library-wide value is only
             // the latest one, kept as a fallback for chunks saved before that.
-            const embeddingModel = resolveEmbeddingModelId(settings);
-            if (typeof repository.setKnowledgeBaseEmbedding === 'function') {
+            const embeddingModel = usedLocalLexicalIndex
+                ? LEXICAL_ONLY_EMBEDDING_MODEL
+                : resolveEmbeddingModelId(settings);
+            if (!usedLocalLexicalIndex && typeof repository.setKnowledgeBaseEmbedding === 'function') {
                 const dim = (Array.isArray(embeddings) ? embeddings : []).find((v) => v && v.length)?.length || 0;
                 await repository.setKnowledgeBaseEmbedding(document.kbId, { model: embeddingModel, dim });
             }
@@ -92,7 +117,7 @@ function createDocumentProcessor(deps = {}) {
                 documentId,
                 chunkIndex: index,
                 content: chunk.content,
-                embedding: embeddings[index],
+                embedding: usedLocalLexicalIndex ? [] : embeddings[index],
                 embeddingModel,
                 createdAt,
                 contentType: chunk.contentType || contentType,

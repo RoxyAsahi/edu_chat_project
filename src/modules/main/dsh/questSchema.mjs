@@ -22,7 +22,7 @@ export const SUPPORTED_CARD_TYPES = Object.freeze(Object.values(CARD_TYPES));
 export const INLINE_QUEST_CARD_TYPES = Object.freeze([CARD_TYPES.CHOICE_SCAFFOLD, CARD_TYPES.ACTIVE_RECALL]);
 
 export const INLINE_QUEST_CARD_PROTOCOL = [
-    '4. 想当场检验学生是否掌握时，可在回复里嵌入一张内联题卡（每次回复最多一张，JSON 必须合法）：',
+    '5. 想当场检验学生是否掌握时，可在回复里嵌入一张内联题卡（严守每次回复最多 1 张，绝不重复出 2 张，前测除外；JSON 必须合法）：',
     '```quest-card',
     '{"type":"choice_scaffold","title":"…","conceptLabel":"…","prompt":"…","options":[{"id":"a","label":"A","text":"…","feedback":"…"},{"id":"b","label":"B","text":"…","feedback":"…"}],"correctOptionId":"b","explanation":"…","socraticHints":["…","…"]}',
     '```',
@@ -42,11 +42,13 @@ export const INLINE_QUEST_CARD_PROTOCOL = [
 export const INLINE_LAB_CARD_PREFIX = 'inline_lab:';
 
 export const INLINE_LAB_TELEMETRY_PROTOCOL = [
-    '5. 写可运行的 HTML 交互实验时，可在学生拖动/切换参数后调用（务必判空）：',
-    '   if (window.UniStudyLab) window.UniStudyLab.report({ labKind: "简短英文名", 参数名: 数值, ... });',
-    '   只上报少量关键数值（不超过 16 个字段），你随后会收到学生的实时操作数据，用来追问引导。',
-    '   什么时候值得做实验：知识点涉及随参数变化的量、空间关系或一个过程，学生动手拖一拖能看出规律时才做；纯定义、记忆类或一句话能讲清的内容不要做。',
-    '   做实验前先让学生预测会发生什么；学生操作过后，用一张同一 conceptLabel 的题卡检验是否真的看懂了（系统会统计实验后的答题正确率）。',
+    '6. 直观可视化与互动实验（UniStudy 内置沙箱渲染）：',
+    '   - 静态教学图解（几何图形、受力分析、概念对比）：直接输出简洁清爽的裸 <svg viewBox="0 0 480 240"> 或轻量内联 HTML 卡片（不要套代码块），气泡会立即直出画面。',
+    '   - 可拖动滑条的互动实验 / 3D 演示：用自包含的 ```html（纯 HTML5/CSS/Canvas/SVG/JS，禁止依赖外部 CDN；自带响应式宽度 100% 和清晰中文标签）或 ```threejs（已内置全局 THREE，直接写场景代码）输出；学生在拖动/切换参数后务必判空上报：',
+    '     if (window.UniStudyLab) window.UniStudyLab.report({ labKind: "简短英文名", 参数名: 数值, ... });',
+    '   - 只上报少量关键数值（不超过 16 个字段），你随后会收到学生的实时操作数据，用来追问引导。',
+    '   - 什么时候值得做实验：知识点涉及随参数变化的量、空间关系或一个过程，学生动手拖一拖能看出规律时才做；纯定义、记忆类或一句话能讲清的内容不要做。',
+    '   - 做实验前先让学生预测会发生什么；学生操作过后，用一张同一 conceptLabel 的题卡检验是否真的看懂了（系统会统计实验后的答题正确率）。',
 ].join('\n');
 
 // Lab state comes from an AI-written page running in the preview frame, so main

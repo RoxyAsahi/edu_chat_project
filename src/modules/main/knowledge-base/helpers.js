@@ -62,9 +62,12 @@ function pickFirstNonEmptyString(...values) {
 
 // Set on chunks whose embedding model was never recorded (saved before it was).
 const UNKNOWN_EMBEDDING_MODEL = 'unknown';
+// Set on chunks indexed locally without an external Embedding API (upgradeable later).
+const LEXICAL_ONLY_EMBEDDING_MODEL = 'local-bm25';
 
 module.exports = {
     UNKNOWN_EMBEDDING_MODEL,
+    LEXICAL_ONLY_EMBEDDING_MODEL,
     makeId,
     toNumber,
     toOptionalNumber,

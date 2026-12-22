@@ -4100,7 +4100,7 @@ body.dark-theme .v3-floating-icon-pill:hover {
   max-width: 780px;
   width: 100%;
   margin: 0 auto;
-  padding: 66px 0 32px;
+  padding: 66px 0 84px;
 }
 
 /* True Side-by-Side Split Co-Pilot Mode (Quest/3D Lab Left + Live Chat Right) */
@@ -4132,7 +4132,7 @@ body.dark-theme .v3-floating-icon-pill:hover {
 
 .v3-chat-stage.chat-stage.chat-stage--split > .chat-messages-container .chat-messages {
   max-width: 100%;
-  padding: 64px 0 24px;
+  padding: 64px 0 72px;
 }
 
 .v3-chat-stage.chat-stage.chat-stage--split > .chat-input-area {

@@ -1,4 +1,4 @@
-const { UNKNOWN_EMBEDDING_MODEL } = require('./helpers');
+const { UNKNOWN_EMBEDDING_MODEL, LEXICAL_ONLY_EMBEDDING_MODEL } = require('./helpers');
 
 /**
  * Finished documents whose chunks were made with another embedding model than
@@ -16,7 +16,10 @@ function findStaleEmbeddingDocuments(rows = [], { currentModel = '', fallbackMod
     for (const row of Array.isArray(rows) ? rows : []) {
         const model = String(row?.embeddingModel || fallbackModel || '').trim();
         const unknown = model === UNKNOWN_EMBEDDING_MODEL;
-        const stale = unknown || Boolean(model && current && model !== current);
+        const lexicalOnly = model === LEXICAL_ONLY_EMBEDDING_MODEL;
+        const stale = unknown
+            || (lexicalOnly && Boolean(current && current !== LEXICAL_ONLY_EMBEDDING_MODEL))
+            || Boolean(!lexicalOnly && model && current && model !== current);
         if (!stale) continue;
         const id = String(row?.documentId || '');
         if (!id) continue;
@@ -34,16 +37,25 @@ function findStaleEmbeddingDocuments(rows = [], { currentModel = '', fallbackMod
 }
 
 /**
- * createEmbeddingStatusService({ runtime, repository, resolveEmbeddingModelId, retryDocument })
+ * createEmbeddingStatusService({ runtime, repository, resolveEmbeddingModelId, hasConfiguredEmbeddingService, retryDocument })
  *  - listStaleDocumentIds(kbId) -> Set of document ids
  *  - reprocessStaleDocuments(kbId) -> { count, documentIds }
  */
 function createEmbeddingStatusService(deps = {}) {
-    const { runtime, repository, resolveEmbeddingModelId, retryDocument } = deps;
+    const {
+        runtime,
+        repository,
+        resolveEmbeddingModelId,
+        hasConfiguredEmbeddingService = null,
+        retryDocument,
+    } = deps;
 
     async function listStaleDocuments(kbId) {
         if (!kbId || typeof repository?.listDocumentEmbeddingModels !== 'function') return [];
         const settings = await runtime.readSettings();
+        if (typeof hasConfiguredEmbeddingService === 'function' && !hasConfiguredEmbeddingService(settings)) {
+            return [];
+        }
         const currentModel = resolveEmbeddingModelId(settings);
         // No embedding model set: nothing to compare against, and reprocessing would fail.
         if (!currentModel) return [];

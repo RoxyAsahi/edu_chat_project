@@ -53,6 +53,49 @@ function resolveEmbeddingModelId(settings = {}) {
     }
 }
 
+function isLocalhostEndpoint(endpoint = '') {
+    try {
+        const host = new URL(String(endpoint || '').trim()).hostname.toLowerCase();
+        return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1' || host === '[::1]';
+    } catch (_error) {
+        return false;
+    }
+}
+
+/**
+ * Returns true only when an embedding model and reachable endpoint (+ API key for remote hosts)
+ * are explicitly configured. Prevents chat-only setups (e.g., DeepSeek official key without an
+ * embedding key, or an unkeyed built-in test provider) from making doomed /embeddings calls or
+ * showing false stale-model warnings.
+ */
+function hasConfiguredEmbeddingService(settings = {}) {
+    if (!settings || typeof settings !== 'object') {
+        return false;
+    }
+    const providers = Array.isArray(settings?.modelService?.providers) ? settings.modelService.providers : [];
+    if (providers.length > 0) {
+        const embeddingDefault = settings?.modelService?.defaults?.embedding;
+        if (!embeddingDefault || !embeddingDefault.providerId || !embeddingDefault.modelId) {
+            return false;
+        }
+        try {
+            const execution = resolveExecutionConfig(settings, { purpose: 'embedding' });
+            if (execution?.source !== 'modelService' || !execution?.model?.id || !execution?.endpoint) {
+                return false;
+            }
+            return Boolean(String(execution.apiKey || '').trim()) || isLocalhostEndpoint(execution.endpoint);
+        } catch (_error) {
+            return false;
+        }
+    }
+    const baseUrl = String(settings?.kbBaseUrl || '').trim();
+    const modelId = String(settings?.kbEmbeddingModel || '').trim();
+    if (!baseUrl || !modelId) {
+        return false;
+    }
+    return Boolean(String(settings?.kbApiKey || settings?.chatApiKey || '').trim()) || isLocalhostEndpoint(baseUrl);
+}
+
 async function requestEmbeddings(settings, inputs) {
     if (!Array.isArray(inputs) || inputs.length === 0) {
         return [];
@@ -162,6 +205,7 @@ module.exports = {
     normalizeEmbeddingEndpoint,
     requestEmbeddings,
     resolveEmbeddingModelId,
+    hasConfiguredEmbeddingService,
     cosineSimilarity,
     resolveRetrievalConfig,
 };

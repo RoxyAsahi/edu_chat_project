@@ -538,7 +538,7 @@ export function unistudyKnowledgeBasePlugin(ctx, config = {}) {
             '1. 当回答涉及教材定义、公式推导或诗词赏析时，可优先调用 unistudy_kb_search 获取原始资料并标注 [来源]。',
             '2. 辅导处于闯关/练习模式的学生时，遵循三阶苏格拉底脚手架：先启发思路，再给结构提示，绝不直接替学生一键交卷。',
             '3. 当需要核对数学/物理数值计算、公式代入或出变式题标准答案时，优先调用 unistudy_math_verify 做确定性验算，杜绝心算失误。',
-            '4. 当学生暴露出典型错因或完成关键概念突破时，可调用 unistudy_daily_note 记录到 AI 主动记忆墙。',
+            '4. 当学生明确要求记住某个薄弱点/错因，或暴露出典型错因、完成关键概念突破时，务必调用 unistudy_daily_note 写入 AI 主动记忆（正文带 [@核心概念] 锚点），以便跨话题自动召回。',
             INLINE_QUEST_CARD_PROTOCOL,
             INLINE_LAB_TELEMETRY_PROTOCOL,
         ].join('\n'),

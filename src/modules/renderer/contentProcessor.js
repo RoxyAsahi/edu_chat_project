@@ -1193,14 +1193,21 @@ function setupThreeJsPreview(preElement, codeContent) {
         frameIdPrefix: 'unistudy-three',
         containerClassName: 'unistudy-html-preview-container unistudy-three-preview-container',
         frameClassName: 'unistudy-html-preview-frame unistudy-three-preview-frame',
-        openLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>预览</span>',
-        closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>',
+        openLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>预览 3D 演示</span>',
+        closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回源码</span>',
         title: '切换 Three.js 预览 / 源码',
         fallbackHeight: 420,
         sandbox: PREVIEW_IFRAME_SANDBOX,
         buildSrcdoc: (frameId) => loadThreeVendorSource()
             .then((vendorSource) => buildThreeJsPreviewHtml(codeContent, frameId, vendorSource)),
     });
+}
+
+const HTML_THREE_CDN_SCRIPT_RE = /<script\b[^>]*\bsrc=["']https?:\/\/[^"']*three(?:\.min)?\.js[^"']*["'][^>]*>\s*<\/script>/gi;
+
+function htmlNeedsThreeVendor(htmlContent = '') {
+    const raw = String(htmlContent || '');
+    return HTML_THREE_CDN_SCRIPT_RE.test(raw) || /\bTHREE\.(?:Scene|WebGLRenderer|PerspectiveCamera|Mesh)\b/.test(raw);
 }
 
 /**
@@ -1212,12 +1219,26 @@ function setupHtmlPreview(preElement, htmlContent) {
     createIframePreview(preElement, {
         content: htmlContent,
         frameIdPrefix: 'unistudy-frame',
-        openLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>播放</span>',
-        closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回</span>',
+        openLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span><span>播放互动演示</span>',
+        closeLabel: '<span class="material-symbols-outlined ui-icon" aria-hidden="true">undo</span><span>返回源码</span>',
         title: '切换 HTML 预览 / 源码',
-        fallbackHeight: 220,
+        fallbackHeight: 360,
         sandbox: PREVIEW_IFRAME_SANDBOX,
-        buildSrcdoc: (frameId) => buildHtmlPreviewDocument(htmlContent, frameId),
+        buildSrcdoc: (frameId) => {
+            if (htmlNeedsThreeVendor(htmlContent)) {
+                return loadThreeVendorSource().then((vendorSource) => {
+                    const inlineTag = vendorSource
+                        ? `<script data-unistudy-three-vendor="inline">${String(vendorSource).replace(/<\/script/gi, '<\\/script')}<\/script>`
+                        : '';
+                    let patched = String(htmlContent || '').replace(HTML_THREE_CDN_SCRIPT_RE, '');
+                    if (inlineTag) {
+                        patched = `${inlineTag}\n${patched}`;
+                    }
+                    return buildHtmlPreviewDocument(patched, frameId);
+                });
+            }
+            return buildHtmlPreviewDocument(htmlContent, frameId);
+        },
     });
 }
 

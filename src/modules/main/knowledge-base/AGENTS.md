@@ -14,20 +14,20 @@
 | `src/modules/main/knowledge-base/repository.js` | SQLite/libSQL 数据访问层（知识库、文档、Chunk、向量、导读、书架链接 CRUD）；`getChunkRowsSignature` 只读索引和文档行算出资料库指纹，供检索判断缓存是否还能用；`listDocumentEmbeddingModels` 按已完成文档汇总各段所用的向量模型 | `createKnowledgeBaseRepository` |
 | `src/modules/main/knowledge-base/documentStore.js` | 文档文件落盘到 `<DATA_ROOT>/KnowledgeBase/files/`、去重与入队编排 | `createDocumentStore` |
 | `src/modules/main/knowledge-base/processingQueue.js` | 串行/受控异步处理队列、启动时恢复未完成任务与完成后触发导读 | `createProcessingQueue` |
-| `src/modules/main/knowledge-base/documentProcessor.js` | 单文档处理管线（解析/图片转写 → 切片 → 批量 Embedding → 写库与状态更新） | `createDocumentProcessor` |
+| `src/modules/main/knowledge-base/documentProcessor.js` | 单文档处理管线（解析/图片转写 → 切片 → 渐进增强索引：已配 Embedding 时批量向量化，未配或接口不可用时自动降级为 `local-bm25` 本地词法索引 → 写库与状态更新） | `createDocumentProcessor` |
 | `src/modules/main/knowledge-base/parserAdapter.js` | MIME 推断与多格式解析适配（PDF `pdf-parse`、DOCX `mammoth`、PPTX `utils/pptxText.js`、Excel `xlsx`（`.xlsx`/`.xls` 按工作表拆为 Markdown 表格段落）、网课字幕 `subtitleText.js`（`.srt`/`.vtt` 转为带 `[MM:SS - MM:SS]` 时间轴章节段落）、纯文本/Markdown/HTML/代码、图片） | `parseKnowledgeBaseDocument`, `inferMimeType`, `isImageMimeType`, `resolveDocumentContentType` |
 | `src/modules/main/knowledge-base/subtitleText.js` | 网课字幕（`.srt` / WebVTT `.vtt`）解析与语义时间轴合并：去重滚动字幕、清理样式标签，生成 `[MM:SS - MM:SS]` 讲义段落供 RAG 检索与原文时间点溯源 | `SRT_MIME_TYPE`, `VTT_MIME_TYPE`, `parseTimestampMs`, `formatTimestamp`, `parseSubtitles`, `subtitleCuesToParagraphs`, `subtitlesToText`；`tests/subtitle-text.test.js` |
 | `src/modules/main/knowledge-base/imageDocumentTranscriber.js` | 图片资料调用视觉模型转写为可检索文本 | `createImageDocumentTranscriber`, `buildImageTranscriptionPrompt`, `resolveVisionExecution` |
 | `src/modules/main/knowledge-base/chunking.js` | 文档分段与重叠切片、HTML 转结构化章节；PPT 每页一段、段首写「第 N 页：标题」，页码作为引用位置 | `chunkText`, `htmlToSections` |
-| `src/modules/main/knowledge-base/embeddings.js` | Embedding 端点归一化、批量向量请求与余弦相似度计算 | `normalizeEmbeddingEndpoint`, `requestEmbeddings`, `cosineSimilarity`, `resolveRetrievalConfig` |
+| `src/modules/main/knowledge-base/embeddings.js` | Embedding 端点归一化、是否已显式配置检测（`hasConfiguredEmbeddingService`）、批量向量请求与余弦相似度计算 | `normalizeEmbeddingEndpoint`, `requestEmbeddings`, `resolveEmbeddingModelId`, `hasConfiguredEmbeddingService`, `cosineSimilarity`, `resolveRetrievalConfig` |
 | `src/modules/main/knowledge-base/rerank.js` | 可选 Rerank 端点归一化与重排请求 | `normalizeRerankEndpoint`, `resolveRerankConfig`, `requestRerank` |
-| `src/modules/main/knowledge-base/retrievalService.js` | 按 Topic 绑定资料集合检索、Embedding 缓存、重排融合与上下文片段格式化；逐段比对向量模型和维度（标为 `unknown` 的旧段一律算过期，单独提示“没有记下向量模型”），提示有几段对不上并列出需要重新处理的资料；资料库没变（指纹相同）时复用内存里的段落行（总量不超过 Embedding 缓存上限），同一问题的查询向量也复用，不再每问一次都把全部文字和向量读出来 | `createRetrievalService`, `createEmbeddingCache`, `createChunkRowsCache`, `createQueryEmbeddingCache`, `buildContextText`, `formatRetrievalRef`, `describeEmbeddingMismatch`, `isStaleChunk` |
+| `src/modules/main/knowledge-base/retrievalService.js` | 按 Topic 绑定资料集合渐进增强检索：未配向量时零网络延迟走中英文 BM25 + 标题/页码加权 + 绑定资料概览兜底；已配向量时自动升级混合检索 + 重排融合；逐段比对向量模型和维度、内存段落指纹缓存与查询向量复用 | `createRetrievalService`, `tokenizeKbText`, `scoreChunksWithBm25`, `createEmbeddingCache`, `createChunkRowsCache`, `createQueryEmbeddingCache`, `buildContextText`, `formatRetrievalRef`, `describeEmbeddingMismatch`, `isStaleChunk` |
 | `src/modules/main/knowledge-base/guideService.js` | 文档自动导读生成与分段摘要结构化 | `createGuideService`, `buildGuidePrompt`, `buildGuideSegments` |
 | `src/modules/main/knowledge-base/readerProjection.js` | 将解析后的 Markdown/HTML/纯文本投影为右侧阅读器段落视图与高亮锚点 | `buildReaderViewFromParsedDocument`, `splitReaderParagraphs` |
-| `src/modules/main/knowledge-base/embeddingStatus.js` | 找出用之前的（或没记下的）向量模型整理的已完成资料，供资料列表标“需重新处理”，并经 `kb:reprocess-stale-documents` 一键把它们重新排队处理；没设向量模型时什么也不做 | `findStaleEmbeddingDocuments`, `createEmbeddingStatusService` |
+| `src/modules/main/knowledge-base/embeddingStatus.js` | 找出用旧向量模型（或未配向量前按 `local-bm25` 入库）的已完成资料，在配置向量模型后支持 `kb:reprocess-stale-documents` 一键升级重处理；未配置向量服务时保持零干扰不报过期 | `findStaleEmbeddingDocuments`, `createEmbeddingStatusService` |
 | `src/modules/main/knowledge-base/thumbnailService.js` | PDF 首页与图片缩略图生成（`sharp` / `pdf-poppler`，经 `utils/pdfPoppler.js` 加载；不支持的系统上 PDF 直接返回无预览）及本地缓存 | `createKnowledgeBaseThumbnailService` |
 | `src/modules/main/knowledge-base/constants.js` | 检索默认超参、模型默认名与错误码常量 | `DEFAULT_KB_EMBEDDING_MODEL`, `DEFAULT_KB_RERANK_MODEL`, `KB_UNSUPPORTED_OCR_ERROR` 等 |
-| `src/modules/main/knowledge-base/helpers.js` | ID 生成、数值归一化、分数取整与片段截断工具 | `makeId`, `toNumber`, `roundScore`, `buildSnippet`, `normalizeWhitespace` |
+| `src/modules/main/knowledge-base/helpers.js` | ID 生成、数值归一化、分数取整、片段截断与 `local-bm25`/`unknown` 模型标记常量 | `UNKNOWN_EMBEDDING_MODEL`, `LEXICAL_ONLY_EMBEDDING_MODEL`, `makeId`, `toNumber`, `toOptionalNumber`, `roundScore`, `buildSnippet`, `normalizeWhitespace` |
 
 ## 核心契约
 

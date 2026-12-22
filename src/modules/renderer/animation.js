@@ -515,7 +515,15 @@ function processScripts(containerElement, visibilityOptimizer = defaultVisibilit
                     });
                     window[tempDocId] = shadowDocument;
 
-                    let scriptContent = replaceCdnUrls(script.textContent);
+                    let scriptContent = replaceCdnUrls(script.textContent || '');
+                    if (/&(?:amp|lt|gt|quot|#39);/.test(scriptContent)) {
+                        scriptContent = scriptContent
+                            .replace(/&amp;/g, '&')
+                            .replace(/&lt;/g, '<')
+                            .replace(/&gt;/g, '>')
+                            .replace(/&quot;/g, '"')
+                            .replace(/&#39;/g, "'");
+                    }
                     scriptContent = scriptContent
                         .replace(/window\.PIXI/g, `window['${tempPixiId}']`)
                         .replace(/window\.requestAnimationFrame/g, `window['${tempRafId}']`)
@@ -545,6 +553,15 @@ function processScripts(containerElement, visibilityOptimizer = defaultVisibilit
         console.error('[Animation] Error in AI script:', e);
     }
 })();`;
+
+                    // Pre-validate syntax so malformed AI scripts never surface an uncaught global SyntaxError.
+                    try {
+                        // eslint-disable-next-line no-new-func
+                        new Function(wrappedScript);
+                    } catch (syntaxErr) {
+                        console.warn('[Animation] Skipping malformed inline AI script:', syntaxErr?.message || syntaxErr);
+                        return;
+                    }
 
                     const newScript = document.createElement('script');
                     newScript.textContent = wrappedScript;

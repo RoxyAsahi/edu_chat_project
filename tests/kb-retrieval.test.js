@@ -328,3 +328,120 @@ test('retrieveKnowledgeBaseContext short-circuits empty KB without calling embed
     assert.equal(rerankCalls, 0);
 });
 
+test('progressive KB: zero-embedding ingestion succeeds with local-bm25, supports BM25 + page boost + overview fallback, and upgrades cleanly when Embedding is added', async () => {
+    const { createDocumentProcessor } = require('../src/modules/main/knowledge-base/documentProcessor');
+    const { hasConfiguredEmbeddingService } = require('../src/modules/main/knowledge-base/embeddings');
+    const { LEXICAL_ONLY_EMBEDDING_MODEL } = require('../src/modules/main/knowledge-base/helpers');
+    const { findStaleEmbeddingDocuments, createEmbeddingStatusService } = require('../src/modules/main/knowledge-base/embeddingStatus');
+
+    // 1. Chat-only DeepSeek settings -> hasConfiguredEmbeddingService must be false
+    const deepSeekOnlySettings = {
+        chatEndpoint: 'https://api.deepseek.com/v1/chat/completions',
+        chatApiKey: 'sk-test-only',
+        kbEmbeddingModel: 'BAAI/bge-m3',
+        modelService: {
+            version: 2,
+            providers: [{ id: 'p-ds', name: 'DeepSeek', apiBaseUrl: 'https://api.deepseek.com/v1', apiKeys: ['sk-test-only'], models: [{ id: 'deepseek-chat', capabilities: { chat: true } }] }],
+            defaults: { chat: { providerId: 'p-ds', modelId: 'deepseek-chat' }, embedding: null },
+        },
+    };
+    assert.equal(hasConfiguredEmbeddingService(deepSeekOnlySettings), false);
+
+    // 2. Document ingestion succeeds without calling embeddings at all
+    let embedAttempts = 0;
+    const savedChunks = [];
+    const states = [];
+    const processor = createDocumentProcessor({
+        runtime: { readSettings: async () => deepSeekOnlySettings },
+        repository: {
+            getDocumentById: async () => ({ id: 'doc-p1', kbId: 'kb-p1', name: '物理力学讲义.md', mimeType: 'text/markdown' }),
+            updateDocumentState: async (_id, patch) => { states.push(patch); },
+            updateDocumentGuideState: async () => {},
+            updateDocumentMimeType: async () => {},
+            deleteDocumentChunks: async () => {},
+            insertDocumentChunks: async (rows) => { savedChunks.push(...rows); },
+            setKnowledgeBaseEmbedding: async () => { throw new Error('should not overwrite KB embedding in local-bm25 mode'); },
+        },
+        parseKnowledgeBaseDocument: async () => ({
+            text: '# 牛顿第二定律\nF = ma 表示物体加速度与合外力成正比。\n\n# 动量守恒\n系统合外力为零时总动量不变。',
+            mimeType: 'text/markdown',
+            contentType: 'markdown',
+            structure: null,
+        }),
+        chunkText: () => [
+            { content: 'F = ma 表示物体加速度与合外力成正比。', sectionTitle: '牛顿第二定律', pageNumber: 1, paragraphIndex: 0 },
+            { content: '系统合外力为零时总动量不变。', sectionTitle: '动量守恒', pageNumber: 3, paragraphIndex: 1 },
+        ],
+        requestEmbeddings: async () => { embedAttempts += 1; throw new Error('HTTP 404'); },
+        resolveEmbeddingModelId: () => 'BAAI/bge-m3',
+        hasConfiguredEmbeddingService,
+        KB_UNSUPPORTED_OCR_ERROR: 'empty',
+    });
+
+    await processor.processDocument('doc-p1');
+    assert.equal(embedAttempts, 0);
+    assert.equal(states.at(-1)?.status, 'done');
+    assert.equal(savedChunks.length, 2);
+    assert.equal(savedChunks[0].embeddingModel, LEXICAL_ONLY_EMBEDDING_MODEL);
+    assert.deepEqual(savedChunks[0].embedding, []);
+
+    // 3. Retrieval skips Embedding API, ranks by BM25 + page number, and handles broad overview queries
+    let queryEmbedCalls = 0;
+    const localService = createRetrievalService({
+        runtime: { readSettings: async () => deepSeekOnlySettings },
+        repository: {
+            getKnowledgeBaseById: async (kbId) => ({ id: kbId, name: '物理书架' }),
+            listChunkRowsByKnowledgeBase: async () => savedChunks.map((c, idx) => ({
+                id: `c-${idx}`,
+                document_id: c.documentId,
+                chunk_index: c.chunkIndex,
+                content: c.content,
+                embedding: '[]',
+                embedding_model: c.embeddingModel,
+                content_type: c.contentType,
+                char_length: c.content.length,
+                section_title: c.sectionTitle,
+                page_number: c.pageNumber,
+                paragraph_index: c.paragraphIndex,
+                document_name: '物理力学讲义.md',
+            })),
+        },
+        requestEmbeddings: async () => { queryEmbedCalls += 1; return [[1, 0]]; },
+        requestRerank: async () => [],
+        resolveRetrievalConfig: () => ({ topK: 3, scoreThreshold: 0.25 }),
+        resolveRerankConfig: () => ({ useRerank: true, rerankModel: 'bge-reranker', candidateTopK: 6 }),
+        hasConfiguredEmbeddingService,
+        cosineSimilarity: () => 0,
+    });
+
+    const pageHit = await localService.retrieveKnowledgeBaseContext({ kbId: 'kb-p1', query: '第 3 页讲了什么？' });
+    assert.equal(queryEmbedCalls, 0);
+    assert.equal(pageHit.retrievalMode, 'local-bm25');
+    assert.equal(pageHit.refs[0].pageNumber, 3);
+
+    const overviewHit = await localService.retrieveKnowledgeBaseContext({
+        kbId: 'kb-p1',
+        query: '请帮我总结核心框架',
+        documentIds: ['doc-p1'],
+    });
+    assert.equal(queryEmbedCalls, 0);
+    assert.equal(overviewHit.itemCount, 2);
+    assert.equal(overviewHit.retrievalMode, 'local-overview');
+
+    // 4. Embedding status shows 0 stale docs under DeepSeek-only, and flags local-bm25 for 1-click upgrade once Embedding is configured
+    const rows = [{ documentId: 'doc-p1', documentName: '物理力学讲义.md', embeddingModel: LEXICAL_ONLY_EMBEDDING_MODEL, chunks: 2 }];
+    const statusSvcNoEmbed = createEmbeddingStatusService({
+        runtime: { readSettings: async () => deepSeekOnlySettings },
+        repository: {
+            getKnowledgeBaseById: async () => ({ id: 'kb-p1', embeddingModel: '' }),
+            listDocumentEmbeddingModels: async () => rows,
+        },
+        resolveEmbeddingModelId: () => 'BAAI/bge-m3',
+        hasConfiguredEmbeddingService,
+        retryDocument: async () => {},
+    });
+    assert.equal((await statusSvcNoEmbed.listStaleDocumentIds('kb-p1')).size, 0);
+    assert.deepEqual(findStaleEmbeddingDocuments(rows, { currentModel: 'BAAI/bge-m3' }).map((d) => d.documentId), ['doc-p1']);
+});
+
+

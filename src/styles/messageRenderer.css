@@ -1547,23 +1547,35 @@ body:not(.light-theme) .unistudy-tool-result-bubble th {
     top: 8px;
     right: 8px;
     z-index: 10;
-    height: 26px;
-    padding: 0 10px;
-    background: rgba(15, 23, 42, 0.78);
-    color: #f8fafc;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 7px;
+    height: 30px;
+    padding: 0 12px;
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
     cursor: pointer;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    transition: background-color 140ms ease;
+    transition: background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 
 .unistudy-html-preview-toggle:hover {
-    background: rgba(15, 23, 42, 0.92);
+    background: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.36);
+}
+
+.unistudy-html-preview-container.preview-mode .unistudy-html-preview-toggle {
+    background: rgba(15, 23, 42, 0.72);
+    box-shadow: none;
+}
+
+.unistudy-html-preview-container.preview-mode .unistudy-html-preview-toggle:hover {
+    background: rgba(15, 23, 42, 0.90);
 }
 
 .unistudy-html-preview-toggle span {
@@ -1696,11 +1708,16 @@ body:not(.light-theme) .unistudy-tool-result-bubble th {
     transform: translateY(-10px);
 }
 
-/* Ensure the pre block inside container doesn't have extra margins */
+/* Ensure the pre block inside container doesn't have extra margins and stays compact until expanded */
 .unistudy-html-preview-container pre {
     margin: 0 !important;
     border: none !important;
     border-radius: 0 !important;
+}
+
+.unistudy-html-preview-container:not(.preview-mode) pre {
+    max-height: 220px;
+    overflow: auto;
 }
 
 /* Dark theme adjustments for the container */

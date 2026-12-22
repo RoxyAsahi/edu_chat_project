@@ -1,7 +1,13 @@
 const fs = require('fs-extra');
 const { pathToFileURL } = require('url');
 const { chunkText } = require('./chunking');
-const { requestEmbeddings, resolveEmbeddingModelId, cosineSimilarity, resolveRetrievalConfig } = require('./embeddings');
+const {
+    requestEmbeddings,
+    resolveEmbeddingModelId,
+    hasConfiguredEmbeddingService,
+    cosineSimilarity,
+    resolveRetrievalConfig,
+} = require('./embeddings');
 const { requestRerank, resolveRerankConfig } = require('./rerank');
 const { parseKnowledgeBaseDocument, isImageMimeType, inferMimeType } = require('./parserAdapter');
 const { KB_UNSUPPORTED_OCR_ERROR } = require('./constants');
@@ -33,6 +39,7 @@ const processor = createDocumentProcessor({
     chunkText,
     requestEmbeddings,
     resolveEmbeddingModelId,
+    hasConfiguredEmbeddingService,
     KB_UNSUPPORTED_OCR_ERROR,
     isImageMimeType,
 });
@@ -58,6 +65,7 @@ const retrievalService = createRetrievalService({
     repository,
     requestEmbeddings,
     resolveEmbeddingModelId,
+    hasConfiguredEmbeddingService,
     requestRerank,
     resolveRetrievalConfig,
     resolveRerankConfig,
@@ -77,6 +85,7 @@ const embeddingStatus = createEmbeddingStatusService({
     runtime,
     repository,
     resolveEmbeddingModelId,
+    hasConfiguredEmbeddingService,
     retryDocument: processingQueue.retryKnowledgeBaseDocument,
 });
 const DEFAULT_SHELF_GROUP_NAME = '未归类';
