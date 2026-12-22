@@ -230,8 +230,28 @@ function initialize(context = {}) {
     ipcMain.handle('study-memory:set-lifecycle', async (_event, payload = {}) => {
         try {
             const item = await studyServices.studyLogStore.setEntryLifecycle(payload);
+            if (item && studyServices.diaryProjector?.rebuildDiaryDay) {
+                await studyServices.diaryProjector.rebuildDiaryDay({
+                    notebookId: item.notebookId,
+                    notebookName: item.notebookName,
+                    dateKey: item.dateKey,
+                }).catch(() => {});
+            }
             if (item && payload.promoteMilestone !== false && payload.status === 'resolved' && studyServices.learnerProfileStore) {
-                const text = String(payload.milestoneText || item.topicNameSnapshot || item.tags?.[0] || '').trim();
+                const primaryAnchor = Array.isArray(item.anchors)
+                    ? (item.anchors.find((a) => a?.strong && a?.label)?.label || item.anchors.find((a) => a?.label)?.label || '')
+                    : '';
+                const firstTag = Array.isArray(item.tags) ? (item.tags.find((t) => String(t || '').trim()) || '') : '';
+                const topicSnap = String(item.topicNameSnapshot || '').trim();
+                const isPlaceholderTopic = /^新对话(?:\s*\d+)?$/i.test(topicSnap);
+                const text = String(
+                    payload.milestoneText
+                    || primaryAnchor
+                    || firstTag
+                    || (!isPlaceholderTopic ? topicSnap : '')
+                    || topicSnap
+                    || ''
+                ).trim();
                 if (text) {
                     await studyServices.learnerProfileStore.patchProfile({
                         scope: item.agentId ? 'subject' : 'global',

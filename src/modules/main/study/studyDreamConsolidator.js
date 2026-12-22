@@ -294,6 +294,7 @@ function createStudyDreamConsolidator(options = {}) {
 
         // === L2 Optional Auxiliary Model Dream Narrative + Cross-Topic DreamInsight ===
         let dreamNarrative = '';
+        let llmDreamSucceeded = false;
         if (enableLlmDream && invokeDreamLlm && activeEntries.length >= 2) {
             try {
                 const sample = activeEntries.slice(0, 6);
@@ -314,8 +315,10 @@ function createStudyDreamConsolidator(options = {}) {
                 const parsed = cleaned.startsWith('{') ? JSON.parse(cleaned) : null;
                 if (parsed?.narrative) {
                     dreamNarrative = sanitizeText(parsed.narrative);
+                    llmDreamSucceeded = true;
                 }
                 if (parsed?.insightContent) {
+                    llmDreamSucceeded = true;
                     const fp = `insight:${sanitizeText(parsed.insightTitle || parsed.insightContent.slice(0, 30)).toLowerCase()}`;
                     if (!hasEquivalentProposal([...state.proposals, ...newProposals], fp)) {
                         newProposals.push({
@@ -351,7 +354,7 @@ function createStudyDreamConsolidator(options = {}) {
             agentId: targetAgentId || 'all',
             scannedCount: activeEntries.length,
             proposalCount: newProposals.length,
-            mode: enableLlmDream && invokeDreamLlm ? 'hybrid-l1-l2' : 'local-l1',
+            mode: llmDreamSucceeded ? 'hybrid-l1-l2' : 'local-l1',
             narrative: dreamNarrative,
         };
 
@@ -460,6 +463,13 @@ function createStudyDreamConsolidator(options = {}) {
                     },
                 }),
             });
+            if (updated && diaryProjector?.rebuildDiaryDay) {
+                await diaryProjector.rebuildDiaryDay({
+                    notebookId: updated.notebookId,
+                    notebookName: updated.notebookName,
+                    dateKey: updated.dateKey,
+                }).catch(() => {});
+            }
             if (learnerProfileStore && proposal.milestoneText) {
                 await learnerProfileStore.patchProfile({
                     scope: proposal.agentId ? 'subject' : 'global',

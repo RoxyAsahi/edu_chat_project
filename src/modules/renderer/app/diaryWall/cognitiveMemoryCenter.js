@@ -127,16 +127,25 @@ export function createCognitiveMemoryCenter(deps = {}) {
     async function loadNeuralGraph() {
         if (typeof chatAPI.getStudyNeuralGraph !== 'function') return;
         const filterLabel = String(getActiveAgentFilter() || 'all').trim();
-        const matchingEntry = filterLabel && filterLabel !== 'all'
+        const isFiltered = Boolean(filterLabel && filterLabel !== 'all');
+        const matchingEntry = isFiltered
             ? state.entries.find((e) => e.agentId)
             : null;
-        const res = await chatAPI.getStudyNeuralGraph({
-            agentId: matchingEntry?.agentId || '',
-            maxMemories: 75,
-            maxConcepts: 36,
-        }).catch(() => null);
-        if (res?.success) {
-            state.graphData = res;
+        if (isFiltered && !matchingEntry) {
+            state.graphData = {
+                nodes: [],
+                edges: [],
+                stats: { memoryCount: 0, conceptCount: 0, edgeCount: 0 },
+            };
+        } else {
+            const res = await chatAPI.getStudyNeuralGraph({
+                agentId: matchingEntry?.agentId || '',
+                maxMemories: 75,
+                maxConcepts: 36,
+            }).catch(() => null);
+            if (res?.success) {
+                state.graphData = res;
+            }
         }
         renderControlStrip();
         if (state.viewMode === 'graph') {
@@ -161,8 +170,7 @@ export function createCognitiveMemoryCenter(deps = {}) {
     async function refresh() {
         await Promise.all([
             loadProfiles(),
-            loadEntries(),
-            loadNeuralGraph(),
+            loadEntries().then(() => loadNeuralGraph()),
             loadDreamProposals(),
         ]);
     }
@@ -272,7 +280,13 @@ export function createCognitiveMemoryCenter(deps = {}) {
                         <span class="cog-profile-row__label">已掌握</span>
                         <div class="cog-profile-row__pills">${renderProfileChipList(section.conqueredMilestones, 'conqueredMilestones', '易错点掌握后自动沉淀为成长记录')}</div>
                     </div>
-                    ${(section.learningStyle?.length || section.currentGoals?.length || totalItems === 0) ? `
+                    ${section.currentGoals?.length ? `
+                        <div class="cog-profile-row">
+                            <span class="cog-profile-row__label">近期目标</span>
+                            <div class="cog-profile-row__pills">${renderProfileChipList(section.currentGoals, 'currentGoals', '还没有设定近期学习目标')}</div>
+                        </div>
+                    ` : ''}
+                    ${(section.learningStyle?.length || totalItems === 0) ? `
                         <div class="cog-profile-row">
                             <span class="cog-profile-row__label">学习偏好</span>
                             <div class="cog-profile-row__pills">${renderProfileChipList(section.learningStyle, 'learningStyle', '点击右侧「添加规则 / 档案」告诉 AI 你喜欢的讲解方式')}</div>

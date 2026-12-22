@@ -528,6 +528,7 @@ function createDiaryWallController(deps = {}) {
         renderSummary();
         renderCards();
         void loadDetail();
+        onAfterRefresh();
     }
 
     function renderAgentNav() {

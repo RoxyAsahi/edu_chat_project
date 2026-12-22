@@ -302,6 +302,9 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                 additionalProperties: true,
             },
             render: (_args, value) => {
+                if (value.privacyBlocked) {
+                    return [{ type: 'text', text: '无痕模式已开启，已暂停检索长期学习记忆。' }];
+                }
                 if (!value.idfGate?.passed) {
                     return [{ type: 'text', text: `[闲聊过滤拦截] 查询未包含有效学科实词 (${value.idfGate?.reason})，跳过记忆注入以避免噪音。` }];
                 }
@@ -316,6 +319,16 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
         },
         isConcurrencySafe: () => true,
         async execute(args) {
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            if (activeCtx?.privacyMode === true) {
+                return {
+                    enabled: false,
+                    injected: false,
+                    privacyBlocked: true,
+                    idfGate: { passed: false, reason: 'privacy-mode' },
+                    hits: [],
+                };
+            }
             return runWaveRecall(args.query, {
                 topK: args.topK || 5,
                 mode: args.mode || 'hybrid',
@@ -344,9 +357,24 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
                 },
                 additionalProperties: true,
             },
-            render: (_args, value) => [{ type: 'text', text: `已写入长期记忆 #${value.id}（Tags: ${(value.tags || []).join(', ')}）` }],
+            render: (_args, value) => [{
+                type: 'text',
+                text: value.privacyBlocked
+                    ? (value.message || '无痕模式已开启，已暂停写入长期学习记忆。')
+                    : `已写入长期记忆 #${value.id}（Tags: ${(value.tags || []).join(', ')}）`,
+            }],
         },
         async execute(args) {
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            if (activeCtx?.privacyMode === true) {
+                return {
+                    saved: false,
+                    privacyBlocked: true,
+                    id: '',
+                    tags: [],
+                    message: '无痕模式已开启，已暂停写入长期学习记忆。',
+                };
+            }
             const entry = await saveTagMemo(args);
             return { saved: true, ...entry };
         },
@@ -358,6 +386,9 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
         order: 2200,
         interpolate: false,
         text: () => {
+            if (typeof getActiveTopicContext === 'function' && getActiveTopicContext()?.privacyMode === true) {
+                return '【无痕模式已开启】本轮对话已暂停读取与写入任何长期学习记忆、历史话题或学情档案，请勿尝试保存记忆。';
+            }
             if (!pluginState || pluginState.plugins['vcp-tagmemo-wave-plugin']?.enabled === false) {
                 return '';
             }

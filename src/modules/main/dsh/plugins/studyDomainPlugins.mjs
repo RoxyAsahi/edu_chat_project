@@ -1661,12 +1661,20 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             render: (_args, value) => [{ type: 'text', text: value.message }],
         },
         async execute(args) {
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            if (activeCtx?.privacyMode === true) {
+                return {
+                    saved: false,
+                    entryId: '',
+                    privacyBlocked: true,
+                    message: '无痕模式已开启，本轮暂停写入或修改学习日记记忆。',
+                };
+            }
             const validOps = new Set(['create', 'update', 'resolve', 'supersede']);
             const op = validOps.has(args.operation) ? args.operation : 'create';
             const now = new Date();
             const dateKey = now.toISOString().slice(0, 10);
             const timePrefix = `[${now.toTimeString().slice(0, 5)}]`;
-            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
             const rawContent = String(args.content || '').trim();
             const formattedContent = rawContent.startsWith('[')
                 ? rawContent
@@ -1741,11 +1749,14 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
         },
         isConcurrencySafe: () => true,
         async execute(args) {
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            if (activeCtx?.privacyMode === true) {
+                return { ok: false, privacyBlocked: true, summaryText: '无痕模式已开启，已暂停翻阅历史学习话题。' };
+            }
             const reader = studyServices?.topicMemoReader;
             if (!reader) {
                 return { ok: false, summaryText: '历史话题点读器尚未就绪。' };
             }
-            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
             const agentId = args.agentId || activeCtx?.agentId || '';
             const topicId = args.topicId || activeCtx?.topicId || '';
 
@@ -1773,10 +1784,10 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
     // 2c) Native `study_profile_patch` tool (OneRingMemo + Letta CoreLearnerProfile incremental updater)
     ctx.tools.register(defineTool({
         name: 'study_profile_patch',
-        description: '增量更新常驻「学习者核心画像」（学习风格、学习目标、活跃易错点、或将已攻克易错点晋升为里程碑），自动遵守用户手动锁定的条目。',
+        description: '增量更新常驻「学习者核心画像」（互动规则、学习风格、学习目标、活跃易错点、或将已攻克易错点晋升为里程碑），自动遵守用户手动锁定的条目。',
         parameters: {
             scope: { type: 'string', enum: ['global', 'subject'], description: 'global 跨学科偏好 或 subject 当前学科画像，默认 subject' },
-            section: { type: 'string', enum: ['learningStyle', 'currentGoals', 'activeWeaknesses', 'conqueredMilestones'], description: '目标分区' },
+            section: { type: 'string', enum: ['interactionRules', 'learningStyle', 'currentGoals', 'activeWeaknesses', 'conqueredMilestones'], description: '目标分区' },
             op: { type: 'string', enum: ['add', 'promote_milestone', 'remove'], description: '操作类型：add 新增、promote_milestone 将薄弱点晋升为已攻克里程碑、remove 移除' },
             text: { type: 'string', required: true, description: '简明画像条目正文' },
             evidence: { type: 'string', description: '可选依据（晋升里程碑时填写掌握证据）' },
@@ -1786,11 +1797,14 @@ export function unistudyMemoryPlugin(ctx, config = {}) {
             render: (_args, value) => [{ type: 'text', text: value.message }],
         },
         async execute(args) {
+            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
+            if (activeCtx?.privacyMode === true) {
+                return { applied: false, privacyBlocked: true, message: '无痕模式已开启，已暂停更新学生学情档案。' };
+            }
             const store = studyServices?.learnerProfileStore;
             if (!store) {
                 return { applied: false, message: '学习者核心画像存储尚未就绪。' };
             }
-            const activeCtx = typeof getActiveTopicContext === 'function' ? getActiveTopicContext() : {};
             const res = await store.patchProfile({
                 scope: args.scope || (activeCtx?.agentId ? 'subject' : 'global'),
                 agentId: activeCtx?.agentId || '',

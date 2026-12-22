@@ -219,3 +219,103 @@ test('createCognitiveMemoryCenter renders profile banner, switches to Neural Gra
 
     center.destroy();
 });
+
+test('createCognitiveMemoryCenter renders currentGoals row and keeps graph empty when filtered subject has 0 entries', async (t) => {
+    const { createCognitiveMemoryCenter } = await import('../src/modules/renderer/app/diaryWall/cognitiveMemoryCenter.js');
+    const dom = new JSDOM(`
+        <body>
+            <div id="cognitiveProfileBanner"></div>
+            <div id="cognitiveMemoryBar"></div>
+            <div id="diaryWallCards"></div>
+            <div id="cognitiveEntryStream" class="hidden"></div>
+            <div id="cognitiveNeuralGraphStage" class="hidden">
+                <canvas id="cognitiveNeuralCanvas"></canvas>
+                <button id="cognitiveGraphResetBtn" type="button">reset</button>
+                <aside id="cognitiveGraphInspector"></aside>
+            </div>
+        </body>
+    `, { url: 'http://localhost' });
+    const prevWindow = global.window;
+    const prevDoc = global.document;
+    const prevElement = global.Element;
+    global.window = dom.window;
+    global.document = dom.window.document;
+    global.Element = dom.window.Element;
+    t.after(() => {
+        global.window = prevWindow;
+        global.document = prevDoc;
+        global.Element = prevElement;
+        dom.window.close();
+    });
+
+    const doc = dom.window.document;
+    let graphFetchCalls = 0;
+    const center = createCognitiveMemoryCenter({
+        el: {
+            cognitiveProfileBanner: doc.getElementById('cognitiveProfileBanner'),
+            cognitiveMemoryBar: doc.getElementById('cognitiveMemoryBar'),
+            diaryWallCards: doc.getElementById('diaryWallCards'),
+            cognitiveEntryStream: doc.getElementById('cognitiveEntryStream'),
+            cognitiveNeuralGraphStage: doc.getElementById('cognitiveNeuralGraphStage'),
+            cognitiveNeuralCanvas: doc.getElementById('cognitiveNeuralCanvas'),
+            cognitiveGraphResetBtn: doc.getElementById('cognitiveGraphResetBtn'),
+            cognitiveGraphInspector: doc.getElementById('cognitiveGraphInspector'),
+        },
+        documentObj: doc,
+        windowObj: dom.window,
+        getCurrentSelectedItem: () => ({ id: 'agent_eng', name: '英语' }),
+        getActiveAgentFilter: () => '物理',
+        ui: { showToastNotification() {} },
+        chatAPI: {
+            async getStudyLearnerProfile() {
+                return {
+                    success: true,
+                    global: { interactionRules: [], learningStyle: [], currentGoals: [], activeWeaknesses: [], conqueredMilestones: [] },
+                    subject: {
+                        interactionRules: [],
+                        learningStyle: [],
+                        currentGoals: [{ id: 'g1', text: '本周攻克 since 从句时态', locked: true }],
+                        activeWeaknesses: [],
+                        conqueredMilestones: [],
+                    },
+                };
+            },
+            async listStudyLogEntries() {
+                return {
+                    success: true,
+                    items: [{ id: 'e_eng', agentId: 'agent_eng', notebookName: '英语', contentMarkdown: '英语记录' }],
+                };
+            },
+            async getStudyNeuralGraph() {
+                graphFetchCalls += 1;
+                return { success: true, nodes: [{ id: 'mem:e_eng' }], edges: [], stats: { memoryCount: 1 } };
+            },
+            async listStudyDreamProposals() {
+                return { success: true, pendingCount: 0, proposals: [] };
+            },
+        },
+    });
+
+    await center.refresh();
+    const bannerHtml = doc.getElementById('cognitiveProfileBanner').innerHTML;
+    assert.match(bannerHtml, /近期目标/);
+    assert.match(bannerHtml, /本周攻克 since 从句时态/);
+    assert.equal(graphFetchCalls, 0, 'Filtered subject with 0 matching entries must not fall back to fetching global graph');
+    center.destroy();
+});
+
+test('composerController forwards studyMemoryRefs and studyMemoryTrace on stream end so recall capsule renders live', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'src', 'modules', 'renderer', 'app', 'composer', 'composerController.js'),
+        'utf8',
+    );
+    const endIdx = src.indexOf("if (type === 'end')");
+    assert.ok(endIdx > 0);
+    const endBlock = src.slice(endIdx, endIdx + 1200);
+    assert.match(endBlock, /studyMemoryRefs:/, 'finalizeStreamedMessage must receive studyMemoryRefs on stream end');
+    assert.match(endBlock, /studyMemoryTrace:/, 'finalizeStreamedMessage must receive studyMemoryTrace on stream end');
+});
+
+

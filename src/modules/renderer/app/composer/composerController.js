@@ -1363,6 +1363,8 @@ function createComposerController(deps = {}) {
             interrupted,
             reasoning_content,
             dshToolEvents,
+            studyMemoryRefs,
+            studyMemoryTrace,
             timedOut,
             fallbackMeta,
         } = eventData || {};
@@ -1425,6 +1427,8 @@ function createComposerController(deps = {}) {
                 fullResponse: mergedFullResponse,
                 reasoningContent: typeof reasoning_content === 'string' ? reasoning_content : '',
                 dshToolEvents: Array.isArray(dshToolEvents) ? dshToolEvents : [],
+                studyMemoryRefs: Array.isArray(studyMemoryRefs) ? studyMemoryRefs : [],
+                studyMemoryTrace: studyMemoryTrace && typeof studyMemoryTrace === 'object' ? studyMemoryTrace : null,
                 error: error || (timedOut ? '等待回复超时了。' : ''),
                 fallbackMeta: fallbackMeta || null,
             });

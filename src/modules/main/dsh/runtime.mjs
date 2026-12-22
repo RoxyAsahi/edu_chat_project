@@ -622,12 +622,14 @@ export async function createUnistudyDshRuntime(options = {}) {
                 // Ignore config lookup errors.
             }
         }
+        const isPrivacyMode = context?.privacyMode === true;
         activeTopicContext = {
             agentId,
             agentName: context?.agentName || '',
             topicId,
             knowledgeBaseId,
             selectedKnowledgeBaseDocumentIds,
+            privacyMode: isPrivacyMode,
         };
 
         if (context?.agentName) topicAgentNames.set(buildTopicSessionId(agentId, topicId), String(context.agentName));
@@ -644,8 +646,9 @@ export async function createUnistudyDshRuntime(options = {}) {
             : {};
 
         // Layer 1: Append stable CoreLearnerProfile to static system prompt (KV-Cache friendly)
+        // Strictly skipped when privacyMode is enabled so incognito turns never read profile data.
         let effectiveSystemPrompt = systemPromptText;
-        if (options.studyServices?.learnerProfileStore && policy.enableCoreLearnerProfile !== false) {
+        if (!isPrivacyMode && options.studyServices?.learnerProfileStore && policy.enableCoreLearnerProfile !== false) {
             const profileBlock = await options.studyServices.learnerProfileStore.renderProfilePromptBlock({
                 agentId,
                 agentName: context?.agentName || '',
@@ -656,6 +659,8 @@ export async function createUnistudyDshRuntime(options = {}) {
         }
         if (effectiveSystemPrompt) {
             agentSystemPromptOverrides.set(sidString, effectiveSystemPrompt);
+        } else if (isPrivacyMode) {
+            agentSystemPromptOverrides.delete(sidString);
         }
         latestUserQuery = typeof lastUserMessage?.content === 'string'
             ? lastUserMessage.content
@@ -665,7 +670,19 @@ export async function createUnistudyDshRuntime(options = {}) {
 
         // Layer 3: Zero-embedding passive recall -> Depth=1 MemoryThinkingTray (preserves KV-Cache!)
         let passiveMemoryResult = { refs: [], trayText: '', contextText: '', trace: null };
-        if (options.studyServices?.studyMemoryService?.searchStudyMemory && latestUserQuery && policy.enabled !== false) {
+        if (isPrivacyMode) {
+            passiveMemoryResult = {
+                refs: [],
+                trayText: '',
+                contextText: '',
+                trace: {
+                    engine: 'privacy-gate',
+                    privacyMode: true,
+                    durationMs: 0,
+                    idfGate: { passed: false, reason: 'privacy-mode' },
+                },
+            };
+        } else if (options.studyServices?.studyMemoryService?.searchStudyMemory && latestUserQuery && policy.enabled !== false) {
             passiveMemoryResult = await options.studyServices.studyMemoryService.searchStudyMemory({
                 agentId,
                 topicId,
@@ -958,8 +975,9 @@ export async function createUnistudyDshRuntime(options = {}) {
             await handle.agent.whenIdle();
             await ctx.sessions.flush(handle.agent.session);
 
-            // Backward compatibility: if model emitted legacy <<<[TOOL_REQUEST]>>> blocks, execute them seamlessly.
-            if (!turnError && fullResponse && fullResponse.includes('<<<[TOOL_REQUEST]>>>')) {
+            // Backward compatibility: if model emitted legacy <<<[TOOL_REQUEST]>>> blocks, execute them seamlessly
+            // (skipped during privacyMode so incognito turns never write study logs).
+            if (!isPrivacyMode && !turnError && fullResponse && fullResponse.includes('<<<[TOOL_REQUEST]>>>')) {
                 try {
                     const legacyRequests = parseToolRequests(fullResponse);
                     if (legacyRequests.length > 0 && options.studyServices?.studyToolRuntime?.executeToolRequest) {

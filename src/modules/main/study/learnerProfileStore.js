@@ -280,6 +280,7 @@ function createLearnerProfileStore(options = {}) {
             if (target.lockedCustomNotes && !isManual) {
                 return { applied: false, blockedByLock: true, reason: 'customNotes is locked by learner', profile: structuredClone(target) };
             }
+            pushHistorySnapshot(state, '更新学情补充备注');
             target.customNotes = sanitizeText(patch.text ?? patch.customNotes);
             if (isManual && typeof patch.locked === 'boolean') {
                 target.lockedCustomNotes = patch.locked;
@@ -307,6 +308,9 @@ function createLearnerProfileStore(options = {}) {
                     return { applied: false, blockedByLock: true, reason: 'Target weakness item is locked by learner', profile: structuredClone(target) };
                 }
                 milestoneText = milestoneText || existing.text;
+            }
+            pushHistorySnapshot(state, '易错点晋升已掌握里程碑');
+            if (idx >= 0) {
                 target.activeWeaknesses.splice(idx, 1);
             }
             const already = target.conqueredMilestones.some((m) => m.text.toLowerCase() === milestoneText.toLowerCase());
@@ -366,17 +370,18 @@ function createLearnerProfileStore(options = {}) {
             return { applied: false, reason: 'Profile item text is required', profile: structuredClone(target) };
         }
 
-        pushHistorySnapshot(state, `更新${section === 'interactionRules' ? '互动硬规则' : '学情画像'}`);
-
         const existingIdx = list.findIndex((entry) => (
             (itemId && entry.id === itemId)
             || entry.text.toLowerCase() === itemText.toLowerCase()
         ));
 
+        if (existingIdx >= 0 && list[existingIdx].locked && !isManual) {
+            return { applied: false, blockedByLock: true, reason: 'Item is locked by learner', profile: structuredClone(target) };
+        }
+
+        pushHistorySnapshot(state, `更新${section === 'interactionRules' ? '互动硬规则' : '学情画像'}`);
+
         if (existingIdx >= 0) {
-            if (list[existingIdx].locked && !isManual) {
-                return { applied: false, blockedByLock: true, reason: 'Item is locked by learner', profile: structuredClone(target) };
-            }
             list[existingIdx] = {
                 ...list[existingIdx],
                 text: itemText,

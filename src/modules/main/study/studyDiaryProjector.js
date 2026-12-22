@@ -226,6 +226,10 @@ function createStudyDiaryProjector(options = {}) {
 
         const existing = await readDiaryDayFile(notebookId, dateKey);
         const payload = await buildDiaryPayload(entries, existing, { notebookId, notebookName, dateKey });
+        if (!payload) {
+            await removeDiaryDayFile(notebookId, dateKey);
+            return null;
+        }
         await writeDiaryDayFile(notebookId, dateKey, payload);
         return payload;
     }

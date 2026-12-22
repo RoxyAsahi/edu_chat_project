@@ -555,3 +555,106 @@ test('MetaThinking V3 Star-3 blind-spot capture promotes uncovered dimension wit
     assert.match(tray, /盲区补充维度/);
     assert.match(tray, /认知演化轨迹：2026-10-12/);
 });
+
+test('AI Memory Audit Fixes: locked profile patch preserves history/version, rebuildDiaryDay cleans empty superseded days, and StudyDream mode is accurate', async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'unistudy-mem-audit-'));
+    try {
+        const services = createStudyServices({
+            dataRoot: tmpDir,
+            invokeDreamLlm: async () => null,
+        });
+
+        // 1. Locked profile item must NOT push a phantom history snapshot or bump version when AI patch is blocked
+        await services.learnerProfileStore.patchProfile({
+            scope: 'global',
+            section: 'interactionRules',
+            op: 'add',
+            text: '每次回答先给生活类比',
+            locked: true,
+            source: 'manual',
+        });
+        const beforeBlocked = await services.learnerProfileStore.getProfiles({});
+        const blocked = await services.learnerProfileStore.patchProfile({
+            scope: 'global',
+            section: 'interactionRules',
+            op: 'add',
+            text: '每次回答先给生活类比',
+            source: 'ai',
+        });
+        const afterBlocked = await services.learnerProfileStore.getProfiles({});
+        assert.equal(blocked.applied, false);
+        assert.equal(blocked.blockedByLock, true);
+        assert.equal(afterBlocked.version, beforeBlocked.version, 'Blocked AI patch must not bump version');
+        assert.equal(afterBlocked.history.length, beforeBlocked.history.length, 'Blocked AI patch must not push snapshot');
+
+        // 2. promote_milestone and set_notes DO record rollback-able history snapshots
+        await services.learnerProfileStore.patchProfile({
+            scope: 'global',
+            op: 'set_notes',
+            text: '喜欢图解',
+            source: 'manual',
+        });
+        await services.learnerProfileStore.patchProfile({
+            scope: 'global',
+            op: 'promote_milestone',
+            text: 'since 一般过去时',
+            evidence: '已连续答对 3 次',
+            source: 'manual',
+        });
+        const afterMut = await services.learnerProfileStore.getProfiles({});
+        assert.equal(afterMut.history.length, beforeBlocked.history.length + 2);
+        assert.equal(afterMut.global.conqueredMilestones.length, 1);
+
+        // 3. rebuildDiaryDay removes diary JSON instead of writing literal null when all entries are archived/superseded
+        const entry = await services.studyLogStore.writeEntry({
+            agentId: 'agent_eng',
+            topicId: 'topic_1',
+            dateKey: '2026-12-22',
+            notebookName: '英语',
+            contentMarkdown: '[10:00] 易错点：since 从句用一般过去时\nTag: since, 时态',
+            tags: ['since', '时态'],
+        });
+        await services.diaryProjector.projectEntry(entry);
+        const diaryFile = path.join(tmpDir, 'StudyDiary', entry.notebookId, '2026-12-22.json');
+        assert.equal(await fs.pathExists(diaryFile), true);
+
+        await services.studyLogStore.setEntryLifecycle({
+            agentId: entry.agentId,
+            topicId: entry.topicId,
+            entryId: entry.id,
+            status: 'superseded',
+        });
+        const rebuilt = await services.diaryProjector.rebuildDiaryDay({
+            notebookId: entry.notebookId,
+            notebookName: entry.notebookName,
+            dateKey: '2026-12-22',
+        });
+        assert.equal(rebuilt, null);
+        assert.equal(await fs.pathExists(diaryFile), false, 'Superseded-only diary day file must be removed, not written as null');
+
+        // 4. StudyDream reports local-l1 accurately when L2 LLM provider returns null
+        await services.studyLogStore.writeEntry({
+            agentId: 'agent_eng',
+            topicId: 'topic_2',
+            dateKey: '2026-12-22',
+            notebookName: '英语',
+            contentMarkdown: '[10:05] 易错点：didn\'t 后面用动词原形\nTag: 一般过去时',
+            tags: ['一般过去时'],
+            memoryKind: 'misconception',
+        });
+        await services.studyLogStore.writeEntry({
+            agentId: 'agent_eng',
+            topicId: 'topic_2',
+            dateKey: '2026-12-22',
+            notebookName: '英语',
+            contentMarkdown: '[10:10] 易错点：since 从句动词用一般过去时\nTag: since',
+            tags: ['since'],
+            memoryKind: 'misconception',
+        });
+        const dreamRes = await services.studyDreamConsolidator.runConsolidation({ enableLlmDream: true });
+        assert.equal(dreamRes.dream.mode, 'local-l1');
+    } finally {
+        await fs.remove(tmpDir);
+    }
+});
+

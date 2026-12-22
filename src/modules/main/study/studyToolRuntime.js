@@ -339,6 +339,13 @@ function createStudyToolRuntime(options = {}) {
             resolutionEvidence: evidence,
             supersededBy,
         });
+        if (updated && diaryProjector?.rebuildDiaryDay) {
+            await diaryProjector.rebuildDiaryDay({
+                notebookId: updated.notebookId,
+                notebookName: updated.notebookName,
+                dateKey: updated.dateKey,
+            }).catch(() => {});
+        }
 
         return {
             success: Boolean(updated),

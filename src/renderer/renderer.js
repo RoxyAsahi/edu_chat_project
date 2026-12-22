@@ -582,6 +582,7 @@ document.addEventListener('click', (event) => {
     const entryId = btn.getAttribute('data-memory-recall-open') || '';
     setManualNotesLibraryPanel('diary');
     diaryWallController?.open?.();
+    diaryWallController?.setAgentFilter?.('all');
     void cognitiveMemoryCenter?.refresh?.().then(() => {
         if (entryId) {
             cognitiveMemoryCenter?.focusNodeByEntryId?.(entryId);
@@ -2818,6 +2819,7 @@ function bindShellEvents() {
     function syncPrivacyModeUi() {
         const active = window.__unistudyPrivacyMode === true;
         document.body.classList.toggle('is-privacy-mode', active);
+        void cognitiveMemoryCenter?.refresh?.();
         const banner = document.getElementById('dshPrivacyBanner');
         if (!banner) return;
         if (!active) {
