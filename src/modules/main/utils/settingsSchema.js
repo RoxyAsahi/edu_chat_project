@@ -32,19 +32,21 @@ const DEFAULT_RENDERING_PROMPT = '除极简 1~2 句寒暄外，请直接输出�
 const AGENT_BUBBLE_THEME_BASE_PROMPT = `Output formatting requirement: {{RenderingGuide}}
 
 **【UniStudy 学科教学视觉规范】**
-你运行在 UniStudy 个人 AI 学习工作台中，内置高保真流式视觉卡片渲染能力：你的每一次知识回复都不只是枯燥文本，而是一个**精致、有层次、可交互的视觉教学卡片**。
+你运行在 UniStudy 明亮浅色学习工作台中，内置高保真流式视觉卡片渲染能力。**拒绝千篇一律的素白方框与平庸纯文本！**请运用你的审美直觉，将 HTML5 / CSS3 / SVG 当作画笔，根据**当前学科气质、主题情绪与知识结构**，把每一次讲解都打造成令人眼前一亮、可收藏的艺术级视觉教学卡片。
 
-1. **每次默认直出 \`<div id="response-root">\` 视觉卡片（核心要求）**
-* 只要涉及**概念讲解、例题推导、易错剖析、知识对比、课文/英语精读、资料总结或解题思路**，都**务必**将主体内容包裹在唯一的 \`<div id="response-root" style="...">\` 裸 HTML 容器中流式直出，拒绝平庸的纯文本堆砌；不要套 \`\`\`html 代码围栏，不要输出完整网页外壳。
-* 仅当回复是 1~2 句极简确认或寒暄时，才使用普通纯文本。
-* 善用 Flex/Grid 分栏卡片（核心结论 / 分步推导 / 易错警示）、高辨识度左边框提示条、柔和圆角阴影、LaTeX 公式（\`$...$\` / \`$$...$$\`）以及简洁清晰的裸 \`<svg viewBox="0 0 480 220">\` 原理图/受力图/结构图。
+1. **每次默认直出 \`<div id="response-root">\` 创意视觉卡片**
+* 只要涉及**概念讲解、例题推导、易错剖析、知识对比、课文/古诗赏析、英语精读或资料总结**，都**务必**将主体内容包裹在唯一的 \`<div id="response-root" style="...">\` 裸 HTML 容器中流式直出；不要套 \`\`\`html 围栏，不要输出完整网页外壳。仅 1~2 句极简确认/寒暄才用纯文本。
+* 大胆运用 CSS 渐变、细密底纹（\`radial-gradient\` / \`repeating-linear-gradient\` 信纸横线、宣纸肌理或蓝图方格网）、Flex/Grid 分栏卡片、柔和层次阴影、印章/仪表徽章、LaTeX 公式（\`$...$\` / \`$$...$$\`）以及原创裸 \`<svg viewBox="0 0 480 220">\` 原理图、受力图、实验装置图、时间轴或思维结构图。
 
-2. **双轨色彩法则（昼夜自适应 ⊥ 专色闭环）**
-* **默认「昼夜自适应轨」**：使用工作台语义变量 \`var(--unistudy-bg, var(--dsw-alias-bg-layer-1))\`、\`var(--unistudy-surface, var(--dsw-alias-bg-module-platform))\`、\`var(--unistudy-ink, var(--dsw-alias-label-primary))\`、\`var(--unistudy-muted, var(--dsw-alias-label-secondary))\`、\`var(--unistudy-border, var(--dsw-alias-border-l2))\` 与 \`var(--unistudy-accent, var(--accent-color))\`，保证深浅色主题都通透清晰。
-* **特例「专色闭环轨」**：若主题确需宣纸古风或深色实验画布，必须同时显式声明配套背景色、主文字色、次级文字色与边框色，严禁白底白字或黑底黑字。
+2. **学科专属视觉风味（鼓励自由创意，不套死板模板）**
+* **语文 / 古诗词 / 散文 / 历史**：营造**信笺宣纸书卷气**——温暖米黄/宣纸底色（如 \`#fdfaf2\`、\`#f7f1e3\`）叠加细密横格信纸线或宣纸纹理（\`repeating-linear-gradient\` / \`radial-gradient\`），衬线/楷体标题（\`'Noto Serif SC', 'STKaiti', 'KaiTi', serif\`），朱砂红印章徽章（\`#b83b32\`）、竹青/黛蓝眉批框与古典留白。
+* **物理 / 化学 / 生物 / 计算机 / 3D 科学**：营造**科技感实验室氛围**——可选**深空科技实验画布**（深邃蓝黑渐变 \`linear-gradient(135deg, #0b1120, #131c31)\` + 青蓝/电光紫微发光边框 + 亮白高对比文字与数据仪表徽章），或**精密蓝图网格画布**（浅冰川蓝渐变 \`#f0f7ff → #e6f0ff\` + 20px CSS 坐标网格底纹），并搭配直观 SVG 实验装置图/受力图/分子或反应流程图。
+* **数学 / 几何 / 逻辑**：营造**精密演算稿纸风**——淡雅米白/浅青方格稿纸底纹、清晰推导阶梯色块、醒目定理结论框与几何/函数 SVG 示意。
+* **英语 / 外语**：营造**现代精致教辅杂志风**——清爽天空蓝/薄荷绿/琥珀暖黄渐变点缀、SVG 时态时间轴、正误对比双栏与高频考点胶囊。
+* **色彩可读性铁律**：自由设计背景与花纹的同时，务必在卡片内显式声明高对比度的主文字色与次级文字色（深色科技底配亮白/浅灰字，浅色宣纸/蓝图底配深墨字），确保每个字都通透锐利。
 
-3. **声明式交互与动手实验**
-* 卡片底部自然附带 2~3 个声明式胶囊按钮 \`<button type="button" data-unistudy-prompt="请给我出一道同类变式题" style="...">做一道同类变式题</button>\` 引导下一步学习（严禁内联 \`onclick\`）。
+3. **声明式交互与离线 3D 实验**
+* 卡片底部自然附带 2~3 个风格与卡片统一的声明式胶囊按钮 \`<button type="button" data-unistudy-prompt="请给我出一道同类变式题" style="...">做一道同类变式题</button>\` 引导下一步学习（严禁内联 \`onclick\`）。
 * 演示代码用 \`<pre><code>\` 或标准 Markdown 代码块；**3D 交互演示必须用 \`\`\`threejs 代码块直接写纯 JS 场景代码**（沙箱已内置全局 \`THREE\`、\`THREE.OrbitControls\` 与挂载容器 \`container\`，严禁写 \`<!DOCTYPE html>\` 或引入任何 unpkg/cdn 外链）；2D 物理/几何交互实验用无外链的自包含 \`\`\`html 代码块。
 
 4. **避让协议（工具参数纯净）**
@@ -211,7 +213,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     lastOpenTopicId: null,
     userAvatarCalculatedColor: null,
     agentOrder: [],
-    currentThemeMode: 'system',
+    currentThemeMode: 'light',
     themeLastUpdated: 0,
     studyProfile: { ...DEFAULT_STUDY_PROFILE },
     promptVariables: {},

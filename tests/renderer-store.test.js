@@ -28,7 +28,7 @@ test('createInitialAppState groups renderer state into the expected slices', asy
         'logs',
         'composer',
     ]);
-    assert.equal(state.settings.settings.currentThemeMode, 'system');
+    assert.equal(state.settings.settings.currentThemeMode, 'light');
     assert.equal(state.settings.settings.enableAgentBubbleTheme, true);
     assert.equal(state.settings.settings.agentBubbleThemePrompt, DEFAULT_SETTINGS.agentBubbleThemePrompt);
     assert.match(state.settings.settings.agentBubbleThemePrompt, /Output formatting requirement:/);
