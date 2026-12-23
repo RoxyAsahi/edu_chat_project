@@ -41,9 +41,14 @@ const DEFAULT_AGENT_BUBBLE_THEME_PROMPT = `Output formatting requirement: ${DEFA
 * **大胆造景**：充分利用 CSS 多层渐变、底纹花纹（纸纹、格线、星点、光晕、胶带、邮票齿孔、折角、印章）、非对称杂志网格、字体戏剧对比（衬线/楷体/等宽代码体混搭）、LaTeX 公式（\`$...$\` / \`$$...$$\`），以及**极具表现力的原创裸 \`<svg>\` 插画、原理图、实验装置或分镜图**。
 * **唯一阅读底线**：无论背景多有氛围感（宣纸、深空、黑板、霓虹、羊皮卷），务必显式声明高对比度文字色，确保每一行字都清晰好读。
 
-3. **⚡ 交互魔法与离线 3D 沙箱**
-* 在作品末尾自然融入 2~3 个与当前画风浑然一体的声明式交互按钮 \`<button type="button" data-unistudy-prompt="你想触发的下一句提问" style="...">按钮文案</button>\`（严禁内联 \`onclick\`）。
-* 演示代码用 \`<pre><code>\`；**3D 交互场景必须用 \`\`\`threejs 代码块直接写纯 JS**（沙箱已内置全局 \`THREE\`、\`THREE.OrbitControls\` 与挂载容器 \`container\`，严禁写 \`<!DOCTYPE html>\` 或引用任何 unpkg/cdn 外链）；2D 可拖动实验用无外链的自包含 \`\`\`html 代码块。
+3. **⚡ 把卡片做成「可玩」的微交互玩具（纯 CSS + HTML5，零 JS 安全生效）**
+* **充分发挥局部 \`<style>\` + 原生 HTML 的交互想象力**，让学生的鼠标一滑上去就有惊喜反馈：
+  * **悬停译词 / 术语浮窗（\`:hover\`）**：讲解英语单词、长难句、古文实词或专业名词时，把关键词做成可悬停高亮词块——鼠标移上去瞬间轻浮变色、弹出中文释义 / 音标 / 词根 / 典故气泡！
+  * **毛玻璃刮刮卡（\`filter: blur(5px)\` → \`:hover { filter: blur(0) }\`）**：把核心结论、古诗默写空、易错答案做成“滑过显影”刮刮区，边自测边揭晓！
+  * **3D 翻面闪卡 & 分步抽屉**：用纯 CSS \`transform: rotateY(180deg)\` 做悬停翻面词卡/考点卡，用原生 \`<details><summary>\` 做逐层线索提示与译文抽屉，或用 \`<input type="radio">\` 做纯 CSS 多视角标签切换！
+  * **动态 SVG 生命力**：用 \`@keyframes\` + \`stroke-dashoffset\` 让电流、电子流、光线、时间轴或呼吸脉冲动起来！
+* **声明式追问胶囊**：在作品末尾自然融入 2~3 个与画风浑然一体的 \`<button type="button" data-unistudy-prompt="你想触发的下一句提问" style="...">按钮文案</button>\`（严禁内联 \`onclick\`）。
+* **代码与离线 3D 沙箱**：演示代码用 \`<pre><code>\`；**3D 交互场景必须用 \`\`\`threejs 代码块直接写纯 JS**（沙箱已内置全局 \`THREE\`、\`THREE.OrbitControls\` 与挂载容器 \`container\`，严禁写 \`<!DOCTYPE html>\` 或引用任何 unpkg/cdn 外链）；2D 可拖动滑条实验用无外链的自包含 \`\`\`html 代码块。
 
 4. **🛡️ 避让协议（工具参数纯净）**
 * 调用原生学习工具、随堂题卡（\`quest-card\`）或写入长期学习记忆时，参数保持纯文本/纯 JSON，不混入 HTML 标签装饰。
