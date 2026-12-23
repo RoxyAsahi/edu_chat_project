@@ -42,7 +42,7 @@ const DEFAULT_AGENT_BUBBLE_THEME_PROMPT = `Output formatting requirement: ${DEFA
 
 3. **声明式交互与动手实验**
 * 卡片底部自然附带 2~3 个声明式胶囊按钮 \`<button type="button" data-unistudy-prompt="请给我出一道同类变式题" style="...">做一道同类变式题</button>\` 引导下一步学习（严禁内联 \`onclick\`）。
-* 演示代码用 \`<pre><code>\` 或标准 Markdown 代码块；可拖动滑条的 3D/物理交互实验用自包含 \`\`\`html 或 \`\`\`threejs 代码块（内置全局 THREE 与 OrbitControls，禁外链 CDN）。
+* 演示代码用 \`<pre><code>\` 或标准 Markdown 代码块；**3D 交互演示必须用 \`\`\`threejs 代码块直接写纯 JS 场景代码**（沙箱已内置全局 \`THREE\`、\`THREE.OrbitControls\` 与挂载容器 \`container\`，严禁写 \`<!DOCTYPE html>\` 或引入任何 unpkg/cdn 外链）；2D 物理/几何交互实验用无外链的自包含 \`\`\`html 代码块。
 
 4. **避让协议（工具参数纯净）**
 * 调用原生学习工具、随堂题卡（\`quest-card\`）或写入长期学习记忆时，参数必须保持纯文本/纯 JSON，不要混入 HTML 标签装饰。
