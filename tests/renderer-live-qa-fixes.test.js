@@ -403,6 +403,28 @@ test('competition polish: STEM KaTeX |...| norms & symbolic tuples, V1 rich HTML
 
     const askTurn = selectToolsForStudentTurn(allTools, { lastUserText: '/ask 先摸底问我 3 个问题' });
     assert.ok(askTurn.some((t) => t.name === 'ask_user_question'));
+
+    const { sanitizeSystemPromptForStudentTurn } = await importRendererModule('src/modules/main/dsh/unistudyLlmAdapter.mjs');
+    const bloatedSystem = [
+        '[UniStudy 导师 · Unico]\n亲切简洁。',
+        '在 UniStudy 教研协作团模式下，各位成员为不同学科教研专家。',
+        '**【UniStudy 学科教学视觉规范】**\n务必输出 <div id="response-root">。',
+        'Agent Teams is available in this session, but create teammates only when the user explicitly asks.',
+        'The Team Lead and all teammates share the same working directory and filesystem.',
+        'Prefer read/edit/write for file changes. If a file operation returns FS_STALE_VERSION, retry.',
+        'Use the target returned by spawn_teammate or list_agents for send_message.',
+        'create_goal may infer goal intent from a direct human request in any language.',
+    ].join('\n\n');
+
+    const cleanedDefault = sanitizeSystemPromptForStudentTurn(bloatedSystem, { lastUserText: '讲一下牛顿第二定律' });
+    assert.match(cleanedDefault, /UniStudy 导师 · Unico/);
+    assert.match(cleanedDefault, /UniStudy 学科教学视觉规范/);
+    assert.doesNotMatch(cleanedDefault, /FS_STALE_VERSION|Agent Teams|spawn_teammate|create_goal|教研协作团/);
+
+    const cleanedTeam = sanitizeSystemPromptForStudentTurn(bloatedSystem, { lastUserText: '/team 多专家会诊这道物理压轴题' });
+    assert.match(cleanedTeam, /教研协作团/);
+    assert.match(cleanedTeam, /Agent Teams/);
+    assert.doesNotMatch(cleanedTeam, /FS_STALE_VERSION|working directory and filesystem/);
 });
 
 

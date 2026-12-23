@@ -392,7 +392,7 @@ export function vcpTagMemoWavePlugin(ctx, config = {}) {
             if (!pluginState || pluginState.plugins['vcp-tagmemo-wave-plugin']?.enabled === false) {
                 return '';
             }
-            return '【UniStudy 主动记忆协作规范】本轮相关学习记录已附在当前提问上下文中；如需进一步查账或翻阅往期课程，请主动调用 vcp_memo_recall（混合关联/正则检索）、study_topic_memo（按目录渐进翻阅历史话题）、unistudy_daily_note（记录日记或标记易错点已掌握）或 study_profile_patch（更新学生学情档案）。';
+            return '【UniStudy 主动记忆协作规范】本轮相关学习记录已附在当前提问上下文中；如需翻阅往期课程、记录新知识点/易错点或更新学情规则，请主动调用 study_topic_memo、unistudy_daily_note 或 study_profile_patch。';
         },
     });
 

@@ -230,6 +230,47 @@ export function selectToolsForStudentTurn(tools = [], options = {}) {
     });
 }
 
+const ALWAYS_STRIP_SYSTEM_BLOCK_PATTERNS = [
+    /^Prefer read\/edit\/write for file changes\./i,
+    /^The Team Lead and all teammates share the same working directory and filesystem\./i,
+];
+
+const TEAM_ONLY_SYSTEM_BLOCK_PATTERNS = [
+    /^Agent Teams is available in this session,/i,
+    /^Use the target returned by spawn_teammate or list_agents/i,
+    /^在 UniStudy 教研协作团模式下，/,
+];
+
+const GOAL_ONLY_SYSTEM_BLOCK_PATTERNS = [
+    /^create_goal may infer goal intent from a direct human request/i,
+];
+
+export function sanitizeSystemPromptForStudentTurn(systemText = '', options = {}) {
+    const raw = String(systemText || '');
+    if (!raw.trim()) return raw;
+    const lastUser = String(options.lastUserText || '').trim();
+    const turnCfg = options.turnCfg || {};
+    const allowTeam = /\/team\b|教研团|多专家协作|协同会诊/.test(lastUser);
+    const allowGoal = turnCfg.goalActive === true || /\/goal\b|\[当前学习目标/.test(`${lastUser}\n${raw}`);
+
+    const blocks = raw.split(/\n{2,}/);
+    const kept = blocks.filter((block) => {
+        const trimmed = block.trim();
+        if (!trimmed) return false;
+        if (ALWAYS_STRIP_SYSTEM_BLOCK_PATTERNS.some((re) => re.test(trimmed))) {
+            return false;
+        }
+        if (!allowTeam && TEAM_ONLY_SYSTEM_BLOCK_PATTERNS.some((re) => re.test(trimmed))) {
+            return false;
+        }
+        if (!allowGoal && GOAL_ONLY_SYSTEM_BLOCK_PATTERNS.some((re) => re.test(trimmed))) {
+            return false;
+        }
+        return true;
+    });
+    return kept.join('\n\n').trim();
+}
+
 function serializeTools(tools = [], filterOptions = null) {
     if (!Array.isArray(tools) || tools.length === 0) {
         return undefined;
@@ -367,11 +408,28 @@ export function createUnistudyLlmAdapter(LlmAdapterBase, options = {}) {
                     bodyMessages.push(converted);
                 }
             }
+            const lastUserText = extractLastUserText(bodyMessages.length > 0 ? bodyMessages : (turnCfg.prefixMessages || []));
             if (typeof generateOptions.system === 'string' && generateOptions.system.trim()) {
-                openAiMessages.push({ role: 'system', content: generateOptions.system.trim() });
+                const cleaned = sanitizeSystemPromptForStudentTurn(generateOptions.system.trim(), {
+                    lastUserText,
+                    turnCfg,
+                });
+                if (cleaned) {
+                    openAiMessages.push({ role: 'system', content: cleaned });
+                }
             }
             for (const sysMsg of leadingSystemMessages) {
-                openAiMessages.push(sysMsg);
+                if (typeof sysMsg.content === 'string') {
+                    const cleaned = sanitizeSystemPromptForStudentTurn(sysMsg.content, {
+                        lastUserText,
+                        turnCfg,
+                    });
+                    if (cleaned) {
+                        openAiMessages.push({ ...sysMsg, content: cleaned });
+                    }
+                } else {
+                    openAiMessages.push(sysMsg);
+                }
             }
             if (Array.isArray(turnCfg.prefixMessages) && turnCfg.prefixMessages.length > 0) {
                 for (const msg of turnCfg.prefixMessages) {

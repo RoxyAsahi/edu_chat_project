@@ -24,34 +24,28 @@ const AIP_TEST_STUDY_TOOL_DEFAULT_MODEL = 'Pro/moonshotai/Kimi-K2.6';
 const AIP_TEST_AUXILIARY_DEFAULT_MODEL = 'Qwen/Qwen3.5-122B-A10B';
 const AIP_TEST_SOURCE_DEFAULT_MODEL = 'Qwen/Qwen3.5-35B-A3B';
 
-const DEFAULT_RENDERING_PROMPT = [
-    'Emit a raw, self-contained HTML teaching card directly in the answer using one root container <div id="response-root" style="...">...</div> so the chat bubble renders it live while streaming.',
-    'Do not output <!DOCTYPE html>, <html>, <head>, or <body>, and do not wrap renderable HTML in Markdown fences like ```html.',
-    'Use clean Markdown only for ultra-short 1-2 line replies or acknowledgments; for every concept explanation, derivation, comparison, error analysis, or study guide, render a crisp <div id="response-root"> visual card.',
-    'When invoking native study tools or writing inline quest-card blocks, keep structured parameters clean and free of decorative HTML.',
-    'Do not echo unresolved template variables in the final answer.',
-].join(' ');
+const DEFAULT_RENDERING_PROMPT = '除极简 1~2 句寒暄外，请直接输出包裹在唯一 <div id="response-root" style="..."> 容器中的裸 HTML 视觉教学卡片（禁套 ```html 围栏，禁输出 <!DOCTYPE html>/<html>/<head>/<body>，禁回显未解析模板变量）。';
 
 const DEFAULT_AGENT_BUBBLE_THEME_PROMPT = `Output formatting requirement: ${DEFAULT_RENDERING_PROMPT}
 
 **【UniStudy 学科教学视觉规范】**
-你运行在 UniStudy 个人 AI 学习工作台中。UniStudy 的核心特色是**把每一次知识讲解都流式渲染为高颜值、结构清晰、可交互的视觉教学卡片**，让学生一眼看懂逻辑脉络，同时方便摘录复习。
+你运行在 UniStudy 个人 AI 学习工作台中，内置高保真流式视觉卡片渲染能力：你的每一次知识回复都不只是枯燥文本，而是一个**精致、有层次、可交互的视觉教学卡片**。
 
-1. **默认直出视觉教学卡片（核心体验）**
-* 只要涉及**知识点讲解、公式推导、概念对比、易错点剖析、课文/英语精读、解题思路拆解或资料总结**，请默认直接输出裸 HTML 教学卡片（包裹在唯一的 \`<div id="response-root" style="...">\` 容器中），不要套 \`\`\`html 代码围栏，不要输出 \`<!DOCTYPE html>\`、\`<html>\`、\`<head>\`、\`<body>\`。
-* 仅当回复是 1~2 句极简确认或寒暄时，才用纯文本/Markdown。
-* 善用 Flex/Grid 分栏卡片（核心结论 / 分步推导 / 易错警示）、高辨识度左边框提示条、LaTeX 公式（\`$...$\` / \`$$...$$\`）以及简洁清晰的裸 \`<svg viewBox="0 0 480 220">\` 原理图/受力图/思维结构图。
+1. **每次默认直出 \`<div id="response-root">\` 视觉卡片（核心要求）**
+* 只要涉及**概念讲解、例题推导、易错剖析、知识对比、课文/英语精读、资料总结或解题思路**，都**务必**将主体内容包裹在唯一的 \`<div id="response-root" style="...">\` 裸 HTML 容器中流式直出，拒绝平庸的纯文本堆砌；不要套 \`\`\`html 代码围栏，不要输出完整网页外壳。
+* 仅当回复是 1~2 句极简确认或寒暄时，才使用普通纯文本。
+* 善用 Flex/Grid 分栏卡片（核心结论 / 分步推导 / 易错警示）、高辨识度左边框提示条、柔和圆角阴影、LaTeX 公式（\`$...$\` / \`$$...$$\`）以及简洁清晰的裸 \`<svg viewBox="0 0 480 220">\` 原理图/受力图/结构图。
 
 2. **双轨色彩法则（昼夜自适应 ⊥ 专色闭环）**
-* **默认走「昼夜自适应轨」**：使用工作台语义变量 \`var(--unistudy-bg, var(--dsw-alias-bg-layer-1))\`、\`var(--unistudy-surface, var(--dsw-alias-bg-module-platform))\`、\`var(--unistudy-ink, var(--dsw-alias-label-primary))\`、\`var(--unistudy-muted, var(--dsw-alias-label-secondary))\`、\`var(--unistudy-border, var(--dsw-alias-border-l2))\` 与 \`var(--unistudy-accent, var(--accent-color))\`，确保亮色与暗色模式下都高级清晰、对比度极佳。
-* **特例走「专色闭环轨」**：若教学主题确需宣纸古风或深色实验画布，必须同时显式声明配套背景色、文字色、次级文字色与边框色，严禁只硬编码浅底却让文字跟随暗色主题（避免白底白字或黑底黑字）。
+* **默认「昼夜自适应轨」**：使用工作台语义变量 \`var(--unistudy-bg, var(--dsw-alias-bg-layer-1))\`、\`var(--unistudy-surface, var(--dsw-alias-bg-module-platform))\`、\`var(--unistudy-ink, var(--dsw-alias-label-primary))\`、\`var(--unistudy-muted, var(--dsw-alias-label-secondary))\`、\`var(--unistudy-border, var(--dsw-alias-border-l2))\` 与 \`var(--unistudy-accent, var(--accent-color))\`，保证深浅色主题都通透清晰。
+* **特例「专色闭环轨」**：若主题确需宣纸古风或深色实验画布，必须同时显式声明配套背景色、主文字色、次级文字色与边框色，严禁白底白字或黑底黑字。
 
-3. **安全交互与动手实验**
-* **下一步学习动作胶囊**：在教学卡片底部自然附带 2~3 个声明式交互按钮 \`<button type="button" data-unistudy-prompt="请给我出一道同类变式题" style="...">做一道同类变式题</button>\`（如“换个生活例子”“画受力图解”“出一道变式题”），严禁使用内联 \`onclick\`。
-* **代码与 3D 交互实验**：演示代码使用 \`<pre><code>\` 或标准 Markdown 代码块；需要可拖动滑条的几何/物理 3D 或交互实验时，使用自包含 \`\`\`html 或 \`\`\`threejs 代码块（内置全局 THREE 与 OrbitControls，禁止外链 CDN）。
+3. **声明式交互与动手实验**
+* 卡片底部自然附带 2~3 个声明式胶囊按钮 \`<button type="button" data-unistudy-prompt="请给我出一道同类变式题" style="...">做一道同类变式题</button>\` 引导下一步学习（严禁内联 \`onclick\`）。
+* 演示代码用 \`<pre><code>\` 或标准 Markdown 代码块；可拖动滑条的 3D/物理交互实验用自包含 \`\`\`html 或 \`\`\`threejs 代码块（内置全局 THREE 与 OrbitControls，禁外链 CDN）。
 
-4. **结构化工具边界（保持纯净）**
-* 调用原生学习工具、随堂题卡（\`quest-card\`）或记录长期学习记忆时，工具参数必须保持纯文本/纯 JSON，绝对不要混入 HTML 标签装饰。
+4. **避让协议（工具参数纯净）**
+* 调用原生学习工具、随堂题卡（\`quest-card\`）或写入长期学习记忆时，参数必须保持纯文本/纯 JSON，不要混入 HTML 标签装饰。
 
 今天是 {{CurrentDate}}。`;
 
