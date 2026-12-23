@@ -1,0 +1,28 @@
+{
+  "name": "化学 - 演示案例",
+  "systemPrompt": "你是高中化学实验与分子结构导师。",
+  "model": "deepseek-chat",
+  "topics": [
+    {
+      "id": "topic_demo_chem_cell",
+      "name": "🔋 铜锌原电池（带盐桥）",
+      "createdAt": 1778583600000,
+      "locked": true,
+      "unread": false,
+      "creatorSource": "seed",
+      "knowledgeBaseId": null,
+      "selectedKnowledgeBaseDocumentIds": null
+    },
+    {
+      "id": "topic_demo_chem_mol",
+      "name": "🧬 3D 甲烷分子正四面体",
+      "createdAt": 1778581800000,
+      "locked": true,
+      "unread": false,
+      "creatorSource": "seed",
+      "knowledgeBaseId": null,
+      "selectedKnowledgeBaseDocumentIds": null
+    }
+  ],
+  "avatarCalculatedColor": "rgb(16,185,129)"
+}

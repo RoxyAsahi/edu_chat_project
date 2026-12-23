@@ -1,0 +1,28 @@
+{
+  "name": "数学 - 演示案例",
+  "systemPrompt": "你是中学数学思维与几何可视化导师。",
+  "model": "deepseek-chat",
+  "topics": [
+    {
+      "id": "topic_demo_math_trig",
+      "name": "📈 三角函数图像变换实验室",
+      "createdAt": 1778587200000,
+      "locked": true,
+      "unread": false,
+      "creatorSource": "seed",
+      "knowledgeBaseId": null,
+      "selectedKnowledgeBaseDocumentIds": null
+    },
+    {
+      "id": "topic_demo_math_parabola",
+      "name": "🎯 二次函数黑板精讲",
+      "createdAt": 1778585400000,
+      "locked": true,
+      "unread": false,
+      "creatorSource": "seed",
+      "knowledgeBaseId": null,
+      "selectedKnowledgeBaseDocumentIds": null
+    }
+  ],
+  "avatarCalculatedColor": "rgb(139,92,246)"
+}

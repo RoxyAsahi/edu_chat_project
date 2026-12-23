@@ -1,0 +1,41 @@
+[
+  {
+    "id": "msg_seed_topic_demo_math_parabola_u1",
+    "role": "user",
+    "content": "请用教室黑板板书的风格帮我总结二次函数核心三式（顶点式、交点式、判别式）！",
+    "timestamp": 1778580000000,
+    "attachments": [],
+    "selectionContextRefs": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "followUps": []
+  },
+  {
+    "id": "msg_seed_topic_demo_math_parabola_a1",
+    "role": "assistant",
+    "name": "数学 - 演示案例",
+    "agentId": "agent_demo_math_2026",
+    "avatarUrl": "",
+    "avatarColor": "rgb(139,92,246)",
+    "content": "<style>\n.chalkboard {\n  background: radial-gradient(circle at 30% 25%, #1d4a36 0%, #133325 68%, #0e261b 100%);\n  border: 7px solid #8b5a2b; border-radius: 14px; padding: 22px 24px;\n  color: #f8fafc; font-family: 'STKaiti', 'KaiTi', system-ui, sans-serif;\n  box-shadow: 0 12px 28px rgba(15, 38, 27, 0.35), inset 0 0 36px rgba(0, 0, 0, 0.35);\n}\n.cb-flip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }\n.cb-flip { perspective: 700px; height: 84px; cursor: pointer; }\n.cb-flip-in { position: relative; width: 100%; height: 100%; transition: transform 0.55s; transform-style: preserve-3d; }\n.cb-flip:hover .cb-flip-in { transform: rotateY(180deg); }\n.cb-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; text-align: center; border: 1.5px dashed rgba(255,255,255,0.45); }\n.cb-front { background: rgba(255,255,255,0.06); color: #fef08a; }\n.cb-back { background: rgba(254,240,138,0.16); color: #ffffff; transform: rotateY(180deg); border-style: solid; border-color: #fde047; }\n.cb-blur { display:inline-block; padding:1px 9px; border-radius:6px; background:rgba(255,255,255,0.14); color:#fde047; font-weight:700; filter:blur(5px); transition:filter 0.2s; cursor:pointer; }\n.cb-blur:hover { filter:blur(0); }\n</style>\n<div id=\"response-root\" class=\"chalkboard\">\n  <div style=\"font-size:12px;color:#86efac;letter-spacing:2px;font-family:system-ui,sans-serif;\">🏫 教室黑板板书 · 二次函数核心三式</div>\n  <h2 style=\"margin:6px 0 8px;font-size:23px;color:#fef08a;\">二次函数 y = ax² + bx + c 必背板书</h2>\n  <p style=\"margin:0;font-size:14px;color:#e2e8f0;font-family:system-ui,sans-serif;\">把鼠标移到下面 3 张粉笔公式卡上，翻转看适用场景与秒杀技巧！</p>\n  <div class=\"cb-flip-grid\">\n    <div class=\"cb-flip\"><div class=\"cb-flip-in\">\n      <div class=\"cb-face cb-front\"><strong style=\"font-size:15px;\">顶点式</strong><span style=\"font-size:11.5px;color:#cbd5e1;margin-top:3px;\">悬停翻面</span></div>\n      <div class=\"cb-face cb-back\"><div style=\"font-size:13px;\">$y = a(x-h)^2 + k$</div><div style=\"font-size:11px;color:#fef08a;margin-top:3px;\">顶点 $(h, k)$ 最值秒出</div></div>\n    </div></div>\n    <div class=\"cb-flip\"><div class=\"cb-flip-in\">\n      <div class=\"cb-face cb-front\"><strong style=\"font-size:15px;\">交点式</strong><span style=\"font-size:11.5px;color:#cbd5e1;margin-top:3px;\">悬停翻面</span></div>\n      <div class=\"cb-face cb-back\"><div style=\"font-size:13px;\">$y = a(x-x_1)(x-x_2)$</div><div style=\"font-size:11px;color:#fef08a;margin-top:3px;\">对称轴 $x = \\frac{x_1+x_2}{2}$</div></div>\n    </div></div>\n    <div class=\"cb-flip\"><div class=\"cb-flip-in\">\n      <div class=\"cb-face cb-front\"><strong style=\"font-size:15px;\">判别式 $\\Delta$</strong><span style=\"font-size:11.5px;color:#cbd5e1;margin-top:3px;\">悬停翻面</span></div>\n      <div class=\"cb-face cb-back\"><div style=\"font-size:13px;\">$\\Delta = b^2 - 4ac$</div><div style=\"font-size:11px;color:#fef08a;margin-top:3px;\">$>0$ 两交点 · $=0$ 相切</div></div>\n    </div></div>\n  </div>\n  <div style=\"font-family:system-ui,sans-serif;font-size:13.5px;background:rgba(0,0,0,0.22);border-radius:10px;padding:10px 14px;\">\n    🎯 <strong>黑板速测（滑过看答案）：</strong>抛物线 $y = 2x^2 - 8x + 5$ 的对称轴是 <span class=\"cb-blur\">x = 2</span>，最小值是 <span class=\"cb-blur\">-3</span>。\n  </div>\n</div>",
+    "timestamp": 1778580020000,
+    "isThinking": false,
+    "topicId": "topic_demo_math_parabola",
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "kbContextRefs": [],
+    "finishReason": "stop",
+    "reasoning_content": "",
+    "reasoning_elapsed": 0,
+    "fallbackMeta": null,
+    "attachments": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "selectionContextRefs": [],
+    "followUps": []
+  }
+]

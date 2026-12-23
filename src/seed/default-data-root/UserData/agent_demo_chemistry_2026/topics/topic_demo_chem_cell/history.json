@@ -1,0 +1,41 @@
+[
+  {
+    "id": "msg_seed_topic_demo_chem_cell_u1",
+    "role": "user",
+    "content": "请讲透铜锌原电池（带盐桥）的电子与离子流向、正负极反应式，画一张动态装置图！",
+    "timestamp": 1778580000000,
+    "attachments": [],
+    "selectionContextRefs": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "followUps": []
+  },
+  {
+    "id": "msg_seed_topic_demo_chem_cell_a1",
+    "role": "assistant",
+    "name": "化学 - 演示案例",
+    "agentId": "agent_demo_chemistry_2026",
+    "avatarUrl": "",
+    "avatarColor": "rgb(16,185,129)",
+    "content": "<style>\n@keyframes eMove { to { stroke-dashoffset: -28; } }\n.chem-lab {\n  background: linear-gradient(145deg, #061322 0%, #0d2238 100%);\n  border: 1px solid rgba(52,211,153,0.35); border-radius: 16px; padding: 22px 24px;\n  color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif;\n  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.4);\n}\n.chem-wire { stroke-dasharray: 7 5; animation: eMove 1.1s linear infinite; }\n.chem-tabs input[type=\"radio\"] { display: none; }\n.chem-nav { display: flex; gap: 8px; margin: 12px 0; }\n.chem-nav label { cursor: pointer; padding: 5px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(15,23,42,0.8); color: #94a3b8; border: 1px solid rgba(148,163,184,0.25); }\n#ch-t1:checked ~ .chem-nav label[for=\"ch-t1\"], #ch-t2:checked ~ .chem-nav label[for=\"ch-t2\"] { background: #059669; color: #fff; border-color: #34d399; }\n.chem-pane { display: none; background: rgba(15,23,42,0.75); border: 1px solid rgba(52,211,153,0.25); border-radius: 12px; padding: 13px 15px; font-size: 13.5px; line-height: 1.75; }\n#ch-t1:checked ~ .chem-p1, #ch-t2:checked ~ .chem-p2 { display: block; }\n.chem-blur { display:inline-block; padding:1px 9px; border-radius:6px; background:rgba(52,211,153,0.2); color:#6ee7b7; font-weight:700; filter:blur(5px); transition:filter 0.2s; cursor:pointer; }\n.chem-blur:hover { filter:blur(0); }\n</style>\n<div id=\"response-root\" class=\"chem-lab\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;\">\n    <span style=\"font-size:11px;letter-spacing:1.8px;color:#34d399;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.35);padding:3px 10px;border-radius:999px;\">CHEMISTRY LAB · 电化学原电池</span>\n    <span style=\"font-size:12px;color:#fbbf24;\">总反应：$\\text{Zn} + \\text{Cu}^{2+} = \\text{Zn}^{2+} + \\text{Cu}$</span>\n  </div>\n  <h2 style=\"margin:10px 0 12px;font-size:21px;color:#f8fafc;\">铜锌原电池（带 KCl 盐桥）动态工作原理</h2>\n\n  <svg viewBox=\"0 0 540 215\" style=\"width:100%;height:auto;display:block;background:rgba(2,6,23,0.55);border-radius:12px;border:1px solid rgba(148,163,184,0.18);margin-bottom:14px;\">\n    <path d=\"M 135 95 L 135 34 L 405 34 L 405 95\" fill=\"none\" stroke=\"#fbbf24\" stroke-width=\"3\" class=\"chem-wire\"/>\n    <circle cx=\"270\" cy=\"34\" r=\"16\" fill=\"#0f172a\" stroke=\"#fbbf24\" stroke-width=\"2.5\"/>\n    <text x=\"270\" y=\"39\" text-anchor=\"middle\" fill=\"#fbbf24\" font-size=\"13\" font-weight=\"800\">A</text>\n    <text x=\"200\" y=\"24\" fill=\"#fde68a\" font-size=\"12\" font-weight=\"700\">e⁻ 电子流向 →</text>\n    <path d=\"M 168 128 C 168 62, 372 62, 372 128\" fill=\"none\" stroke=\"#34d399\" stroke-width=\"11\" stroke-linecap=\"round\" opacity=\"0.82\"/>\n    <text x=\"270\" y=\"74\" text-anchor=\"middle\" fill=\"#a7f3d0\" font-size=\"11.5\" font-weight=\"700\">盐桥 (KCl 琼脂)：Cl⁻ ← | → K⁺</text>\n    <rect x=\"70\" y=\"100\" width=\"130\" height=\"90\" rx=\"8\" fill=\"rgba(56,189,248,0.12)\" stroke=\"#38bdf8\" stroke-width=\"1.8\"/>\n    <rect x=\"340\" y=\"100\" width=\"130\" height=\"90\" rx=\"8\" fill=\"rgba(37,99,235,0.22)\" stroke=\"#60a5fa\" stroke-width=\"1.8\"/>\n    <rect x=\"126\" y=\"88\" width=\"18\" height=\"82\" rx=\"3\" fill=\"#cbd5e1\"/>\n    <rect x=\"396\" y=\"88\" width=\"18\" height=\"82\" rx=\"3\" fill=\"#d97706\"/>\n    <text x=\"135\" y=\"206\" text-anchor=\"middle\" fill=\"#e2e8f0\" font-size=\"12\" font-weight=\"700\">Zn 负极 (−) · 失电子氧化</text>\n    <text x=\"405\" y=\"206\" text-anchor=\"middle\" fill=\"#fdba74\" font-size=\"12\" font-weight=\"700\">Cu 正极 (+) · 得电子还原</text>\n    <text x=\"80\" y=\"152\" fill=\"#93c5fd\" font-size=\"11\">ZnSO₄</text>\n    <text x=\"422\" y=\"152\" fill=\"#93c5fd\" font-size=\"11\">CuSO₄</text>\n  </svg>\n\n  <div class=\"chem-tabs\">\n    <input type=\"radio\" name=\"chem_view\" id=\"ch-t1\" checked />\n    <input type=\"radio\" name=\"chem_view\" id=\"ch-t2\" />\n    <div class=\"chem-nav\">\n      <label for=\"ch-t1\">⚡ 电极反应式与电子流向</label>\n      <label for=\"ch-t2\">🧪 盐桥离子口诀与防坑</label>\n    </div>\n    <div class=\"chem-pane chem-p1\">\n      <div><strong>负极（Zn 失电子）：</strong>$\\text{Zn} - 2e^- = \\text{Zn}^{2+}$（氧化反应，锌片逐渐溶解）</div>\n      <div><strong>正极（Cu²⁺ 得电子）：</strong>$\\text{Cu}^{2+} + 2e^- = \\text{Cu}$（还原反应，铜片表面析出红色铜）</div>\n    </div>\n    <div class=\"chem-pane chem-p2\">\n      <div><strong>核心口诀：</strong>电子走外电路（绝不进溶液！），离子走内电路——<strong>阳离子向正极，阴离子向负极</strong>。</div>\n      <div>🎯 <strong>盐桥刮刮乐（滑过核对）：</strong>盐桥中 $\\text{Cl}^-$ 移向 <span class=\"chem-blur\">左侧 ZnSO₄ 溶液（负极区）</span> 维持电中性！</div>\n    </div>\n  </div>\n</div>",
+    "timestamp": 1778580020000,
+    "isThinking": false,
+    "topicId": "topic_demo_chem_cell",
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "kbContextRefs": [],
+    "finishReason": "stop",
+    "reasoning_content": "",
+    "reasoning_elapsed": 0,
+    "fallbackMeta": null,
+    "attachments": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "selectionContextRefs": [],
+    "followUps": []
+  }
+]

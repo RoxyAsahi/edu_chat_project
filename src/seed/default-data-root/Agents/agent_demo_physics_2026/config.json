@@ -1,0 +1,28 @@
+{
+  "name": "物理 - 演示案例",
+  "systemPrompt": "你是高中物理实验与建模导师。",
+  "model": "deepseek-chat",
+  "topics": [
+    {
+      "id": "topic_demo_phys_em",
+      "name": "⚡ 电磁感应与双杆导轨",
+      "createdAt": 1778580000000,
+      "locked": true,
+      "unread": false,
+      "creatorSource": "seed",
+      "knowledgeBaseId": null,
+      "selectedKnowledgeBaseDocumentIds": null
+    },
+    {
+      "id": "topic_demo_phys_pendulum",
+      "name": "🔬 单摆简谐运动实验室",
+      "createdAt": 1778576400000,
+      "locked": true,
+      "unread": false,
+      "creatorSource": "seed",
+      "knowledgeBaseId": null,
+      "selectedKnowledgeBaseDocumentIds": null
+    }
+  ],
+  "avatarCalculatedColor": "rgb(59,130,246)"
+}

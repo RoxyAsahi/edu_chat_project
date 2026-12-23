@@ -1,0 +1,41 @@
+[
+  {
+    "id": "msg_seed_topic_demo_phys_pendulum_u1",
+    "role": "user",
+    "content": "帮我讲讲单摆周期公式，并做一个可以调摆长和切换地球/月球重力的单摆实验！",
+    "timestamp": 1778580000000,
+    "attachments": [],
+    "selectionContextRefs": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "followUps": []
+  },
+  {
+    "id": "msg_seed_topic_demo_phys_pendulum_a1",
+    "role": "assistant",
+    "name": "物理 - 演示案例",
+    "agentId": "agent_demo_physics_2026",
+    "avatarUrl": "",
+    "avatarColor": "rgb(59,130,246)",
+    "content": "<div id=\"response-root\" style=\"background:linear-gradient(135deg,#f0f7ff 0%,#e0eeff 100%);background-image:linear-gradient(rgba(37,99,235,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,0.06) 1px,transparent 1px);background-size:20px 20px;border:1px solid #bfdbfe;border-radius:16px;padding:20px 24px;color:#0f172a;font-family:'Inter',system-ui,sans-serif;\">\n  <span style=\"font-size:11px;font-weight:700;letter-spacing:1.6px;color:#1d4ed8;background:#dbeafe;padding:3px 10px;border-radius:999px;\">PHYSICS LAB · 简谐运动互动实验</span>\n  <h2 style=\"margin:8px 0 6px;font-size:21px;\">单摆周期公式 T = 2π√(L/g)</h2>\n  <p style=\"margin:0;font-size:13.5px;color:#334155;\">拖动下方<strong>摆长 $L$</strong> 滑条或切换<strong>地球 / 月球</strong>重力加速度，实时观察单摆快慢变化——注意周期只与 $L$ 和 $g$ 有关，与摆球质量无关！</p>\n</div>\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><style>\n* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }\nbody { background: #f8fbff; color: #0f172a; padding: 14px; }\n.ctrl { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 108px 10px 14px; margin-bottom: 10px; font-size: 13px; }\ninput[type=range] { accent-color: #2563eb; cursor: pointer; }\nselect { padding: 4px 8px; border-radius: 6px; border: 1px solid #94a3b8; background: #fff; }\n.stat { margin-left: auto; font-weight: 700; color: #1d4ed8; }\ncanvas { width: 100%; height: 240px; display: block; border-radius: 10px; background: #ffffff; border: 1px solid #dbeafe; }\n</style></head><body>\n<div class=\"ctrl\">\n  <label>摆长 L：<input id=\"lSlider\" type=\"range\" min=\"0.5\" max=\"3.0\" step=\"0.1\" value=\"1.5\"><span id=\"lVal\">1.5 m</span></label>\n  <label>星球重力：<select id=\"gSelect\"><option value=\"9.8\">地球 (9.8 m/s²)</option><option value=\"1.62\">月球 (1.62 m/s²)</option><option value=\"3.71\">火星 (3.71 m/s²)</option></select></label>\n  <span class=\"stat\">周期 T = <span id=\"tVal\">2.46</span> s</span>\n</div>\n<canvas id=\"cv\" width=\"640\" height=\"240\"></canvas>\n<script>\nconst cv = document.getElementById('cv'), ctx = cv.getContext('2d');\nconst lS = document.getElementById('lSlider'), gS = document.getElementById('gSelect');\nlet t = 0;\nfunction frame() {\n  const L = parseFloat(lS.value), g = parseFloat(gS.value);\n  const T = 2 * Math.PI * Math.sqrt(L / g);\n  document.getElementById('lVal').textContent = L.toFixed(1) + ' m';\n  document.getElementById('tVal').textContent = T.toFixed(2);\n  t += 0.016;\n  const omega = Math.sqrt(g / L);\n  const theta = 0.52 * Math.cos(omega * t);\n  const px = 320, py = 24, lenPx = 56 + L * 48;\n  const bx = px + Math.sin(theta) * lenPx, by = py + Math.cos(theta) * lenPx;\n  ctx.clearRect(0, 0, cv.width, cv.height);\n  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(240, py); ctx.lineTo(400, py); ctx.stroke();\n  ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, 224); ctx.stroke(); ctx.setLineDash([]);\n  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();\n  ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();\n  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('m', bx, by + 4);\n  requestAnimationFrame(frame);\n}\nframe();\n</script></body></html>\n```",
+    "timestamp": 1778580020000,
+    "isThinking": false,
+    "topicId": "topic_demo_phys_pendulum",
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "kbContextRefs": [],
+    "finishReason": "stop",
+    "reasoning_content": "",
+    "reasoning_elapsed": 0,
+    "fallbackMeta": null,
+    "attachments": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "selectionContextRefs": [],
+    "followUps": []
+  }
+]

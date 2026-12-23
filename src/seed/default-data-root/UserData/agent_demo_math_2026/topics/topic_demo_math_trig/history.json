@@ -1,0 +1,41 @@
+[
+  {
+    "id": "msg_seed_topic_demo_math_trig_u1",
+    "role": "user",
+    "content": "请帮我直观理解 y = A sin(ωx + φ) 的图像变换，做一个可以拖滑条看波形变化的交互实验！",
+    "timestamp": 1778580000000,
+    "attachments": [],
+    "selectionContextRefs": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "followUps": []
+  },
+  {
+    "id": "msg_seed_topic_demo_math_trig_a1",
+    "role": "assistant",
+    "name": "数学 - 演示案例",
+    "agentId": "agent_demo_math_2026",
+    "avatarUrl": "",
+    "avatarColor": "rgb(139,92,246)",
+    "content": "<div id=\"response-root\" style=\"background-color:#fbfdff;background-image:linear-gradient(rgba(37,99,235,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,0.06) 1px,transparent 1px);background-size:20px 20px;border:1px solid #cbd5e1;border-radius:16px;padding:20px 24px;color:#0f172a;font-family:'Inter',system-ui,sans-serif;\">\n  <span style=\"font-size:11px;font-weight:700;color:#2563eb;background:#dbeafe;padding:3px 10px;border-radius:999px;\">MATH INTERACTIVE LAB · 三角函数图像变换</span>\n  <h2 style=\"margin:8px 0 6px;font-size:21px;\">一眼看懂 y = A sin(ωx + φ) 三大参数</h2>\n  <p style=\"margin:0;font-size:13.5px;color:#334155;\">拖动下方三个滑条实时改变<strong>振幅 $A$</strong>（纵向伸缩）、<strong>角频率 $\\omega$</strong>（周期 $T = 2\\pi/\\omega$）和<strong>初相 $\\varphi$</strong>（左加右减平移），把抽象公式变成看得见的波形！</p>\n</div>\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><style>\n* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }\nbody { background: #f8fafc; color: #0f172a; padding: 14px; }\n.sliders { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 108px 10px 14px; margin-bottom: 10px; font-size: 12.5px; }\n.sliders label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }\ninput[type=range] { accent-color: #2563eb; cursor: pointer; }\ncanvas { width: 100%; height: 230px; display: block; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; }\n</style></head><body>\n<div class=\"sliders\">\n  <label>振幅 A = <span id=\"aOut\">1.5</span><input id=\"aIn\" type=\"range\" min=\"0.5\" max=\"2.5\" step=\"0.1\" value=\"1.5\"></label>\n  <label>角频率 ω = <span id=\"wOut\">2.0</span><input id=\"wIn\" type=\"range\" min=\"0.5\" max=\"4.0\" step=\"0.1\" value=\"2.0\"></label>\n  <label>初相 φ = <span id=\"pOut\">0.0</span> rad<input id=\"pIn\" type=\"range\" min=\"-3.1\" max=\"3.1\" step=\"0.1\" value=\"0.0\"></label>\n</div>\n<canvas id=\"cv\" width=\"640\" height=\"230\"></canvas>\n<script>\nconst cv = document.getElementById('cv'), ctx = cv.getContext('2d');\nconst aIn = document.getElementById('aIn'), wIn = document.getElementById('wIn'), pIn = document.getElementById('pIn');\nfunction render() {\n  const A = parseFloat(aIn.value), w = parseFloat(wIn.value), p = parseFloat(pIn.value);\n  document.getElementById('aOut').textContent = A.toFixed(1);\n  document.getElementById('wOut').textContent = w.toFixed(1);\n  document.getElementById('pOut').textContent = p.toFixed(1);\n  ctx.clearRect(0, 0, cv.width, cv.height);\n  const midY = cv.height / 2;\n  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;\n  for (let x = 0; x < cv.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }\n  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.8;\n  ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(cv.width, midY); ctx.moveTo(320, 0); ctx.lineTo(320, cv.height); ctx.stroke();\n  // Reference y = sin(x)\n  ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;\n  ctx.beginPath();\n  for (let px = 0; px <= cv.width; px++) {\n    const x = (px - 320) / 52, y = midY - Math.sin(x) * 38;\n    px === 0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);\n  }\n  ctx.stroke(); ctx.setLineDash([]);\n  // Active curve\n  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3;\n  ctx.beginPath();\n  for (let px = 0; px <= cv.width; px++) {\n    const x = (px - 320) / 52, y = midY - A * Math.sin(w * x + p) * 38;\n    px === 0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);\n  }\n  ctx.stroke();\n  ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 13px system-ui';\n  ctx.fillText('y = ' + A.toFixed(1) + ' sin(' + w.toFixed(1) + 'x + ' + p.toFixed(1) + ')   周期 T = ' + (2 * Math.PI / w).toFixed(2), 14, 24);\n}\n[aIn, wIn, pIn].forEach((el) => el.addEventListener('input', render));\nrender();\n</script></body></html>\n```",
+    "timestamp": 1778580020000,
+    "isThinking": false,
+    "topicId": "topic_demo_math_trig",
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "kbContextRefs": [],
+    "finishReason": "stop",
+    "reasoning_content": "",
+    "reasoning_elapsed": 0,
+    "fallbackMeta": null,
+    "attachments": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "selectionContextRefs": [],
+    "followUps": []
+  }
+]

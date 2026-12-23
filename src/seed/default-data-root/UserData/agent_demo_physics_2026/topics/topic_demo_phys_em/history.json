@@ -1,0 +1,41 @@
+[
+  {
+    "id": "msg_seed_topic_demo_phys_em_u1",
+    "role": "user",
+    "content": "帮我对比高中物理电磁感应的单杆含阻与双杆导轨模型，并做一个可以调节磁场和速度的交互实验！",
+    "timestamp": 1778580000000,
+    "attachments": [],
+    "selectionContextRefs": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "followUps": []
+  },
+  {
+    "id": "msg_seed_topic_demo_phys_em_a1",
+    "role": "assistant",
+    "name": "物理 - 演示案例",
+    "agentId": "agent_demo_physics_2026",
+    "avatarUrl": "",
+    "avatarColor": "rgb(59,130,246)",
+    "content": "<style>\n@keyframes emFlow { to { stroke-dashoffset: -24; } }\n.em-lab {\n  background: linear-gradient(145deg, #071126 0%, #0f1d3d 100%);\n  background-image: linear-gradient(rgba(56,189,248,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.06) 1px, transparent 1px), linear-gradient(145deg, #071126 0%, #0f1d3d 100%);\n  background-size: 22px 22px, 22px 22px, 100% 100%;\n  border: 1px solid rgba(56,189,248,0.38); border-radius: 16px; padding: 22px 24px;\n  color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif;\n}\n.em-tabs input[type=\"radio\"] { display: none; }\n.em-nav { display: flex; gap: 8px; margin: 12px 0; }\n.em-nav label { cursor: pointer; padding: 5px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(30,41,59,0.8); color: #94a3b8; border: 1px solid rgba(148,163,184,0.25); transition: all 0.2s; }\n#em-t1:checked ~ .em-nav label[for=\"em-t1\"], #em-t2:checked ~ .em-nav label[for=\"em-t2\"] { background: #0284c7; color: #fff; border-color: #38bdf8; }\n.em-pane { display: none; background: rgba(15,23,42,0.72); border: 1px solid rgba(56,189,248,0.25); border-radius: 12px; padding: 14px 16px; font-size: 13.5px; line-height: 1.75; }\n#em-t1:checked ~ .em-p1, #em-t2:checked ~ .em-p2 { display: block; }\n.em-wire { stroke-dasharray: 6 4; animation: emFlow 1.2s linear infinite; }\n.em-blur { display:inline-block; padding:1px 9px; border-radius:6px; background:rgba(56,189,248,0.18); color:#7dd3fc; font-weight:700; filter:blur(5px); transition:filter 0.2s; cursor:pointer; }\n.em-blur:hover { filter:blur(0); }\n</style>\n<div id=\"response-root\" class=\"em-lab\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;\">\n    <span style=\"font-size:11px;letter-spacing:1.8px;color:#38bdf8;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);padding:3px 10px;border-radius:999px;\">PHYSICS LAB · 电磁感应模型</span>\n    <span style=\"font-size:12px;color:#fbbf24;font-weight:700;\">$E = BLv$ · 动量守恒</span>\n  </div>\n  <h2 style=\"margin:10px 0 6px;font-size:21px;color:#f8fafc;\">电磁感应：单杆含阻 vs 双杆导轨对比</h2>\n\n  <div class=\"em-tabs\">\n    <input type=\"radio\" name=\"em_model\" id=\"em-t1\" checked />\n    <input type=\"radio\" name=\"em_model\" id=\"em-t2\" />\n    <div class=\"em-nav\">\n      <label for=\"em-t1\">① 双杆等距导轨（动量守恒）</label>\n      <label for=\"em-t2\">② 单杆含阻模型（能量转化）</label>\n    </div>\n    <div class=\"em-pane em-p1\">\n      <p style=\"margin:0 0 6px;\">光滑水平双轨无外力时，两杆所受安培力<strong>等大反向</strong>，系统合外力为零：</p>\n      <div>$$m_1 v_0 = (m_1 + m_2) v_{\\text{共}}, \\qquad Q_{\\text{总}} = \\frac{1}{2}m_1 v_0^2 - \\frac{1}{2}(m_1+m_2)v_{\\text{共}}^2$$</div>\n      <p style=\"margin:6px 0 0;\">🎯 <strong>两杆热量分配（滑过核对）：</strong>因两杆串联电流时刻相等，$Q_1 : Q_2 =$ <span class=\"em-blur\">R₁ : R₂（与电阻成正比）</span></p>\n    </div>\n    <div class=\"em-pane em-p2\">\n      <p style=\"margin:0 0 6px;\">单杆在恒力 $F$ 拉动下切割磁感线，最终达到收尾匀速状态（安培力等于拉力）：</p>\n      <div>$$F = \\frac{B^2 L^2 v_m}{R_{\\text{总}}} \\implies v_m = \\frac{F R_{\\text{总}}}{B^2 L^2}$$</div>\n      <p style=\"margin:6px 0 0;\">🎯 <strong>电荷量速算（滑过核对）：</strong>任意过程通过截面的电荷量 $q =$ <span class=\"em-blur\">ΔΦ / R总 = BLx / R总</span></p>\n    </div>\n  </div>\n</div>\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><style>\n* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }\nbody { background: #071126; color: #e2e8f0; padding: 14px; }\n.bar { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; background: #0f1d3d; border: 1px solid #1e3a8a; border-radius: 10px; padding: 10px 14px; font-size: 13px; }\n.bar label { display: flex; align-items: center; gap: 6px; }\ninput[type=range] { accent-color: #38bdf8; cursor: pointer; }\n.meter { margin-left: auto; font-weight: 700; color: #38bdf8; font-size: 14px; }\ncanvas { width: 100%; height: 220px; display: block; border-radius: 10px; background: #040917; border: 1px solid #1e293b; }\n</style></head><body>\n<div class=\"bar\">\n  <label>磁感应强度 B：<input id=\"bSlider\" type=\"range\" min=\"0.5\" max=\"3.0\" step=\"0.1\" value=\"1.5\"><span id=\"bVal\">1.5 T</span></label>\n  <label>滑杆速度 v：<input id=\"vSlider\" type=\"range\" min=\"1\" max=\"10\" step=\"0.5\" value=\"4\"><span id=\"vVal\">4.0 m/s</span></label>\n  <span class=\"meter\">电动势 E = <span id=\"eVal\">6.0</span> V · 电流 I = <span id=\"iVal\">3.0</span> A</span>\n</div>\n<canvas id=\"cv\" width=\"640\" height=\"220\"></canvas>\n<script>\nconst cv = document.getElementById('cv'), ctx = cv.getContext('2d');\nconst bS = document.getElementById('bSlider'), vS = document.getElementById('vSlider');\nlet rodX = 120;\nfunction draw() {\n  const B = parseFloat(bS.value), v = parseFloat(vS.value);\n  const E = (B * 1.0 * v).toFixed(1), I = (B * 1.0 * v / 2.0).toFixed(1);\n  document.getElementById('bVal').textContent = B.toFixed(1) + ' T';\n  document.getElementById('vVal').textContent = v.toFixed(1) + ' m/s';\n  document.getElementById('eVal').textContent = E;\n  document.getElementById('iVal').textContent = I;\n\n  ctx.clearRect(0, 0, cv.width, cv.height);\n  // Magnetic field crosses (×)\n  ctx.fillStyle = 'rgba(56,189,248,' + (0.15 + B * 0.14) + ')';\n  ctx.font = '14px monospace';\n  for (let x = 90; x < 590; x += 42) {\n    for (let y = 48; y < 185; y += 36) ctx.fillText('×', x, y);\n  }\n  // Rails\n  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;\n  ctx.beginPath(); ctx.moveTo(60, 45); ctx.lineTo(600, 45); ctx.moveTo(60, 180); ctx.lineTo(600, 180); ctx.stroke();\n  // Resistor on left\n  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;\n  ctx.strokeRect(48, 84, 24, 56);\n  ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px system-ui'; ctx.fillText('R=2Ω', 12, 116);\n  ctx.beginPath(); ctx.moveTo(60, 45); ctx.lineTo(60, 84); ctx.moveTo(60, 140); ctx.lineTo(60, 180); ctx.stroke();\n  // Moving rod\n  rodX += v * 0.55;\n  if (rodX > 560) rodX = 120;\n  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8;\n  ctx.beginPath(); ctx.moveTo(rodX, 38); ctx.lineTo(rodX, 188); ctx.stroke();\n  // Induced current arrow\n  ctx.fillStyle = '#34d399'; ctx.font = 'bold 13px system-ui';\n  ctx.fillText('I = ' + I + ' A ↑', rodX + 10, 114);\n  requestAnimationFrame(draw);\n}\ndraw();\n</script></body></html>\n```",
+    "timestamp": 1778580020000,
+    "isThinking": false,
+    "topicId": "topic_demo_phys_em",
+    "toolEvents": [],
+    "studyMemoryRefs": [],
+    "kbContextRefs": [],
+    "finishReason": "stop",
+    "reasoning_content": "",
+    "reasoning_elapsed": 0,
+    "fallbackMeta": null,
+    "attachments": [],
+    "favorited": false,
+    "favoriteAt": null,
+    "noteRefs": [],
+    "selectionContextRefs": [],
+    "followUps": []
+  }
+]
