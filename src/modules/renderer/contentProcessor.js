@@ -975,8 +975,8 @@ function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
                 }
                 #unistudy-three-mount {
                     width: 100%;
+                    height: 420px;
                     min-height: 360px;
-                    height: auto;
                     overflow: hidden;
                     position: relative;
                 }
@@ -1013,6 +1013,9 @@ function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
             <script>
                 const frameId = ${JSON.stringify(frameId)};
                 const mount = document.getElementById('unistudy-three-mount');
+                const container = mount;
+                window.container = mount;
+                window.mount = mount;
                 const originalBodyAppendChild = document.body.appendChild.bind(document.body);
                 const originalBodyInsertBefore = document.body.insertBefore.bind(document.body);
                 let firstRenderer = null;
@@ -1042,7 +1045,18 @@ function buildThreeJsPreviewHtml(codeContent, frameId, vendorSource = null) {
                     return originalBodyInsertBefore(node, before);
                 };
 
+                const originalMountAppendChild = mount.appendChild.bind(mount);
+                mount.appendChild = function(node) {
+                    if (shouldMountInsidePreview(node)) {
+                        clearInlineStatus();
+                    }
+                    return originalMountAppendChild(node);
+                };
+
                 function postStatus(status, message) {
+                    if (status === 'ready') {
+                        clearInlineStatus();
+                    }
                     lastPreviewStatus = status;
                     window.parent.postMessage({
                         type: 'unistudy-preview-status',
@@ -1590,6 +1604,10 @@ function createIframePreview(preElement, options) {
             openPreview();
         }
     });
+
+    if (options.autoOpen === true && !preElement.closest('.is-streaming, .streaming-message, [data-streaming="true"]')) {
+        openPreview();
+    }
 }
 
 function setupThreeJsPreview(preElement, codeContent) {
@@ -1603,6 +1621,7 @@ function setupThreeJsPreview(preElement, codeContent) {
         title: '切换 Three.js 预览 / 源码',
         fallbackHeight: 420,
         sandbox: PREVIEW_IFRAME_SANDBOX,
+        autoOpen: true,
         buildSrcdoc: (frameId) => loadThreeVendorSource()
             .then((vendorSource) => buildThreeJsPreviewHtml(codeContent, frameId, vendorSource)),
     });
@@ -1676,6 +1695,7 @@ function normalizeThreeJsHtmlImports(htmlContent = '', vendorSource = null) {
  */
 function setupHtmlPreview(preElement, htmlContent) {
     const needsThree = htmlNeedsThreeVendor(htmlContent);
+    const shouldAutoOpen = needsThree || /<(?:script|canvas|svg)\b/i.test(String(htmlContent || ''));
     createIframePreview(preElement, {
         content: htmlContent,
         frameIdPrefix: 'unistudy-frame',
@@ -1684,6 +1704,7 @@ function setupHtmlPreview(preElement, htmlContent) {
         title: '切换 HTML 预览 / 源码',
         fallbackHeight: needsThree ? 420 : 360,
         sandbox: PREVIEW_IFRAME_SANDBOX,
+        autoOpen: shouldAutoOpen,
         buildSrcdoc: (frameId) => {
             if (needsThree) {
                 return loadThreeVendorSource().then((vendorSource) => (

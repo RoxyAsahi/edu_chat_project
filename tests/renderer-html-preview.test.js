@@ -355,15 +355,13 @@ test('messageRenderer adds a Three.js preview toggle with the local vendor runne
     const toggle = previewContainer.querySelector('.unistudy-html-preview-toggle');
 
     assert.ok(toggle);
-    assert.equal(previewContainer.querySelector('.unistudy-three-preview-frame'), null);
-
-    toggle.click();
     await waitFor(() => previewContainer.querySelector('.unistudy-three-preview-frame')?.srcdoc);
     const frame = previewContainer.querySelector('.unistudy-three-preview-frame');
     assert.match(frame.srcdoc, /vendor\/three\.min\.js/);
     assert.ok(frame.getAttribute('sandbox').includes('allow-scripts'));
     assert.ok(!frame.getAttribute('sandbox').includes('allow-same-origin'));
     assert.match(frame.srcdoc, /unistudy-three-mount/);
+    assert.match(frame.srcdoc, /window\.container = mount/);
     assert.match(frame.srcdoc, /THREE\.WebGLRenderer/);
     assert.match(frame.srcdoc, /document\.body\.appendChild/);
     assert.match(frame.srcdoc, /Three\.js preview failed/);
@@ -763,7 +761,9 @@ test('regression: raw HTML, SVG and html fences keep rendering after inline ques
     const previewContainer = chatMessages.querySelector('.unistudy-html-preview-container');
     // No quest card was created from ordinary HTML.
     assert.equal(chatMessages.querySelector('.unistudy-quest-card'), null);
-    previewContainer.querySelector('.unistudy-html-preview-toggle').click();
+    if (!previewContainer.classList.contains('preview-mode')) {
+        previewContainer.querySelector('.unistudy-html-preview-toggle').click();
+    }
     await waitFor(() => previewContainer.querySelector('.unistudy-html-preview-frame'));
     const frame = previewContainer.querySelector('.unistudy-html-preview-frame');
     // Sandboxed without allow-same-origin: AI pages cannot reach window.parent (chatAPI, API keys).

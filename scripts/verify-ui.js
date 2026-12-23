@@ -2193,7 +2193,9 @@ async function main() {
             });
             cp.processAllPreBlocksInContentDiv(item.querySelector('.md-content'));
             const container = item.querySelector('.unistudy-html-preview-container');
-            container?.querySelector('.unistudy-html-preview-toggle')?.click();
+            if (!container?.classList.contains('preview-mode')) {
+                container?.querySelector('.unistudy-html-preview-toggle')?.click();
+            }
             const detail = await telemetry;
             const frame = item.querySelector('.unistudy-html-preview-frame');
             await new Promise((resolve) => setTimeout(resolve, 300));
@@ -2260,7 +2262,9 @@ async function main() {
             host.appendChild(item);
             cp.processAllPreBlocksInContentDiv(item.querySelector('.md-content'));
             const container = item.querySelector('.unistudy-three-preview-container');
-            container?.querySelector('.unistudy-html-preview-toggle')?.click();
+            if (!container?.classList.contains('preview-mode')) {
+                container?.querySelector('.unistudy-html-preview-toggle')?.click();
+            }
             const deadline = Date.now() + 6000;
             while (Date.now() < deadline && (!container || ['loading', 'idle', ''].includes(container.dataset.previewStatus || ''))) {
                 await new Promise((resolve) => setTimeout(resolve, 100));
